@@ -17,7 +17,6 @@ Credentials owns:
 - central account identity;
 - external identity federation and linking;
 - authentication and central sign-in lifecycle;
-- central authentication security controls and policies;
 - central authentication security controls and policies.
 
 A standard downstream federation protocol is required. OpenID Connect is the current proposed direction and is tracked separately in ADR-003; this responsibility ADR does not approve a specific protocol implementation.
@@ -34,7 +33,7 @@ Credentials has its own PostgreSQL database and database user. It may share a Po
 
 ## Consequences
 
-- Applications depend on Credentials through standard OIDC protocols, not direct database access.
+- Applications depend on Credentials through a standard federation protocol (OIDC is the current proposal), not direct database access.
 - Credentials does not own Rockpedia's Admin role or AI-Gateway's Admin/provider governance rules.
 - Each application must validate token issuer, audience, signature, expiry and required claims.
 - Application-local authorization remains independent and can evolve without changing the central identity service.
