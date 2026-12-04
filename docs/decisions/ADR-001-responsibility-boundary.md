@@ -17,8 +17,10 @@ Credentials owns:
 - central account identity;
 - external identity federation and linking;
 - authentication and central sign-in lifecycle;
-- OIDC issuer/client registration/token issuance;
+- central authentication security controls and policies;
 - central authentication security controls and policies.
+
+A standard downstream federation protocol is required. OpenID Connect is the current proposed direction and is tracked separately in ADR-003; this responsibility ADR does not approve a specific protocol implementation.
 
 Each consuming application owns:
 - its local user/profile record;
