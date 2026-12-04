@@ -1,0 +1,102 @@
+# Architecture Overview
+
+**Status:** target architecture foundation. No production implementation is implied.
+
+## 1. Purpose
+
+Credentials is a central identity and authentication service. It federates authentication with external identity providers and acts as an OpenID Connect provider for independent applications.
+
+Initial consumers:
+- Rockpedia
+- AI-Gateway
+
+The architecture must allow additional applications and external identity providers without coupling their business domains.
+
+## 2. Trust boundaries
+
+There are two distinct identity relationships:
+
+1. **Upstream federation:** Credentials authenticates a person through Google, GitHub or another configured external identity provider.
+2. **Downstream federation:** Credentials issues an identity/token to Rockpedia, AI-Gateway or another registered OIDC client.
+
+A successful upstream sign-in does not automatically authorize access to a consuming application's business resources. The consumer validates the Credentials token and applies its own local authorization.
+
+## 3. Logical components
+
+| Component | Responsibility |
+|---|---|
+| External provider registry | Defines supported upstream providers, configuration and claim mapping |
+| External authentication handlers | Executes provider-specific OAuth/OIDC challenges and callbacks |
+| External identity normalizer | Converts provider claims into a canonical external identity without changing the opaque subject |
+| Account service | Creates and manages central Credentials accounts |
+| External identity link service | Associates one or more external identities with one central account under explicit rules |
+| OIDC server | Publishes discovery/JWKS metadata and handles authorization/token endpoints |
+| Client registry | Stores trusted client identifiers, redirect URIs, allowed flows and scopes |
+| Session/token lifecycle | Owns authentication sessions, refresh and revocation policy |
+| Persistence | Stores central accounts, external identities, client registrations and security events |
+
+The component list is conceptual. It does not prescribe a project-per-component structure or generic abstraction for every row.
+
+## 4. Target authentication flow
+
+1. A user opens a consuming application.
+2. The application redirects the browser to Credentials using OIDC Authorization Code + PKCE.
+3. Credentials starts authentication with the selected upstream provider.
+4. The provider authenticates the user and returns a provider-bound callback.
+5. Credentials validates the callback and provider response, including issuer/provider binding and required claims.
+6. Credentials resolves the external identity by its stable provider namespace and subject.
+7. A new account may be created under the registration policy; an existing account is loaded. Account linking is an explicit authenticated operation, never an email-based automatic merge.
+8. Credentials completes the OIDC authorization transaction and returns an authorization code to the exact registered redirect URI.
+9. The client redeems the code using the PKCE verifier.
+10. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps (iss, sub) to its local user.
+
+Exact consent, registration and account-selection screens remain open.
+
+## 5. Consumer integration contract
+
+Each consumer must:
+- register as an OIDC client;
+- use exact registered redirect URIs;
+- use Authorization Code + PKCE for browser-based clients;
+- validate issuer, audience, signature, expiry, state/nonce and relevant scopes/claims;
+- identify the central user by (iss, sub), not email;
+- create or resolve its own local profile;
+- apply its own roles and permissions;
+- avoid trusting client-side role flags or arbitrary user identifiers.
+
+The Credentials subject is an opaque stable identifier. Consumers must not parse it or assume it is an email, provider subject or database implementation detail.
+
+## 6. Data ownership and deployment
+
+Credentials owns its own PostgreSQL database and database user. It may share a PostgreSQL server with other applications, but must not share application tables or rely on cross-database joins.
+
+Each consumer owns its local user profile, role/permission model and business data. There is no direct database dependency between Credentials and consumers.
+
+The exact hosting provider, public issuer URL, network topology, backup policy and deployment pipeline are open. The issuer URL must be stable because it becomes part of the identity trust contract.
+
+## 7. Security requirements
+
+- External identity key is issuer/provider namespace plus opaque subject.
+- Email is an attribute, not an account key.
+- Require verified email where the registration or recovery policy depends on email ownership; do not assume every external provider supplies equivalent claims.
+- Bind each OAuth callback to the provider that initiated it.
+- Validate state, nonce, PKCE, redirect URI and token signature/issuer/audience as applicable.
+- Do not accept arbitrary client IDs, redirect URIs, scopes or post-logout redirect URIs.
+- Keep access/refresh tokens and client secrets out of logs.
+- Use secure cookies and an explicit CSRF defense for browser sessions.
+- Define rate limits, abuse controls, account recovery and security-event auditing before public launch.
+- Fail closed for inactive, blocked or unresolved identities.
+
+## 8. Decisions still open
+
+- OIDC server library: OpenIddict is a candidate, not selected.
+- Public registration and account recovery policy.
+- Whether Credentials exposes a first-party account-management UI in the first release.
+- BFF versus SPA client integration and browser token handling.
+- Access-token format and lifetime.
+- Refresh-token rotation, reuse detection and revocation.
+- Central session inventory and logout semantics.
+- Account linking, unlinking and provider disconnection lifecycle.
+- MFA/passkeys and step-up authentication.
+- Client consent, scopes and claims contract.
+- Operational hosting, public issuer domain and deployment topology.
