@@ -82,7 +82,7 @@ Rules to preserve:
 - Record security events for linking, unlinking and recovery.
 - Provider disconnection must not delete the central Account or consumer-local profiles.
 
-The exact UX, recovery alternatives, verification freshness and last-identity policy remain open.
+The exact UX, recovery alternatives, verification freshness and last-identity policy remain open. See [Account Linking and External Identity Lifecycle](account-linking-lifecycle.md) for the detailed options, recommended flow and approval gate.
 
 ## 4. Email and profile attributes
 
