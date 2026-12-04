@@ -17,13 +17,14 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Consumer-owned local profiles and authorization.
 - [x] Initial architecture and conceptual identity model.
 - [x] AI-Gateway source extraction and reuse/exclusion assessment.
+- [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking and OIDC direction.
 
 ## In progress / next
 
 1. Close central Account and ExternalIdentity lifecycle, including explicit multi-provider account linking.
 2. Decide whether first release includes a central account-management UI.
-3. Evaluate OpenIddict and alternatives against required OIDC flows and operational lifecycle.
+3. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
 4. Decide BFF versus SPA client integration and browser token handling.
 5. Define client registration, scopes, claims, redirect URI and logout policy.
 6. Define refresh-token rotation, session inventory, logout and revocation.
@@ -38,6 +39,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 |---|---|
 | Documentation consistency | Initial review pending |
 | .NET solution/project structure | Not created |
+| OIDC library evaluation | Documentation review completed; proof of concept pending |
 | OIDC discovery/JWKS | Not implemented |
 | Authorization Code + PKCE | Not implemented |
 | Google federation | Not implemented/validated in Credentials |
