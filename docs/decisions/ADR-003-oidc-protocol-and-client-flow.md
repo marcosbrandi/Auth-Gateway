@@ -1,0 +1,35 @@
+# ADR-003: OIDC Protocol and Client Flow
+
+- **Status:** Proposed
+- **Date:** 2026-12-04
+
+## Context
+
+Credentials must authenticate users centrally and provide a standard integration contract for independent applications. AI-Gateway currently performs provider sign-in directly for its own browser UI and issues an application-specific cookie; that implementation is not a central OIDC issuer.
+
+## Proposal
+
+- Credentials will act as an OpenID Connect Provider for registered consuming applications.
+- Google and GitHub will initially act as upstream external identity providers to Credentials.
+- Browser-based clients will use Authorization Code flow with PKCE.
+- Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
+- Consumers will validate issuer, audience, signature, expiry, state, nonce and required claims as applicable.
+- Credentials will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
+- Client-specific scopes and claims will be deliberately defined; consumers retain local authorization.
+
+OpenIddict is a candidate .NET implementation. It has not yet been selected. The evaluation must cover supported flows, external provider federation, token/session lifecycle, persistence, key rotation, revocation, maintenance and operational complexity.
+
+## Not decided
+
+- OpenIddict versus another mature OIDC server implementation.
+- JWT versus reference access tokens.
+- Access-token and ID-token lifetimes.
+- Refresh-token rotation, reuse detection and storage.
+- BFF versus SPA architecture and browser token storage.
+- Consent, scopes, claims and userinfo contract.
+- Single logout, back-channel logout and revocation propagation.
+- Client authentication method and public/confidential client registration policy.
+
+## Approval gate
+
+Do not add an OIDC server package, create token persistence schema or expose protocol endpoints until the library and client integration decisions are reviewed and accepted.
