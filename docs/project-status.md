@@ -18,11 +18,12 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Initial architecture and conceptual identity model.
 - [x] AI-Gateway source extraction and reuse/exclusion assessment.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
+- [x] External account-linking lifecycle options and safeguards documented; multiple identities per Account still require owner approval.
 - [x] Initial ADRs for responsibility, identity linking and OIDC direction.
 
 ## In progress / next
 
-1. Close central Account and ExternalIdentity lifecycle, including explicit multi-provider account linking.
+1. Obtain owner decision on one-versus-multiple external identities per Account; finalize the lifecycle only after that decision.
 2. Decide whether first release includes a central account-management UI.
 3. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
 4. Decide BFF versus SPA client integration and browser token handling.
