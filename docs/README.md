@@ -8,6 +8,7 @@
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Proposed OIDC flow, PKCE and library-selection gate |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
+| [OIDC server library evaluation](research/oidc-server-library-evaluation.md) | OpenIddict, Duende and alternative server options; recommendation for a proof of concept |
 | [Project status](project-status.md) | Current implementation and validation status |
 
 The root [README](../README.md) is the project entry point. This index and the linked architecture documents describe the current design baseline; they do not imply that the service is implemented.
