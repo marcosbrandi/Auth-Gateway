@@ -1,0 +1,13 @@
+# Documentation
+
+| Document | Purpose |
+|---|---|
+| [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
+| [Identity model](architecture/identity-model.md) | Central account, external identities, issuer/subject and consumer mapping |
+| [ADR-001 — Responsibility boundary](decisions/ADR-001-responsibility-boundary.md) | Credentials versus consuming application responsibilities |
+| [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
+| [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Proposed OIDC flow, PKCE and library-selection gate |
+| [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
+| [Project status](project-status.md) | Current implementation and validation status |
+
+The root [README](../README.md) is the project entry point. This index and the linked architecture documents describe the current design baseline; they do not imply that the service is implemented.
