@@ -3,7 +3,7 @@
 **Status:** accepted cardinality and core security invariants; operational policy details remain open.  
 **Date:** 2026-12-04
 
-This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants, and defines operational details still to be finalized before implementation. It does not authorize schema creation or account migration.
+This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants. Operational recommendations are maintained separately in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md); they remain proposed and require owner approval before implementation. Neither document authorizes schema creation or account migration.
 
 ## 1. Problem
 
@@ -73,7 +73,7 @@ An email match must never silently attach the new identity to an existing Accoun
 
 ### Link another provider
 
-1. User is already authenticated to a Auth-Gateway Account.
+1. User is already authenticated to an Auth-Gateway Account.
 2. Require recent authentication or step-up before a sensitive linking operation.
 3. User explicitly chooses the new provider.
 4. Auth-Gateway starts a provider-bound challenge and protects the callback against state/nonce and provider mix-up.
@@ -115,7 +115,7 @@ The authenticated user may enable or disable an already-linked external identity
 - Disabling blocks future sign-ins through that identity but retains the Account–ExternalIdentity association.
 - Unlinking removes the association and remains subject to the last-usable-method, step-up, audit and retention safeguards.
 
-A provider disabled globally by a Auth-Gateway administrator cannot be re-enabled by an individual user. Likewise, a consumer OIDC client's allowlist remains authoritative for that client. The initial recommendation is that a user's enabled/disabled preference is account-wide, while global and per-client policies are checked independently at login. The account settings experience is described in [User-Level External Provider Preferences](user-provider-preferences.md).
+A provider disabled globally by an Auth-Gateway administrator cannot be re-enabled by an individual user. Likewise, a consumer OIDC client's allowlist remains authoritative for that client. The initial recommendation is that a user's enabled/disabled preference is account-wide, while global and per-client policies are checked independently at login. The account settings experience is described in [User-Level External Provider Preferences](user-provider-preferences.md).
 
 ## 5. Invariants
 
@@ -175,7 +175,7 @@ Whether unlinked identities are hard-deleted or retained as tombstones for audit
 
 Option B is accepted. One Account may link multiple external identities. The link operation must start from an authenticated Account, prove control of the new provider identity, and reject an identity already linked to another Account. Email matching never links or merges accounts. Account merging remains outside first-release scope.
 
-The cardinality and core invariants are approved; implementation remains blocked until the operational details listed in Section 6 (step-up freshness, unlink/session effects, identity retention, recovery and audit policy) are sufficiently defined. The accepted consumer identity remains stable (iss, sub).
+The cardinality and core invariants are approved. Implementation of sensitive identity lifecycle operations remains blocked until the proposed operational controls in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) are reviewed and approved. The accepted consumer identity remains stable (iss, sub).
 
 ## 9. Validation disclaimer
 
