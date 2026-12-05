@@ -60,7 +60,15 @@ The Logout Token must be validated by the consumer, including:
 
 The consumer must reject malformed, expired/out-of-policy, wrong-issuer, wrong-audience, invalid-signature and replayed notifications. Exact accepted algorithms and time tolerances must be configured, not guessed.
 
-For BFF clients configured with BackChannelLogoutSessionRequired=true, Auth-Gateway must include sid. Prefer a session-specific sid so notifications target the matching local session rather than all sessions for a subject. The precise sid lifecycle, whether it identifies the issuer session or a client-specific session, and its mapping to local sessions must be fixed in the token/session contract before implementation. Subject-only notification remains a broader fallback only for clients whose registration permits it.
+For BFF clients configured with BackChannelLogoutSessionRequired=true, Auth-Gateway must include sid in both ID Tokens and Logout Tokens, and advertise backchannel_logout_session_supported=true. The proposed meaning is the OIDC Provider (OP) session: one opaque identifier for a continuous authenticated session of a user agent/device at Auth-Gateway. It is not a client ID, grant ID, refresh-token-family ID, access-token ID or Rockpedia local-session ID.
+
+The same active OP session may authorize more than one OIDC client. In that case, the same issuer sid may appear in ID Tokens issued to those clients, while each client's authorization/grant and each consumer's local session remain separate. Auth-Gateway sends a Logout Token to a particular registered client with that client's client_id as aud; that client resolves the sid only within its own registration and local session inventory. A notification to one audience must not cause another client to log out merely because the OP sid is shared.
+
+Use a new, unpredictable, opaque sid for each new OP browser/device session; keep it stable for that session's lifetime, never reuse it, and do not encode PII or internal database identifiers. A separate OP session on another browser/device receives a different sid. The RP learns sid from the ID Token and maps it to its own local session; the issuer maintains the association between the OP session, Account, client authorizations/grants and relevant authentication provenance.
+
+A client-specific logout revokes only the affected client authorization/grant and sends a session-scoped Logout Token to that client. It does not end the shared OP session or notify other clients unless the user explicitly chooses issuer-wide/global sign-out or a central security policy requires it. Ending the OP session revokes its associated active client authorizations/grants and queues a notification for each affected client.
+
+A Logout Token MUST contain sid or sub (or both). For clients requiring sid, Auth-Gateway must not silently fall back to a subject-only token. When both are present, the consumer should also verify that sub matches the subject mapped to the identified local session. Subject-only notification remains available only for clients whose registration permits it and has the broader all-sessions-for-that-subject effect at that client.
 
 Do not invent custom claims in the standard Logout Token to communicate a reason such as "provider unlinked" or "account suspended". The consumer's security action is to invalidate the matching session regardless of the central reason. Detailed reason and investigation data remain in Auth-Gateway's own audit log.
 
@@ -157,7 +165,7 @@ Retention, alert thresholds, retry schedule and incident response remain operati
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
 | REV-01 | Consumer logout protocol | OIDC Back-Channel Logout for confidential BFF clients | Proposed |
-| REV-02 | Session identifier | Stable issuer sid, mapped per registered client session | Open |
+| REV-02 | Session identifier | One opaque sid per OP user-agent/device session; client-specific grants and local sessions map to it independently | Proposed |
 | REV-03 | Notification scope | Session-specific sid when possible; subject-wide only when required | Proposed |
 | REV-04 | Delivery guarantee | Durable at-least-once outbox/retry; consumer idempotency | Proposed |
 | REV-05 | Consumer acknowledgement | Success only after durable local invalidation | Proposed |
@@ -180,7 +188,8 @@ Do not implement logout endpoints, outbox tables, token revocation or session in
 
 ## References
 
-- [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html)
+- [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0-final.html)
+- [OpenID Connect Front-Channel Logout 1.0 — Session and sid definition](https://openid.net/specs/openid-connect-frontchannel-1_0.html)
 - [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md)
 - [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
