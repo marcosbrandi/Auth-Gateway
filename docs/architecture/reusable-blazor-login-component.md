@@ -62,7 +62,9 @@ The public component must not expose provider-specific parameters or a compile-t
 
 The component obtains the provider choices dynamically from Credentials for its registered OIDC client. The response contains only safe presentation metadata (for example, stable provider-instance identifier, display name and optional approved icon reference); it must never contain upstream client IDs, secrets, tokens or internal endpoint configuration.
 
-The effective list is the intersection of globally enabled/available provider instances and the provider instances explicitly allowed for the requesting OIDC client. There is no consumer-side provider allowlist parameter. If a consumer needs to restrict providers, an authorized Credentials administrator changes that client's provider policy. The component may support presentation customization (CSS, localization and accessible labels), but presentation customization cannot add or authorize providers.
+The consuming application **does choose which providers it wants to use**, but this is a client-registration setting, not a provider-specific component parameter. The application owner selects provider instances for its OIDC client in Credentials' client configuration/administration surface. For example, Rockpedia may allow Google and Microsoft, while another application allows GitHub and Microsoft. Credentials stores and enforces that per-client selection.
+
+The effective list is the intersection of globally enabled/available provider instances and the provider instances selected for the requesting OIDC client. The component discovers that list at runtime using the registered client context. It has no `Google`, `GitHub`, `Microsoft` parameters and no consumer-side provider list in Razor markup. The client owner can change the provider selection centrally without changing component code or publishing a new package. The component may support presentation customization (CSS, localization and accessible labels), but presentation customization cannot add or authorize providers.
 
 When a user selects a returned provider, the component starts the normal OIDC Authorization Code + PKCE request with a provider-selection hint. Credentials binds that hint to the validated authorization transaction and rechecks the current global and per-client policy before redirecting upstream. The hint is never an authorization grant; tampering, stale identifiers or a provider disabled after discovery must be rejected safely.
 
@@ -134,7 +136,7 @@ Do not create multiple packages before real reuse needs justify them. The first 
 |---|---|---|---|
 | BLAZOR-01 | Distribution | NuGet Razor Class Library owned by Credentials | Proposed |
 | BLAZOR-02 | Public component | `<Credentials />` with no provider-specific parameters | Proposed |
-| BLAZOR-03 | Provider discovery | Runtime list from Credentials; no fixed provider flags or consumer-side provider allowlist | Required invariant |
+| BLAZOR-03 | Provider discovery | Runtime list from Credentials, based on consumer-selected client policy; no fixed provider flags | Required invariant |
 | BLAZOR-04 | Initial providers | Google/GitHub are initial data/configuration, not component API constants | Proposed |
 | BLAZOR-05 | Hosting compatibility | Verify WASM and Server separately | Open |
 | BLAZOR-06 | OIDC implementation | Standards-compliant Authorization Code + PKCE; no JS by default | Required constraint |
@@ -147,7 +149,7 @@ Before implementation:
 2. Resolve browser client versus BFF flow for each supported hosting model.
 3. Select and test a .NET OIDC client library against the no-JavaScript requirement.
 4. Define client configuration and safe return navigation.
-5. Verify runtime discovery and provider-selection hints cannot override server policy.
+5. Verify consumer-selected client policy, runtime discovery and provider-selection hints cannot override server-side global/provider constraints.
 6. Add component tests, protocol/security tests and a sample consumer app.
 7. Publish no package until a working sample is validated.
 
