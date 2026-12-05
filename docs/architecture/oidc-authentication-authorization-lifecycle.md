@@ -309,6 +309,7 @@ Do not implement protocol endpoints, persistence, migrations or production authe
 - [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
 - [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0-final.html)
 - [OAuth 2.0 Security Best Current Practice (RFC 9700)](https://www.rfc-editor.org/rfc/rfc9700.html)
+- [Logical Persistence Model and Transaction Invariants](logical-persistence-model.md)
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md)
 - [Registration and Consumer Client Access Policy](registration-and-client-access-policy.md)
 - [Hosted Login Experience](hosted-login-experience.md)
