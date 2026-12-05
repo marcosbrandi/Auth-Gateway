@@ -91,6 +91,8 @@ Proposed conceptual fields:
 | Environment | Development, staging, production | Do not reuse production credentials in non-production |
 | RedirectUris | Exact callback destinations | Exact string allowlist; no wildcard matching |
 | PostLogoutRedirectUris | Exact destinations after logout | Exact allowlist; no arbitrary returnUrl |
+| BackChannelLogoutUri | Dedicated server-to-server logout endpoint for the consumer | Exact HTTPS URI; no wildcard; high-impact audited change |
+| BackChannelLogoutSessionRequired | Whether the client requires a session identifier (sid) in Logout Tokens | Recommend true for BFF clients to avoid broad subject-only invalidation |
 | AllowedGrantTypes | Permitted OAuth grants | Authorization Code only for initial interactive clients |
 | AllowedResponseTypes | Permitted protocol response types | Code only for initial interactive clients |
 | RequirePkce | Enforce PKCE | Required for public clients; recommended for confidential clients |
@@ -124,6 +126,8 @@ Required direction:
 - do not assume that a CORS allowlist makes a redirect URI safe or vice versa.
 
 The authorization server must validate the client and redirect URI before showing the hosted provider-selection/login page.
+
+For clients that enable OIDC Back-Channel Logout, validate the registered BackChannelLogoutUri as an exact HTTPS endpoint. Changes to this URI or its session-required setting are security-critical registration changes and must be administrator-controlled and audited. For a BFF client, recommend requiring a session identifier so the issuer can target the affected client session rather than logging out every session for the subject.
 
 ## 7. Scopes and resource audiences
 
@@ -172,7 +176,8 @@ A development client must not be allowed to request production API scopes/audien
 Suspending a client should:
 - block new authorization requests and token issuance for that client;
 - revoke its refresh grants;
-- emit logout/revocation events to registered consumer endpoints where supported;
+- enqueue OIDC Back-Channel Logout notifications for affected consumer sessions when a valid endpoint is registered;
+- use durable retry and consumer idempotency as defined in the [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md);
 - define the remaining lifetime/validation behavior for already-issued access tokens;
 - preserve audit history and registration metadata.
 
