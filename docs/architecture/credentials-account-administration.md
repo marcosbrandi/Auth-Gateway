@@ -88,8 +88,10 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 ## 8. Acceptance criteria
 
 - The Credentials portal authenticates through the same upstream provider federation as consumer identities.
-- The first administrator is provisioned using the original protected appsettings/environment bootstrap mechanism.
-- Bootstrap is idempotent and does not reset role assignments on later restarts.
+- The first administrator is identified by the configured bootstrap email; no upstream provider is required for initial setup.
+- Email comparison alone never authenticates the operator; a separate one-time proof or comparably strong operational restriction protects the temporary setup flow.
+- The initial administrator explicitly links a federated identity before bootstrap is considered complete.
+- Bootstrap is one-time, idempotent and does not reset role assignments or reopen on later restarts.
 - New accounts receive User, never Administrator, by default.
 - An Administrator can promote/demote other accounts through server-authorized use cases.
 - The last active Administrator cannot be accidentally removed or demoted.
@@ -100,7 +102,9 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 ## 9. Open decisions
 
 - Exact registration policy: public, invitation-only or controlled registration.
-- Exact bootstrap identity locator and first-link ceremony, preserving the original Credentials definition.
+- Exact bootstrap protection mechanism (one-time out-of-band secret, one-shot command, private management channel or equivalent).
+- Exact appsettings key names, temporary setup session lifetime, completion marker and recovery procedure.
+- Exact first-admin external identity linking ceremony and required provider assurance.
 - Whether internal role model remains two roles or requires finer-grained administrative permissions later.
 - Exact step-up freshness, session revocation and role-change propagation semantics.
 - Last-administrator recovery and break-glass procedure.
