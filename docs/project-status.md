@@ -13,23 +13,24 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Repository purpose and initial README.
 - [x] Credentials versus consuming-application responsibility boundary.
 - [x] Initial Google/GitHub provider direction.
-- [x] Stable external identity principle (issuer + subject).
+- [x] Stable external identity principle (issuer + exact subject).
 - [x] Consumer-owned local profiles and authorization.
 - [x] Initial architecture and conceptual identity model.
 - [x] AI-Gateway source extraction and reuse/exclusion assessment.
+- [x] One-to-many Account–ExternalIdentity cardinality accepted: multiple external identities may be explicitly linked to one Account; no email-based auto-linking.
+- [x] Account-linking lifecycle, security invariants and open operational policies documented.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
-- [x] External account-linking lifecycle options and safeguards documented; multiple identities per Account still require owner approval.
 - [x] Initial ADRs for responsibility, identity linking and OIDC direction.
 
 ## In progress / next
 
-1. Obtain owner decision on one-versus-multiple external identities per Account; finalize the lifecycle only after that decision.
+1. Finalize exact link/unlink step-up freshness, session revocation, unlinked identity retention, recovery and audit policies.
 2. Decide whether first release includes a central account-management UI.
-3. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
-4. Decide BFF versus SPA client integration and browser token handling.
-5. Define client registration, scopes, claims, redirect URI and logout policy.
-6. Define refresh-token rotation, session inventory, logout and revocation.
-7. Define account recovery, MFA/step-up and security-event audit scope.
+3. Decide BFF versus SPA client integration and browser token handling.
+4. Define client registration, scopes, claims, redirect URI and logout policy.
+5. Define refresh-token rotation, session inventory, logout and revocation.
+6. Define MFA/step-up and security-event audit scope.
+7. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
 8. Define local development topology, PostgreSQL lifecycle, production hosting and deployment.
 9. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
 10. Validate Google/GitHub browser federation and a first consuming application.
@@ -45,7 +46,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Authorization Code + PKCE | Not implemented |
 | Google federation | Not implemented/validated in Credentials |
 | GitHub federation | Not implemented/validated in Credentials |
-| Account linking | Not implemented |
+| Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
 | Production deployment | Not started |
