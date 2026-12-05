@@ -21,7 +21,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
 - [x] [Proposed Account Security Lifecycle Policy](architecture/account-security-lifecycle-policy.md) covering step-up, session/refresh-grant revocation, tombstones/re-linking, recovery, audit and provider profile refresh; all detailed decisions remain unapproved.
 - [x] [Proposed Registration and Consumer Client Access Policy](architecture/registration-and-client-access-policy.md), separating central Account creation from per-client authorization; default registration and invitation rules remain unapproved.
-- [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017.
+- [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017; same-origin, same-site sibling-subdomain and cross-site GitHub Pages hosting topologies compared.
+- [x] [Proposed OIDC Token, Session and Logout Contract](architecture/oidc-token-session-contract.md), separating ID/access/refresh tokens, issuer and consumer sessions, client types, logout, revocation, claims, cookies and CSRF; all protocol choices remain unapproved.
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
@@ -39,9 +40,9 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
 3. Decide whether first release includes a central account-management UI.
-4. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
-5. Define client registration, scopes, claims, redirect URI and logout policy.
-6. Define refresh-token rotation, session inventory, logout and revocation.
+4. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
+5. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
+6. Define client registration, redirect URI, post-logout URI and back-channel logout policy.
 7. Define MFA/step-up and security-event audit scope.
 8. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
 9. Finalize hosting choices from the proposed reference: VPS/provider, issuer hostname, PostgreSQL placement, TLS/secret/key management, backups, monitoring and deployment approvals.
@@ -64,7 +65,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
-| Browser client pattern | BFF recommended for evaluation; not approved or implemented |
+| Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
 | Hosting/deployment reference documentation | Proposed; not implemented or validated |
