@@ -1,0 +1,73 @@
+# BFF durable session and refresh coordination POC
+
+**Status:** Experimental implementation on `poc/openiddict-dotnet11`; not production-ready and not an accepted ADR.
+
+## Persistence boundary
+
+- The relying-party BFF has a dedicated PostgreSQL database, distinct from the issuer's OpenIddict database.
+- `BffSessionDbContext` owns session records, refresh coordination records and the ASP.NET Core Data Protection key ring for this POC.
+- The browser cookie contains only an opaque, host-only session handle. The raw handle is generated from 256 random bits; the database lookup key is its SHA-256 hash.
+- The serialized `AuthenticationTicket` is protected with a purpose-specific Data Protection protector before it is persisted. It contains the OIDC tokens, but the database stores only protected ticket bytes encoded as Base64.
+- Session records carry client, issuer and subject binding, creation/last-seen timestamps, idle and absolute expiry, revocation metadata and a concurrency version.
+- The POC uses 30-minute idle lifetime and 12-hour absolute lifetime. Cookie sliding expiration renews the server-side ticket; absolute lifetime is not extended.
+- Local logout revokes the session and its refresh coordination row in one PostgreSQL transaction.
+
+## Data Protection
+
+The POC persists Data Protection keys through `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` in the BFF database and sets an explicit application name.
+
+This proves key-ring durability across BFF restarts/instances when they share the same database and application name. It does **not** prove production-grade key protection. Production must protect the key material separately (for example with a certificate or managed key-encryption mechanism), restrict database access, and validate backup/restore of both session data and key material.
+
+## Refresh coordination
+
+The coordinator stores one row per BFF session hash with:
+
+- state: `Ready`, `InProgress`, `ReauthenticationRequired` or `Revoked`;
+- lease identifier and expiry;
+- monotonically increasing fencing generation;
+- dispatch-start timestamp;
+- update timestamp and non-secret failure code.
+
+Acquisition and dispatch use short PostgreSQL transactions and compare-and-set updates. The database transaction is never held open during the HTTP call to the issuer.
+
+Rules:
+
+1. Only one BFF instance can acquire a lease for a session at a time.
+2. An expired lease can be acquired again only if the previous owner had not marked the upstream request as dispatched.
+3. Once dispatch is marked, lease expiry is not permission to redeem the same refresh token again. An unknown outcome transitions the session to `ReauthenticationRequired`.
+4. A stale worker must match both lease ID and generation before it can dispatch or complete.
+5. The BFF persists the new protected ticket before completing the lease. If persistence or completion becomes ambiguous, the local session is invalidated and the user must authenticate again.
+6. A definitive token-endpoint rejection revokes the local session. The issuer's token-family replay policy remains authoritative for issuer-side revocation.
+7. Logout and refresh acquisition/dispatch serialize through the session row so a revoked session cannot begin a new refresh operation.
+
+The BFF's `POST /bff/refresh` endpoint requires authentication and antiforgery validation. It sends the confidential-client refresh request through the configured OIDC backchannel, does not expose tokens in its response, and requires a rotated refresh token in a successful response.
+
+## Issuer behavior under test
+
+The isolated issuer POC explicitly enables the refresh-token grant and sets `SetRefreshTokenReuseLeeway(TimeSpan.Zero)`. The BFF requests `offline_access` only when the explicit POC configuration flag is enabled. This is a test profile, not a default consumer configuration.
+
+OpenIddict's rolling refresh-token behavior and authorization/token storage remain issuer responsibilities. The BFF coordinator prevents concurrent redemption by its own replicas; it does not replace issuer-side replay detection or family revocation.
+
+## Automated scenarios
+
+The POC test suite includes:
+
+- two independent BFF hosts racing to acquire one session lease;
+- lease expiry before dispatch and reacquisition with a higher fencing generation;
+- stale worker rejection after a newer generation acquires the lease;
+- lease expiry after dispatch, transition to reauthentication and rejection of a late response;
+- refresh revocation racing a worker completion;
+- real Authorization Code + PKCE BFF login followed by server-side refresh-token redemption and persistence of the rotated token set;
+- antiforgery-protected logout revoking the local session.
+
+These tests use the disposable PostgreSQL service configured in GitHub Actions. They do not touch production databases or secrets.
+
+## Known limitations and non-goals
+
+- This is a POC, not the reusable `AuthGateway.Bff` package or `AuthGateway.Templates` template.
+- `EnsureCreated` is used only for disposable local/CI databases. No production migration or schema is defined.
+- The POC does not implement refresh-token revocation at the issuer on local logout; RP-Initiated Logout and Back-Channel Logout remain separate protocol work.
+- No custom idempotency extension, generic retry window or automatic retry after an ambiguous refresh outcome is implemented.
+- The Data Protection key ring is persisted but not encrypted with a production key-encryption mechanism.
+- No production key rotation, retention cleanup, distributed database failover or disaster-recovery exercise has been performed.
+- No deployment, package publication, production configuration or architecture ADR acceptance is implied.
