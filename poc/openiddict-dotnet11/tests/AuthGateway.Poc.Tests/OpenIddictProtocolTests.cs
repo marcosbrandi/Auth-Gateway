@@ -20,8 +20,7 @@ public sealed class OpenIddictProtocolTests
     public void Initialize()
     {
         var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POC_TEST_CONNECTION")
-            ?? throw new InvalidOperationException(
-                "AUTHGATEWAY_POC_TEST_CONNECTION must point to the CI PostgreSQL service.");
+            ?? "Host=localhost;Port=5432;Database=authgateway_poc_tests;Username=postgres;Password=postgres";
 
         _factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
@@ -47,8 +46,8 @@ public sealed class OpenIddictProtocolTests
     [TestCleanup]
     public void Cleanup()
     {
-        _client.Dispose();
-        _factory.Dispose();
+        _client?.Dispose();
+        _factory?.Dispose();
     }
 
     [TestMethod]
