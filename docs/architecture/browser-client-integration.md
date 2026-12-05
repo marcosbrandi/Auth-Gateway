@@ -154,7 +154,11 @@ The recommendation is to test Option B first if retaining GitHub Pages is import
 | OIDC-06 | Client registration | Exact redirect URI, post-logout URI, scopes, audience and grant allowlists | Required design work |
 | OIDC-07 | OIDC library | OpenIddict remains a POC candidate only | Open |
 
-## 8. Implementation gate
+## 8. Related protocol contracts
+
+The BFF/browser topology analysis must be read together with the proposed [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md) and [OIDC Client Registration and Delegated Management Policy](oidc-client-registration-policy.md). The former defines token/session/logout semantics; the latter defines client types, redirect URI governance, audiences/scopes and delegated management. Neither is approved for implementation yet.
+
+## 9. Implementation gate
 
 Before code:
 1. Confirm the public frontend domain and API/BFF domain topology.
