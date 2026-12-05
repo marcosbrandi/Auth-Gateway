@@ -1,4 +1,4 @@
-# ADR-001: Credentials Responsibility Boundary
+# ADR-001: Auth-Gateway Responsibility Boundary
 
 - **Status:** Accepted
 - **Date:** 2026-12-04
@@ -11,9 +11,9 @@ At the same time, a central authentication service must not become a shared owne
 
 ## Decision
 
-Credentials is the central authentication and identity authority.
+Auth-Gateway is the central authentication and identity authority.
 
-Credentials owns:
+Auth-Gateway owns:
 - central account identity;
 - external identity federation and linking;
 - authentication and central sign-in lifecycle;
@@ -27,14 +27,14 @@ Each consuming application owns:
 - application-specific account state and user data;
 - resource ownership and authorization decisions.
 
-Consumers map a validated Credentials identity by the exact pair (iss, sub). They must not use email as the identity key.
+Consumers map a validated Auth-Gateway identity by the exact pair (iss, sub). They must not use email as the identity key.
 
-Credentials has its own PostgreSQL database and database user. It may share a PostgreSQL server with other applications, but does not share application tables or use cross-database joins.
+Auth-Gateway has its own PostgreSQL database and database user. It may share a PostgreSQL server with other applications, but does not share application tables or use cross-database joins.
 
 ## Consequences
 
-- Applications depend on Credentials through a standard federation protocol (OIDC is the current proposal), not direct database access.
-- Credentials does not own Rockpedia's Admin role or AI-Gateway's Admin/provider governance rules.
+- Applications depend on Auth-Gateway through a standard federation protocol (OIDC is the current proposal), not direct database access.
+- Auth-Gateway does not own Rockpedia's Admin role or AI-Gateway's Admin/provider governance rules.
 - Each application must validate token issuer, audience, signature, expiry and required claims.
 - Application-local authorization remains independent and can evolve without changing the central identity service.
 - Central account deactivation/revocation propagation requires a defined token/session policy; this remains a design task.
