@@ -1,0 +1,128 @@
+# BFF logout protocol integration
+
+**Status:** Proposed implementation contract  
+**Target:** `AuthGateway.Bff` and the isolated consumer BFF persistence model  
+**Runtime baseline:** .NET 11 stable  
+**Scope:** RP-Initiated Logout, OIDC Back-Channel Logout, local session invalidation and optional refresh-token revocation.
+
+This document defines the protocol boundary before implementation. It does not claim that either logout protocol is currently implemented in the POC or issuer.
+
+## 1. Ownership and invariants
+
+- The consumer BFF owns its browser cookie, local session records, protected ticket, Data Protection key ring and Back-Channel Logout replay store.
+- Auth-Gateway is the OpenID Provider (OP). It owns its own OP session and authorization grants.
+- An OP logout event must invalidate only the consumer sessions belonging to the receiving `client_id`; it must never invalidate another OIDC client's sessions.
+- Local logout must succeed even if the OP is unreachable. The local session is revoked first; remote logout is a best-effort protocol continuation.
+- RP-Initiated Logout and Back-Channel Logout are separate protocol flows. Neither may be represented as a synonym for clearing a local cookie.
+- Logout processing is idempotent. Duplicate or stale messages must not restore, renew or otherwise mutate an already-revoked session.
+- No token, session handle, logout token or client secret may be written to application logs.
+
+## 2. RP-Initiated Logout (browser -> BFF -> OP)
+
+### 2.1 Initiation
+
+The browser sends a same-origin, antiforgery-protected POST to the BFF logout endpoint. The BFF:
+
+1. Authenticates the current opaque session handle and resolves the persisted ticket.
+2. Captures only the previously validated ID Token needed as an `id_token_hint`, plus the issuer's discovered `end_session_endpoint`. It must not use a refreshed ID Token unless that token has been independently validated.
+3. Revokes the local BFF session and invalidates its refresh-coordination state in one local database transaction. This is the security boundary; it must complete before redirecting to the OP.
+4. Clears the browser's BFF cookie and antiforgery state.
+5. Creates a cryptographically random, one-time `state` value bound to a short-lived server-side logout transaction. The transaction records the expected issuer, client, callback and expiry; it must not contain a raw browser session handle.
+6. Redirects the browser to the discovered OP `end_session_endpoint` with `id_token_hint`, pre-registered `post_logout_redirect_uri` and `state`, following the OP's supported RP-Initiated Logout parameters.
+
+The post-logout callback validates and consumes state exactly once, checks issuer/client binding and expiry, then redirects only to a configured local path. Never accept an arbitrary return URL.
+
+### 2.2 Failure behavior
+
+- If the OP is unavailable, the local session remains revoked and the BFF shows a local signed-out result. Do not recreate the cookie or restore the ticket.
+- If the callback is missing, expired or replayed, reject the logout transaction and remain locally signed out.
+- If no ID Token hint is available, use only the parameters supported by the OP and its discovery metadata; do not fabricate an ID Token.
+- Remote logout failure must not make local logout fail.
+
+### 2.3 Refresh-token revocation
+
+Revoking the BFF's refresh token at the OP is a separate, optional operation. It must not delay local invalidation. If attempted, it runs server-side using the exact token captured before ticket deletion, uses the OP's advertised revocation endpoint and confidential-client authentication, and never retries an ambiguous request with a possibly consumed/rotated token. The issuer's revocation semantics and audit behavior must be explicitly tested before enabling this option.
+
+## 3. OIDC Back-Channel Logout (OP -> consumer BFF)
+
+### 3.1 Endpoint and token validation
+
+The consumer exposes a dedicated POST endpoint, separate from browser logout. The endpoint accepts the `logout_token` form parameter and validates it using the configured issuer's trusted signing keys and strict OIDC Back-Channel Logout rules:
+
+- JWT signature and allowed signing algorithm.
+- Exact configured issuer.
+- Audience contains this BFF's configured OIDC client ID.
+- Required `iat` and `jti`; enforce a bounded age/future-skew policy.
+- `events` contains `http://schemas.openid.net/event/backchannel-logout` with an empty JSON object value.
+- `nonce` is absent.
+- At least one of `sid` or `sub` is present.
+- Token type/header follows the Back-Channel Logout profile (including `typ=logout+jwt` where required by the profile).
+
+Reject malformed, expired, future-dated, wrong-issuer, wrong-audience, wrong-event, nonce-bearing, unsigned or otherwise invalid logout tokens before touching session data.
+
+### 3.2 Session matching
+
+- If `sid` is present, revoke active local sessions matching the configured issuer, this BFF client ID and the OP session identifier.
+- If only `sub` is present, revoke active local sessions matching the configured issuer, this BFF client ID and subject, consistent with the protocol's subject-wide logout semantics.
+- Never match on subject alone across clients or issuers.
+- The local session schema must persist the validated OP `sid` when present. This is distinct from the BFF's opaque session handle and from a refresh-token family identifier.
+- Session revocation and refresh-attempt state transition occur atomically. A refresh worker must not resurrect a session after logout wins the race.
+
+### 3.3 Replay and idempotency
+
+Persist a replay marker keyed by issuer, client ID and `jti`, with a uniqueness constraint and bounded retention. Insert the marker and revoke the matching sessions in one transaction. A duplicate `jti` returns an idempotent success response without repeating state changes. An invalid token must never consume a replay key.
+
+Replay records must be retained for at least the maximum accepted logout-token age plus clock-skew allowance. Cleanup must not remove entries earlier than that bound. Retention and storage limits must be operationally bounded.
+
+### 3.4 Response behavior
+
+Return a generic success response for a valid token whether or not any active session matched. Do not reveal whether a subject, `sid` or local session exists. Invalid tokens receive an appropriate client error; do not include validation internals in the response.
+
+## 4. Persistence requirements
+
+The consumer's durable store needs the following data in addition to the existing BFF ticket/session and refresh-coordination data:
+
+- Optional OP `sid` on each BFF session, captured only from a validated authentication result.
+- A Back-Channel Logout replay table with issuer, client ID, `jti`, issued-at and received-at, uniquely constrained on (issuer, client ID, `jti`).
+- A short-lived RP logout transaction table/store containing only a hash of the random state, issuer, client ID, fixed callback identifier/path and expiry.
+- Atomic operations to revoke sessions and invalidate refresh attempts without holding a database transaction open during network calls.
+
+Do not share replay data or session rows with the issuer database. Do not add production migrations or automatic schema creation as part of this contract.
+
+## 5. Required tests before implementation is considered complete
+
+### RP-Initiated Logout
+1. Local session is revoked before OP redirect.
+2. Callback state is random, client/issuer-bound, one-time and expires.
+3. Callback rejects missing, invalid, expired and replayed state.
+4. Arbitrary post-logout return URLs are rejected.
+5. OP unavailable still leaves the BFF locally signed out.
+6. Logout racing with refresh ends in the revoked state.
+7. A refreshed ID Token is never used as a hint unless independently validated.
+
+### Back-Channel Logout
+1. Valid signed logout token revokes matching `sid` sessions for this client only.
+2. Valid subject-only token revokes subject sessions for this client only.
+3. Wrong issuer, audience, signature, event, `typ`, missing `iat`/`jti`, nonce-bearing and invalid time-window tokens are rejected without state changes.
+4. Duplicate `jti` is idempotent and does not disclose whether sessions matched.
+5. The same `sid` or `sub` belonging to another client or issuer is untouched.
+6. Logout racing with refresh cannot resurrect a session or commit a stale ticket.
+7. Replay records survive process restart and multiple BFF replicas.
+8. Retention cleanup respects the replay acceptance window.
+9. Database failure is fail-closed; no success is returned if the transaction did not commit.
+
+### Process and deployment
+10. A process killed after receiving a logout token but before commit can safely retry the same token.
+11. A process killed after commit but before response returns idempotent success on retry.
+12. Multiple OS processes sharing the same consumer database and protected Data Protection key ring observe the same revocation.
+
+## 6. Decisions intentionally not made here
+
+- Exact logout endpoint paths and public DTOs.
+- OP signing algorithm allow-list and logout-token maximum age.
+- Whether refresh-token revocation is enabled by default.
+- Exact replay/state retention durations and cleanup scheduling.
+- Data Protection key encryption, rotation, backup and restore policy.
+- Production schema and migration ownership.
+
+These decisions require the issuer's implemented discovery/logout behavior and the consumer's operational requirements. This contract is not an accepted ADR, production implementation or deployment approval.
