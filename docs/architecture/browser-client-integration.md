@@ -2,11 +2,11 @@
 
 **Status:** Proposed architecture analysis; no client flow approved  
 **Date:** 2026-12-04  
-**Applies to:** Credentials and its browser-based consumers, initially Rockpedia.
+**Applies to:** Auth-Gateway and its browser-based consumers, initially Rockpedia.
 
 ## 1. Why this decision matters
 
-Credentials is intended to issue OIDC tokens to consuming applications. Rockpedia's planned frontend is Blazor WebAssembly hosted statically, with its API hosted separately on a VPS. This creates a browser-based OAuth/OIDC client architecture decision.
+Auth-Gateway is intended to issue OIDC tokens to consuming applications. Rockpedia's planned frontend is Blazor WebAssembly hosted statically, with its API hosted separately on a VPS. This creates a browser-based OAuth/OIDC client architecture decision.
 
 A Blazor WebAssembly application is still a browser-based application for OAuth threat analysis. The IETF's August 2026 RFC 10017 explicitly says its browser security recommendations apply to WebAssembly runtimes as well as JavaScript runtimes. The user's no-JavaScript implementation rule therefore does not remove browser-origin/XSS or token-exposure concerns.
 
@@ -50,7 +50,7 @@ Fit with Rockpedia:
 A server component handles the authorization code exchange and refresh-token custody, but the browser receives access tokens and calls resource APIs directly.
 
 Advantages:
-- Refresh tokens and client credentials remain server-side.
+- Refresh tokens and client auth-gateway remain server-side.
 - The browser does not handle the full authorization flow or persistent refresh-token lifecycle.
 - API calls do not need to be proxied through the backend.
 
@@ -87,7 +87,7 @@ If selected, require Authorization Code + PKCE, exact redirect URI registration,
 **Recommend Option A (BFF) as the preferred security architecture for authenticated browser applications, subject to a deployment feasibility review.**
 
 Reasons:
-1. Credentials is a shared identity platform and should offer a strong default to multiple consuming applications.
+1. Auth-Gateway is a shared identity platform and should offer a strong default to multiple consuming applications.
 2. Rockpedia includes private collection data and privileged catalog-administration operations.
 3. Keeping OAuth tokens out of browser code reduces token-exfiltration risk.
 4. The current VPS-hosted API provides a plausible place to implement BFF responsibilities without introducing a separate microservice.
@@ -98,7 +98,7 @@ If static hosting must remain exactly as currently planned and a same-site BFF t
 
 ## 4. Shared versus application-specific responsibility
 
-Credentials:
+AuthGateway:
 - Acts as OIDC authorization server and upstream Google/GitHub federation broker.
 - Registers each consuming client with exact redirect URIs, grant types, scopes, audiences and logout URIs.
 - Issues stable issuer/subject identities.
@@ -107,7 +107,7 @@ Credentials:
 Each consumer:
 - Owns its BFF or public-client integration.
 - Owns local profile, roles, permissions and business authorization.
-- Validates the Credentials issuer and intended audience at its resource API.
+- Validates the Auth-Gateway issuer and intended audience at its resource API.
 - Does not trust UI visibility or client-side role checks as authorization.
 - Does not use provider email as a local account key.
 
