@@ -238,27 +238,19 @@ Use the Auth-Gateway-hosted sign-in page unless the application has a supported 
 
 Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Auth-Gateway grant is already supported. A future service identity/client-auth-gateway model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
 
-## Hosting and deployment reference
+## Development environment — Docker-first
 
-Auth-Gateway is designed to run as an independently deployable service. The proposed production reference is a Linux VPS using Docker Compose, following the established AI-Gateway deployment pattern:
+The current implementation priority is local DEV. All application runtimes, databases, supporting services, build/test SDKs and migration tooling must run in Docker containers. Docker Compose is the baseline until an integrated workflow proves a better fit.
 
-~~~text
-Internet -> DNS / stable HTTPS issuer -> Nginx reverse proxy
-                                      |
-                               private Docker network
-                                      |
-                             Auth-Gateway ASP.NET Core host
-                               |                 |
-                         PostgreSQL       persistent key storage
-~~~
+AI-Gateway, Auth-Gateway and Rockpedia remain independently runnable. When developed together, they use one shared local PostgreSQL container with a separate database and least-privilege user for each application. They do not share application tables, credentials or migration ownership.
 
-The Auth-Gateway host serves the OIDC endpoints, provider callbacks and hosted login page. The optional AuthGateway.Blazor package is distributed to consumer applications as a NuGet package; it is not a separately hosted service. PostgreSQL remains private and uses a dedicated database and user. Data Protection and OIDC signing keys must persist across container replacement.
+The shared infrastructure Compose ownership and exact Docker network/service names are still open and will be decided across all three repositories. See [Docker-First Development Environment](docs/operations/development-environment.md) and [ADR-007](docs/decisions/ADR-007-docker-first-development.md).
 
-The intended delivery path is GitHub Actions -> immutable Docker image in GHCR -> controlled Docker Compose deployment on the VPS. Configuration and secrets are injected at runtime; encrypted off-host backups, restore testing, health checks and rollback are required.
+## HML and PRD hosting — deferred
 
-The topology is deliberately portable: the VPS vendor and whether PostgreSQL runs on the same host or a separate private database service remain configurable. The public issuer URL, however, must remain stable.
+HML and PRD topology, domains, hosting, deployment pipelines and shared infrastructure are not being decided in this repository independently. They will be designed together for AI-Gateway, Auth-Gateway and Rockpedia.
 
-**This is a proposed reference, not an implemented deployment.** The topology, Compose sketch, repository deployment layout, CI/CD flow, security boundaries and production checklist are documented in [Hosting and Deployment](docs/operations/hosting-and-deployment.md) and [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md).
+The VPS, Nginx, GHCR, GitHub Actions and production Compose material in [Hosting and Deployment](docs/operations/hosting-and-deployment.md) and [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md) is a future proposal only. It is not the DEV setup and is not an approved HML/PRD architecture.
 
 ## Identity and authorization responsibilities
 
