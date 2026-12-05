@@ -81,6 +81,7 @@ Each consumer must:
 The Auth-Gateway subject is an opaque stable identifier. Consumers must not parse it or assume it is an email, provider subject or database implementation detail.
 
 For browser applications, the proposed reusable integration is described in [Reusable Consumer Integration — BFF Libraries and Templates](reusable-consumer-integration.md). The shared packages provide implementation; each consumer runs and owns its own BFF, session store, cryptographic keys and local authorization. This is a proposed direction, not an approved package API or production implementation.
+The current disposable BFF spike has been reviewed for extraction readiness; see [BFF POC Technical Review](bff-poc-extraction-review.md) for concrete findings and the staged extraction plan. The POC remains a separate, non-production branch.
 
 ## 7. Data ownership and deployment
 
