@@ -202,6 +202,7 @@ services:
     networks:
       - application
       - data
+      - outbound
     volumes:
       - credentials-data-protection:/var/lib/credentials/data-protection
       - credentials-signing-keys:/var/lib/credentials/signing-keys
@@ -235,6 +236,8 @@ networks:
     internal: true
   data:
     internal: true
+  outbound:
+    # Outbound access is required for Google/GitHub federation and external services.
 
 volumes:
   credentials-postgres:
@@ -242,7 +245,7 @@ volumes:
   credentials-signing-keys:
 ~~~
 
-**Important:** the sketch deliberately marks the health-check command as a placeholder. A real image should expose a purpose-built readiness endpoint and use an appropriate health-check utility. Pin image versions/digests rather than deploying floating tags. Compose network design must allow Nginx to reach the host while keeping PostgreSQL inaccessible from the public edge.
+**Important:** the sketch deliberately marks the health-check command as a placeholder. A real image should expose a purpose-built readiness endpoint and use an appropriate health-check utility. Pin image versions/digests rather than deploying floating tags. Compose network design must allow Nginx to reach the host while keeping PostgreSQL inaccessible from the public edge. The Credentials host also needs controlled outbound Internet access for upstream Google/GitHub federation; give only the application the required egress path and do not expose its listening port publicly.
 
 If PostgreSQL is external, remove the Compose database service and configure a private/TLS database connection. The application deployment must not depend on a specific database hosting vendor.
 
