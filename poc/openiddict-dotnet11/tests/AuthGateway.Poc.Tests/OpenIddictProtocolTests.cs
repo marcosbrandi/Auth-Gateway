@@ -530,6 +530,7 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(
             new Uri("http://authgateway-poc-api:8080/connect/token?grant_type=authorization_code"),
             innerHandler.LastRequestUri);
+        Assert.AreEqual("localhost:7001", innerHandler.LastHost);
 
         using var externalRequest = new HttpRequestMessage(
             HttpMethod.Get,
@@ -543,11 +544,14 @@ public sealed class OpenIddictProtocolTests
     {
         public Uri? LastRequestUri { get; private set; }
 
+        public string? LastHost { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
             LastRequestUri = request.RequestUri;
+            LastHost = request.Headers.Host;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
     }
