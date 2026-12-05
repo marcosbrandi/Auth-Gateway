@@ -71,7 +71,7 @@ The multi-host tests create independent `WebApplicationFactory` host instances t
 
 - This is a POC, not the reusable `AuthGateway.Bff` package or `AuthGateway.Templates` template.
 - `EnsureCreated` is used only for disposable local/CI databases. No production migration or schema is defined.
-- The POC does not implement refresh-token revocation at the issuer on local logout; RP-Initiated Logout and Back-Channel Logout remain separate protocol work.
+- RP-Initiated Logout is now implemented as a separate OIDC flow in the POC and passed end-to-end CI validation in run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381). Local session revocation occurs before the OP redirect. Back-Channel Logout remains unimplemented. The POC does not implement refresh-token revocation at the issuer on local logout.
 - No custom idempotency extension, generic retry window or automatic retry after an ambiguous refresh outcome is implemented.
 - The Data Protection key ring is persisted but not encrypted with a production key-encryption mechanism.
 - No production key rotation, retention cleanup, distributed database failover or disaster-recovery exercise has been performed.
@@ -79,3 +79,12 @@ The multi-host tests create independent `WebApplicationFactory` host instances t
 
 
 See [BFF POC implementation review](bff-poc-code-review.md) for code-review findings addressed and remaining production blockers.
+
+
+## RP-Initiated Logout evidence
+
+The POC advertises the OpenIddict end-session endpoint, validates registered post-logout redirect URIs, and registers the exact BFF signed-out callback. The BFF's authenticated `POST /bff/logout/oidc` endpoint requires antiforgery validation, uses only the previously validated ID Token as `id_token_hint`, revokes the local session before redirecting, and relies on the OIDC middleware for protocol state and callback processing. The issuer clears its own cookie and returns to the registered callback.
+
+The end-to-end test verifies missing-CSRF rejection, invalid post-logout URI rejection, local revocation before OP redirect, presence of the ID Token hint/registered callback/state, and that the callback leaves the browser signed out. Workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) passed all build, protocol/security and Aspire smoke jobs on 2026-12-05.
+
+This does not implement Back-Channel Logout, issuer-wide session tracking, refresh-token revocation on logout, or production state/key persistence. The implementation remains disposable POC code.
