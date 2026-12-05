@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -15,6 +14,8 @@ public sealed class OpenIddictProtocolTests
 {
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
+    private string? _previousConnectionString;
+    private string? _previousIssuer;
 
     [TestInitialize]
     public void Initialize()
@@ -22,19 +23,16 @@ public sealed class OpenIddictProtocolTests
         var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POC_TEST_CONNECTION")
             ?? "Host=localhost;Port=5432;Database=authgateway_poc_tests;Username=postgres;Password=postgres";
 
+        _previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__authgateway-poc");
+        _previousIssuer = Environment.GetEnvironmentVariable("OpenIddict__Issuer");
+
+        // Minimal hosting reads configuration while Program.cs is executing.
+        // Set the standard environment keys before WebApplicationFactory starts the host.
+        Environment.SetEnvironmentVariable("ConnectionStrings__authgateway-poc", connectionString);
+        Environment.SetEnvironmentVariable("OpenIddict__Issuer", "https://localhost/");
+
         _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Development");
-                builder.ConfigureAppConfiguration((_, configuration) =>
-                {
-                    configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["ConnectionStrings:authgateway-poc"] = connectionString,
-                        ["OpenIddict:Issuer"] = "https://localhost/"
-                    });
-                });
-            });
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
 
         _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -48,6 +46,9 @@ public sealed class OpenIddictProtocolTests
     {
         _client?.Dispose();
         _factory?.Dispose();
+
+        Environment.SetEnvironmentVariable("ConnectionStrings__authgateway-poc", _previousConnectionString);
+        Environment.SetEnvironmentVariable("OpenIddict__Issuer", _previousIssuer);
     }
 
     [TestMethod]
