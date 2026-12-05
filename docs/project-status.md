@@ -30,7 +30,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
 - [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
 - [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client credentials; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
-- [x] Credentials first-party account administration proposal: same federated sign-in, original appsettings/environment bootstrap administrator, internal User/Administrator roles and administrator-managed role assignment.
+- [x] Credentials first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
 
 ## In progress / next
 
