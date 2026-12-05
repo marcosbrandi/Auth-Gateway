@@ -47,6 +47,7 @@ builder.Services
         options.ClientId = clientId;
         options.ClientSecret = clientSecret;
         options.ResponseType = "code";
+        options.ResponseMode = "query";
         options.UsePkce = true;
         options.SaveTokens = true;
         options.GetClaimsFromUserInfoEndpoint = false;
