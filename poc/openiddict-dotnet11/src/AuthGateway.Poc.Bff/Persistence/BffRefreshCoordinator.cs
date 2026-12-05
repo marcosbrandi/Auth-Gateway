@@ -132,7 +132,7 @@ public sealed class BffRefreshCoordinator(
         await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var session = await database.Sessions
-            .FromSqlInterpolated($"""SELECT * FROM bff_sessions WHERE "SessionHandleHash" = {lease.SessionHandleHash} FOR UPDATE""")
+            .FromSql($"""SELECT * FROM bff_sessions WHERE "SessionHandleHash" = {lease.SessionHandleHash} FOR UPDATE""")
             .SingleOrDefaultAsync(cancellationToken);
         if (session is null || session.RevokedAt is not null ||
             session.IdleExpiresAt <= now || session.AbsoluteExpiresAt <= now)
