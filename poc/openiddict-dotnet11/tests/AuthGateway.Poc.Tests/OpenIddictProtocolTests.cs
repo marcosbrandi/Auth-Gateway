@@ -718,6 +718,23 @@ public sealed class OpenIddictProtocolTests
         Assert.IsFalse(sessionCookieHeader.Contains("domain=", StringComparison.OrdinalIgnoreCase),
             "The session cookie must remain host-only.");
 
+        // A second independent host must be able to decrypt the cookie and retrieve
+        // the same ticket using only the shared PostgreSQL session/key stores.
+        using var replicaFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var replicaClient = replicaFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri(bffHost)
+        });
+        using var replicaRequest = new HttpRequestMessage(HttpMethod.Get, "/bff/session");
+        replicaRequest.Headers.Add("Cookie", sessionCookie);
+        using var replicaResponse = await replicaClient.SendAsync(replicaRequest);
+        Assert.AreEqual(HttpStatusCode.OK, replicaResponse.StatusCode,
+            "A separate BFF host must accept the persisted session cookie.");
+        using var replicaDocument = JsonDocument.Parse(await replicaResponse.Content.ReadAsStringAsync());
+        Assert.IsTrue(replicaDocument.RootElement.GetProperty("authenticated").GetBoolean());
+
         using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
         Assert.AreEqual(HttpStatusCode.OK, csrfResponse.StatusCode);
         using var csrfDocument = JsonDocument.Parse(await csrfResponse.Content.ReadAsStringAsync());
