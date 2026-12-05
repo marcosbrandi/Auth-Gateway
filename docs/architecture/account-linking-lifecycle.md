@@ -7,11 +7,11 @@ This document records the accepted one-to-many Account–ExternalIdentity relati
 
 ## 1. Problem
 
-Credentials initially supports Google and GitHub as upstream identity providers. A person may authenticate with Google at first and later attempt to sign in with GitHub.
+Auth-Gateway initially supports Google and GitHub as upstream identity providers. A person may authenticate with Google at first and later attempt to sign in with GitHub.
 
 The system must decide whether those two external identities represent:
-- one central Credentials Account with multiple sign-in methods; or
-- two separate Credentials Accounts, even if the person controls both identities.
+- one central Auth-Gateway Account with multiple sign-in methods; or
+- two separate Auth-Gateway Accounts, even if the person controls both identities.
 
 Email equality cannot answer this question. Providers may return the same email for different subjects, different verification semantics, or changing profile data.
 
@@ -27,19 +27,19 @@ Advantages:
 - Smaller initial attack surface.
 
 Disadvantages:
-- A person using both Google and GitHub can create separate Credentials accounts.
+- A person using both Google and GitHub can create separate Auth-Gateway accounts.
 - Consumer applications may create duplicate local profiles for the same human.
 - Changing or losing access to the original provider can require a difficult recovery process.
 - Adding a second provider later becomes a migration or account-merge problem.
 
-This option is appropriate only if Credentials intentionally treats each provider identity as a distinct account and accepts duplicate human accounts across providers.
+This option is appropriate only if Auth-Gateway intentionally treats each provider identity as a distinct account and accepts duplicate human accounts across providers.
 
 ### Option B — multiple external identities per Account, explicitly linked
 
 One Account may have multiple ExternalIdentity records. A new provider identity is linked only after the user has authenticated to the existing Account and separately proves control of the new provider identity.
 
 Advantages:
-- One stable Credentials subject across Google/GitHub sign-in methods.
+- One stable Auth-Gateway subject across Google/GitHub sign-in methods.
 - Users can add a recovery/sign-in option without changing consumer identity.
 - Consumer applications keep one local profile and ownership graph.
 - Provider additions do not require changing the downstream (iss, sub) contract.
@@ -54,7 +54,7 @@ Disadvantages:
 
 ### Option C — automatic linking by matching email
 
-Credentials silently links identities when provider emails match.
+Auth-Gateway silently links identities when provider emails match.
 
 **Rejected.** Email equality is not proof of control of both identities and is not a stable identity key. This option conflicts with accepted ADR-002.
 
@@ -63,21 +63,21 @@ Credentials silently links identities when provider emails match.
 ### New account registration
 
 1. User chooses Google or GitHub.
-2. Credentials validates the provider response, callback binding and required claims.
-3. Credentials resolves the exact external identity using trusted issuer/provider namespace plus opaque subject.
+2. Auth-Gateway validates the provider response, callback binding and required claims.
+3. Auth-Gateway resolves the exact external identity using trusted issuer/provider namespace plus opaque subject.
 4. If the identity already exists, load its linked Account.
 5. If it does not exist, apply registration policy and create an Account plus its first ExternalIdentity atomically.
-6. Issue the downstream Credentials identity using the stable Account subject.
+6. Issue the downstream Auth-Gateway identity using the stable Account subject.
 
 An email match must never silently attach the new identity to an existing Account.
 
 ### Link another provider
 
-1. User is already authenticated to a Credentials Account.
+1. User is already authenticated to a Auth-Gateway Account.
 2. Require recent authentication or step-up before a sensitive linking operation.
 3. User explicitly chooses the new provider.
-4. Credentials starts a provider-bound challenge and protects the callback against state/nonce and provider mix-up.
-5. Credentials validates the provider response and obtains the exact issuer/subject.
+4. Auth-Gateway starts a provider-bound challenge and protects the callback against state/nonce and provider mix-up.
+5. Auth-Gateway validates the provider response and obtains the exact issuer/subject.
 6. If the identity is unlinked, attach it to the current Account in one transaction.
 7. If it is already attached to the same Account, report that it is already linked.
 8. If it belongs to a different Account, reject the operation. Do not silently move it or merge accounts.
@@ -115,13 +115,13 @@ The authenticated user may enable or disable an already-linked external identity
 - Disabling blocks future sign-ins through that identity but retains the Account–ExternalIdentity association.
 - Unlinking removes the association and remains subject to the last-usable-method, step-up, audit and retention safeguards.
 
-A provider disabled globally by a Credentials administrator cannot be re-enabled by an individual user. Likewise, a consumer OIDC client's allowlist remains authoritative for that client. The initial recommendation is that a user's enabled/disabled preference is account-wide, while global and per-client policies are checked independently at login. The account settings experience is described in [User-Level External Provider Preferences](user-provider-preferences.md).
+A provider disabled globally by a Auth-Gateway administrator cannot be re-enabled by an individual user. Likewise, a consumer OIDC client's allowlist remains authoritative for that client. The initial recommendation is that a user's enabled/disabled preference is account-wide, while global and per-client policies are checked independently at login. The account settings experience is described in [User-Level External Provider Preferences](user-provider-preferences.md).
 
 ## 5. Invariants
 
 The following invariants are accepted:
 
-1. (trusted issuer/provider namespace, exact subject) is globally unique within Credentials.
+1. (trusted issuer/provider namespace, exact subject) is globally unique within Auth-Gateway.
 2. One external identity maps to at most one Account.
 3. One Account may own multiple external identities.
 4. Email and display name are profile attributes, never identity keys.
@@ -131,7 +131,7 @@ The following invariants are accepted:
 8. Unlinking never deletes the central Account or consumer-local profiles.
 9. The last usable sign-in method cannot be removed without an approved recovery alternative.
 10. Link, unlink, failed conflict and recovery events are auditable.
-11. Credentials Account subject remains stable when external identities are added or removed.
+11. Auth-Gateway Account subject remains stable when external identities are added or removed.
 12. Consumer applications continue to identify the user by validated (iss, sub).
 
 ## 6. Data-model implications
