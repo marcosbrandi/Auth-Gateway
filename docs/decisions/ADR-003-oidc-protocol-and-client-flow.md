@@ -10,6 +10,8 @@ Credentials must authenticate users centrally and provide a standard integration
 ## Proposal
 
 - Credentials will act as an OpenID Connect Provider for registered consuming applications.
+- Credentials will host the central login experience; consumers initiate it through the standard OIDC authorization endpoint rather than embedding upstream provider login screens.
+- Each client will have an explicit upstream-provider allowlist. The effective set is the intersection of globally configured/available providers and the providers enabled for that client. Enforcement is server-side.
 - Google and GitHub will initially act as upstream external identity providers to Credentials.
 - Browser-based clients will use Authorization Code flow with PKCE.
 - Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
@@ -26,6 +28,7 @@ OpenIddict is a candidate .NET implementation. It has not yet been selected. The
 - Access-token and ID-token lifetimes.
 - Refresh-token rotation, reuse detection and storage.
 - BFF versus SPA architecture and browser token storage.
+- Hosted login branding, client display-name/logo policy and provider-selection UX.
 - Consent, scopes, claims and userinfo contract.
 - Single logout, back-channel logout and revocation propagation.
 - Client authentication method and public/confidential client registration policy.
