@@ -10,7 +10,7 @@ Initial consumers:
 - Rockpedia
 - AI-Gateway
 
-The architecture must allow additional applications and external identity providers without coupling their business domains.
+The architecture must allow additional applications and external identity providers without coupling their business domains. Authorized Credentials administrators should be able to add and configure instances of already-supported authentication protocols dynamically, without a code deployment for each provider configuration.
 
 ## 2. Trust boundaries
 
@@ -25,7 +25,7 @@ A successful upstream sign-in does not automatically authorize access to a consu
 
 | Component | Responsibility |
 |---|---|
-| External provider registry | Defines supported upstream providers, global availability, configuration and claim mapping |
+| External provider registry and administration | Manages provider instances, protocol adapter selection, configuration, global availability and claim mapping |
 | Hosted login experience | Presents the central sign-in page for a validated OIDC authorization request |
 | Reusable Blazor component | Provides an optional NuGet Razor Class Library for consumers that want provider buttons embedded in their own Blazor page |
 | Client provider policy | Restricts which globally available upstream providers each registered OIDC client may use |
@@ -56,7 +56,13 @@ The component list is conceptual. It does not prescribe a project-per-component 
 
 Credentials owns the hosted login page and provider selection. A reusable Blazor component may alternatively render provider buttons inside a consumer's own page and initiate the same OIDC flow. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
 
-## 5. Consumer integration contract
+## 5. Dynamic external provider administration
+
+Provider instances are managed through a proposed Credentials administration UI. The initial generic adapter target is OpenID Connect. Administrators configure display name, stable internal key, issuer/authority, client ID, client secret, scopes and provider-specific options such as a Microsoft tenant. Credentials validates discovery metadata, generates the upstream callback URI, protects secrets and audits changes. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
+
+This is configuration-driven extensibility, not arbitrary endpoint execution. A new tenant or OIDC-compatible provider configuration can be added without code changes when the generic adapter supports its requirements. A new protocol or non-standard provider behavior still requires a reviewed adapter implementation. For standard OIDC federation, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be protected against SSRF, DNS rebinding and credential exfiltration.
+
+## 6. Consumer integration contract
 
 Each consumer must:
 - register as an OIDC client;
@@ -73,7 +79,7 @@ Each consumer must:
 
 The Credentials subject is an opaque stable identifier. Consumers must not parse it or assume it is an email, provider subject or database implementation detail.
 
-## 6. Data ownership and deployment
+## 7. Data ownership and deployment
 
 Credentials owns its own PostgreSQL database and database user. It may share a PostgreSQL server with other applications, but must not share application tables or rely on cross-database joins.
 
@@ -85,7 +91,7 @@ The proposed hosting reference is a VPS-based Docker Compose deployment: public 
 
 This is a proposed, portable reference. The VPS vendor, issuer hostname, same-host versus external PostgreSQL, TLS automation, key-management implementation and operational targets remain open. No production deployment is implied.
 
-## 7. Security requirements
+## 8. Security requirements
 
 - External identity key is issuer/provider namespace plus opaque subject.
 - Email is an attribute, not an account key.
@@ -98,7 +104,7 @@ This is a proposed, portable reference. The VPS vendor, issuer hostname, same-ho
 - Define rate limits, abuse controls, account recovery and security-event auditing before public launch.
 - Fail closed for inactive, blocked or unresolved identities.
 
-## 8. Application architecture
+## 9. Application architecture
 
 Credentials follows the same engineering architecture adopted by Rockpedia: **Clean Architecture for dependency direction, Vertical Slices for use-case organization, and lightweight CQRS where read and write responsibilities differ**. This is a shared engineering convention, not a shared domain model or shared runtime.
 
@@ -115,9 +121,9 @@ Use lightweight CQRS: distinguish queries from commands when useful, allow purpo
 
 The precise project split remains open until the first implementation scaffold demonstrates which boundaries merit separate assemblies.
 
-## 9. Decisions still open
+## 10. Decisions still open
 
-- OIDC server library: OpenIddict is a candidate, not selected.
+- OIDC server library: OpenIddict is a candidate, not selected.\n- Provider administration and generic OIDC adapter capability set; see the dynamic provider administration proposal.
 - Public registration and account recovery policy.
 - Whether Credentials exposes a first-party account-management UI in the first release.
 - BFF versus SPA client integration and browser token handling.
