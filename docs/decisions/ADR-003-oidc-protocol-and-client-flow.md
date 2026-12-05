@@ -19,6 +19,7 @@ Auth-Gateway must authenticate users centrally and provide a standard integratio
 - ID Tokens are for the OIDC client; Access Tokens are issued for explicit resource audiences and validated by the corresponding APIs. Consumer business roles and permissions remain local.
 - Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
 - Consumers will validate issuer, audience, signature, expiry, state, nonce and required claims as applicable.
+- The proposed end-to-end login, SSO reuse, per-client authorization, refresh and logout lifecycle is documented in [OIDC Authentication, Authorization and Session Lifecycle](../architecture/oidc-authentication-authorization-lifecycle.md); it remains proposed and does not close the listed owner decisions.
 - Auth-Gateway will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
 - Client-specific scopes and claims will be deliberately defined; consumers retain local authorization.
 
