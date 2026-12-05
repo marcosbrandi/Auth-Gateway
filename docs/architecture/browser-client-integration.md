@@ -52,7 +52,7 @@ Fit with Rockpedia:
 A server component handles the authorization code exchange and refresh-token custody, but the browser receives access tokens and calls resource APIs directly.
 
 Advantages:
-- Refresh tokens and client auth-gateway remain server-side.
+- Refresh tokens and client authentication credentials remain server-side.
 - The browser does not handle the full authorization flow or persistent refresh-token lifecycle.
 - API calls do not need to be proxied through the backend.
 
@@ -169,3 +169,20 @@ Before code:
 6. Run a threat-model review and an isolated end-to-end OIDC proof of concept.
 
 No OIDC package, token storage, cookie, client registration, API authentication or deployment is changed by this analysis.
+
+
+## 10. Initial consumer alignment — Rockpedia
+
+Rockpedia's accepted frontend technology is Blazor WebAssembly. That technology choice does not imply that the browser must be the OAuth client or that tokens should be exposed to browser code.
+
+The Rockpedia target architecture previously described the browser directly initiating Authorization Code + PKCE. This analysis recommends a confidential BFF as the stronger security direction. These are alternative client patterns, not interchangeable descriptions of the same flow.
+
+The current integration status is therefore **unresolved**:
+- BFF remains the preferred security direction to evaluate.
+- A token-mediating backend and a direct public Blazor WebAssembly client remain alternatives, each requiring explicit owner approval.
+- If BFF is selected, it belongs to Rockpedia and may be hosted as modules in its existing API host; Auth-Gateway must not become a shared consumer BFF.
+- No hosting domain, origin topology, cookie policy or HML/PRD target is selected by this analysis.
+
+See Rockpedia's [Auth-Gateway Integration Contract](https://github.com/marcosbrandi/Rockpedia/blob/foundation/architecture/docs/architecture/auth-gateway-integration-contract.md) for the consumer-side responsibilities and implementation gates.
+
+Do not implement a client flow or install an OIDC package until the consumer pattern, token/session contract, client registration and browser security requirements are approved.
