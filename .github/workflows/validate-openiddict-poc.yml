@@ -69,7 +69,7 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Run protocol and security integration tests
-        run: dotnet test tests/AuthGateway.Poc.Tests/AuthGateway.Poc.Tests.csproj --configuration Release --logger "trx;LogFileName=protocol-tests.trx"
+        run: dotnet test --project tests/AuthGateway.Poc.Tests/AuthGateway.Poc.Tests.csproj --configuration Release --results-directory TestResults --report-trx --report-trx-filename protocol-tests.trx
 
       - name: Upload test results
         if: always()
