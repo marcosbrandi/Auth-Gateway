@@ -263,14 +263,15 @@ A consumer identifies a central account by the pair **(`iss`, `sub`)**, not by e
 
 One Credentials account may have multiple linked external identities. Linking is explicit: the user must already be authenticated to the existing account and prove control of the new provider identity. Credentials does not automatically merge or link accounts based on matching email addresses.
 
-## Initial identity providers
+## External provider administration
 
-- Google
-- GitHub
+Google and GitHub are the initial upstream identity providers. The target design also includes a Credentials administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
 
-The provider model is intended to be extensible. Provider configuration, display metadata and claim normalization belong behind a provider integration boundary.
+For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Credentials validates discovery metadata, generates the upstream callback URI, protects secrets at rest and applies a server-enforced allowlist per consuming OIDC client.
 
-Each registered OIDC client will have a server-enforced allowlist of upstream providers. The hosted page and the optional Blazor component display only providers that are globally available and allowed for that client. Per-client provider configuration is a proposed design and must be completed before implementation.
+The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
+
+See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability is proposed and is not implemented yet.
 
 ## Technology and architecture direction
 
@@ -310,7 +311,7 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 | Stable external identity key (`iss` + `sub`) | Accepted direction |
 | Multiple external identities per Credentials account | Cardinality and core linking invariants accepted |
 | Consumer-owned local profiles and authorization | Accepted direction |
-| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |
+| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |\n| Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
 | Credentials-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
 | Reusable `Credentials.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
 | OpenIddict selection | Candidate; evaluation pending |
@@ -330,7 +331,7 @@ docs/
     account-linking-lifecycle.md
     account-linking-security-policy.md
     browser-client-integration.md
-    hosted-login-experience.md
+    hosted-login-experience.md\n    dynamic-provider-administration.md
     reusable-blazor-login-component.md
     vertical-slice-example.md
   operations/
@@ -340,14 +341,14 @@ docs/
     ADR-002-external-identity-linking.md
     ADR-003-oidc-protocol-and-client-flow.md
     ADR-004-application-architecture.md
-    ADR-005-hosting-and-deployment.md
+    ADR-005-hosting-and-deployment.md\n    ADR-006-dynamic-provider-registry.md
   research/
     ai-gateway-extraction.md
     oidc-server-library-evaluation.md
   project-status.md
 ```
 
-See [Hosting and Deployment](docs/operations/hosting-and-deployment.md), [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md), [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
+See [Hosting and Deployment](docs/operations/hosting-and-deployment.md), [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md), [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Dynamic Provider Administration](docs/architecture/dynamic-provider-administration.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
 
 ## Source material
 
