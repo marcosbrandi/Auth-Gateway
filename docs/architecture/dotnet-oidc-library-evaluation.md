@@ -96,7 +96,7 @@ The preferred browser pattern remains a **server-side BFF**:
 5. Blazor WebAssembly calls same-origin backend endpoints using cookie credentials.
 6. Backend applies CSRF defenses to state-changing requests and enforces local/central session eligibility.
 
-Microsoft's .NET 10 Blazor documentation explicitly supports cookie-authenticated API calls from WebAssembly using HttpClient and BrowserRequestCredentials.Include. This is available through .NET APIs; a custom JavaScript file is not inherently required. For cross-origin requests, credentialed CORS must be configured narrowly; same-origin hosting is simpler and avoids that CORS requirement.
+The .NET 11 Blazor documentation must be checked at POC time for cookie-authenticated API calls from WebAssembly using HttpClient and BrowserRequestCredentials.Include; the POC must verify the supported API surface end-to-end without custom JavaScript. This is available through .NET APIs; a custom JavaScript file is not inherently required. For cross-origin requests, credentialed CORS must be configured narrowly; same-origin hosting is simpler and avoids that CORS requirement.
 
 This does **not** mean every Blazor WASM application automatically behaves as a BFF. The backend must own the OIDC callback, confidential client, server-side token/session storage and protected API boundary. The Blazor client must not receive refresh tokens or a client secret.
 
@@ -112,7 +112,7 @@ Run the POC in a disposable branch or isolated sample, with Docker and Aspire as
 
 Use OpenIddict 7.10.1 or the latest security-patched stable 7.x available at execution time. Demonstrate:
 
-1. .NET 10 host and ASP.NET Core integration.
+1. .NET 11 host and ASP.NET Core integration.
 2. Authorization Code + PKCE S256, exact redirect URI, state and nonce.
 3. One OP browser session and SSO reuse across two test clients, with independent per-client assignment/provider/scope checks.
 4. ID Token with stable sub and sid, and discovery metadata behavior.
@@ -127,7 +127,7 @@ Use OpenIddict 7.10.1 or the latest security-patched stable 7.x available at exe
 
 If OpenIddict fails BCL/session/persistence gates or requires excessive custom protocol code, reproduce only the critical path in Duende:
 
-- same .NET 10 / Blazor WASM / cookie BFF topology;
+- same .NET 11 / Blazor WASM / cookie BFF topology;
 - server-side session lifecycle and BCL delivery;
 - custom persisted-grant store boundary;
 - refresh rotation/reuse and concurrency;
@@ -144,7 +144,7 @@ The selected library must pass all of the following:
 - Atomic code redemption and refresh rotation under concurrent requests.
 - Custom persistence can preserve the logical invariants without duplicating library-owned protocol records.
 - No custom JavaScript.
-- Compatible with .NET 10, Docker and Aspire development workflow.
+- Compatible with .NET 11, Docker and Aspire development workflow.
 - Licensing and long-term maintenance acceptable to the owner.
 
 ## 7. Cost policy and recommendation
@@ -190,6 +190,6 @@ No ADR is accepted by this evaluation. The selected package, BFF placement, toke
 - [BFF licensing and trial mode](https://docs.duendesoftware.com/general/licensing/)
 
 ### Microsoft and OIDC
-- [Blazor WebAssembly cookie authentication and HttpClient](https://learn.microsoft.com/en-us/aspnet/core/blazor/call-web-api?view=aspnetcore-10.0)
+- [Blazor WebAssembly cookie authentication and HttpClient](https://learn.microsoft.com/en-us/aspnet/core/blazor/call-web-api?view=aspnetcore-11.0)
 - [Secure Blazor WebAssembly with ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/blazor/security/webassembly/standalone-with-identity)
 - [OIDC Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0-final.html)
