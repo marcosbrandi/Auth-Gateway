@@ -67,7 +67,7 @@ Provider instances allowed for this OIDC client
 
 The component receives only safe presentation metadata. It does not receive upstream endpoints, client IDs or secrets. Provider selection is revalidated by Credentials when the OIDC authorization request is processed.
 
-Credentials is authoritative. There are no provider selection flags in the component API. If an application needs to restrict available providers, that policy is configured by an authorized administrator in Credentials, not by consumer markup.
+Credentials is authoritative. There are no provider selection flags in the component API. The consuming application's authorized owner selects the allowed provider instances for that OIDC client through its client configuration in Credentials; the browser and component cannot alter that policy.
 
 The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers the allowed providers at runtime and starts the authorization flow; it does not:
 
@@ -299,7 +299,7 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 - Use `(iss, sub)` as the central identity key; never auto-link by email.
 - Keep local roles, permissions and business authorization in each consuming application.
 - Do not embed the hosted login page in an iframe.
-- Provider selection belongs to each registered consumer OIDC client's trusted configuration in Credentials. The reusable Blazor component discovers the selected providers dynamically and exposes no provider-specific parameters.
+- Each consumer application owner selects provider instances for its registered OIDC client through Credentials' trusted client configuration. The reusable Blazor component discovers the selected providers dynamically and exposes no provider-specific parameters.
 - Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
 
 ## Current status
