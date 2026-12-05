@@ -41,7 +41,7 @@ builder.Services
         options.Authority = authority;
         options.ClientId = clientId;
         options.ClientSecret = clientSecret;
-        options.ResponseType = OpenIdConnectResponseType.Code;
+        options.ResponseType = "code";
         options.UsePkce = true;
         options.SaveTokens = true;
         options.GetClaimsFromUserInfoEndpoint = false;
