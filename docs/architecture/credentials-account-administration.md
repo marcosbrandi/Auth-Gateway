@@ -1,38 +1,38 @@
-# Credentials Account Registration and Administration
+# Auth-Gateway Account Registration and Administration
 
 **Status:** Bootstrap administrator and central administration responsibility accepted; detailed registration and recovery policies remain open. No implementation exists.
 
 ## 1. Purpose and boundary
 
-Credentials needs an internal account and administration model for operating its own identity service. This is separate from the local user, role and permission models of Rockpedia, AI-Gateway and other consumer applications.
+Auth-Gateway needs an internal account and administration model for operating its own identity service. This is separate from the local user, role and permission models of Rockpedia, AI-Gateway and other consumer applications.
 
-A Credentials administrator is authorized to manage Credentials itself: global upstream provider instances, OIDC clients and their provider allowlists, account administration and security settings. Credentials administrator privileges are not automatically issued to consumer applications and do not make the person an administrator in those applications.
+A Auth-Gateway administrator is authorized to manage Auth-Gateway itself: global upstream provider instances, OIDC clients and their provider allowlists, account administration and security settings. Auth-Gateway administrator privileges are not automatically issued to consumer applications and do not make the person an administrator in those applications.
 
-## 2. Authentication of Credentials users
+## 2. Authentication of Auth-Gateway users
 
-Users of the Credentials administration/account portal authenticate through the same central identity system Credentials provides to consumer applications.
+Users of the Auth-Gateway administration/account portal authenticate through the same central identity system Auth-Gateway provides to consumer applications.
 
-The portal uses the Credentials-hosted authentication experience and the globally configured upstream provider instances:
-1. The user opens the Credentials portal.
-2. Credentials offers the globally enabled upstream sign-in providers appropriate for its own first-party portal client.
+The portal uses the Auth-Gateway-hosted authentication experience and the globally configured upstream provider instances:
+1. The user opens the Auth-Gateway portal.
+2. Auth-Gateway offers the globally enabled upstream sign-in providers appropriate for its own first-party portal client.
 3. The user completes the selected provider's normal authorization flow.
-4. Credentials resolves the exact trusted external identity (issuer/provider namespace plus opaque subject) to a central Account.
-5. Credentials loads the account's internal status and administrative role before authorizing portal operations.
+4. Auth-Gateway resolves the exact trusted external identity (issuer/provider namespace plus opaque subject) to a central Account.
+5. Auth-Gateway loads the account's internal status and administrative role before authorizing portal operations.
 
-There is no separate local password store or second authentication system introduced solely for administrators. The portal itself is an OIDC client of the Credentials issuer, using a first-party client registration and the approved browser-client security pattern.
+There is no separate local password store or second authentication system introduced solely for administrators. The portal itself is an OIDC client of the Auth-Gateway issuer, using a first-party client registration and the approved browser-client security pattern.
 
 ## 3. Initial administrator bootstrap
 
-The first Credentials administrator is initialized from the original protected appsettings/environment bootstrap configuration. The bootstrap identifies the intended administrator by **email address**; it does not require an upstream provider to be configured before the first administrative access.
+The first Auth-Gateway administrator is initialized from the original protected appsettings/environment bootstrap configuration. The bootstrap identifies the intended administrator by **email address**; it does not require an upstream provider to be configured before the first administrative access.
 
 The initial bootstrap is deliberately distinct from normal authentication:
-- Before the first administrator exists, Credentials may expose a temporary, tightly restricted setup flow.
-- The operator supplies the email configured for the bootstrap administrator. Credentials compares it with the configured value to identify the intended initial account.
+- Before the first administrator exists, Auth-Gateway may expose a temporary, tightly restricted setup flow.
+- The operator supplies the email configured for the bootstrap administrator. Auth-Gateway compares it with the configured value to identify the intended initial account.
 - This email comparison is **not authentication** and is not proof that the operator controls that mailbox. Knowledge of an email address alone must never grant an Administrator session.
 - The temporary setup flow must therefore be protected by a separate, one-time proof or a comparably strong operational restriction. The exact mechanism (for example, a one-time bootstrap secret supplied out-of-band, a one-shot administrative command, or a private management channel) remains an open security decision.
 - The temporary setup flow provisions a stable central Account and grants the initial internal Administrator role. It then allows the administrator to configure at least one upstream provider and explicitly link an external identity by completing that provider's normal authorization flow.
 - The bootstrap is considered complete only after the initial administrator has a usable linked external identity and the system has atomically recorded completion. Normal federated authentication is then used for subsequent access.
-- No provider name, issuer or provider-specific credential is required in the bootstrap email configuration. Providers are configured through the normal Credentials administration model after the protected initial setup begins.
+- No provider name, issuer or provider-specific credential is required in the bootstrap email configuration. Providers are configured through the normal Auth-Gateway administration model after the protected initial setup begins.
 - Bootstrap is available only while no initial Administrator has been securely established. It is one-time, idempotent, concurrency-safe and auditable; restarts must not reopen it or re-grant privileges.
 - The temporary bootstrap authority must expire or be invalidated after completion. A configuration flag alone must not silently reopen a completed bootstrap.
 
@@ -40,22 +40,22 @@ The email is an **account locator**, not an identity key. The linked external id
 
 The exact appsettings key names and the bootstrap protection mechanism must be finalized before implementation. The existing bootstrap configuration contract is preserved conceptually; this proposal does not silently replace it with a provider-specific configuration.
 
-## 4. Internal Credentials roles
+## 4. Internal Auth-Gateway roles
 
 The initial central role model is deliberately small:
 
 | Role | Capabilities |
 |---|---|
-| User | Manage own Credentials account, linked external identities and sign-in preferences |
-| Administrator | All User capabilities plus global provider administration, OIDC client administration, user/role administration and Credentials security/operations settings |
+| User | Manage own Auth-Gateway account, linked external identities and sign-in preferences |
+| Administrator | All User capabilities plus global provider administration, OIDC client administration, user/role administration and Auth-Gateway security/operations settings |
 
 Every newly registered account receives the ordinary User role by default. No upstream provider, consumer application or user-controlled profile claim can grant the Administrator role.
 
-Credentials roles are internal to Credentials. They are not a shared RBAC system and are not automatically emitted as consumer application roles. A consumer continues to map the stable Credentials identity (iss, sub) to its own local user and applies its own authorization policy.
+Auth-Gateway roles are internal to Auth-Gateway. They are not a shared RBAC system and are not automatically emitted as consumer application roles. A consumer continues to map the stable Auth-Gateway identity (iss, sub) to its own local user and applies its own authorization policy.
 
 ## 5. Granting and revoking administrator privileges
 
-After bootstrap, an existing active Administrator can promote an existing Credentials Account to Administrator or demote an Administrator to User through the Credentials administration UI.
+After bootstrap, an existing active Administrator can promote an existing Auth-Gateway Account to Administrator or demote an Administrator to User through the Auth-Gateway administration UI.
 
 Controls:
 - Only an authenticated, authorized Administrator may perform the operation.
@@ -70,11 +70,11 @@ Controls:
 
 The first-release registration policy must be explicit. The recommended direction is that a successful, permitted upstream sign-in may create a normal User Account when registration is enabled; it must never create an Administrator. Whether public/self-service registration is open, invitation-only or restricted to approved domains remains a separate decision.
 
-Credentials must also define account activation/deactivation, suspension, recovery and audit behavior. A disabled or suspended central Account must not be able to access the Credentials portal or obtain new tokens, subject to the final session-revocation policy.
+Auth-Gateway must also define account activation/deactivation, suspension, recovery and audit behavior. A disabled or suspended central Account must not be able to access the Auth-Gateway portal or obtain new tokens, subject to the final session-revocation policy.
 
 ## 7. Authorization enforcement
 
-The UI may hide or disable administrative controls for ordinary users, but that is presentation only. Every administrative API/use case must independently enforce the internal Credentials Administrator policy on the server.
+The UI may hide or disable administrative controls for ordinary users, but that is presentation only. Every administrative API/use case must independently enforce the internal Auth-Gateway Administrator policy on the server.
 
 Do not trust:
 - a role value supplied by the browser;
@@ -87,7 +87,7 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 
 ## 8. Acceptance criteria
 
-- The Credentials portal authenticates through the same upstream provider federation as consumer identities.
+- The Auth-Gateway portal authenticates through the same upstream provider federation as consumer identities.
 - The first administrator is identified by the configured bootstrap email; no upstream provider is required for initial setup.
 - Email comparison alone never authenticates the operator; a separate one-time proof or comparably strong operational restriction protects the temporary setup flow.
 - The initial administrator explicitly links a federated identity before bootstrap is considered complete.
@@ -95,7 +95,7 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 - New accounts receive User, never Administrator, by default.
 - An Administrator can promote/demote other accounts through server-authorized use cases.
 - The last active Administrator cannot be accidentally removed or demoted.
-- Credentials internal roles are not automatically propagated as consumer business roles.
+- Auth-Gateway internal roles are not automatically propagated as consumer business roles.
 - Administrative operations and bootstrap events are auditable.
 - Provider-supplied role claims and user-controlled profile data cannot grant administrative access.
 
