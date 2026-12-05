@@ -54,11 +54,13 @@ public sealed class EfTicketStore(
             var existingSession = await database.Sessions.SingleOrDefaultAsync(
                 session => session.SessionHandleHash == hash);
             if (existingSession is null || existingSession.RevokedAt is not null ||
+                existingSession.IdleExpiresAt <= now ||
                 existingSession.AbsoluteExpiresAt <= now)
             {
                 throw new InvalidOperationException("The BFF session is no longer active.");
             }
 
+            EnsureSessionBinding(existingSession, ticket);
             existingSession.ProtectedTicket = protectedTicket;
             existingSession.LastSeenAt = now;
             existingSession.IdleExpiresAt = Min(
@@ -100,11 +102,12 @@ public sealed class EfTicketStore(
         var session = await database.Sessions.SingleOrDefaultAsync(
             item => item.SessionHandleHash == hash && item.RevokedAt == null);
 
-        if (session is null || session.AbsoluteExpiresAt <= now)
+        if (session is null || session.IdleExpiresAt <= now || session.AbsoluteExpiresAt <= now)
         {
-            return;
+            throw new InvalidOperationException("The BFF session is no longer active.");
         }
 
+        EnsureSessionBinding(session, ticket);
         session.ProtectedTicket = Convert.ToBase64String(_protector.Protect(TicketSerializer.Default.Serialize(ticket)));
         session.LastSeenAt = now;
         session.IdleExpiresAt = Min(
@@ -135,7 +138,16 @@ public sealed class EfTicketStore(
         try
         {
             var serializedTicket = _protector.Unprotect(Convert.FromBase64String(session.ProtectedTicket));
-            return TicketSerializer.Default.Deserialize(serializedTicket);
+            var ticket = TicketSerializer.Default.Deserialize(serializedTicket);
+            if (ticket is null ||
+                !ticket.Properties.Items.TryGetValue("bff.session-hash", out var storedHash) ||
+                !string.Equals(storedHash, hash, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            EnsureSessionBinding(session, ticket);
+            return ticket;
         }
         catch (CryptographicException)
         {
@@ -180,6 +192,19 @@ public sealed class EfTicketStore(
         }
 
         await transaction.CommitAsync();
+    }
+
+    private void EnsureSessionBinding(BffSessionRecord session, AuthenticationTicket ticket)
+    {
+        var subject = ticket.Principal.FindFirst("sub")?.Value
+            ?? ticket.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (!string.Equals(session.ClientId, _clientId, StringComparison.Ordinal) ||
+            !string.Equals(session.Issuer, _issuer, StringComparison.Ordinal) ||
+            !string.Equals(session.Subject, subject, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The BFF ticket does not match its persisted session binding.");
+        }
     }
 
     private static string HashHandle(string handle) =>
