@@ -72,6 +72,8 @@ The external provider subject and Credentials subject are different namespaces. 
 
 ## 3. User-level provider preferences
 
+**Accepted responsibility split:** Credentials administrators own global provider configuration and OAuth client credentials; authenticated users own the enable/disable preference for their linked external identities; consumer-client owners control the separate per-client allowlist. Detailed account-wide versus per-client preference semantics remain open.
+
 Provider availability has three independent policy layers:
 1. Credentials administrator configures and globally enables the provider instance, including the upstream ClientId and ClientSecret.
 2. An authorized consumer OIDC client owner selects which globally enabled instances that application may offer.
