@@ -4,7 +4,8 @@
 |---|---|
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
 | [Hosting and deployment reference](operations/hosting-and-deployment.md) | Reproducible VPS/Docker Compose topology, persistent identity keys, CI/CD, backup and operations |
-| [Dynamic provider administration](architecture/dynamic-provider-administration.md) | Admin-managed external provider instances, OIDC configuration, Microsoft example and endpoint/secret security |\n| [Identity model](architecture/identity-model.md) | Central account, external identities, issuer/subject and consumer mapping |
+| [Dynamic provider administration](architecture/dynamic-provider-administration.md) | Admin-managed external provider instances, OIDC configuration, Microsoft example and endpoint/secret security |
+| [Consumer provider setup wizard](architecture/consumer-provider-setup-wizard.md) | Consumer-client provider selection, server-side allowlist and generated JSON configuration |\n| [Identity model](architecture/identity-model.md) | Central account, external identities, issuer/subject and consumer mapping |
 | [Account linking lifecycle](architecture/account-linking-lifecycle.md) | Options and accepted core rules for linking/unlinking multiple external identities |
 | [Account linking security policy proposal](architecture/account-linking-security-policy.md) | Proposed step-up, session revocation, retention, recovery, audit and profile-refresh policies |
 | [Browser client integration analysis](architecture/browser-client-integration.md) | BFF, token-mediating backend and SPA trade-offs for Blazor WebAssembly consumers |
