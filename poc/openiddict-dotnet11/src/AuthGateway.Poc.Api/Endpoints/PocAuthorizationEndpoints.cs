@@ -60,7 +60,7 @@ public static class PocAuthorizationEndpoints
             context.Response.Headers.Pragma = "no-cache";
             context.Response.Headers.ContentSecurityPolicy =
                 "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-            context.Response.Headers.ReferrerPolicy = "no-referrer";
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
 
             var tokens = antiforgery.GetAndStoreTokens(context);
             var encodedReturnUrl = HtmlEncoder.Default.Encode(returnUrl ?? "/");
