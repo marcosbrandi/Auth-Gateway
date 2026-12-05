@@ -52,7 +52,7 @@ The intended NuGet package is **`Credentials.Blazor`**, a Razor Class Library. T
 ```razor
 @* Login.razor *@
 
-<Credentials Google="true" GitHub="false" />
+<Credentials />
 ```
 
 The component retrieves the provider choices dynamically from Credentials for the registered OIDC client. It has no `Google`, `GitHub`, `Microsoft` or other provider-specific parameters. When an administrator adds a supported provider instance, it can appear in the component without changing the package or redeploying the consumer application.
