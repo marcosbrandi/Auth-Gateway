@@ -25,6 +25,12 @@ The refresh service previously copied an optional `id_token` from the token-endp
 
 **Change:** The POC no longer replaces the stored ID Token with an unvalidated refresh response. Any future use of a refreshed ID Token (for example as an RP-Initiated Logout hint) requires explicit OIDC validation first.
 
+### 4. Non-development configuration could inherit the POC client ID
+
+The BFF required an explicit authority and client secret outside Development, but the client ID still fell back to the disposable POC registration.
+
+**Change:** The BFF now requires an explicit `Oidc:ClientId` outside Development. The hard-coded POC client ID remains available only in Development.
+
 ## Remaining limitations / production blockers
 
 - **Data Protection key protection:** the POC persists its key ring in the BFF database but does not encrypt key material with a separately protected certificate or managed key. Database access therefore remains a high-value trust boundary. Production key encryption, rotation and restore testing are mandatory.
