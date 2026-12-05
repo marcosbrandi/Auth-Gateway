@@ -79,6 +79,8 @@ Revoking a refresh grant does not invalidate an already-issued self-contained ac
 
 The exact access-token lifetime, back-channel logout support and consumer behavior remain open. Do not promise instantaneous global revocation unless the selected token-validation architecture actually provides it.
 
+The logical record inventory, cardinalities, uniqueness constraints and transaction boundaries are consolidated in the [Logical Persistence Model and Transaction Invariants](logical-persistence-model.md).
+
 The consumer-facing notification format, Logout Token validation, durable delivery/retry and consumer acknowledgement requirements are specified in the [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md). The OP sid lifecycle and client-grant separation are specified in the [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md). The complete login, SSO reuse, client authorization, refresh and logout sequence is specified in the [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md). Central revocation must not depend on successful consumer delivery.
 
 ## 4. Unlinking, tombstones and re-linking
