@@ -5,7 +5,7 @@
 
 ## Context
 
-Auth-Gateway is a central identity authority. Its public issuer URL must remain stable, its database and cryptographic material must survive application redeployments, and its production deployment must be reproducible. The repository should contain enough operational guidance for another engineer to recreate the hosting environment without relying on undocumented manual steps.
+Auth-Gateway is a central identity authority. Its public issuer URL must remain stable, its database and cryptographic material must survive application redeployments, and any future production deployment must be reproducible. The current work is focused on local DEV; this proposal does not select HML or PRD topology. The repository should contain enough operational guidance for another engineer to recreate the hosting environment without relying on undocumented manual steps.
 
 The AI-Gateway deployment approach provides an existing reference: Docker images, GHCR, GitHub Actions and Docker Compose on a VPS. Auth-Gateway is independently deployed and owns its own database and secrets.
 
