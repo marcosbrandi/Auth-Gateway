@@ -106,7 +106,18 @@ A future account-recovery/merge process would need:
 
 Account merging is outside the first-release scope.
 
-## 4. Invariants
+## 4. User enablement versus identity linking
+
+The authenticated user may enable or disable an already-linked external identity as a sign-in method. This is not the same operation as linking or unlinking:
+
+- Connecting a provider proves control of a new external identity and links it to the current Account.
+- Enabling permits an already-linked identity to be used for future sign-ins.
+- Disabling blocks future sign-ins through that identity but retains the Account–ExternalIdentity association.
+- Unlinking removes the association and remains subject to the last-usable-method, step-up, audit and retention safeguards.
+
+A provider disabled globally by a Credentials administrator cannot be re-enabled by an individual user. Likewise, a consumer OIDC client's allowlist remains authoritative for that client. The initial recommendation is that a user's enabled/disabled preference is account-wide, while global and per-client policies are checked independently at login. The account settings experience is described in [User-Level External Provider Preferences](user-provider-preferences.md).
+
+## 5. Invariants
 
 The following invariants are accepted:
 
@@ -123,7 +134,7 @@ The following invariants are accepted:
 11. Credentials Account subject remains stable when external identities are added or removed.
 12. Consumer applications continue to identify the user by validated (iss, sub).
 
-## 5. Data-model implications
+## 6. Data-model implications
 
 The conceptual relationship is:
 
@@ -146,7 +157,7 @@ A unique (Issuer, Subject) constraint is required. Do not add a uniqueness const
 
 Whether unlinked identities are hard-deleted or retained as tombstones for audit and abuse prevention is open. If a tombstone is retained, it must not allow the identity to authenticate to the former Account.
 
-## 6. Decisions required
+## 7. Decisions required
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
@@ -160,12 +171,12 @@ Whether unlinked identities are hard-deleted or retained as tombstones for audit
 | AL-08 | Account merge | Exclude from first release; separate recovery process if ever needed | Proposed scope boundary |
 | AL-09 | Provider profile refresh | Define which claims are refreshed and which are user-managed | Open |
 
-## 7. Accepted decision and remaining approval gates
+## 8. Accepted decision and remaining approval gates
 
 Option B is accepted. One Account may link multiple external identities. The link operation must start from an authenticated Account, prove control of the new provider identity, and reject an identity already linked to another Account. Email matching never links or merges accounts. Account merging remains outside first-release scope.
 
 The cardinality and core invariants are approved; implementation remains blocked until the operational details listed in Section 6 (step-up freshness, unlink/session effects, identity retention, recovery and audit policy) are sufficiently defined. The accepted consumer identity remains stable (iss, sub).
 
-## 8. Validation disclaimer
+## 9. Validation disclaimer
 
 This is a domain/security design proposal only. No account data, database schema, migration, provider integration, UI or authentication behavior has been changed or validated.
