@@ -62,9 +62,23 @@ The public component must not expose provider-specific parameters or a compile-t
 
 The component obtains the provider choices dynamically from Credentials for its registered OIDC client. The response contains only safe presentation metadata (for example, stable provider-instance identifier, display name and optional approved icon reference); it must never contain upstream client IDs, secrets, tokens or internal endpoint configuration.
 
-The consuming application **does choose which providers it wants to use**, but this is a client-registration setting, not a provider-specific component parameter. The application owner selects provider instances for its OIDC client in Credentials' client configuration/administration surface. For example, Rockpedia may allow Google and Microsoft, while another application allows GitHub and Microsoft. Credentials stores and enforces that per-client selection.
+The consuming application chooses its preferred providers in its own configuration, using stable provider-instance keys rather than provider-specific component parameters. For example:
 
-The effective list is the intersection of globally enabled/available provider instances and the provider instances selected for the requesting OIDC client. The component discovers that list at runtime using the registered client context. It has no `Google`, `GitHub`, `Microsoft` parameters and no consumer-side provider list in Razor markup. The client owner can change the provider selection centrally without changing component code or publishing a new package. The component may support presentation customization (CSS, localization and accessible labels), but presentation customization cannot add or authorize providers.
+```json
+{
+  "Credentials": {
+    "Authority": "https://credentials.example.com",
+    "ClientId": "rockpedia-web",
+    "Providers": [ "google", "microsoft" ]
+  }
+}
+```
+
+A different application may configure `[ "github", "microsoft" ]`. These identifiers are values returned by Credentials' provider-discovery endpoint; they are not a compile-time enum or a list of built-in provider types. The same application can change this list through configuration without changing its Razor markup or rebuilding the RCL.
+
+At runtime, the component retrieves the provider instances available to the registered OIDC client and intersects that response with the consumer's configured `Providers` list. It displays only the intersection. If a configured key is no longer available, it is not displayed and the integration should report a diagnostic rather than silently substituting another provider.
+
+There are two different controls here: the consumer's `Providers` list expresses its desired subset; Credentials' per-client allowlist is the server-side maximum permission. The effective set is the intersection of globally enabled/available providers, the Credentials client allowlist and the consumer's configured list. The consumer can narrow the options, but cannot use its configuration to add a provider that Credentials has not enabled for that client. The same compiled package works when a new provider is registered; the consumer only needs to add the new returned key to its configuration if it wants to offer it.
 
 When a user selects a returned provider, the component starts the normal OIDC Authorization Code + PKCE request with a provider-selection hint. Credentials binds that hint to the validated authorization transaction and rechecks the current global and per-client policy before redirecting upstream. The hint is never an authorization grant; tampering, stale identifiers or a provider disabled after discovery must be rejected safely.
 
@@ -72,11 +86,12 @@ A newly configured provider that uses an already-supported protocol becomes avai
 
 ## 5. OIDC client configuration
 
-The component resolves the registered consumer configuration through dependency injection/options; the provider list is fetched dynamically at runtime. At minimum, integration requires:
+The component resolves the registered consumer configuration through dependency injection/options. At minimum, integration requires:
 - Credentials authority/issuer URL;
 - registered OIDC client identifier (public identifier for a browser client; never a secret);
 - exact registered redirect URI;
 - requested scopes;
+- an optional/required consumer-selected list of provider-instance keys, depending on the chosen package defaults;
 - a validated post-login navigation strategy.
 
 Do not accept an arbitrary return URL as a trusted redirect. The OIDC redirect URI must be registered and validated by Credentials. Any final in-app return path must be validated locally against allowed application-relative paths.
@@ -136,7 +151,7 @@ Do not create multiple packages before real reuse needs justify them. The first 
 |---|---|---|---|
 | BLAZOR-01 | Distribution | NuGet Razor Class Library owned by Credentials | Proposed |
 | BLAZOR-02 | Public component | `<Credentials />` with no provider-specific parameters | Proposed |
-| BLAZOR-03 | Provider discovery | Runtime list from Credentials, based on consumer-selected client policy; no fixed provider flags | Required invariant |
+| BLAZOR-03 | Provider discovery | Runtime discovery intersected with consumer-configured provider keys and server-side client allowlist | Required invariant |
 | BLAZOR-04 | Initial providers | Google/GitHub are initial data/configuration, not component API constants | Proposed |
 | BLAZOR-05 | Hosting compatibility | Verify WASM and Server separately | Open |
 | BLAZOR-06 | OIDC implementation | Standards-compliant Authorization Code + PKCE; no JS by default | Required constraint |
@@ -149,7 +164,7 @@ Before implementation:
 2. Resolve browser client versus BFF flow for each supported hosting model.
 3. Select and test a .NET OIDC client library against the no-JavaScript requirement.
 4. Define client configuration and safe return navigation.
-5. Verify consumer-selected client policy, runtime discovery and provider-selection hints cannot override server-side global/provider constraints.
+5. Verify consumer-configured provider keys and authorization-request hints can narrow, but never expand, the server-side client allowlist.
 6. Add component tests, protocol/security tests and a sample consumer app.
 7. Publish no package until a working sample is validated.
 
