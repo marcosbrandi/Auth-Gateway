@@ -92,6 +92,8 @@ When rotation is enabled, atomically consume the presented refresh token and iss
 
 Do not let refresh silently restore a suspended Account, disabled client, revoked grant or terminated OP session. Define absolute lifetime, inactivity timeout, renewal and reauthentication separately; a sliding refresh window must not extend the absolute limit indefinitely.
 
+For confidential BFF clients, serialize refresh requests across all replicas for the same grant/family; process-local locks are insufficient. Do not introduce a generic grace window for a consumed token. If the request may have reached the token endpoint but its outcome is unknown, the conservative initial behavior is reauthentication rather than retrying the old token. A custom idempotent-response extension remains an unselected future option and requires separate approval. See [BFF Refresh Protocol Integration](bff-refresh-protocol-integration.md) for the consumer-side state machine, lease-expiry rules and failure matrix.
+
 The first interactive-client proposal is no `offline_access` unless a distinct use case is approved. OIDC Back-Channel Logout says refresh tokens issued without `offline_access` for a session being logged out SHOULD be revoked; tokens issued with `offline_access` normally SHOULD NOT be revoked. Any later offline-access support therefore needs a deliberate policy and user-facing meaning, not an accidental flag.
 
 ## 4. Lifecycle and revocation matrix
