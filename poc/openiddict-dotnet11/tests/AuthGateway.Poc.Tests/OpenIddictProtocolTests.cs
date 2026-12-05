@@ -464,6 +464,9 @@ public sealed class OpenIddictProtocolTests
         var session = sessionDocument.RootElement;
         Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
         Assert.IsTrue(session.GetProperty("hasServerSideAccessToken").GetBoolean());
+        var serverTicketStore = bffFactory.Services.GetRequiredService<InMemoryTicketStore>();
+        Assert.IsTrue(serverTicketStore.HasServerSideAccessToken,
+            "The access token must be present in the server-side ticket store.");
         Assert.IsFalse(sessionJson.Contains("access_token", StringComparison.OrdinalIgnoreCase));
         Assert.IsFalse(sessionJson.Contains("id_token", StringComparison.OrdinalIgnoreCase));
         Assert.IsFalse(sessionJson.Contains("eyJ", StringComparison.Ordinal));
@@ -478,6 +481,9 @@ public sealed class OpenIddictProtocolTests
             value.StartsWith("rockpedia-bff.session=", StringComparison.Ordinal));
         Assert.IsTrue(sessionCookieHeader.Contains("httponly", StringComparison.OrdinalIgnoreCase));
         Assert.IsTrue(sessionCookieHeader.Contains("secure", StringComparison.OrdinalIgnoreCase));
+        Assert.IsTrue(sessionCookieHeader.Contains("samesite=lax", StringComparison.OrdinalIgnoreCase));
+        Assert.IsFalse(sessionCookieHeader.Contains("domain=", StringComparison.OrdinalIgnoreCase),
+            "The session cookie must remain host-only.");
 
         using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
         Assert.AreEqual(HttpStatusCode.OK, csrfResponse.StatusCode);
