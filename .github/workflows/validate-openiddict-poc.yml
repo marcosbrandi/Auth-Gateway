@@ -105,6 +105,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export ASPIRE_CLI_TELEMETRY_OPTOUT=1
           LOG_FILE="$RUNNER_TEMP/authgateway-aspire.log"
           dotnet tool run aspire -- run --apphost src/AuthGateway.Poc.AppHost/AuthGateway.Poc.AppHost.csproj --non-interactive --nologo >"$LOG_FILE" 2>&1 &
           APPHOST_PID=$!
@@ -114,6 +115,12 @@ jobs:
             wait "$APPHOST_PID" 2>/dev/null || true
             if [ "$status" -ne 0 ]; then
               cat "$LOG_FILE"
+              echo "Docker resources at failure:"
+              docker ps -a || true
+              for container_id in $(docker ps -aq); do
+                echo "Container logs: $container_id"
+                docker logs --tail 100 "$container_id" || true
+              done
             fi
             exit "$status"
           }
@@ -142,7 +149,13 @@ jobs:
 
           curl -fsS http://localhost:7001/health/live
           curl -fsS http://localhost:7002/health/live
-          curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o /dev/null http://localhost:7002/bff/login
+          LOGIN_STATUS=$(curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o "$RUNNER_TEMP/bff-login.body" -w '%{http_code}' http://localhost:7002/bff/login)
+          echo "BFF login challenge HTTP status: $LOGIN_STATUS"
+          cat "$RUNNER_TEMP/bff-login.headers"
+          if [ "$LOGIN_STATUS" != "302" ]; then
+            cat "$RUNNER_TEMP/bff-login.body"
+            exit 1
+          fi
           grep -qiE '^Location: http://localhost:7001/connect/authorize\?' "$RUNNER_TEMP/bff-login.headers"
           grep -qi 'client_id=rockpedia-bff-poc' "$RUNNER_TEMP/bff-login.headers"
           grep -qi 'code_challenge_method=S256' "$RUNNER_TEMP/bff-login.headers"
