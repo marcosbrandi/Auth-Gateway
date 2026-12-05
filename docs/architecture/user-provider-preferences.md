@@ -51,7 +51,7 @@ Disabling a method must not delete the ExternalIdentity, revoke unrelated consum
 - The user cannot enable an identity linked to another Account.
 - Disabling/unlinking the last usable sign-in method is blocked unless an independently approved recovery method remains.
 - All connect, enable, disable, unlink, conflict and recovery operations are auditable.
-- Provider disablement by a Auth-Gateway administrator overrides all user preferences.
+- Provider disablement by an Auth-Gateway administrator overrides all user preferences.
 - A consumer OIDC client's allowlist overrides user preference for that client; it does not unlink or globally disable the user's identity.
 - Provider secrets are never exposed to users or browser clients.
 
@@ -75,7 +75,7 @@ SignInEnabled is a candidate per-identity account preference. It must not be con
 
 The exact semantics of enabling one identity across all consumer clients versus a client-specific preference remain to be finalized. The initial recommendation is account-wide enablement, with client policy applied independently at each login transaction.
 
-## 7. Relationship to upstream OAuth auth-gateway
+## 7. Relationship to upstream OAuth credentials
 
 For standard OIDC/OAuth federation, the upstream ClientId and ClientSecret belong to the provider integration registered by the Auth-Gateway administrator. Users normally do not create their own OAuth applications or submit their own ClientIds/ClientSecrets.
 
