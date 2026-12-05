@@ -15,6 +15,7 @@ Auth-Gateway must authenticate users centrally and provide a standard integratio
 - Google and GitHub will initially act as upstream external identity providers to Auth-Gateway.
 - Browser-based clients will use Authorization Code flow with PKCE (S256); confidential BFF clients should also use PKCE.
 - A confidential BFF is the preferred browser architecture for evaluation. Static-hosting compatibility, exact origin/site topology, cookies, CSRF and CORS must be resolved before approval.
+- OIDC client registration, Client Manager delegation, exact redirect URI governance, resource audiences and least-privilege scopes will follow the proposed [OIDC Client Registration and Delegated Management Policy](../architecture/oidc-client-registration-policy.md).
 - ID Tokens are for the OIDC client; Access Tokens are issued for explicit resource audiences and validated by the corresponding APIs. Consumer business roles and permissions remain local.
 - Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
 - Consumers will validate issuer, audience, signature, expiry, state, nonce and required claims as applicable.
