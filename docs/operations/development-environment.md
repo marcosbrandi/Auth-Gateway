@@ -1,4 +1,4 @@
-# Development Environment — Docker-First
+# Development Environment — Aspire + Docker
 
 **Status:** Accepted development baseline  
 **Scope:** Local development only  
@@ -16,17 +16,17 @@ This document does not decide HML or PRD. Their topology, hosting, domains, depl
 
 1. **Docker is mandatory in DEV.** Do not require developers to install or run application runtimes or databases directly on the host.
 2. **Docker Compose is the baseline orchestrator** for local containers until a concrete integrated workflow demonstrates a better fit.
-3. **Projects remain independently runnable.** A developer can run only AI-Gateway, Auth-Gateway or Rockpedia, without starting the other application containers.
-4. **Integrated development shares infrastructure.** When multiple projects run together, they use one shared local PostgreSQL service rather than starting redundant PostgreSQL containers.
-5. **Database isolation remains mandatory.** The shared PostgreSQL server contains a separate database and least-privilege database user for each application:
+5. **Projects remain independently runnable.** A developer can run only AI-Gateway, Auth-Gateway or Rockpedia, without starting the other application containers.
+6. **Integrated development shares infrastructure.** When multiple projects run together, they use one shared local PostgreSQL service rather than starting redundant PostgreSQL containers.
+7. **Database isolation remains mandatory.** The shared PostgreSQL server contains a separate database and least-privilege database user for each application:
    - AI-Gateway: database/user dedicated to AI-Gateway.
    - Auth-Gateway: database/user dedicated to Auth-Gateway.
    - Rockpedia: database/user dedicated to Rockpedia.
-6. **No shared application tables or cross-database joins.** Sharing a PostgreSQL server is an infrastructure decision, not shared data ownership.
-7. **Container-to-container communication uses Docker DNS and networks.** Applications connect to the PostgreSQL service by its Compose service name and internal port, not through a host-published address.
-8. **Persistent local data uses Docker volumes.** Container replacement must not erase developer databases.
-9. **Configuration and secrets stay outside images and source control.** Commit safe .env.example templates; ignore real .env files and local secret material.
-10. **Build, test and migration commands run in containers.** The host IDE may edit source and attach a debugger, but the documented, reproducible execution path must not depend on host-installed .NET or PostgreSQL runtimes.
+8. **No shared application tables or cross-database joins.** Sharing a PostgreSQL server is an infrastructure decision, not shared data ownership.
+9. **Container-to-container communication uses Docker DNS and networks.** Applications connect to PostgreSQL through Aspire service references/configuration and Docker-internal networking, not through a host-published address.
+10. **Persistent local data uses Docker volumes.** Container replacement must not erase developer databases.
+11. **Configuration and secrets stay outside images and source control.** Commit safe .env.example templates; ignore real .env files and local secret material.
+12. **Build, test and migration commands run in containers.** The host IDE may edit source and attach a debugger, but the documented, reproducible execution path must not depend on host-installed .NET or PostgreSQL runtimes.
 
 ## 3. Two supported development modes
 
@@ -60,17 +60,21 @@ Developer workstation
        own DB/user own DB/user own DB/user
 ~~~
 
-The diagram describes the intended DEV topology, not an implemented Compose stack.
+The diagram describes the intended DEV topology, not an implemented Aspire AppHost.
 
-## 4. Compose and network responsibilities
+## 4. Aspire AppHost and cross-repository orchestration
 
-The ecosystem needs one shared infrastructure Compose definition responsible for the PostgreSQL container, persistent volume, initialization and shared Docker network.
+Aspire AppHost is the mandatory entry point for starting and observing DEV resources. It models application containers, shared infrastructure, dependencies, service discovery, configuration, startup ordering and health checks.
 
-Each application repository remains responsible for its own application containers, build context, runtime configuration and health checks. Its Compose definition joins the pre-existing shared network rather than creating another PostgreSQL server in integrated mode.
+Each project must remain independently runnable through its own development workflow. The integrated ecosystem must also support running AI-Gateway, Auth-Gateway and Rockpedia together without duplicating shared infrastructure.
 
-The exact repository or folder that owns the shared infrastructure Compose definition is still open. Do not create three competing copies of the shared PostgreSQL service. Do not introduce a new repository solely by assumption; evaluate ownership and developer workflow across all three repositories first.
+The final ownership of the integrated AppHost is a cross-repository decision. Options include a dedicated ecosystem orchestration repository or a clearly designated existing repository. Do not assume that one project's AppHost should become the permanent owner of all three projects without reviewing repository boundaries and developer workflow.
 
-A stable Docker network name and PostgreSQL service name must be agreed before implementing the Compose files. Names shown in examples are placeholders until that cross-project review.
+The shared PostgreSQL resource must be represented once in the integrated Aspire application model. Individual project workflows may attach to that shared infrastructure rather than creating competing PostgreSQL instances. The exact Aspire composition mechanism, repository location, resource names and Docker network names remain open until the three repositories are reviewed together.
+
+Aspire project resources that run directly on the host do not satisfy this policy. Application workloads must be represented as Docker/container resources, using Dockerfiles or another supported container resource mechanism. A successful AppHost launch alone is not proof: acceptance requires verifying that the application processes are running inside Docker containers.
+
+Docker Compose may be generated or used as an auxiliary interoperability artifact where useful, but it must not become a second, independently maintained source of truth alongside Aspire.
 
 ## 5. Database isolation and initialization
 
@@ -121,7 +125,7 @@ Until that is proven, Docker Compose remains the documented baseline. Do not add
 - GHCR publication and production deployment workflows.
 - Shared production PostgreSQL placement, backups, monitoring and high availability.
 - Final ownership/repository location of the shared DEV infrastructure Compose definition.
-- Final Docker network/service names and exact Compose filenames.
+- Final Docker network/service names and exact AppHost and Docker resource names.
 
 These topics must be decided together across AI-Gateway, Auth-Gateway and Rockpedia rather than independently in this repository.
 
