@@ -40,6 +40,10 @@ The following versions were checked against the official .NET release/download p
 | Aspire.Hosting.AppHost | 17.0.1 | Targets net10.0 and is NuGet-compatible with net11.0 |
 | Aspire.Hosting.PostgreSQL | 17.0.1 | Targets net10.0 and is compatible with net11.0 |
 | OpenIddict.AspNetCore | 7.10.1 | Stable release, compatible with net11.0; Apache-2.0 |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 11.0.0 | Stable ASP.NET Core 11 package |
+| Microsoft.EntityFrameworkCore | 11.0.0 | Stable EF Core 11 package |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 11.0.0 | Stable Data Protection EF Core provider |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0 | Stable PostgreSQL provider compatible with EF Core 11 |
 
 References:
 - [.NET 11 downloads and SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
@@ -50,10 +54,17 @@ References:
 - [Aspire.Hosting.PostgreSQL 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.PostgreSQL/17.0.1)
 - [OpenIddict.AspNetCore 7.10.1](https://www.nuget.org/packages/OpenIddict.AspNetCore/7.10.1)
 - [OpenIddict releases](https://github.com/openiddict/openiddict-core/releases)
+- [Microsoft.EntityFrameworkCore 11.0.0](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/11.0.0)
+- [Microsoft.AspNetCore.DataProtection.EntityFrameworkCore 11.0.0](https://www.nuget.org/packages/Microsoft.AspNetCore.DataProtection.EntityFrameworkCore/11.0.0)
+- [Npgsql.EntityFrameworkCore.PostgreSQL 11.0.0](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0)
+- [Microsoft.AspNetCore.Authentication.OpenIdConnect 11.0.0](https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.OpenIdConnect/11.0.0)
+- [actions/checkout v7](https://github.com/actions/checkout/releases)
+- [actions/setup-dotnet v6](https://github.com/actions/setup-dotnet/releases)
+- [actions/upload-artifact v6](https://github.com/actions/upload-artifact/releases)
 
 Aspire 17 declares .NET 10 as its minimum supported .NET version; the NuGet package metadata explicitly lists net11.0 as a compatible target. The application, API, test and AppHost projects must nevertheless target net11.0. This is not permission to introduce a net10 application project.
 
-OpenIddict 8.x is still prerelease as of this check and is excluded from the stable baseline. OpenIddict 7.10.1 is the current stable candidate; its refresh-token replay/concurrent-redemption behavior remains a mandatory POC test, not an accepted business policy.
+OpenIddict 8.x is still prerelease as of this check and is excluded from the stable baseline. OpenIddict 7.10.1 is the current stable candidate. The POC now exercises rolling refresh-token redemption, immediate replay rejection with zero reuse leeway, and authorization-family revocation; this is evidence for the isolated spike, not an accepted production business policy.
 
 Before accepting any package update:
 1. Prefer the newest stable release compatible with net11.0.
@@ -91,7 +102,11 @@ The initial executable scaffold has been committed:
 - A PostgreSQL-backed refresh coordinator provides distributed single-flight, lease ownership, fencing generations and explicit handling for ambiguous token-endpoint outcomes. The isolated POC enables `offline_access` only through an explicit development setting and configures OpenIddict with zero refresh-token reuse leeway. The BFF exposes an antiforgery-protected `POST /bff/refresh` endpoint; refresh tokens are redeemed only by the server and the rotated successor is written to the protected ticket before the lease is completed.
 - The BFF session database is initialized with `EnsureCreated` only inside this disposable POC. This is not a production schema, migration strategy or key-management recommendation. Production Data Protection keys require durable, separately protected storage and a tested backup/restore plan.
 
-**Validation status (2026-12-05):** GitHub Actions run [#78](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47560917672) passed the .NET 11 AppHost build, API and BFF Docker image builds, **11 PostgreSQL-backed protocol/security tests (11 passed, 0 failed, 0 skipped)**, and the Aspire runtime smoke test. The smoke test started the PostgreSQL, API and BFF containers through Aspire, verified both API/BFF liveness endpoints, and confirmed that `/bff/login` returns an OIDC Authorization Code + PKCE S256 challenge whose authorization endpoint uses the public `http://localhost:7001` authority rather than the internal Docker hostname. The 11 tests cover discovery metadata, invalid and cross-client redirect URI rejection, mandatory PKCE, login antiforgery and return-URL validation, Authorization Code + PKCE exchange, invalid verifier and authorization-code replay rejection, ID Token nonce/issuer/audience/subject/expiry claims and RS256 signature verification against discovery JWKS, BFF confidential-client login, server-side token storage, opaque host-only HttpOnly/Secure/SameSite=Lax cookie, antiforgery-protected logout, wrong-audience and expired-token rejection by the BFF's configured token validator, and development-only backchannel authority rewriting. This is a successful baseline, not a completed protocol gate: Blazor WASM integration and remaining Stage A/B cases remain open; Gate A is not passed.
+**Validation status (2026-12-05):** Latest GitHub Actions run [#99](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47569248405) completed successfully. It passed the .NET 11 AppHost build, API and BFF Docker image builds, **15 PostgreSQL-backed protocol/security tests (15 passed, 0 failed, 0 skipped)**, and the Aspire runtime smoke test. The smoke test started PostgreSQL, API and BFF containers, verified API/BFF liveness, and confirmed that `/bff/login` issues an Authorization Code + PKCE S256 challenge against the public issuer rather than the internal Docker hostname.
+
+The 15 tests cover discovery and signing-key metadata; exact and cross-client redirect isolation; PKCE and authorization-code replay; login antiforgery and return-URL validation; ID Token issuer/audience/subject/nonce/expiry and RS256/JWKS validation; BFF confidential-client login; durable protected ticket storage; opaque host-only HttpOnly/Secure/SameSite=Lax cookies; session continuity across two independent BFF host instances sharing PostgreSQL and the Data Protection key ring; antiforgery-protected logout; refresh-token rotation through the BFF; zero-leeway replay rejection and successor-family revocation at the issuer; distributed lease single-flight; pre-dispatch lease recovery; post-dispatch ambiguous outcome requiring reauthentication; stale fencing rejection; logout racing refresh completion; and idle sliding without extending absolute session lifetime.
+
+The POC's BFF persistence/refresh scope is implemented and CI-validated. This does **not** mean the entire Auth-Gateway POC or production architecture is complete: Blazor WebAssembly integration, RP-Initiated Logout, Back-Channel Logout, production schema/migrations, production Data Protection key encryption and backup/restore, cross-client family-isolation testing, and an OS-process crash/failover exercise remain open. The independent-host tests use separate `WebApplicationFactory` host instances in one test process; they are not a substitute for a real process-kill test. Gate A and the broader POC gates remain open.
 
 **Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
 
@@ -108,20 +123,21 @@ Aspire must start PostgreSQL, the API container and the BFF container. The API h
 
 ## 6. Automated scaffold validation
 
-The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, builds the API and BFF Docker images, runs the protocol/security integration suite against a disposable PostgreSQL 18 service, and starts the full Aspire container topology for a runtime smoke test. The protocol tests host the API with `WebApplicationFactory`; they do not start the API Docker image or Aspire AppHost. The separate smoke job verifies the real API/BFF containers, liveness endpoints and public OIDC redirect authority. A successful workflow therefore proves only the explicitly automated cases; it does not complete all Stage A checks or any of stages B-F.
+The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, builds the API and BFF Docker images, runs the protocol/security integration suite against two disposable PostgreSQL 18 databases (issuer and BFF), and starts the full Aspire container topology for a runtime smoke test. It uses the current Node 24-compatible major releases `actions/checkout@v7`, `actions/setup-dotnet@v6` and `actions/upload-artifact@v6`. The protocol tests host the API with `WebApplicationFactory`; they do not start the API Docker image or Aspire AppHost. The separate smoke job verifies the real API/BFF containers, liveness endpoints and public OIDC redirect authority. A successful workflow therefore proves only the explicitly automated cases; it does not complete all Stage A checks or any of stages B-F.
 
 ### Running the automated protocol tests
 
-CI runs the test project against a disposable PostgreSQL service named `authgateway_poc_tests`. For a local run, start the Aspire AppHost first and set `AUTHGATEWAY_POC_TEST_CONNECTION` to the connection string for the disposable POC database exposed by Aspire; never point this test suite at production or a database containing real user data.
+CI runs the test project against a disposable PostgreSQL service named `authgateway_poc_tests`. For a local run, start the Aspire AppHost first and set both `AUTHGATEWAY_POC_TEST_CONNECTION` (issuer database) and `AUTHGATEWAY_BFF_TEST_CONNECTION` (separate BFF database) to their disposable POC connection strings; never point this test suite at production or a database containing real user data.
 
 From `poc/openiddict-dotnet11`:
 
 ```powershell
-$env:AUTHGATEWAY_POC_TEST_CONNECTION = "<Aspire POC PostgreSQL connection string>"
+$env:AUTHGATEWAY_POC_TEST_CONNECTION = "<Aspire issuer POC PostgreSQL connection string>"
+$env:AUTHGATEWAY_BFF_TEST_CONNECTION = "<Aspire BFF POC PostgreSQL connection string>"
 dotnet test --project tests/AuthGateway.Poc.Tests/AuthGateway.Poc.Tests.csproj --configuration Release --results-directory TestResults --report-trx
 ```
 
-The fallback connection string is intended only for the isolated CI PostgreSQL service. The local Aspire database may use a dynamically assigned host port, so supply its actual connection string explicitly.
+The fallback connection strings are intended only for isolated CI PostgreSQL databases. The local Aspire issuer and BFF databases may use dynamically assigned host ports, so supply both actual connection strings explicitly. The BFF database is a separate consumer-owned database and must not be replaced with the issuer database.
 
 ## 7. Test stages and gates
 
@@ -136,9 +152,9 @@ The fallback connection string is intended only for the isolated CI PostgreSQL s
 - Distinct client registrations and independent policy checks.
 - Negative tests for invalid redirect, missing/invalid PKCE, replayed code and wrong audience.
 
-**Current evidence:** run #75 passed all 8 PostgreSQL-backed protocol/security tests. The end-to-end test rejects a wrong PKCE verifier, successfully redeems the same code with the correct verifier, validates the ID Token's RS256 signature against the discovery JWKS, and checks issuer, audience, subject, nonce and non-expired `exp`; it also verifies authorization-code replay rejection. Run #76 adds negative BFF validation tests for wrong audience and expired tokens, plus cross-client redirect URI isolation; these additions are pending CI evidence.
+**Current evidence:** run #99 passed the 15-test PostgreSQL-backed protocol/security suite. It covers discovery/JWKS, exact and cross-client redirect isolation, mandatory PKCE, authorization-code replay, ID Token signature and claim validation, wrong-audience/expired-token rejection, BFF login and server-side token custody, refresh rotation/replay, and the durable session/refresh lifecycle.
 
-**Gate A:** not yet passed. Remaining protocol gates include negative relying-party validation for wrong audience and expired tokens, multi-client policy isolation and the remaining discovery/session cases; no implicit/hybrid flow or browser-held client secret/token.
+**Gate A:** not yet passed. Blazor WebAssembly browser integration and the remaining logout protocol work are still open; no implicit/hybrid flow or browser-held client secret/token is introduced.
 
 ### Stage B — BFF and Blazor WebAssembly
 
@@ -153,6 +169,8 @@ The fallback connection string is intended only for the isolated CI PostgreSQL s
 
 ### Stage C — Persistence and lifecycle mapping
 
+**Current evidence:** the BFF consumer session store, protected server-side ticket, separate PostgreSQL database and persisted Data Protection key ring are implemented and tested in the isolated POC. This does not define the final production schema or complete the mapping of all issuer-side business aggregates.
+
 - Use temporary POC storage; do not create final production schema.
 - Map library protocol artifacts separately from Auth-Gateway business aggregates.
 - Demonstrate association between authorization/token artifacts and client, Account, OP session (`sid`) and grant context.
@@ -163,6 +181,10 @@ The fallback connection string is intended only for the isolated CI PostgreSQL s
 **Gate C:** library storage does not force duplication or collapse of Account, ExternalIdentity, OpSession, ClientAssignment, UserConsent and ClientGrant.
 
 ### Stage D — Refresh-token behavior
+
+**Current evidence:** run #99 verifies a real BFF refresh-token exchange, successor-token persistence, immediate replay rejection with zero reuse leeway, authorization-family revocation, distributed lease coordination, fencing, ambiguous-outcome reauthentication, and logout racing refresh completion. The BFF requires a rotated successor and never retries a refresh token after an ambiguous dispatched request.
+
+**Gate D remains open** pending cross-client family-isolation tests and an OS-process crash/failover exercise against multiple actual BFF processes.
 
 - Configure rotation explicitly.
 - Test sequential rotation, replay of consumed token, concurrent requests, concurrent revocation and lost response.
