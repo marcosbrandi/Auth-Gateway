@@ -31,6 +31,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
 - [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client auth-gateway; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
 - [x] Auth-Gateway first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
+- [x] Ordinary user onboarding direction: federated sign-in creates a normal User account and first linked identity when registration policy permits; no local password and no personal API key required for OIDC consumer access.
 
 ## In progress / next
 
