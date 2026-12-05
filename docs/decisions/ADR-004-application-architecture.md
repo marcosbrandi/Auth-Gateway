@@ -5,7 +5,7 @@
 
 ## Context
 
-Credentials is a security-sensitive identity service with upstream external-provider federation and downstream OpenID Connect issuance. It must remain independently deployable while keeping security rules testable and avoiding unnecessary abstractions.
+Auth-Gateway is a security-sensitive identity service with upstream external-provider federation and downstream OpenID Connect issuance. It must remain independently deployable while keeping security rules testable and avoiding unnecessary abstractions.
 
 The same architectural principles adopted by Rockpedia are to be used here: Clean Architecture governs dependency direction; Vertical Slices organize use cases. The domain models differ, but the engineering conventions should remain consistent across the ecosystem.
 
@@ -41,7 +41,7 @@ The precise .NET project split is not fixed by this ADR. Create projects only wh
 - Domain invariants must not depend on UI state or HTTP endpoint checks.
 - Application use cases enforce authenticated actor/context requirements and coordinate atomic operations.
 - Infrastructure must preserve unique issuer/provider namespace + exact opaque subject identity mapping under database constraints and concurrency.
-- Protocol-library validation is not replaced by custom token or cryptography code. Use the selected mature OIDC implementation for protocol mechanics, while keeping Credentials-specific policies explicit and testable.
+- Protocol-library validation is not replaced by custom token or cryptography code. Use the selected mature OIDC implementation for protocol mechanics, while keeping Auth-Gateway-specific policies explicit and testable.
 
 ## Consequences
 
@@ -58,4 +58,4 @@ The precise .NET project split is not fixed by this ADR. Create projects only wh
 - Generic repositories and Unit of Work wrappers without demonstrated need.
 - Mandatory mediator/message-bus infrastructure.
 - Custom implementation of OIDC protocol, token signing or cryptographic primitives.
-- Sharing Credentials database entities or direct database access with consumer applications.
+- Sharing Auth-Gateway database entities or direct database access with consumer applications.
