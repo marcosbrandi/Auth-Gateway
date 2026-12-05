@@ -52,7 +52,9 @@ public sealed class BffRefreshService(
 
         var acquired = await coordinator.TryAcquireAsync(
             sessionHash,
-            TimeSpan.FromSeconds(30),
+            // Longer than the 30-second token endpoint timeout so a timed-out
+            // worker has time to persist the ambiguous state before lease recovery.
+            TimeSpan.FromSeconds(45),
             cancellationToken);
 
         if (acquired.Status == RefreshAcquireStatus.InProgress)
@@ -125,6 +127,7 @@ public sealed class BffRefreshService(
             // that was just redeemed if the issuer failed to return its successor.
             if (string.IsNullOrWhiteSpace(accessToken) ||
                 string.IsNullOrWhiteSpace(rotatedRefreshToken) ||
+                string.Equals(refreshToken, rotatedRefreshToken, StringComparison.Ordinal) ||
                 expiresIn <= 0)
             {
                 await coordinator.MarkAmbiguousAsync(lease, cancellationToken);

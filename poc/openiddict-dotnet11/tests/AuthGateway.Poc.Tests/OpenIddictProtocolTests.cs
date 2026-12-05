@@ -778,6 +778,11 @@ public sealed class OpenIddictProtocolTests
         using var refreshResponse = await bffClient.SendAsync(refreshRequest);
         Assert.AreEqual(HttpStatusCode.NoContent, refreshResponse.StatusCode,
             "The BFF must redeem the refresh token server-side and persist its rotated successor.");
+        Assert.IsTrue(
+            refreshResponse.Headers.TryGetValues("Set-Cookie", out var refreshedCookies) &&
+            refreshedCookies.Any(value => value.StartsWith(
+                "rockpedia-bff.session=", StringComparison.Ordinal)),
+            "The BFF must renew the opaque browser cookie without creating a new session.");
 
         var refreshAttempt = await bffDatabase.RefreshAttempts.AsNoTracking().SingleAsync(attempt => attempt.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreEqual(RefreshAttemptStates.Ready, refreshAttempt.State);
