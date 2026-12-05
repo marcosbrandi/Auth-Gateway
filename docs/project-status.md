@@ -20,6 +20,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] One-to-many Account–ExternalIdentity cardinality accepted: multiple external identities may be explicitly linked to one Account; no email-based auto-linking.
 - [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
 - [x] [Proposed Account Security Lifecycle Policy](architecture/account-security-lifecycle-policy.md) covering step-up, session/refresh-grant revocation, tombstones/re-linking, recovery, audit and provider profile refresh; all detailed decisions remain unapproved.
+- [x] [Proposed Registration and Consumer Client Access Policy](architecture/registration-and-client-access-policy.md), separating central Account creation from per-client authorization; default registration and invitation rules remain unapproved.
 - [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017.
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
@@ -35,7 +36,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 ## In progress / next
 
-1. Review and approve or revise the proposed link/unlink step-up freshness, session revocation, unlinked identity retention/re-linking, recovery and audit policies.
+1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
 3. Decide whether first release includes a central account-management UI.
 4. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
