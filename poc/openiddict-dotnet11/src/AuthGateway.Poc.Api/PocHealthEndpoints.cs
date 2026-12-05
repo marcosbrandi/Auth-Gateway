@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Builder;
+using AuthGateway.Poc.Api.Data;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 
 internal static class PocHealthEndpoints
 {
@@ -12,6 +13,16 @@ internal static class PocHealthEndpoints
             status = "Healthy",
             application = "AuthGateway.Poc.Api"
         }));
+
+        endpoints.MapGet("/health/ready", async (
+            PocDbContext database,
+            CancellationToken cancellationToken) =>
+        {
+            var canConnect = await database.Database.CanConnectAsync(cancellationToken);
+            return canConnect
+                ? Results.Ok(new { status = "Healthy", database = "Available" })
+                : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        });
 
         return endpoints;
     }
