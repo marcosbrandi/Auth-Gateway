@@ -32,7 +32,7 @@ Reasons:
 - The authorization request carries the registered client context; Credentials can select the correct login policy.
 - An iframe would add cross-origin, cookie, framing and clickjacking complexity and should not be the default integration.
 
-A future optional SDK/helper may make it easier for a consumer to initiate the OIDC redirect, but it must not own credentials, provider callbacks or the authentication decision. It is not required for the standard protocol integration.
+A reusable Blazor RCL is also planned as an optional embedded presentation. It must discover the effective provider list at runtime from Credentials and must not expose provider-specific parameters (such as Google=true or GitHub=false). The same package must display a newly configured supported provider without a package release or consumer redeployment. It initiates the OIDC flow; Credentials still owns provider callbacks and the authentication decision.
 
 ## 3. Client-specific provider selection
 
@@ -47,7 +47,9 @@ Example policy:
 
 The effective provider set is the intersection of:
 1. provider instances configured, globally enabled and operational in Credentials; and
-2. providers explicitly enabled for the requesting OIDC client.
+2. provider instances explicitly enabled for the requesting OIDC client.
+
+Both the hosted page and the reusable Blazor component obtain this set dynamically from Credentials. The component receives safe presentation metadata only; it has no compile-time provider list or provider-specific boolean parameters. A newly configured supported provider is therefore available without changing the consumer application's source or package version.
 
 A provider must not appear for a client unless both conditions are true. The policy is enforced server-side; hiding a button is only presentation and is not a security boundary.
 
@@ -66,7 +68,7 @@ Provider policy should support:
 - enabled/disabled state per client;
 - globally unavailable providers;
 - safe behavior if a configured provider is temporarily unavailable;
-- future providers without adding provider-specific branches to consumer applications;
+- future providers without adding provider-specific branches or parameters to consumer applications;
 - administrative audit of policy changes.
 
 Do not expose provider secrets or provider registration details to consumers or the browser. For OIDC, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be validated against SSRF, DNS-rebinding and credential-exfiltration risks.
