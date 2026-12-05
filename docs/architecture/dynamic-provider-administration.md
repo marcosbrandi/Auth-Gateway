@@ -137,7 +137,7 @@ Provider instance is allowed for the requesting OIDC client
 Any optional consumer presentation preferences
 ~~~
 
-The server enforces this policy. The Blazor component's provider flags only influence presentation and cannot grant access to a provider.
+The server enforces this policy. The Blazor component discovers this effective list at runtime and has no provider-specific flags or local provider allowlist. A consumer cannot add or authorize a provider through component parameters.
 
 The hosted login page should obtain the provider list from the validated OIDC client context. A direct visit without a valid authorization transaction must not reveal or initiate a client-specific provider flow.
 
@@ -212,7 +212,7 @@ Avoid persisting arbitrary executable configuration or arbitrary callback URLs. 
 - Client secrets are write-only in UI/API and encrypted at rest.
 - A provider can be tested, enabled and disabled.
 - Each OIDC client has a server-enforced allowlist of provider instances.
-- Hosted login and the reusable Blazor integration reflect the effective provider list.
+- Hosted login and the reusable Blazor integration discover and reflect the effective provider list dynamically, without provider-specific component parameters or consumer redeployment.
 - A supported Microsoft Entra ID tenant can be configured without a provider-specific code deployment.
 - SSRF, issuer-confusion, callback-binding, secret-disclosure and unauthorized-admin tests pass.
 - Existing ExternalIdentity keys remain stable when display names or non-identity settings change.
