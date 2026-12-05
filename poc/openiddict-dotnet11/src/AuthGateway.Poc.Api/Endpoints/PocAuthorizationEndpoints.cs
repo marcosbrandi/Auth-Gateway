@@ -5,7 +5,6 @@ using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Http.Extensions;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using Microsoft.IdentityModel.Tokens;
@@ -32,7 +31,7 @@ public static class PocAuthorizationEndpoints
                 return Results.Challenge(
                     new AuthenticationProperties
                     {
-                        RedirectUri = context.Request.GetEncodedUrl()
+                        RedirectUri = string.Concat(context.Request.PathBase, context.Request.Path, context.Request.QueryString)
                     },
                     [CookieAuthenticationDefaults.AuthenticationScheme]);
             }
@@ -57,6 +56,12 @@ public static class PocAuthorizationEndpoints
 
         endpoints.MapGet("/test/login", (HttpContext context, IAntiforgery antiforgery, string? returnUrl) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.Pragma = "no-cache";
+            context.Response.Headers.ContentSecurityPolicy =
+                "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+            context.Response.Headers.ReferrerPolicy = "no-referrer";
+
             var tokens = antiforgery.GetAndStoreTokens(context);
             var encodedReturnUrl = HtmlEncoder.Default.Encode(returnUrl ?? "/");
             var encodedRequestToken = HtmlEncoder.Default.Encode(tokens.RequestToken ?? string.Empty);
