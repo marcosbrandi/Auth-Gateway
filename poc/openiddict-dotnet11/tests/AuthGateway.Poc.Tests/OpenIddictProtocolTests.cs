@@ -775,6 +775,10 @@ public sealed class OpenIddictProtocolTests
                     {
                         ["Oidc:ClientId"] = "another-consumer-client"
                     }));
+                builder.ConfigureServices(services =>
+                    services.Configure<OpenIdConnectOptions>(
+                        OpenIdConnectDefaults.AuthenticationScheme,
+                        options => options.Backchannel = new HttpClient(_factory.Server.CreateHandler())));
             });
         using var otherClient = otherClientFactory.CreateClient(new WebApplicationFactoryClientOptions
         {
