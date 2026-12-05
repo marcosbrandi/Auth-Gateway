@@ -440,6 +440,90 @@ public sealed class OpenIddictProtocolTests
         Assert.IsInstanceOfType(result.Exception, typeof(SecurityTokenExpiredException));
     }
 
+
+    [TestMethod]
+    public async Task BffRefreshCoordinator_OnlyOneInstanceAcquiresTheSameSession()
+    {
+        using var firstFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var secondFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+
+        var first = firstFactory.Services.GetRequiredService<BffRefreshCoordinator>();
+        var second = secondFactory.Services.GetRequiredService<BffRefreshCoordinator>();
+        var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+
+        var results = await Task.WhenAll(
+            first.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10)),
+            second.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10)));
+
+        Assert.AreEqual(1, results.Count(result => result.Status == RefreshAcquireStatus.Acquired));
+        Assert.AreEqual(1, results.Count(result => result.Status == RefreshAcquireStatus.InProgress));
+    }
+
+    [TestMethod]
+    public async Task BffRefreshCoordinator_DispatchedLeaseExpiryRequiresReauthenticationAndRejectsLateWorker()
+    {
+        using var factory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
+        var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+
+        var acquired = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromMilliseconds(30));
+        Assert.AreEqual(RefreshAcquireStatus.Acquired, acquired.Status);
+        var lease = acquired.Lease!;
+        Assert.IsTrue(await coordinator.MarkRequestDispatchedAsync(lease));
+
+        await Task.Delay(80);
+
+        var afterExpiry = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
+        Assert.AreEqual(RefreshAcquireStatus.ReauthenticationRequired, afterExpiry.Status);
+        Assert.IsFalse(await coordinator.CompleteAsync(lease),
+            "A late worker must not resurrect a session after the lease outcome became ambiguous.");
+
+        var repeated = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
+        Assert.AreEqual(RefreshAcquireStatus.ReauthenticationRequired, repeated.Status,
+            "A dispatched refresh token must never be redeemed again after an ambiguous outcome.");
+    }
+
+    [TestMethod]
+    public async Task BffRefreshCoordinator_ExpiredUndispatchedLeaseCanBeFencedAndReacquired()
+    {
+        using var factory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
+        var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+
+        var first = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromMilliseconds(30));
+        Assert.AreEqual(RefreshAcquireStatus.Acquired, first.Status);
+        await Task.Delay(80);
+
+        var second = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
+        Assert.AreEqual(RefreshAcquireStatus.Acquired, second.Status);
+        Assert.IsTrue(second.Lease!.Generation > first.Lease!.Generation);
+        Assert.IsFalse(await coordinator.MarkRequestDispatchedAsync(first.Lease),
+            "A stale owner must not dispatch after a newer fencing generation has acquired the lease.");
+        Assert.IsTrue(await coordinator.MarkRequestDispatchedAsync(second.Lease));
+        Assert.IsTrue(await coordinator.CompleteAsync(second.Lease));
+    }
+
+    [TestMethod]
+    public async Task BffRefreshCoordinator_RevocationWinsAndPreventsFurtherAcquisition()
+    {
+        using var factory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
+        var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+
+        var acquired = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
+        Assert.AreEqual(RefreshAcquireStatus.Acquired, acquired.Status);
+        await coordinator.RevokeAsync(sessionHash, "session-revoked");
+
+        var afterRevocation = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
+        Assert.AreEqual(RefreshAcquireStatus.Revoked, afterRevocation.Status);
+        Assert.IsFalse(await coordinator.CompleteAsync(acquired.Lease!));
+    }
+
     private static SecurityTokenDescriptor CreateTestTokenDescriptor(
         SecurityKey signingKey,
         string audience,

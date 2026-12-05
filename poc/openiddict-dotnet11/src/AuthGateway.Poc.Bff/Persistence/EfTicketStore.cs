@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using AuthGateway.Poc.Bff.Data;
+using AuthGateway.Poc.Bff.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -128,6 +129,17 @@ public sealed class EfTicketStore(
             session.ProtectedTicket = string.Empty;
             session.ConcurrencyVersion++;
             await database.SaveChangesAsync();
+            var refreshAttempt = await database.RefreshAttempts.SingleOrDefaultAsync(
+                attempt => attempt.SessionHandleHash == HashHandle(key));
+            if (refreshAttempt is not null)
+            {
+                refreshAttempt.State = RefreshAttemptStates.Revoked;
+                refreshAttempt.LeaseId = null;
+                refreshAttempt.LeaseExpiresAt = null;
+                refreshAttempt.FailureCode = "local-logout";
+                refreshAttempt.UpdatedAt = timeProvider.GetUtcNow();
+                await database.SaveChangesAsync();
+            }
         }
     }
 

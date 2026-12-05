@@ -35,6 +35,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("AuthGateway.Poc.Bff")
     .PersistKeysToDbContext<BffSessionDbContext>();
 
+builder.Services.AddSingleton<BffRefreshCoordinator>();
 builder.Services.AddSingleton<EfTicketStore>();
 builder.Services.AddSingleton<ITicketStore>(services =>
     services.GetRequiredService<EfTicketStore>());
