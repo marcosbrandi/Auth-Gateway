@@ -55,21 +55,35 @@ The intended NuGet package is **`Credentials.Blazor`**, a Razor Class Library. T
 <Credentials />
 ```
 
-The component retrieves the provider choices dynamically from Credentials for the registered OIDC client. It has no `Google`, `GitHub`, `Microsoft` or other provider-specific parameters. When an administrator adds a supported provider instance, it can appear in the component without changing the package or redeploying the consumer application.
+The consumer selects the providers it wants through configuration, using provider-instance keys discovered from Credentials, not fixed component parameters. Example:
 
-The effective provider list is:
+```json
+{
+  "Credentials": {
+    "Authority": "https://credentials.example.com",
+    "ClientId": "rockpedia-web",
+    "Providers": [ "google", "microsoft" ]
+  }
+}
+```
+
+Another consumer could use `[ "github", "microsoft" ]`. The component queries Credentials for the providers permitted for that client, then displays only the intersection with the consumer's configured list. The same package works with providers added later; the consumer only adds a new provider key to configuration when it wants to offer it.
+
+The effective provider list in the embedded component is:
 
 ```text
 Globally enabled and available provider instances
                  INTERSECT
-Provider instances allowed for this OIDC client
+Provider instances allowed for this OIDC client in Credentials
+                 INTERSECT
+Provider keys selected in the consumer application's configuration
 ```
 
 The component receives only safe presentation metadata. It does not receive upstream endpoints, client IDs or secrets. Provider selection is revalidated by Credentials when the OIDC authorization request is processed.
 
-Credentials is authoritative. There are no provider selection flags in the component API. The consuming application's authorized owner selects the allowed provider instances for that OIDC client through its client configuration in Credentials; the browser and component cannot alter that policy.
+Credentials is authoritative. There are no provider selection flags in the component API. The consuming application selects its preferred subset in local configuration. Credentials separately enforces the maximum provider allowlist for that OIDC client; the local list can narrow but never expand that server-side policy.
 
-The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers the allowed providers at runtime and starts the authorization flow; it does not:
+The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers providers allowed by Credentials at runtime, filters them using `Credentials:Providers`, and starts the authorization flow; it does not:
 
 - Call Google or GitHub directly.
 - Collect or handle provider passwords.
@@ -119,7 +133,7 @@ Credentials returns the authorization response
 Blazor application completes sign-in
 ```
 
-This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. The provider allowlist is selected by the consumer application owner in its Credentials client configuration, enforced by Credentials and dynamically reflected in both the hosted login page and `<Credentials />` component.
+This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. Credentials enforces the server-side provider allowlist. The embedded component additionally applies the consumer's `Credentials:Providers` configuration. A narrower local selection can also be sent as an authorization-request hint for hosted login, subject to server-side intersection; that hint never grants access.
 
 ### 3. ASP.NET Core MVC or Razor Pages application
 
@@ -150,7 +164,7 @@ builder.Services
     });
 ```
 
-This is a configuration sketch, not a drop-in production recipe. Provider selection is not configured through component parameters; the consumer application owner manages it centrally in Credentials for this OIDC client. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
+This is a configuration sketch, not a drop-in production recipe. The embedded component's preferred provider subset is configured by the consumer in `Credentials:Providers`; the server-side maximum allowlist remains managed in Credentials. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
 
 ### 4. Backend API — validate access tokens
 
@@ -299,7 +313,7 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 - Use `(iss, sub)` as the central identity key; never auto-link by email.
 - Keep local roles, permissions and business authorization in each consuming application.
 - Do not embed the hosted login page in an iframe.
-- Each consumer application owner selects provider instances for its registered OIDC client through Credentials' trusted client configuration. The reusable Blazor component discovers the selected providers dynamically and exposes no provider-specific parameters.
+- Each consumer application configures its preferred provider-instance keys in `Credentials:Providers`; Credentials maintains and enforces the server-side maximum allowlist for the registered OIDC client. The reusable Blazor component discovers available providers dynamically and exposes no provider-specific parameters.
 - Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
 
 ## Current status
