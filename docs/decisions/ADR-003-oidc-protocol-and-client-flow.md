@@ -13,7 +13,9 @@ Auth-Gateway must authenticate users centrally and provide a standard integratio
 - Auth-Gateway will host the central login experience; consumers initiate it through the standard OIDC authorization endpoint rather than embedding upstream provider login screens.
 - Each client will have an explicit upstream-provider allowlist. The effective set is the intersection of globally configured/available providers and the providers enabled for that client. Enforcement is server-side.
 - Google and GitHub will initially act as upstream external identity providers to Auth-Gateway.
-- Browser-based clients will use Authorization Code flow with PKCE.
+- Browser-based clients will use Authorization Code flow with PKCE (S256); confidential BFF clients should also use PKCE.
+- A confidential BFF is the preferred browser architecture for evaluation. Static-hosting compatibility, exact origin/site topology, cookies, CSRF and CORS must be resolved before approval.
+- ID Tokens are for the OIDC client; Access Tokens are issued for explicit resource audiences and validated by the corresponding APIs. Consumer business roles and permissions remain local.
 - Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
 - Consumers will validate issuer, audience, signature, expiry, state, nonce and required claims as applicable.
 - Auth-Gateway will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
@@ -28,6 +30,9 @@ OpenIddict is a candidate .NET implementation. It has not yet been selected. The
 - Access-token and ID-token lifetimes.
 - Refresh-token rotation, reuse detection and storage.
 - BFF versus SPA architecture and browser token storage.
+- Token format (JWT versus reference), audiences/scopes/claims, access-token lifetime and refresh-token policy.
+- Consumer-local sessions, issuer sessions, RP-Initiated/Back-Channel Logout and revocation propagation.
+- Cookie attributes, CSRF and CORS for same-origin or same-site cross-origin deployments.
 - Hosted login branding, client display-name/logo policy and provider-selection UX.
 - Consent, scopes, claims and userinfo contract.
 - Single logout, back-channel logout and revocation propagation.
