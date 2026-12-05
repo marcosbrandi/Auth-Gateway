@@ -27,6 +27,7 @@ A successful upstream sign-in does not automatically authorize access to a consu
 |---|---|
 | External provider registry | Defines supported upstream providers, global availability, configuration and claim mapping |
 | Hosted login experience | Presents the central sign-in page for a validated OIDC authorization request |
+| Reusable Blazor component | Provides an optional NuGet Razor Class Library for consumers that want provider buttons embedded in their own Blazor page |
 | Client provider policy | Restricts which globally available upstream providers each registered OIDC client may use |
 | External authentication handlers | Executes provider-specific OAuth/OIDC challenges and callbacks |
 | External identity normalizer | Converts provider claims into a canonical external identity without changing the opaque subject |
@@ -53,14 +54,15 @@ The component list is conceptual. It does not prescribe a project-per-component 
 10. The client redeems the code using the PKCE verifier.
 10. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps (iss, sub) to its local user.
 
-Credentials owns the hosted login page and provider selection. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
+Credentials owns the hosted login page and provider selection. A reusable Blazor component may alternatively render provider buttons inside a consumer's own page and initiate the same OIDC flow. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
 
 ## 5. Consumer integration contract
 
 Each consumer must:
 - register as an OIDC client;
 - configure the upstream providers permitted for that client in Credentials;
-- redirect users to Credentials' hosted login through the standard OIDC authorization endpoint, rather than embedding a provider login form;
+- redirect users to Credentials' hosted login through the standard OIDC authorization endpoint, or use the optional Credentials Blazor component to initiate the same flow;
+- never implement upstream provider authentication or treat component parameters as server-side provider authorization;
 - use exact registered redirect URIs;
 - use Authorization Code + PKCE for browser-based clients;
 - validate issuer, audience, signature, expiry, state/nonce and relevant scopes/claims;
