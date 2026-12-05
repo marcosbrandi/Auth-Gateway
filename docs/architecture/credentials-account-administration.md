@@ -23,18 +23,22 @@ There is no separate local password store or second authentication system introd
 
 ## 3. Initial administrator bootstrap
 
-The initial Credentials administrator is provisioned from protected application configuration (the existing appsettings/environment bootstrap mechanism specified for the original Credentials design).
+The first Credentials administrator is initialized from the original protected appsettings/environment bootstrap configuration. The bootstrap identifies the intended administrator by **email address**; it does not require an upstream provider to be configured before the first administrative access.
 
-Bootstrap is an initialization mechanism, not a recurring privilege grant:
-- On startup or during an explicit idempotent initialization operation, Credentials checks whether the configured bootstrap administrator has already been provisioned.
-- If not, it creates or promotes the corresponding central Account to the internal Administrator role once the configured identity has been securely resolved.
-- Subsequent restarts do not reset roles, overwrite account state or re-grant privileges based on mutable profile attributes.
-- Bootstrap configuration must be protected as operationally sensitive configuration and removed/disabled after the initial administrator is securely established, where the chosen bootstrap mechanism permits.
-- The bootstrap operation must be idempotent, concurrency-safe and auditable.
+The initial bootstrap is deliberately distinct from normal authentication:
+- Before the first administrator exists, Credentials may expose a temporary, tightly restricted setup flow.
+- The operator supplies the email configured for the bootstrap administrator. Credentials compares it with the configured value to identify the intended initial account.
+- This email comparison is **not authentication** and is not proof that the operator controls that mailbox. Knowledge of an email address alone must never grant an Administrator session.
+- The temporary setup flow must therefore be protected by a separate, one-time proof or a comparably strong operational restriction. The exact mechanism (for example, a one-time bootstrap secret supplied out-of-band, a one-shot administrative command, or a private management channel) remains an open security decision.
+- The temporary setup flow provisions a stable central Account and grants the initial internal Administrator role. It then allows the administrator to configure at least one upstream provider and explicitly link an external identity by completing that provider's normal authorization flow.
+- The bootstrap is considered complete only after the initial administrator has a usable linked external identity and the system has atomically recorded completion. Normal federated authentication is then used for subsequent access.
+- No provider name, issuer or provider-specific credential is required in the bootstrap email configuration. Providers are configured through the normal Credentials administration model after the protected initial setup begins.
+- Bootstrap is available only while no initial Administrator has been securely established. It is one-time, idempotent, concurrency-safe and auditable; restarts must not reopen it or re-grant privileges.
+- The temporary bootstrap authority must expire or be invalidated after completion. A configuration flag alone must not silently reopen a completed bootstrap.
 
-The exact setting names and the identity-matching mechanism must preserve the original Credentials bootstrap contract; this document does not invent new configuration keys or silently replace that design.
+The email is an **account locator**, not an identity key. The linked external identity is persisted using the trusted issuer/provider namespace plus the exact opaque subject. Do not auto-link an external identity merely because its email claim matches the bootstrap email, even if the provider marks that email as verified. The operator must complete the explicit linking ceremony while in the protected bootstrap setup flow.
 
-The bootstrap account must resolve to a trusted external identity. Prefer an exact configured issuer/provider namespace plus opaque subject. If the original bootstrap configuration identifies the administrator by email, email alone must not be treated as proof of identity: require the provider's applicable verified-email assurance and a controlled first-link/bootstrap ceremony, then persist the stable external identity key. Never silently auto-link a new external identity to an existing account merely because the email strings match.
+The exact appsettings key names and the bootstrap protection mechanism must be finalized before implementation. The existing bootstrap configuration contract is preserved conceptually; this proposal does not silently replace it with a provider-specific configuration.
 
 ## 4. Internal Credentials roles
 
