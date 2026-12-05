@@ -24,7 +24,7 @@ Auth-Gateway is the identity provider **for consuming applications**. Google and
 There are two complementary sign-in experiences, both using the same OIDC authorization flow:
 
 1. **Auth-Gateway-hosted sign-in:** the application redirects the user to Auth-Gateway. This is the technology-neutral option and works for web applications that do not use Blazor.
-2. **Reusable Blazor component:** a Blazor application places a Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
+2. **Reusable Blazor component:** a Blazor application places an Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
 
 After authentication, the consuming application validates the OIDC result and establishes its own local application session or user context. Its API independently validates access tokens before authorizing protected requests.
 
@@ -59,7 +59,7 @@ The consumer selects the providers it wants through configuration, using provide
 
 ```json
 {
-  "Auth-Gateway": {
+  "AuthGateway": {
     "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [ "google", "microsoft" ]
@@ -96,7 +96,7 @@ The consuming Blazor application configures its OIDC client once through depende
 ```csharp
 // Example only: the final AuthGateway.Blazor configuration API
 // and OIDC library have not been selected or implemented.
-builder.Services.AddAuth-Gateway(options =>
+builder.Services.AddAuthGateway(options =>
 {
     options.Authority = "https://auth-gateway.example.com";
     options.ClientId = "rockpedia-web";
@@ -223,7 +223,7 @@ The precise redirect mechanism (custom URI scheme, app/universal link), logout b
 
 ### 6. Any other OIDC-compatible web application
 
-A consumer written in another language or framework does not need a Auth-Gateway-specific SDK. It uses standard OIDC discovery and a maintained OIDC client library for its platform:
+A consumer written in another language or framework does not need an Auth-Gateway-specific SDK. It uses standard OIDC discovery and a maintained OIDC client library for its platform:
 
 1. Read the issuer's discovery document at `{authority}/.well-known/openid-configuration`.
 2. Configure the registered client ID and exact redirect URI.
@@ -283,7 +283,7 @@ The planned Auth-Gateway administration/developer experience includes a guided p
 
 ```json
 {
-  "Auth-Gateway": {
+  "AuthGateway": {
     "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [ "google", "microsoft-workforce" ]
@@ -297,7 +297,7 @@ See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-prov
 
 ## External provider administration
 
-Google and GitHub are the initial upstream identity providers. The target design also includes a Auth-Gateway administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
+Google and GitHub are the initial upstream identity providers. The target design also includes an Auth-Gateway administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
 
 For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Auth-Gateway stores and enforces that per-client allowlist.
 
