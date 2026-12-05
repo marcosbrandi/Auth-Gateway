@@ -37,6 +37,10 @@ public sealed class IssuerAuthorityRewriteHandler : DelegatingHandler
             };
 
             request.RequestUri = builder.Uri;
+
+            // Keep the HTTP Host header aligned with the public issuer. OpenIddict
+            // uses the incoming request host when publishing endpoint URLs.
+            request.Headers.Host = _publicAuthority.Authority;
         }
 
         return base.SendAsync(request, cancellationToken);
