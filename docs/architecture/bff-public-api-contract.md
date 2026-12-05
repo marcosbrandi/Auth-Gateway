@@ -219,7 +219,18 @@ Before freezing the public API, tests must cover:
 - Cross-client isolation for ticket lookup, refresh, logout and Back-Channel Logout.
 - Generated template builds and runs through Docker + .NET Aspire.
 
-## 11. Decisions still open
+## 11. Implementation evidence to carry into the package design
+
+The isolated .NET 11 spike on `poc/openiddict-dotnet11` has exercised the persistence and refresh responsibilities described above. Its current code review identified implementation invariants that must be preserved if the proposal is later extracted:
+
+- Ticket renewal must enforce both idle and absolute expiry at the point of persistence; a request that started before the idle deadline must not revive an already-expired session.
+- A persisted ticket must remain bound to the same consumer client, issuer and subject. Validate this binding when retrieving, renewing or updating a session, and fail closed on mismatch.
+- A token-endpoint response does not make a refreshed ID Token trusted automatically. Validate it according to OIDC before replacing or using it; otherwise retain the previously validated value and do not use the new one.
+- Non-development startup must require an explicit client ID, authority and server-side credential source rather than inheriting disposable POC defaults.
+
+These are implementation observations, not a final package API or accepted security policy. The full findings and remaining blockers are recorded in the [BFF POC implementation review](https://github.com/marcosbrandi/Auth-Gateway/blob/poc/openiddict-dotnet11/poc/openiddict-dotnet11/docs/bff-poc-code-review.md).
+
+## 12. Decisions still open
 
 - Final public options and endpoint DTO names.
 - Whether the first package supports only confidential clients or also another server-side client authentication method.
