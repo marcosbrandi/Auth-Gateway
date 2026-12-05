@@ -80,13 +80,14 @@ The initial executable scaffold has been committed:
 
 - `global.json` selects the .NET 11 SDK baseline and disallows prerelease SDKs.
 - `AuthGateway.Poc.Api` targets `net11.0`, configures OpenIddict 7.10.1 with its EF Core store and PostgreSQL provider, and exposes liveness/readiness endpoints.
-- The initial authorization-code server scaffold requires PKCE S256, registers a public test client with an exact redirect URI, and uses a deterministic local-only test login.
+- The initial authorization-code server scaffold requires PKCE S256, registers a public test client with an exact redirect URI, and uses a deterministic local-only test login protected by antiforgery validation.
+- The test project targets .NET 11 and exercises discovery metadata, redirect URI rejection, mandatory PKCE and login CSRF/return-URL defenses against a PostgreSQL 18 CI service.
 - The disposable POC database is created with `EnsureCreated`; this is not a production schema or migration strategy.
 - The API's HTTP transport-security requirement is disabled only in the explicit Development environment so the local Aspire endpoint can be exercised without production certificates. This must never be carried into production.
 - Its multi-stage Dockerfile builds with the official .NET 11 SDK image and runs on the official ASP.NET Core 11 image.
 - `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions PostgreSQL with a persistent Docker volume, passes the database connection string to the API, and exposes the local issuer at `http://localhost:7001/`.
 
-**Validation status:** the original scaffold passed GitHub Actions on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The current authorization-code/PKCE implementation is a new change set; its restore/build and Docker build are being checked by the latest workflow. No end-to-end protocol test has passed yet. Container startup, PostgreSQL readiness and HTTP health checks remain for the final local validation.
+**Validation status:** the original scaffold passed GitHub Actions on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The authorization-code/PKCE API and AppHost also compiled and the API image built successfully in [run 47538330850](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47538330850). The first integration-test workflow exposed a test-runner configuration mismatch: MSTest.Sdk uses Microsoft.Testing.Platform, while the CI command was still invoking the legacy VSTest mode. The repository now selects Microsoft.Testing.Platform in `global.json` and the workflow uses its native `dotnet test --project` mode. The protocol tests have not yet passed; runtime/container checks remain for final local validation.
 
 **Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
 
