@@ -62,7 +62,7 @@ Reject malformed, expired, future-dated, wrong-issuer, wrong-audience, wrong-eve
 
 ### 3.2 Session matching
 
-- If `sid` is present, revoke active local sessions matching the configured issuer, this BFF client ID and the OP session identifier.
+- If `sid` is present, revoke active local sessions matching the configured issuer, this BFF client ID and the OP session identifier. If the token also contains `sub`, verify that it matches the subject bound to each matched local session before revocation.
 - If only `sub` is present, revoke active local sessions matching the configured issuer, this BFF client ID and subject, consistent with the protocol's subject-wide logout semantics.
 - Never match on subject alone across clients or issuers.
 - The local session schema must persist the validated OP `sid` when present. This is distinct from the BFF's opaque session handle and from a refresh-token family identifier.
