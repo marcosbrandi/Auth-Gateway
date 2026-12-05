@@ -29,7 +29,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
-- [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.
+- [x] Future hosting/deployment reference documented (VPS, Docker, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback); explicitly deferred and not an HML/PRD decision.
 - [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
 - [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
 - [x] User-level provider responsibility split accepted: administrators configure global providers and upstream OAuth ClientIds/ClientSecrets; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
