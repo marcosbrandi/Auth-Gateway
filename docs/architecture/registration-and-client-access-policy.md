@@ -123,7 +123,7 @@ An Account created through one client may later attempt to use another client. T
 - Is the requested provider permitted by the client's provider allowlist?
 - Are any required consent, terms or client-specific onboarding steps complete?
 
-The default recommendation is that an Account is not automatically entitled to every client. Public registration on one application does not grant access to a private application.
+The default recommendation is that an Account is not automatically entitled to every client. Public registration on one application does not grant access to a private application. This evaluation is repeated on every OIDC authorization request, even when Auth-Gateway reuses an existing browser/OP session. Existing SSO state is authentication context, not client authorization.
 
 Client access must not be implemented by copying consumer business roles into Auth-Gateway. Consumer roles, permissions and business authorization remain owned by the consuming application.
 
