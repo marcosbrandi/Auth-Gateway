@@ -1,4 +1,4 @@
-# Credentials — Project Status
+# Auth-Gateway — Project Status
 
 **Last updated:** 2026-12-05
 
@@ -11,7 +11,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 ## Completed
 
 - [x] Repository purpose and initial README.
-- [x] Credentials versus consuming-application responsibility boundary.
+- [x] Auth-Gateway versus consuming-application responsibility boundary.
 - [x] Initial Google/GitHub provider direction.
 - [x] Stable external identity principle (issuer + exact subject).
 - [x] Consumer-owned local profiles and authorization.
@@ -29,8 +29,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.
 - [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
 - [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
-- [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client credentials; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
-- [x] Credentials first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
+- [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client auth-gateway; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
+- [x] Auth-Gateway first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
 
 ## In progress / next
 
@@ -55,11 +55,11 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | OIDC library evaluation | Documentation review completed; proof of concept pending |
 | OIDC discovery/JWKS | Not implemented |
 | Authorization Code + PKCE | Not implemented |
-| Google federation | Not implemented/validated in Credentials |
-| GitHub federation | Not implemented/validated in Credentials |
+| Google federation | Not implemented/validated in Auth-Gateway |
+| GitHub federation | Not implemented/validated in Auth-Gateway |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
 | Hosted login page | Proposed; not implemented |
-| Reusable Blazor component / NuGet package | Proposed: `<Credentials />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
+| Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended for evaluation; not approved or implemented |
