@@ -31,7 +31,7 @@ public sealed class EfTicketStore(
         ArgumentNullException.ThrowIfNull(ticket);
 
         var now = timeProvider.GetUtcNow();
-        var existingHandle = ticket.Properties.Items.GetValueOrDefault("bff.session-handle");
+        ticket.Properties.Items.TryGetValue("bff.session-handle", out var existingHandle);
         var handle = string.IsNullOrWhiteSpace(existingHandle)
             ? WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32))
             : existingHandle;
