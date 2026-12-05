@@ -54,6 +54,16 @@ public static class PocAuthorizationEndpoints
                 authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         });
 
+        endpoints.MapMethods("/connect/logout", ["GET", "POST"], async (HttpContext context) =>
+        {
+            // OpenIddict has already validated the end-session request, including
+            // client ownership and the registered post-logout redirect URI.
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.SignOut(
+                new AuthenticationProperties(),
+                [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+        });
+
         endpoints.MapGet("/test/login", (HttpContext context, IAntiforgery antiforgery, string? returnUrl) =>
         {
             context.Response.Headers.CacheControl = "no-store";
