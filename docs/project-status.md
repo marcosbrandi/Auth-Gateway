@@ -19,7 +19,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] AI-Gateway source extraction and reuse/exclusion assessment.
 - [x] One-to-many Account–ExternalIdentity cardinality accepted: multiple external identities may be explicitly linked to one Account; no email-based auto-linking.
 - [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
-- [x] Proposed operational security policy for step-up, session revocation, identity retention, recovery, audit and profile refresh.
+- [x] [Proposed Account Security Lifecycle Policy](architecture/account-security-lifecycle-policy.md) covering step-up, session/refresh-grant revocation, tombstones/re-linking, recovery, audit and provider profile refresh; all detailed decisions remain unapproved.
 - [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017.
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
@@ -29,23 +29,23 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.
 - [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
 - [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
-- [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client auth-gateway; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
+- [x] User-level provider responsibility split accepted: administrators configure global providers and upstream OAuth ClientIds/ClientSecrets; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
 - [x] Auth-Gateway first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
 - [x] Ordinary user onboarding direction: federated sign-in creates a normal User account and first linked identity when registration policy permits; no local password and no personal API key required for OIDC consumer access.
 
 ## In progress / next
 
-1. Approve the proposed link/unlink step-up freshness, session revocation, unlinked identity retention/re-linking, recovery and audit policies.
+1. Review and approve or revise the proposed link/unlink step-up freshness, session revocation, unlinked identity retention/re-linking, recovery and audit policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
 3. Decide whether first release includes a central account-management UI.
 4. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
 5. Define client registration, scopes, claims, redirect URI and logout policy.
-5. Define refresh-token rotation, session inventory, logout and revocation.
-6. Define MFA/step-up and security-event audit scope.
-7. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
-8. Finalize hosting choices from the proposed reference: VPS/provider, issuer hostname, PostgreSQL placement, TLS/secret/key management, backups, monitoring and deployment approvals.
-9. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
-10. Validate Google/GitHub browser federation and a first consuming application.
+6. Define refresh-token rotation, session inventory, logout and revocation.
+7. Define MFA/step-up and security-event audit scope.
+8. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
+9. Finalize hosting choices from the proposed reference: VPS/provider, issuer hostname, PostgreSQL placement, TLS/secret/key management, backups, monitoring and deployment approvals.
+10. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
+11. Validate Google/GitHub browser federation and a first consuming application.
 
 ## Validation status
 
