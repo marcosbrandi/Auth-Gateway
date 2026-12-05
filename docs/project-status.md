@@ -18,13 +18,15 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Initial architecture and conceptual identity model.
 - [x] AI-Gateway source extraction and reuse/exclusion assessment.
 - [x] One-to-many Account–ExternalIdentity cardinality accepted: multiple external identities may be explicitly linked to one Account; no email-based auto-linking.
-- [x] Account-linking lifecycle, security invariants and open operational policies documented.
+- [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
+- [x] Proposed operational security policy for step-up, session revocation, identity retention, recovery, audit and profile refresh.
+- [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
-- [x] Initial ADRs for responsibility, identity linking and OIDC direction.
+- [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
 
 ## In progress / next
 
-1. Finalize exact link/unlink step-up freshness, session revocation, unlinked identity retention, recovery and audit policies.
+1. Review and approve the remaining account-linking operational security policies: step-up freshness, session/refresh-grant revocation, identity retention/re-linking, recovery and audit retention.
 2. Decide whether first release includes a central account-management UI.
 3. Decide BFF versus SPA client integration and browser token handling.
 4. Define client registration, scopes, claims, redirect URI and logout policy.
