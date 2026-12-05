@@ -1,7 +1,7 @@
 # Hosted Login Experience and Client Provider Policy
 
 **Status:** Proposed product/architecture direction  
-**Date:** 2026-12-05  
+**Date:** 2026-12-04  
 **Owner:** Auth-Gateway  
 **Applies to:** Auth-Gateway and registered consuming applications
 
@@ -125,7 +125,7 @@ The hosted login page is compatible with both a BFF and a browser-based public O
 - **BFF:** consumer redirects to Auth-Gateway; after callback, the consumer BFF maintains the browser session and keeps tokens server-side.
 - **SPA/public client:** browser client redirects to Auth-Gateway and redeems the authorization code using PKCE; token handling remains a separate security decision.
 
-The BFF remains the preferred consumer integration pattern for evaluation. Hosted login does not remove the need to resolve the consumer's frontend/API domain and cookie topology.
+The BFF remains the preferred consumer integration pattern for evaluation. Hosted login does not remove the need to resolve the consumer's frontend/API domain and cookie topology. The proposed token, session, refresh, logout and revocation contract is documented in [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
 
 ## 8. Responsibilities
 
