@@ -1,0 +1,85 @@
+# Auth-Gateway — Project Status
+
+**Last updated:** 2026-12-04
+
+## Current state
+
+The repository is an initial documentation and architecture foundation. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
+
+The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready.
+
+## Completed
+
+- [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. Implementation and integrated AppHost ownership remain pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
+
+- [x] Repository purpose and initial README.
+- [x] Auth-Gateway versus consuming-application responsibility boundary.
+- [x] Initial Google/GitHub provider direction.
+- [x] Stable external identity principle (issuer + exact subject).
+- [x] Consumer-owned local profiles and authorization.
+- [x] Initial architecture and conceptual identity model.
+- [x] AI-Gateway source extraction and reuse/exclusion assessment.
+- [x] One-to-many Account–ExternalIdentity cardinality accepted: multiple external identities may be explicitly linked to one Account; no email-based auto-linking.
+- [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
+- [x] [Proposed Account Security Lifecycle Policy](architecture/account-security-lifecycle-policy.md) covering step-up, session/refresh-grant revocation, tombstones/re-linking, recovery, audit and provider profile refresh; all detailed decisions remain unapproved.
+- [x] [Proposed Registration and Consumer Client Access Policy](architecture/registration-and-client-access-policy.md), separating central Account creation from per-client authorization; default registration and invitation rules remain unapproved.
+- [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017; same-origin, same-site sibling-subdomain and cross-site GitHub Pages hosting topologies compared.
+- [x] [Proposed OIDC Token, Session and Logout Contract](architecture/oidc-token-session-contract.md), separating ID/access/refresh tokens, issuer and consumer sessions, client types, logout, revocation, claims, cookies and CSRF; all protocol choices remain unapproved.
+- [x] [Proposed OIDC Client Registration and Delegated Management Policy](architecture/oidc-client-registration-policy.md), defining client types, redirect/origin controls, Client Manager delegation, scopes/audiences, credential rotation and suspension; all decisions remain unapproved.
+- [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
+- [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
+- [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
+- [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
+- [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
+- [x] Future hosting/deployment reference documented (VPS, Docker, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback); explicitly deferred and not an HML/PRD decision.
+- [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
+- [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
+- [x] User-level provider responsibility split accepted: administrators configure global providers and upstream OAuth ClientIds/ClientSecrets; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
+- [x] Auth-Gateway first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
+- [x] Ordinary user onboarding direction: federated sign-in creates a normal User account and first linked identity when registration policy permits; no local password and no personal API key required for OIDC consumer access.
+
+## In progress / next
+
+1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
+2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
+3. Decide whether first release includes a central account-management UI.
+4. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
+5. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
+6. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
+7. Define MFA/step-up and security-event audit scope.
+8. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
+9. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
+10. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
+11. Validate Google/GitHub browser federation and a first consuming application.
+12. Defer HML and PRD topology, hosting, domains and deployment decisions until the shared infrastructure architecture is reviewed across all three projects.
+
+## Validation status
+
+| Area | Status |
+|---|---|
+| Documentation consistency | Initial review pending |
+| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
+| .NET solution/project structure | Not created |
+| OIDC library evaluation | Documentation review completed; proof of concept pending |
+| OIDC discovery/JWKS | Not implemented |
+| Authorization Code + PKCE | Not implemented |
+| Google federation | Not implemented/validated in Auth-Gateway |
+| GitHub federation | Not implemented/validated in Auth-Gateway |
+| Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
+| Hosted login page | Proposed; not implemented |
+| Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
+| Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
+| User-level provider linking and enable/disable preferences | Proposed; not implemented |
+| Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
+| PostgreSQL persistence | Not implemented |
+| Automated security tests | Not implemented |
+| Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
+| HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
+| Production deployment | Not started |
+
+## Source evidence
+
+- AI-Gateway source branch: feature/models-dev-catalog-persistence
+- Source SHA: 1c9864a8555d97b2a3554209488b93a0e1a94b25
+- Source PR: [#15](https://github.com/marcosbrandi/AI-Gateway/pull/15), open and Draft at extraction time.
+- See [AI-Gateway Extraction](research/ai-gateway-extraction.md) for exact reuse boundaries and test scenarios.
