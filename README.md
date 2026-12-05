@@ -119,7 +119,7 @@ Credentials returns the authorization response
 Blazor application completes sign-in
 ```
 
-This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. The provider allowlist is enforced by Credentials and is dynamically reflected in the hosted login page.
+This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. The provider allowlist is selected by the consumer application owner in its Credentials client configuration, enforced by Credentials and dynamically reflected in both the hosted login page and `<Credentials />` component.
 
 ### 3. ASP.NET Core MVC or Razor Pages application
 
@@ -150,7 +150,7 @@ builder.Services
     });
 ```
 
-This is a configuration sketch, not a drop-in production recipe. Provider selection is not configured here; it is managed centrally in Credentials for this OIDC client. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
+This is a configuration sketch, not a drop-in production recipe. Provider selection is not configured through component parameters; the consumer application owner manages it centrally in Credentials for this OIDC client. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
 
 ### 4. Backend API — validate access tokens
 
@@ -267,7 +267,7 @@ One Credentials account may have multiple linked external identities. Linking is
 
 Google and GitHub are the initial upstream identity providers. The target design also includes a Credentials administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
 
-For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Credentials validates discovery metadata, generates the upstream callback URI, protects secrets at rest and applies a server-enforced allowlist per consuming OIDC client.
+For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Credentials validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Credentials stores and enforces that per-client allowlist.
 
 The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
 
@@ -299,7 +299,7 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 - Use `(iss, sub)` as the central identity key; never auto-link by email.
 - Keep local roles, permissions and business authorization in each consuming application.
 - Do not embed the hosted login page in an iframe.
-- Provider visibility flags in a UI component are not authorization controls.
+- Provider selection belongs to each registered consumer OIDC client's trusted configuration in Credentials. The reusable Blazor component discovers the selected providers dynamically and exposes no provider-specific parameters.
 - Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
 
 ## Current status
