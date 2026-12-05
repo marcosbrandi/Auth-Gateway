@@ -45,7 +45,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
-3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md) and [durable session-store model](architecture/bff-durable-session-store.md), then settle the refresh concurrency and Data Protection strategy; do not publish packages or treat the API sketch as final.
+3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md), [durable session-store model](architecture/bff-durable-session-store.md) and [persistence/refresh coordination ADR](architecture/adr-bff-durable-session-and-refresh-coordination.md); decide whether to accept or revise the dedicated EF context, lease/fencing and ambiguous-refresh recovery proposals, then validate them in an isolated .NET 11 POC. Do not publish packages, create production migrations or treat the API sketch as final.
 4. Decide whether first release includes a central account-management UI.
 5. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
 6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
