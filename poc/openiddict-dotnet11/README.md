@@ -83,7 +83,7 @@ The initial executable scaffold has been committed:
 - Its multi-stage Dockerfile builds with the official .NET 11 SDK image and runs on the official ASP.NET Core 11 image.
 - `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions a local PostgreSQL container with a persistent Docker volume, and starts the API through Aspire's supported Dockerfile resource.
 
-**Validation status:** scaffold committed, but restore, build, container startup and HTTP health checks have not yet been executed. No test stage is passed. The next action is to validate this scaffold through the Docker/Aspire workflow before adding protocol behavior.
+**Validation status:** the scaffold passed the GitHub Actions build workflow on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The workflow restored the local Aspire CLI, verified its pinned version, built the AppHost and built the API Docker image. Container startup, PostgreSQL readiness and HTTP health checks have not yet been executed. No protocol stage A-F is passed. Runtime checks remain part of the final local validation; implementation and static review continue independently.
 
 From this directory, the intended local startup sequence is:
 
