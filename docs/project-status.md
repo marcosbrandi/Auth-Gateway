@@ -81,7 +81,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Blazor WASM to BFF | .NET 11 no-JavaScript integration contract documented; real-browser automation not yet implemented or validated |
 | BFF RP-Initiated / Back-Channel Logout | Protocol contract documented; endpoints, replay store and issuer notification flow not implemented |
 | PostgreSQL persistence | Not implemented |
-| Automated security tests | Product tests not implemented; POC baseline and hardening builds/tests passed in #109/#110; cross-client isolation protocol tests passed in #112, with Aspire smoke still running at last check |
+| Automated security tests | Product tests not implemented; POC CI #112 passed protocol/security tests (including cross-client BFF session isolation), both Docker builds and Aspire smoke. OS-process crash/failover and issuer grant-family isolation remain open |
 | Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
