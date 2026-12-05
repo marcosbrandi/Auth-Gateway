@@ -31,7 +31,8 @@ builder.Services.AddOpenIddict()
     {
         options.SetIssuer(new Uri(issuer))
             .SetAuthorizationEndpointUris("/connect/authorize")
-            .SetTokenEndpointUris("/connect/token");
+            .SetTokenEndpointUris("/connect/token")
+            .SetEndSessionEndpointUris("/connect/logout");
 
         options.AllowAuthorizationCodeFlow()
             .AllowRefreshTokenFlow()
@@ -48,7 +49,8 @@ builder.Services.AddOpenIddict()
             .AddDevelopmentSigningCertificate();
 
         var aspNetCore = options.UseAspNetCore()
-            .EnableAuthorizationEndpointPassthrough();
+            .EnableAuthorizationEndpointPassthrough()
+            .EnableEndSessionEndpointPassthrough();
 
         // HTTP is permitted only for this isolated local protocol spike.
         // Production must use HTTPS and must not disable this requirement.
@@ -113,6 +115,7 @@ await using (var scope = app.Services.CreateAsyncScope())
             {
                 Permissions.Endpoints.Authorization,
                 Permissions.Endpoints.Token,
+                Permissions.Endpoints.EndSession,
                 Permissions.GrantTypes.AuthorizationCode,
                 Permissions.ResponseTypes.Code,
                 Permissions.Scopes.Profile
@@ -138,10 +141,16 @@ await using (var scope = app.Services.CreateAsyncScope())
                 new Uri("https://rockpedia-bff.local/signin-oidc"),
                 new Uri("http://localhost:7002/signin-oidc")
             },
+            PostLogoutRedirectUris =
+            {
+                new Uri("https://rockpedia-bff.local/signout-callback-oidc"),
+                new Uri("http://localhost:7002/signout-callback-oidc")
+            },
             Permissions =
             {
                 Permissions.Endpoints.Authorization,
                 Permissions.Endpoints.Token,
+                Permissions.Endpoints.EndSession,
                 Permissions.GrantTypes.AuthorizationCode,
                 Permissions.GrantTypes.RefreshToken,
                 Permissions.ResponseTypes.Code,
