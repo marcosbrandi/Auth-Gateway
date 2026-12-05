@@ -178,6 +178,7 @@ No ADR is accepted by this evaluation. The selected package, BFF placement, toke
 - [Server-side session management](https://docs.duendesoftware.com/identityserver/ui/server-side-sessions/session-management/)
 - [Licensing](https://docs.duendesoftware.com/general/licensing/)
 - [Pricing](https://duendesoftware.com/pricing)
+- [BFF licensing and trial mode](https://docs.duendesoftware.com/general/licensing/)
 
 ### Microsoft and OIDC
 - [Blazor WebAssembly cookie authentication and HttpClient](https://learn.microsoft.com/en-us/aspnet/core/blazor/call-web-api?view=aspnetcore-10.0)
