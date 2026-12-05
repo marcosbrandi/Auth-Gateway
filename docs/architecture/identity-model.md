@@ -6,7 +6,7 @@
 
 ### Account
 
-Represents one central Credentials account.
+Represents one central Auth-Gateway account.
 
 Candidate attributes:
 - Stable internal account ID.
@@ -31,13 +31,13 @@ Candidate attributes:
 - Linked/created timestamps and last-authenticated timestamp.
 - Optional unlink/retention metadata, subject to policy.
 
-Uniqueness invariant: one external identity key (trusted issuer, exact subject) can be linked to at most one Credentials Account.
+Uniqueness invariant: one external identity key (trusted issuer, exact subject) can be linked to at most one Auth-Gateway Account.
 
 **Accepted cardinality:** one Account may have zero or more linked ExternalIdentity records. A usable account must have at least one usable sign-in method or an independently approved recovery method. Account creation and initial identity attachment are atomic.
 
 ### OidcClient
 
-Represents an application authorized to use Credentials as its identity provider.
+Represents an application authorized to use Auth-Gateway as its identity provider.
 
 Candidate attributes:
 - Client ID.
@@ -59,23 +59,23 @@ Do not assume that an external provider login cookie, an OIDC client session, an
 
 ## 2. Stable identity key
 
-For Credentials itself, an external identity is resolved by the trusted external issuer/provider namespace and the exact subject returned by that provider.
+For Auth-Gateway itself, an external identity is resolved by the trusted external issuer/provider namespace and the exact subject returned by that provider.
 
 For a consuming application, the stable central identity is:
-- iss identifies the Credentials issuer.
-- sub identifies the central Credentials account.
+- iss identifies the Auth-Gateway issuer.
+- sub identifies the central Auth-Gateway account.
 - Both values are required and validated.
 - The pair is stable across changes to email, display name or upstream provider profile, including linking or unlinking an upstream identity.
 - A consumer must not use email as the primary key or silently merge accounts when email addresses match.
 
-The external provider subject and Credentials subject are different namespaces. A consumer must never store a Google/GitHub subject as though it were the Credentials sub.
+The external provider subject and Auth-Gateway subject are different namespaces. A consumer must never store a Google/GitHub subject as though it were the Auth-Gateway sub.
 
 ## 3. User-level provider preferences
 
-**Accepted responsibility split:** Credentials administrators own global provider configuration and OAuth client credentials; authenticated users own the enable/disable preference for their linked external identities; consumer-client owners control the separate per-client allowlist. Detailed account-wide versus per-client preference semantics remain open.
+**Accepted responsibility split:** Auth-Gateway administrators own global provider configuration and OAuth client auth-gateway; authenticated users own the enable/disable preference for their linked external identities; consumer-client owners control the separate per-client allowlist. Detailed account-wide versus per-client preference semantics remain open.
 
 Provider availability has three independent policy layers:
-1. Credentials administrator configures and globally enables the provider instance, including the upstream ClientId and ClientSecret.
+1. Auth-Gateway administrator configures and globally enables the provider instance, including the upstream ClientId and ClientSecret.
 2. An authorized consumer OIDC client owner selects which globally enabled instances that application may offer.
 3. The authenticated Account owner links their own ExternalIdentity and enables or disables it for future sign-ins.
 
@@ -109,10 +109,10 @@ Email and display name are profile/contact attributes, not identity keys.
 - Email may change at the provider.
 - A provider may not return email on every sign-in.
 - Email verification semantics differ by provider and integration.
-- Email equality does not prove two external subjects represent the same Credentials account.
+- Email equality does not prove two external subjects represent the same Auth-Gateway account.
 - If verified email is required for registration, store verification state and provenance rather than inferring it from the presence of an email claim.
 
-The AI-Gateway implementation requires an explicit verified-email claim in its current multi-user branch. Credentials should retain that security lesson while defining a provider-neutral verification contract.
+The AI-Gateway implementation requires an explicit verified-email claim in its current multi-user branch. Auth-Gateway should retain that security lesson while defining a provider-neutral verification contract.
 
 ## 6. Application-local identity
 
@@ -122,7 +122,7 @@ Each consuming application maintains a local user record keyed by the validated 
 - application-specific activation/suspension state;
 - application data ownership relationships.
 
-The consumer decides what happens when a central account becomes inactive or a token is revoked/expired, within the agreed integration contract. Credentials does not own Rockpedia's Admin role or AI-Gateway's Admin policy.
+The consumer decides what happens when a central account becomes inactive or a token is revoked/expired, within the agreed integration contract. Auth-Gateway does not own Rockpedia's Admin role or AI-Gateway's Admin policy.
 
 ## 6. Open domain decisions
 
