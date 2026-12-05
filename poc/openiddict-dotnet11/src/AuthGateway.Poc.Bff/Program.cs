@@ -16,7 +16,10 @@ var authority = builder.Configuration["Oidc:Authority"]
     ?? (builder.Environment.IsDevelopment()
         ? "https://localhost/"
         : throw new InvalidOperationException("The OIDC authority is required."));
-var clientId = builder.Configuration["Oidc:ClientId"] ?? "rockpedia-bff-poc";
+var clientId = builder.Configuration["Oidc:ClientId"]
+    ?? (builder.Environment.IsDevelopment()
+        ? "rockpedia-bff-poc"
+        : throw new InvalidOperationException("The confidential OIDC client ID is required."));
 var clientSecret = builder.Configuration["Oidc:ClientSecret"]
     ?? (builder.Environment.IsDevelopment()
         ? "poc-bff-secret"
