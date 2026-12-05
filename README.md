@@ -305,6 +305,14 @@ The intended extensibility is protocol-first: new instances of an already-suppor
 
 See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability is proposed and is not implemented yet.
 
+## User authentication methods
+
+An authenticated user will have an account page to manage their own external sign-in identities. The user can connect a provider account through its normal authorization flow and enable or disable an already-linked identity. Disabling retains the identity link; unlinking is a separate, security-sensitive action. Users do not supply their own upstream ClientIds or ClientSecrets: those are configured globally by Credentials administrators.
+
+A sign-in is permitted only when the provider is globally enabled, the requesting consumer OIDC client allows it, and the user's linked identity is enabled. User preferences cannot override global or per-client restrictions.
+
+See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md). This account-management capability is proposed and not implemented.
+
 ## Technology and architecture direction
 
 - .NET 11 / C# 15
