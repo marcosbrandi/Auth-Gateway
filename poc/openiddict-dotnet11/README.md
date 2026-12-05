@@ -94,7 +94,11 @@ dotnet tool run aspire -- run
 
 Aspire must build and run the API from its Dockerfile and start PostgreSQL as a container. Confirm the API's `/health/live` endpoint and both container states before marking the scaffold validated.
 
-## 6. Test stages and gates
+## 6. Automated scaffold validation
+
+The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, and builds the API Docker image. It validates compilation and Docker build context only; it does not start containers, verify HTTP behavior, or pass any of stages A-F.
+
+## 7. Test stages and gates
 
 ### Stage A — Protocol baseline
 
@@ -164,7 +168,7 @@ Aspire must build and run the API from its Dockerfile and start PostgreSQL as a 
 
 **Gate F:** consumer invalidation is durable, idempotent and isolated from other clients.
 
-## 7. Required evidence
+## 8. Required evidence
 
 For each stage, record:
 
@@ -178,7 +182,7 @@ For each stage, record:
 
 A stage is not marked passed from code inspection alone; execute the test and retain its output.
 
-## 8. Explicit non-goals
+## 9. Explicit non-goals
 
 - No production schema or migrations.
 - No production OAuth provider credentials.
@@ -189,7 +193,7 @@ A stage is not marked passed from code inspection alone; execute the test and re
 - No paid Duende or BFF dependency.
 - No AI-Gateway work.
 
-## 9. Exit criteria
+## 10. Exit criteria
 
 The spike is complete when all stages are tested or explicitly blocked, evidence is recorded, package/license inventory is complete, and a recommendation is written comparing:
 
