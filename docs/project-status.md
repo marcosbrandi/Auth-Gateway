@@ -6,7 +6,7 @@
 
 The repository is an initial documentation and architecture foundation. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
 
-The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready.
+The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready. Separately, an isolated OpenIddict/.NET 11 executable spike now exists on `poc/openiddict-dotnet11`; it is not merged into this architecture branch and does not change the statement that the product implementation is not yet delivered.
 
 ## Completed
 
@@ -28,7 +28,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
 - [x] Proposed reusable consumer integration architecture: `AuthGateway.Bff`, optional `AuthGateway.Bff.EntityFrameworkCore`, and consumer-oriented `AuthGateway.Templates`; each consumer owns its own BFF/session boundary. Package APIs, persistence contract and templates remain unimplemented and unapproved.
-- [x] Reviewed the disposable BFF POC for extraction readiness; documented blockers, security gaps, reusable boundaries and staged extraction plan in [BFF POC Technical Review](architecture/bff-poc-extraction-review.md). This is a code review/documentation result, not a production-readiness approval.
+- [x] Reviewed the initial disposable BFF POC for extraction readiness; documented blockers, security gaps, reusable boundaries and staged extraction plan in [BFF POC Technical Review](architecture/bff-poc-extraction-review.md). A later implementation review of the isolated persistence/refresh POC is recorded at [BFF POC Implementation Review](https://github.com/marcosbrandi/Auth-Gateway/blob/poc/openiddict-dotnet11/poc/openiddict-dotnet11/docs/bff-poc-code-review.md). These are review/evidence records, not production-readiness approvals.
 - [x] Drafted a proposed `AuthGateway.Bff` public API/configuration contract, endpoint DTOs, persistence boundaries and required test gates in [BFF Public API Contract](architecture/bff-public-api-contract.md); it is not implemented or approved.
 - [x] Drafted a consumer-owned durable BFF session/ticket persistence model, including opaque handle hashing, protected ticket payloads, lifecycle metadata and refresh concurrency caveats in [BFF Durable Session Store](architecture/bff-durable-session-store.md); no schema or migration is approved.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
@@ -45,7 +45,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
-3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md), [durable session-store model](architecture/bff-durable-session-store.md), [persistence/refresh coordination ADR](architecture/adr-bff-durable-session-and-refresh-coordination.md) and [BFF refresh protocol integration](architecture/bff-refresh-protocol-integration.md); decide whether to accept or revise the dedicated EF context, distributed single-flight, fencing and ambiguous-outcome reauthentication proposals, then validate them in an isolated .NET 11 POC against the issuer refresh policy. Do not publish packages, create production migrations or treat the API sketch as final.
+3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md), [durable session-store model](architecture/bff-durable-session-store.md), [persistence/refresh coordination ADR](architecture/adr-bff-durable-session-and-refresh-coordination.md) and [BFF refresh protocol integration](architecture/bff-refresh-protocol-integration.md) against the isolated .NET 11 POC evidence. Complete the outstanding cross-client isolation, OS-process crash/failover, Blazor browser, logout and key-protection gates before deciding whether to accept or revise the dedicated EF context, distributed single-flight, fencing and ambiguous-outcome reauthentication proposals. Do not publish packages, create production migrations or treat the API sketch as final.
 4. Decide whether first release includes a central account-management UI.
 5. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
 6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
@@ -64,7 +64,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Documentation consistency | Initial review pending |
 | Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
 | .NET solution/project structure | Not created |
-| OIDC library evaluation | Documentation review completed; proof of concept pending |
+| OIDC library evaluation | Documentation review completed; OpenIddict exercised in isolated .NET 11 POC; final selection pending |
 | OIDC discovery/JWKS | Not implemented |
 | Authorization Code + PKCE | Not implemented |
 | Google federation | Not implemented/validated in Auth-Gateway |
@@ -77,7 +77,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | PostgreSQL persistence | Not implemented |
-| Automated security tests | Not implemented |
+| Automated security tests | Product tests not implemented; isolated POC has 15 protocol/security tests passing in baseline CI; later hardening commits await their follow-up CI result |
 | Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
