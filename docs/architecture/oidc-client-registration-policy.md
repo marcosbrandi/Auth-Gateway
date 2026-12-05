@@ -92,7 +92,7 @@ Proposed conceptual fields:
 | RedirectUris | Exact callback destinations | Exact string allowlist; no wildcard matching |
 | PostLogoutRedirectUris | Exact destinations after logout | Exact allowlist; no arbitrary returnUrl |
 | BackChannelLogoutUri | Dedicated server-to-server logout endpoint for the consumer | Exact HTTPS URI; no wildcard; high-impact audited change |
-| BackChannelLogoutSessionRequired | Whether the client requires a session identifier (sid) in Logout Tokens | Recommend true for BFF clients to avoid broad subject-only invalidation |
+| BackChannelLogoutSessionRequired | Whether the client requires a session identifier (sid) in Logout Tokens | Recommend true for BFF clients; requires issuer sid in ID Tokens and Logout Tokens |
 | AllowedGrantTypes | Permitted OAuth grants | Authorization Code only for initial interactive clients |
 | AllowedResponseTypes | Permitted protocol response types | Code only for initial interactive clients |
 | RequirePkce | Enforce PKCE | Required for public clients; recommended for confidential clients |
@@ -127,7 +127,7 @@ Required direction:
 
 The authorization server must validate the client and redirect URI before showing the hosted provider-selection/login page.
 
-For clients that enable OIDC Back-Channel Logout, validate the registered BackChannelLogoutUri as an exact HTTPS endpoint. Changes to this URI or its session-required setting are security-critical registration changes and must be administrator-controlled and audited. For a BFF client, recommend requiring a session identifier so the issuer can target the affected client session rather than logging out every session for the subject.
+For clients that enable OIDC Back-Channel Logout, validate the registered BackChannelLogoutUri as an exact HTTPS endpoint. Changes to this URI or its session-required setting are security-critical registration changes and must be administrator-controlled and audited. For a BFF client, recommend requiring sid. Auth-Gateway's sid identifies its OP user-agent/device session and is included in ID Tokens as well as Logout Tokens. Each Logout Token is still addressed to one client through aud; the receiving client resolves the sid only within its own local-session mapping. The same OP sid may be associated with more than one client, while grants and local sessions remain client-specific. See the [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
 
 ## 7. Scopes and resource audiences
 
