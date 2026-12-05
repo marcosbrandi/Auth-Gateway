@@ -91,7 +91,7 @@ The initial executable scaffold has been committed:
 
 **Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
 
-The registered public test client is `rockpedia-poc`, with exact callback URI `http://localhost:7002/signin-oidc`. The client application and end-to-end callback harness are not implemented yet, so the current API server scaffold is not a complete interactive OIDC demonstration.
+The registered public test client is `rockpedia-poc`, with exact callback URI `http://localhost:7002/signin-oidc`. A separate relying-party client application is not implemented yet. The automated end-to-end callback harness in `OpenIddictProtocolTests` drives the browser-style login and authorization-code exchange against the API, but it is not a deployable Rockpedia client.
 
 From this directory, the intended local startup sequence is:
 
