@@ -87,7 +87,24 @@ The exact hosting provider, public issuer URL, network topology, backup policy a
 - Define rate limits, abuse controls, account recovery and security-event auditing before public launch.
 - Fail closed for inactive, blocked or unresolved identities.
 
-## 8. Decisions still open
+## 8. Application architecture
+
+Credentials follows the same engineering architecture adopted by Rockpedia: **Clean Architecture for dependency direction, Vertical Slices for use-case organization, and lightweight CQRS where read and write responsibilities differ**. This is a shared engineering convention, not a shared domain model or shared runtime.
+
+- **Domain:** account and external-identity concepts, invariants and security-relevant domain policies; independent of ASP.NET Core, EF Core, provider SDKs and OIDC libraries.
+- **Application:** use cases, commands, queries, validation, authorization requirements and ports.
+- **Infrastructure:** persistence and external-provider adapters; implements Application ports. OIDC protocol-library integration stays behind an explicit boundary.
+- **Host/API:** ASP.NET Core composition, protocol endpoints, callbacks, middleware and transport mapping.
+- **Contracts:** explicit management/integration API models where useful. Standard OIDC protocol messages remain owned by the selected standards-compliant implementation.
+- **Presentation:** any account-management UI is a separate presentation concern and cannot own security invariants.
+
+Organize use cases by capability and operation (for example, external sign-in, account creation, identity linking/unlinking, client registration and session revocation). Do not create one project per conceptual component or provider.
+
+Use lightweight CQRS: distinguish queries from commands when useful, allow purpose-built read projections, and enforce state-changing identity rules through Application and Domain. Direct handler invocation is the default; no mandatory mediator, message bus, Event Sourcing or distributed CQRS is planned.
+
+The precise project split remains open until the first implementation scaffold demonstrates which boundaries merit separate assemblies.
+
+## 9. Decisions still open
 
 - OIDC server library: OpenIddict is a candidate, not selected.
 - Public registration and account recovery policy.
