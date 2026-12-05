@@ -790,6 +790,12 @@ public sealed class OpenIddictProtocolTests
         var refreshedSession = await bffDatabase.Sessions.AsNoTracking().SingleAsync(session => session.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreNotEqual(persistedSession.ProtectedTicket, refreshedSession.ProtectedTicket,
             "The protected server-side ticket must be replaced with the rotated token set.");
+        Assert.AreEqual(persistedSession.AbsoluteExpiresAt, refreshedSession.AbsoluteExpiresAt,
+            "Refreshing must not extend the session's absolute lifetime.");
+        Assert.IsTrue(refreshedSession.IdleExpiresAt >= persistedSession.IdleExpiresAt,
+            "A successful refresh must slide the idle lifetime.");
+        Assert.AreEqual(1, await bffDatabase.Sessions.CountAsync(session => session.Subject == "poc-user-1"),
+            "Refreshing must reuse the existing server-side session instead of creating another session.");
         var rotatedRefreshToken = capturedRefreshTokens.Skip(1).FirstOrDefault();
         Assert.IsFalse(string.IsNullOrWhiteSpace(rotatedRefreshToken));
         Assert.AreNotEqual(consumedRefreshToken, rotatedRefreshToken,

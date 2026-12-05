@@ -69,7 +69,9 @@ public sealed class BffRefreshService(
         var lease = acquired.Lease;
         if (!await coordinator.MarkRequestDispatchedAsync(lease, cancellationToken))
         {
-            return new BffRefreshResult(BffRefreshOutcome.ReauthenticationRequired);
+            // No upstream request was dispatched, so this is safe to retry after
+            // the current lease expires or the session state is rechecked.
+            return new BffRefreshResult(BffRefreshOutcome.Busy);
         }
 
         try

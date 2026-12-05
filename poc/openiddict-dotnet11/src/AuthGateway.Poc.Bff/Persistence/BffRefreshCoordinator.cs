@@ -205,6 +205,7 @@ public sealed class BffRefreshCoordinator(
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+        failureCode = failureCode.Length > 100 ? failureCode[..100] : failureCode;
         var now = timeProvider.GetUtcNow();
         await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await database.RefreshAttempts
