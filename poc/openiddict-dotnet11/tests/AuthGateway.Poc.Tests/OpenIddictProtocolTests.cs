@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -601,6 +602,11 @@ public sealed class OpenIddictProtocolTests
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Development");
+                builder.ConfigureAppConfiguration((_, configuration) =>
+                    configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Oidc:EnableRefreshTokens"] = "true"
+                    }));
                 builder.ConfigureServices(services =>
                     services.Configure<OpenIdConnectOptions>(
                         OpenIdConnectDefaults.AuthenticationScheme,
@@ -717,6 +723,22 @@ public sealed class OpenIddictProtocolTests
         using var csrfDocument = JsonDocument.Parse(await csrfResponse.Content.ReadAsStringAsync());
         var requestToken = csrfDocument.RootElement.GetProperty("requestToken").GetString();
         Assert.IsFalse(string.IsNullOrWhiteSpace(requestToken));
+
+        using var refreshRequest = new HttpRequestMessage(HttpMethod.Post, "/bff/refresh")
+        {
+            Content = new StringContent(string.Empty)
+        };
+        refreshRequest.Headers.Add("X-CSRF-TOKEN", requestToken);
+        using var refreshResponse = await bffClient.SendAsync(refreshRequest);
+        Assert.AreEqual(HttpStatusCode.NoContent, refreshResponse.StatusCode,
+            "The BFF must redeem the refresh token server-side and persist its rotated successor.");
+
+        var refreshAttempt = await bffDatabase.RefreshAttempts.SingleAsync();
+        Assert.AreEqual(RefreshAttemptStates.Ready, refreshAttempt.State);
+        Assert.AreEqual(1L, refreshAttempt.Generation);
+        var refreshedSession = await bffDatabase.Sessions.SingleAsync(session => session.Subject == "poc-user-1");
+        Assert.AreNotEqual(persistedSession.ProtectedTicket, refreshedSession.ProtectedTicket,
+            "The protected server-side ticket must be replaced with the rotated token set.");
 
         using var rejectedLogout = await bffClient.PostAsync("/bff/logout", new StringContent(string.Empty));
         Assert.AreEqual(HttpStatusCode.BadRequest, rejectedLogout.StatusCode);

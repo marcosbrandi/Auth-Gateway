@@ -34,9 +34,13 @@ builder.Services.AddOpenIddict()
             .SetTokenEndpointUris("/connect/token");
 
         options.AllowAuthorizationCodeFlow()
+            .AllowRefreshTokenFlow()
             .RequireProofKeyForCodeExchange();
 
-        options.RegisterScopes(Scopes.Profile);
+        // The POC explicitly exercises single-use refresh-token rotation.
+        // A zero reuse leeway matches the proposed issuer policy.
+        options.SetRefreshTokenReuseLeeway(TimeSpan.Zero);
+        options.RegisterScopes(Scopes.Profile, Scopes.OfflineAccess);
         options.SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2));
         options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));
 
@@ -139,6 +143,7 @@ await using (var scope = app.Services.CreateAsyncScope())
                 Permissions.Endpoints.Authorization,
                 Permissions.Endpoints.Token,
                 Permissions.GrantTypes.AuthorizationCode,
+                Permissions.GrantTypes.RefreshToken,
                 Permissions.ResponseTypes.Code,
                 Permissions.Scopes.Profile
             },

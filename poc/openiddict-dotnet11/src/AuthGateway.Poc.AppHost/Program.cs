@@ -24,6 +24,7 @@ builder.AddDockerfile("authgateway-poc-bff", "../AuthGateway.Poc.Bff")
     .WithEnvironment("Oidc__Authority", "http://localhost:7001/")
     .WithEnvironment("Oidc__BackchannelAuthority", "http://authgateway-poc-api:8080/")
     .WithEnvironment("Oidc__ClientSecret", "poc-bff-secret")
+    .WithEnvironment("Oidc__EnableRefreshTokens", "true")
     .WithReference(bffDatabase)
     .WaitFor(bffDatabase)
     .WaitFor(api);

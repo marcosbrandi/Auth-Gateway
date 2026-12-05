@@ -33,6 +33,8 @@ public sealed class EfTicketStore(
         var now = timeProvider.GetUtcNow();
         var handle = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var hash = HashHandle(handle);
+        ticket.Properties.Items["bff.session-handle"] = handle;
+        ticket.Properties.Items["bff.session-hash"] = hash;
         var serializedTicket = TicketSerializer.Default.Serialize(ticket);
         var protectedTicket = Convert.ToBase64String(_protector.Protect(serializedTicket));
         var ticketExpiry = ticket.Properties.ExpiresUtc ?? now.Add(IdleLifetime);
@@ -135,10 +137,13 @@ public sealed class EfTicketStore(
                 attempt => attempt.SessionHandleHash == hash);
             if (refreshAttempt is not null)
             {
-                refreshAttempt.State = RefreshAttemptStates.Revoked;
+                if (refreshAttempt.State != RefreshAttemptStates.ReauthenticationRequired)
+                {
+                    refreshAttempt.State = RefreshAttemptStates.Revoked;
+                    refreshAttempt.FailureCode = "local-logout";
+                }
                 refreshAttempt.LeaseId = null;
                 refreshAttempt.LeaseExpiresAt = null;
-                refreshAttempt.FailureCode = "local-logout";
                 refreshAttempt.UpdatedAt = now;
             }
 

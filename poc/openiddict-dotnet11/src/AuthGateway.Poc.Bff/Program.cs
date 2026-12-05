@@ -36,6 +36,7 @@ builder.Services.AddDataProtection()
     .PersistKeysToDbContext<BffSessionDbContext>();
 
 builder.Services.AddSingleton<BffRefreshCoordinator>();
+builder.Services.AddSingleton<BffRefreshService>();
 builder.Services.AddSingleton<EfTicketStore>();
 builder.Services.AddSingleton<ITicketStore>(services =>
     services.GetRequiredService<EfTicketStore>());
@@ -56,7 +57,7 @@ builder.Services
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.Path = "/";
         options.Cookie.IsEssential = true;
-        options.SlidingExpiration = false;
+        options.SlidingExpiration = true;
         options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
     })
     .AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
@@ -75,6 +76,10 @@ builder.Services
         options.Scope.Clear();
         options.Scope.Add("openid");
         options.Scope.Add("profile");
+        if (builder.Configuration.GetValue<bool>("Oidc:EnableRefreshTokens"))
+        {
+            options.Scope.Add("offline_access");
+        }
         options.BackchannelTimeout = TimeSpan.FromSeconds(30);
         if (!string.IsNullOrWhiteSpace(backchannelAuthority))
         {
@@ -159,6 +164,7 @@ app.UseAuthorization();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "Healthy" }));
 app.MapPocBffEndpoints();
+app.MapBffRefreshEndpoints();
 
 app.Run();
 
