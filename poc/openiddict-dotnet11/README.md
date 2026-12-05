@@ -79,11 +79,14 @@ Do not create a second permanent production host merely to make the spike conven
 The initial executable scaffold has been committed:
 
 - `global.json` selects the .NET 11 SDK baseline and disallows prerelease SDKs.
-- `AuthGateway.Poc.Api` targets `net11.0`, references OpenIddict 7.10.1 and exposes a minimal liveness endpoint.
+- `AuthGateway.Poc.Api` targets `net11.0`, configures OpenIddict 7.10.1 with its EF Core store and PostgreSQL provider, and exposes liveness/readiness endpoints.
+- The initial authorization-code server scaffold requires PKCE S256, registers a public test client with an exact redirect URI, and uses a deterministic local-only test login.
+- The disposable POC database is created with `EnsureCreated`; this is not a production schema or migration strategy.
+- The API's HTTP transport-security requirement is disabled only in the explicit Development environment so the local Aspire endpoint can be exercised without production certificates. This must never be carried into production.
 - Its multi-stage Dockerfile builds with the official .NET 11 SDK image and runs on the official ASP.NET Core 11 image.
-- `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions a local PostgreSQL container with a persistent Docker volume, and starts the API through Aspire's supported Dockerfile resource.
+- `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions PostgreSQL with a persistent Docker volume, passes the database connection string to the API, and exposes the local issuer at `http://localhost:7001/`.
 
-**Validation status:** the scaffold passed the GitHub Actions build workflow on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The workflow restored the local Aspire CLI, verified its pinned version, built the AppHost and built the API Docker image. Container startup, PostgreSQL readiness and HTTP health checks have not yet been executed. No protocol stage A-F is passed. Runtime checks remain part of the final local validation; implementation and static review continue independently.
+**Validation status:** the original scaffold passed GitHub Actions on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The current authorization-code/PKCE implementation is a new change set; its restore/build and Docker build are being checked by the latest workflow. No end-to-end protocol test has passed yet. Container startup, PostgreSQL readiness and HTTP health checks remain for the final local validation.
 
 From this directory, the intended local startup sequence is:
 
