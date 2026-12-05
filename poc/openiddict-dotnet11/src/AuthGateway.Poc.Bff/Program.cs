@@ -1,8 +1,12 @@
 using AuthGateway.Poc.Bff;
+using AuthGateway.Poc.Bff.Data;
 using AuthGateway.Poc.Bff.Endpoints;
+using AuthGateway.Poc.Bff.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,10 +22,22 @@ var clientSecret = builder.Configuration["Oidc:ClientSecret"]
         ? "poc-bff-secret"
         : throw new InvalidOperationException("The confidential OIDC client secret is required."));
 var backchannelAuthority = builder.Configuration["Oidc:BackchannelAuthority"];
+var sessionConnectionString = builder.Configuration.GetConnectionString("bff-poc")
+    ?? Environment.GetEnvironmentVariable("AUTHGATEWAY_BFF_TEST_CONNECTION")
+    ?? (builder.Environment.IsDevelopment()
+        ? "Host=localhost;Port=5432;Database=authgateway_bff_poc;Username=postgres;Password=postgres"
+        : throw new InvalidOperationException("The BFF session database connection string is required."));
 
-builder.Services.AddSingleton<InMemoryTicketStore>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddDbContextFactory<BffSessionDbContext>(options =>
+    options.UseNpgsql(sessionConnectionString));
+builder.Services.AddDataProtection()
+    .SetApplicationName("AuthGateway.Poc.Bff")
+    .PersistKeysToDbContext<BffSessionDbContext>();
+
+builder.Services.AddSingleton<EfTicketStore>();
 builder.Services.AddSingleton<ITicketStore>(services =>
-    services.GetRequiredService<InMemoryTicketStore>());
+    services.GetRequiredService<EfTicketStore>());
 
 builder.Services
     .AddAuthentication(options =>
@@ -129,6 +145,13 @@ builder.Services.AddAntiforgery(options =>
 });
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var databaseFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
+    await using var database = await databaseFactory.CreateDbContextAsync();
+    await database.Database.EnsureCreatedAsync();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

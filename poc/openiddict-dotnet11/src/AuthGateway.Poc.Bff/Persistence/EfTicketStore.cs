@@ -1,0 +1,139 @@
+using System.Security.Cryptography;
+using System.Text;
+using AuthGateway.Poc.Bff.Data;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+
+namespace AuthGateway.Poc.Bff.Persistence;
+
+public sealed class EfTicketStore(
+    IDbContextFactory<BffSessionDbContext> contextFactory,
+    IDataProtectionProvider protectionProvider,
+    IConfiguration configuration,
+    TimeProvider timeProvider) : ITicketStore
+{
+    private static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(12);
+    private static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(30);
+    private readonly IDataProtector _protector =
+        protectionProvider.CreateProtector("AuthGateway.Poc.Bff.SessionTicket.v1");
+
+    private readonly string _clientId =
+        configuration["Oidc:ClientId"] ?? "rockpedia-bff-poc";
+
+    private readonly string _issuer =
+        configuration["Oidc:Authority"] ?? "https://localhost/";
+
+    public async Task<string> StoreAsync(AuthenticationTicket ticket)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+
+        var now = timeProvider.GetUtcNow();
+        var handle = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var hash = HashHandle(handle);
+        var serializedTicket = TicketSerializer.Default.Serialize(ticket);
+        var protectedTicket = _protector.Protect(serializedTicket);
+        var ticketExpiry = ticket.Properties.ExpiresUtc ?? now.Add(IdleLifetime);
+
+        await using var database = await contextFactory.CreateDbContextAsync();
+        database.Sessions.Add(new BffSessionRecord
+        {
+            SessionHandleHash = hash,
+            ClientId = _clientId,
+            Issuer = _issuer,
+            Subject = ticket.Principal.FindFirst("sub")?.Value
+                ?? ticket.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? throw new InvalidOperationException("A BFF session requires a stable subject."),
+            ProtectedTicket = protectedTicket,
+            CreatedAt = now,
+            LastSeenAt = now,
+            IdleExpiresAt = Min(ticketExpiry, now.Add(IdleLifetime)),
+            AbsoluteExpiresAt = now.Add(AbsoluteLifetime),
+            ConcurrencyVersion = 1
+        });
+
+        await database.SaveChangesAsync();
+        return handle;
+    }
+
+    public async Task RenewAsync(string key, AuthenticationTicket ticket)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(ticket);
+
+        var now = timeProvider.GetUtcNow();
+        var hash = HashHandle(key);
+        await using var database = await contextFactory.CreateDbContextAsync();
+        var session = await database.Sessions.SingleOrDefaultAsync(
+            item => item.SessionHandleHash == hash && item.RevokedAt == null);
+
+        if (session is null || session.AbsoluteExpiresAt <= now)
+        {
+            return;
+        }
+
+        session.ProtectedTicket = _protector.Protect(TicketSerializer.Default.Serialize(ticket));
+        session.LastSeenAt = now;
+        session.IdleExpiresAt = Min(
+            ticket.Properties.ExpiresUtc ?? now.Add(IdleLifetime),
+            Min(now.Add(IdleLifetime), session.AbsoluteExpiresAt));
+        session.ConcurrencyVersion++;
+        await database.SaveChangesAsync();
+    }
+
+    public async Task<AuthenticationTicket?> RetrieveAsync(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        var now = timeProvider.GetUtcNow();
+        var hash = HashHandle(key);
+        await using var database = await contextFactory.CreateDbContextAsync();
+        var session = await database.Sessions.AsNoTracking().SingleOrDefaultAsync(
+            item => item.SessionHandleHash == hash);
+
+        if (session is null ||
+            session.RevokedAt is not null ||
+            session.IdleExpiresAt <= now ||
+            session.AbsoluteExpiresAt <= now)
+        {
+            return null;
+        }
+
+        try
+        {
+            var serializedTicket = _protector.Unprotect(session.ProtectedTicket);
+            return TicketSerializer.Default.Deserialize(serializedTicket);
+        }
+        catch (CryptographicException)
+        {
+            // A ticket that cannot be decrypted is not an authenticated session.
+            return null;
+        }
+    }
+
+    public async Task RemoveAsync(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        await using var database = await contextFactory.CreateDbContextAsync();
+        var session = await database.Sessions.SingleOrDefaultAsync(
+            item => item.SessionHandleHash == HashHandle(key));
+
+        if (session is not null)
+        {
+            session.RevokedAt = timeProvider.GetUtcNow();
+            session.RevocationReason = "local-logout";
+            session.ProtectedTicket = string.Empty;
+            session.ConcurrencyVersion++;
+            await database.SaveChangesAsync();
+        }
+    }
+
+    private static string HashHandle(string handle) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(handle)));
+
+    private static DateTimeOffset Min(DateTimeOffset left, DateTimeOffset right) =>
+        left <= right ? left : right;
+}

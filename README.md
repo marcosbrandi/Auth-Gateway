@@ -1,424 +1,228 @@
-# Auth-Gateway
+# OpenIddict .NET 11 Proof of Concept
 
-**Central identity and authentication service for the RockPedia ecosystem and other applications.**
+**Status:** Isolated technical spike; non-production; no architectural decision accepted.
+**Base:** `foundation/identity-architecture`
+**Branch:** `poc/openiddict-dotnet11`
+**Cost policy:** production-usable free/open-source dependencies only. No paid service, commercial license, or external identity provider account is required for the baseline spike.
 
-Auth-Gateway is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia), [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway), and future applications built with different UI and backend technologies.
+## 1. Purpose
 
-Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
+Prove that OpenIddict can implement the Auth-Gateway protocol requirements on the project's standard .NET 11 runtime without compromising the logical persistence model, the Auth-Gateway/Rockpedia contract, or the project's cost preference.
 
-> **Current state:** documentation and architecture foundation only. Auth-Gateway does not yet provide a production OIDC issuer, a published Blazor package, public registration, or validated Google/GitHub federation. The examples below describe the target integration contract; they are not claims that these endpoints, packages or flows are already implemented.
+This spike is intentionally isolated. It must not be merged into the foundation branch until results are reviewed. It must not introduce production migrations, production secrets, real user data, or deployment changes.
 
-## What Auth-Gateway provides
+## 2. Fixed constraints
 
-- One central account per person, with support for explicitly linking multiple external identities.
-- Initial upstream sign-in providers: Google and GitHub.
-- A standard OpenID Connect (OIDC) issuer for registered client applications.
-- A hosted sign-in experience that can be used by applications regardless of their UI technology.
-- A planned reusable Blazor component package for applications that want to render the provider choices inside their own Blazor page.
-- Stable consumer identity based on the OIDC `iss` (issuer) and `sub` (subject) claims.
+- .NET 11 — project standard.
+- Use the newest stable .NET 11 SDK/runtime patch and stable compatible dependency versions available when the work is performed.
+- Docker-first development, orchestrated with .NET Aspire.
+- Use the newest stable Aspire release compatible with .NET 11; do not use preview/beta tooling as the baseline.
+- C# only; no custom JavaScript.
+- Blazor WebAssembly remains the UI runtime.
+- Browser authentication uses a same-origin BFF and Secure/HttpOnly cookie.
+- Access and refresh tokens remain server-side.
+- Authorization Code + PKCE S256.
+- Local deterministic test identity provider; no paid provider or account.
+- Local database/container only; no production database or migration.
+- Open-source dependencies with no production runtime license fee.
+- Keep the POC small and disposable; no premature production abstractions.
+- Verify package compatibility, support status and security advisories for .NET 11 at implementation time; do not downgrade the project runtime to accommodate an outdated dependency.
 
-Auth-Gateway is the identity provider **for consuming applications**. Google and GitHub are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
+## 3. Verified tooling baseline (2026-12-05)
 
-## Ways to consume Auth-Gateway
+The following versions were checked against the official .NET release/download pages, Aspire release notes and NuGet package metadata on 2026-12-05. They are a dated baseline, not permanent pins: repeat the stable-version and security-advisory check before each implementation stage and update to newer stable compatible patches when available.
 
-There are two complementary sign-in experiences, both using the same OIDC authorization flow:
+| Component | Version | Verification |
+|---|---:|---|
+| .NET SDK | 11.0.100 | .NET 11 GA SDK, released 2026-11-10 |
+| .NET Aspire | 17.0.1 | Stable Aspire patch release, released 2026-12-04 |
+| Aspire CLI | 17.0.1 | Stable local tool, pinned in `.config/dotnet-tools.json` |
+| Aspire.Hosting.AppHost | 17.0.1 | Targets net10.0 and is NuGet-compatible with net11.0 |
+| Aspire.Hosting.PostgreSQL | 17.0.1 | Targets net10.0 and is compatible with net11.0 |
+| OpenIddict.AspNetCore | 7.10.1 | Stable release, compatible with net11.0; Apache-2.0 |
 
-1. **Auth-Gateway-hosted sign-in:** the application redirects the user to Auth-Gateway. This is the technology-neutral option and works for web applications that do not use Blazor.
-2. **Reusable Blazor component:** a Blazor application places an Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
+References:
+- [.NET 11 downloads and SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
+- [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
+- [Aspire 17.0.1 release notes](https://github.com/microsoft/aspire/releases)
+- [Aspire.Cli 17.0.1](https://www.nuget.org/packages/Aspire.Cli/17.0.1)
+- [Aspire.Hosting.AppHost 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.AppHost/17.0.1)
+- [Aspire.Hosting.PostgreSQL 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.PostgreSQL/17.0.1)
+- [OpenIddict.AspNetCore 7.10.1](https://www.nuget.org/packages/OpenIddict.AspNetCore/7.10.1)
+- [OpenIddict releases](https://github.com/openiddict/openiddict-core/releases)
 
-After authentication, the consuming application validates the OIDC result and establishes its own local application session or user context. Its API independently validates access tokens before authorizing protected requests.
+Aspire 17 declares .NET 10 as its minimum supported .NET version; the NuGet package metadata explicitly lists net11.0 as a compatible target. The application, API, test and AppHost projects must nevertheless target net11.0. This is not permission to introduce a net10 application project.
 
-### Integration overview
+OpenIddict 8.x is still prerelease as of this check and is excluded from the stable baseline. OpenIddict 7.10.1 is the current stable candidate; its refresh-token replay/concurrent-redemption behavior remains a mandatory POC test, not an accepted business policy.
 
-| Consumer | Recommended integration | What the user sees |
-|---|---|---|
-| Blazor WebAssembly | Planned `AuthGateway.Blazor` component, or hosted sign-in redirect | Provider buttons in the app, or Auth-Gateway-hosted page |
-| Blazor Server | OIDC server-side web-client flow; optional Blazor component as presentation | Provider buttons in the app, or Auth-Gateway-hosted page |
-| ASP.NET Core MVC / Razor Pages | OIDC middleware and hosted sign-in | Auth-Gateway-hosted page |
-| Other web SPA | Standard OIDC Authorization Code + PKCE client | Auth-Gateway-hosted page or app-owned sign-in screen that redirects to Auth-Gateway |
-| .NET MAUI / native mobile | Native OIDC client using the system browser and PKCE | System browser opens Auth-Gateway |
-| Backend API | Validate Auth-Gateway access tokens; do not initiate interactive sign-in in the API | No login UI; the client signs in |
+Before accepting any package update:
+1. Prefer the newest stable release compatible with net11.0.
+2. Check official release notes and security advisories, including transitive dependencies.
+3. Check license and production runtime cost.
+4. Restore and build using the .NET 11 SDK in the Docker/Aspire workflow.
+5. Record the exact resolved package graph and test evidence.
 
-The exact client registration, redirect URIs, scopes, token policy and supported client types must be finalized before implementation. A client must never be able to choose an unregistered redirect URI.
+## 4. Proposed solution shape
 
-## Practical examples
+Use the existing product naming conventions:
 
-The following examples use illustrative values. Replace the authority, client ID, callback URL and scopes with values issued for the registered application. Do not copy placeholders into production configuration.
+- `AuthGateway.Api`: ASP.NET Core host, OpenIddict server endpoints and BFF endpoints.
+- `AuthGateway.Blazor`: reusable UI component library; no protocol implementation in the component.
+- The disposable implementation lives under `poc/openiddict-dotnet11/src/`; it is not the production application structure.
+- The POC API and AppHost are separate projects, both targeting `net11.0`.
+- Rockpedia consumer behavior is represented by an isolated test client/receiver in the POC, not by modifying Rockpedia production code.
 
-### 1. Blazor application — reusable component
+Do not create a second permanent production host merely to make the spike convenient. Record any temporary harness separately from the intended production topology.
 
-The intended NuGet package is **`AuthGateway.Blazor`**, a Razor Class Library. The public component API is proposed to support a concise declaration such as:
+## 5. Current scaffold status
 
-```razor
-@* Login.razor *@
+The initial executable scaffold has been committed:
 
-<AuthGateway />
+- `global.json` selects the .NET 11 SDK baseline and disallows prerelease SDKs.
+- `AuthGateway.Poc.Api` targets `net11.0`, configures OpenIddict 7.10.1 with its EF Core store and PostgreSQL provider, and exposes liveness/readiness endpoints.
+- The initial authorization-code server scaffold requires PKCE S256, registers a public test client with an exact redirect URI, and uses a deterministic local-only test login protected by antiforgery validation.
+- The test project targets .NET 11 and exercises discovery metadata, redirect URI rejection, mandatory PKCE and login CSRF/return-URL defenses against a PostgreSQL 18 CI service.
+- The disposable POC database is created with `EnsureCreated`; this is not a production schema or migration strategy.
+- The API's HTTP transport-security requirement is disabled only in the explicit Development environment so the local Aspire endpoint can be exercised without production certificates. This must never be carried into production.
+- Its multi-stage Dockerfile builds with the official .NET 11 SDK image and runs on the official ASP.NET Core 11 image.
+- `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions PostgreSQL with a Docker volume, and starts the API and BFF as separate Docker resources. The public issuer is `http://localhost:7001/`; the BFF is exposed at `http://localhost:7002/`. Its development-only backchannel adapter rewrites server-to-server discovery, JWKS and token requests to the API container DNS name while preserving the public issuer in OIDC metadata. This adapter is restricted to Development and is not a production topology decision.
+- `AuthGateway.Poc.Bff` is a separate relying-party BFF host. It uses a confidential OIDC client, Authorization Code + PKCE, a server-side ticket store, an opaque host-only session cookie, and antiforgery-protected local logout. Its in-memory ticket store and test client secret are disposable POC-only implementations.
+
+**Validation status (2026-12-05):** GitHub Actions run [#78](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47560917672) passed the .NET 11 AppHost build, API and BFF Docker image builds, **11 PostgreSQL-backed protocol/security tests (11 passed, 0 failed, 0 skipped)**, and the Aspire runtime smoke test. The smoke test started the PostgreSQL, API and BFF containers through Aspire, verified both API/BFF liveness endpoints, and confirmed that `/bff/login` returns an OIDC Authorization Code + PKCE S256 challenge whose authorization endpoint uses the public `http://localhost:7001` authority rather than the internal Docker hostname. The 11 tests cover discovery metadata, invalid and cross-client redirect URI rejection, mandatory PKCE, login antiforgery and return-URL validation, Authorization Code + PKCE exchange, invalid verifier and authorization-code replay rejection, ID Token nonce/issuer/audience/subject/expiry claims and RS256 signature verification against discovery JWKS, BFF confidential-client login, server-side token storage, opaque host-only HttpOnly/Secure/SameSite=Lax cookie, antiforgery-protected logout, wrong-audience and expired-token rejection by the BFF's configured token validator, and development-only backchannel authority rewriting. This is a successful baseline, not a completed protocol gate: Blazor WASM integration and remaining Stage A/B cases remain open; Gate A is not passed.
+
+**Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
+
+The registered public test client is `rockpedia-poc`; the separate confidential BFF test client is `rockpedia-bff-poc`. Both are disposable POC registrations, not production client configuration. The BFF is a protocol test consumer only; it is not the RockPedia application or its final production BFF.
+
+From this directory, the intended local startup sequence is:
+
+```powershell
+dotnet tool restore
+dotnet tool run aspire -- run
 ```
 
-The consumer selects the providers it wants through configuration, using provider-instance keys discovered from Auth-Gateway, not fixed component parameters. Example:
+Aspire must start PostgreSQL, the API container and the BFF container. The API health endpoint is `http://localhost:7001/health/live`; the BFF health endpoint is `http://localhost:7002/health/live`. Open `http://localhost:7002/bff/login` and confirm it redirects to the public issuer at `http://localhost:7001/connect/authorize` with `code_challenge_method=S256`. The BFF's internal backchannel calls must resolve through the API container DNS name.
 
-```json
-{
-  "AuthGateway": {
-    "Authority": "https://auth-gateway.example.com",
-    "ClientId": "rockpedia-web",
-    "Providers": [ "google", "microsoft" ]
-  }
-}
+## 6. Automated scaffold validation
+
+The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, builds the API and BFF Docker images, runs the protocol/security integration suite against a disposable PostgreSQL 18 service, and starts the full Aspire container topology for a runtime smoke test. The protocol tests host the API with `WebApplicationFactory`; they do not start the API Docker image or Aspire AppHost. The separate smoke job verifies the real API/BFF containers, liveness endpoints and public OIDC redirect authority. A successful workflow therefore proves only the explicitly automated cases; it does not complete all Stage A checks or any of stages B-F.
+
+### Running the automated protocol tests
+
+CI runs the test project against a disposable PostgreSQL service named `authgateway_poc_tests`. For a local run, start the Aspire AppHost first and set `AUTHGATEWAY_POC_TEST_CONNECTION` to the connection string for the disposable POC database exposed by Aspire; never point this test suite at production or a database containing real user data.
+
+From `poc/openiddict-dotnet11`:
+
+```powershell
+$env:AUTHGATEWAY_POC_TEST_CONNECTION = "<Aspire POC PostgreSQL connection string>"
+dotnet test --project tests/AuthGateway.Poc.Tests/AuthGateway.Poc.Tests.csproj --configuration Release --results-directory TestResults --report-trx
 ```
 
-Another consumer could use `[ "github", "google" ]`. A future configured Microsoft Entra tenant could use an instance key such as `microsoft-workforce`. These are examples, not a claim that Microsoft is currently configured or that Google/GitHub federation is already implemented. The component queries Auth-Gateway for the provider instances permitted for that client, then displays only the intersection with the consumer's configured list. The same package works with providers added later; the consumer only adds a new provider key to configuration when it wants to offer it.
-
-The effective provider list in the embedded component is:
-
-```text
-Globally enabled and available provider instances
-                 INTERSECT
-Provider instances allowed for this OIDC client in Auth-Gateway
-                 INTERSECT
-Provider keys selected in the consumer application's configuration
-```
-
-The component receives only safe presentation metadata. It does not receive upstream endpoints, client IDs or secrets. Provider selection is revalidated by Auth-Gateway when the OIDC authorization request is processed.
-
-Auth-Gateway is authoritative. There are no provider selection flags in the component API. The consuming application selects its preferred subset in local configuration. Auth-Gateway separately enforces the maximum provider allowlist for that OIDC client; the local list can narrow but never expand that server-side policy.
-
-The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers providers allowed by Auth-Gateway at runtime, filters them using `AuthGateway:Providers`, and starts the authorization flow; it does not:
-
-- Call Google or GitHub directly.
-- Collect or handle provider passwords.
-- Store provider client secrets.
-- Issue or validate Auth-Gateway tokens.
-- Define the application's local roles or permissions.
-
-**Illustrative configuration (not yet an implemented package API):**
-
-```csharp
-// Example only: the final AuthGateway.Blazor configuration API
-// and OIDC library have not been selected or implemented.
-builder.Services.AddAuthGateway(options =>
-{
-    options.Authority = "https://auth-gateway.example.com";
-    options.ClientId = "rockpedia-web";
-    options.CallbackPath = "/authentication/callback";
-    options.Scopes = ["openid", "profile"];
-});
-```
-
-The component is intended to be reusable in Blazor WebAssembly and Blazor Server. Compatibility, callback handling and the exact configuration API will be verified in the package proof of concept. A Blazor Hybrid/MAUI integration must use a native/system-browser OIDC flow where required; it must not assume that the browser component is automatically suitable for native authentication.
-
-### 2. Blazor application — redirect to hosted sign-in
-
-A Blazor application may choose not to render provider buttons itself. It can instead start the normal OIDC challenge and let Auth-Gateway render the sign-in page:
-
-```text
-User selects "Sign in"
-        |
-        v
-Blazor application starts OIDC Authorization Code + PKCE
-        |
-        v
-Browser navigates to Auth-Gateway authorization endpoint
-        |
-        v
-Auth-Gateway displays providers allowed for this client
-        |
-        v
-User authenticates with Google or GitHub
-        |
-        v
-Auth-Gateway returns the authorization response
-        |
-        v
-Blazor application completes sign-in
-```
-
-This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. Auth-Gateway enforces the server-side provider allowlist. The embedded component additionally applies the consumer's `AuthGateway:Providers` configuration. A narrower local selection can also be sent as an authorization-request hint for hosted login, subject to server-side intersection; that hint never grants access.
-
-### 3. ASP.NET Core MVC or Razor Pages application
-
-A server-rendered ASP.NET Core application uses the standard OIDC middleware. The application is registered as an OIDC client and redirects unauthenticated users to Auth-Gateway.
-
-Illustrative setup:
-
-```csharp
-builder.Services
-    .AddAuthentication(options =>
-    {
-        options.DefaultScheme = "Cookies";
-        options.DefaultChallengeScheme = "Auth-Gateway";
-    })
-    .AddCookie("Cookies")
-    .AddOpenIdConnect("Auth-Gateway", options =>
-    {
-        options.Authority = "https://auth-gateway.example.com";
-        options.ClientId = "my-server-web-app";
+The fallback connection string is intended only for the isolated CI PostgreSQL service. The local Aspire database may use a dynamically assigned host port, so supply its actual connection string explicitly.
 
-        // The final client type determines whether a confidential
-        // client secret or another approved client-authentication
-        // method is required. Never put a secret in browser code.
-        options.ResponseType = "code";
-        options.UsePkce = true;
-        options.Scope.Add("profile");
-        options.SaveTokens = false;
-    });
-```
+## 7. Test stages and gates
 
-This is a configuration sketch, not a drop-in production recipe. The embedded component's preferred provider subset is configured by the consumer in `AuthGateway:Providers`; the server-side maximum allowlist remains managed in Auth-Gateway. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client auth-gateway belong only on the server.
-
-### 4. Backend API — validate access tokens
+### Stage A — Protocol baseline
 
-A backend API does not show a login page and must not trust a user ID supplied by the caller. The frontend obtains an access token through the OIDC flow; the API validates the token and uses its trusted claims to identify the caller.
+- OpenID Provider discovery document and signing keys.
+- Authorization Code flow with PKCE S256.
+- Exact redirect URI validation.
+- state and nonce validation.
+- ID Token validation, issuer, audience, expiry and signature.
+- Stable central `sub`.
+- Distinct client registrations and independent policy checks.
+- Negative tests for invalid redirect, missing/invalid PKCE, replayed code and wrong audience.
 
-Illustrative ASP.NET Core API setup:
+**Current evidence:** run #75 passed all 8 PostgreSQL-backed protocol/security tests. The end-to-end test rejects a wrong PKCE verifier, successfully redeems the same code with the correct verifier, validates the ID Token's RS256 signature against the discovery JWKS, and checks issuer, audience, subject, nonce and non-expired `exp`; it also verifies authorization-code replay rejection. Run #76 adds negative BFF validation tests for wrong audience and expired tokens, plus cross-client redirect URI isolation; these additions are pending CI evidence.
 
-```csharp
-builder.Services
-    .AddAuthentication("Bearer")
-    .AddJwtBearer("Bearer", options =>
-    {
-        options.Authority = "https://auth-gateway.example.com";
-        options.Audience = "my-api";
-        options.RequireHttpsMetadata = true;
-    });
+**Gate A:** not yet passed. Remaining protocol gates include negative relying-party validation for wrong audience and expired tokens, multi-client policy isolation and the remaining discovery/session cases; no implicit/hybrid flow or browser-held client secret/token.
 
-builder.Services.AddAuthorization();
+### Stage B — BFF and Blazor WebAssembly
 
-var app = builder.Build();
+- Backend owns authorization redirect, callback, confidential-client authentication and token cache.
+- Browser receives only a Secure, HttpOnly, host-only cookie.
+- Blazor WebAssembly calls same-origin endpoints using supported .NET 11 HttpClient browser credential options.
+- No access token, refresh token or client secret appears in browser storage, URL, rendered state or logs.
+- CSRF defense for state-changing cookie-authenticated requests.
+- Cookie rotation and logout behavior tested.
 
-app.UseAuthentication();
-app.UseAuthorization();
+**Gate B:** end-to-end browser flow works without custom JavaScript and tokens remain server-side.
 
-app.MapGet("/profile", (ClaimsPrincipal user) =>
-{
-    var subject = user.FindFirst("sub")?.Value;
-    return Results.Ok(new { Subject = subject });
-}).RequireAuthorization();
-```
+### Stage C — Persistence and lifecycle mapping
 
-The issuer, audience, signing keys, token format and claims must match the final Auth-Gateway configuration. The API must validate signature, issuer, audience, expiry and other applicable protocol requirements. It then maps `(iss, sub)` to its own local user and applies its own authorization rules.
+- Use temporary POC storage; do not create final production schema.
+- Map library protocol artifacts separately from Auth-Gateway business aggregates.
+- Demonstrate association between authorization/token artifacts and client, Account, OP session (`sid`) and grant context.
+- Demonstrate atomic one-time authorization-code redemption.
+- Demonstrate account/client/session/grant revocation boundaries.
+- Verify custom store seams and transaction boundaries before selecting a production persistence approach.
 
-### 5. .NET MAUI or another native mobile application
+**Gate C:** library storage does not force duplication or collapse of Account, ExternalIdentity, OpSession, ClientAssignment, UserConsent and ClientGrant.
 
-A native application uses a standards-compliant native OIDC client and opens the **system browser** for authentication:
+### Stage D — Refresh-token behavior
 
-```text
-Native app
-   |
-   | Authorization Code + PKCE
-   v
-System browser -> Auth-Gateway -> Google / GitHub
-   |
-   | Registered app redirect / universal link
-   v
-Native app receives the authorization response
-   |
-   v
-Native app obtains tokens and calls its API
-```
+- Configure rotation explicitly.
+- Test sequential rotation, replay of consumed token, concurrent requests, concurrent revocation and lost response.
+- Record the exact revocation scope after replay.
+- Confirm one client's replay cannot revoke another client's unrelated grant/session.
+- Test server-side synchronization assumptions; do not assume in-memory locking is sufficient.
 
-Use the platform's secure storage for tokens according to the final mobile security policy. Do not embed the Auth-Gateway login page in a WebView, do not ship a client secret in the mobile application, and do not implement the Google/GitHub OAuth flows separately in each app.
+**Gate D:** behavior is deterministic and compatible with the proposed RefreshTokenFamily boundary, or the mismatch is documented as a blocker.
 
-The precise redirect mechanism (custom URI scheme, app/universal link), logout behavior and token renewal policy remain to be specified and tested for each target platform.
+### Stage E — Back-Channel Logout
 
-### 6. Any other OIDC-compatible web application
+- Verify whether OpenIddict exposes supported extension points sufficient for OP-side BCL.
+- Implement only standards-based Logout Token generation and delivery in the spike if extension points are viable.
+- Discovery metadata advertises BCL endpoint only when actually implemented.
+- Validate signature, issuer, audience, `iat`, `jti`, `events`, and `sid`/ `sub` requirements.
+- One Logout Token per receiving client with that client's audience.
+- Durable outbox, retry, acknowledgement after durable consumer invalidation and idempotent replay.
+- Test unavailable consumer, duplicate delivery, expired/invalid token and cross-client audience rejection.
+- Do not confuse browser RP-Initiated Logout with server-to-server BCL.
 
-A consumer written in another language or framework does not need an Auth-Gateway-specific SDK. It uses standard OIDC discovery and a maintained OIDC client library for its platform:
+**Gate E:** no unsupported library internals or brittle reflection/patching. If clean BCL implementation is not feasible, mark OpenIddict as failing this gate and assess free alternatives before proposing paid software.
 
-1. Read the issuer's discovery document at `{authority}/.well-known/openid-configuration`.
-2. Configure the registered client ID and exact redirect URI.
-3. Use Authorization Code + PKCE for a public browser client.
-4. Redirect the browser to the authorization endpoint discovered in metadata.
-5. Complete the callback and validate the protocol response using the OIDC library.
-6. Send an access token to the API over HTTPS; never send an ID token as an API access token.
+### Stage F — Rockpedia consumer contract
 
-Use the Auth-Gateway-hosted sign-in page unless the application has a supported integration component for its own technology.
+- Simulate a Rockpedia OIDC client with its own cookie/local session.
+- Map central `(issuer, sub)` and `sid` to local sessions.
+- Validate BCL and invalidate only sessions belonging to the receiving client and matching the event.
+- Persist replay/idempotency state locally.
+- Do not copy central Account, ExternalIdentity, ClientGrant or consent records into Rockpedia.
 
-### 7. Service-to-service applications
+**Gate F:** consumer invalidation is durable, idempotent and isolated from other clients.
 
-Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Auth-Gateway grant is already supported. A future service identity/client-auth-gateway model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
+## 8. Required evidence
 
-## Development environment — Aspire + Docker
+For each stage, record:
 
-The current implementation priority is local DEV. **.NET Aspire is mandatory for orchestration and Docker is mandatory for application and infrastructure execution.** The Aspire AppHost is the source of truth for the local application model, dependencies, service references, startup ordering and health-aware orchestration.
+- Test case and expected result.
+- Actual result and test output.
+- Package name/version/license.
+- Whether the behavior uses documented public APIs or custom code.
+- Persistence and concurrency assumptions.
+- Security implications and unresolved issues.
+- Whether the result is pass, fail or blocked.
 
-All application workloads must run as Docker/container resources. Aspire's default project-resource behavior can launch .NET applications as host processes; that mode is not acceptable for application services in this environment. Container execution must be verified, not inferred from a successful AppHost launch.
+A stage is not marked passed from code inspection alone; execute the test and retain its output.
 
-AI-Gateway, Auth-Gateway and Rockpedia remain independently runnable. When developed together, they use one shared local PostgreSQL container with a separate database and least-privilege user for each application. They do not share application tables, credentials or migration ownership.
+## 9. Explicit non-goals
 
-The integrated Aspire AppHost ownership and exact Docker network/service names remain open and will be decided across all three repositories. Docker Compose may be generated or used as an auxiliary interoperability artifact, but it is not a parallel source of truth. See [Aspire + Docker Development Environment](docs/operations/development-environment.md) and [ADR-007](docs/decisions/ADR-007-docker-first-development.md).
+- No production schema or migrations.
+- No production OAuth provider credentials.
+- No production secrets, keys or certificates.
+- No deployment, DNS, TLS or CI/CD changes.
+- No changes to the existing Auth-Gateway or Rockpedia foundation branches.
+- No accepted ADR or final library selection.
+- No paid Duende or BFF dependency.
+- No AI-Gateway work.
 
-## HML and PRD hosting — deferred
+## 10. Exit criteria
 
-HML and PRD topology, domains, hosting, deployment pipelines and shared infrastructure are not being decided in this repository independently. They will be designed together for AI-Gateway, Auth-Gateway and Rockpedia.
+The spike is complete when all stages are tested or explicitly blocked, evidence is recorded, package/license inventory is complete, and a recommendation is written comparing:
 
-The VPS, Nginx, GHCR, GitHub Actions and production Compose material in [Hosting and Deployment](docs/operations/hosting-and-deployment.md) and [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md) is a future proposal only. It is not the DEV setup and is not an approved HML/PRD architecture.
+1. OpenIddict with supported extensions and Auth-Gateway-owned BCL.
+2. Another production-usable free/open-source option if OpenIddict fails a mandatory gate.
+3. The cost and maintenance impact of owning any protocol extension.
 
-## Identity and authorization responsibilities
-
-| Concern | Auth-Gateway | Consuming application |
-|---|---|---|
-| Authenticate a person | Yes | No; redirects/delegates to Auth-Gateway |
-| Link Google/GitHub identities to a central account | Yes, through explicit authenticated linking | No |
-| Issue OIDC identity/access tokens | Yes | No |
-| Validate incoming access tokens | Issuer signs; consumers validate | Yes, for its APIs |
-| Create local user profile | No | Yes |
-| Define roles and permissions | No shared business roles | Yes |
-| Authorize access to application features/data | No | Yes |
-| Store application-specific preferences/data | No | Yes |
-
-A consumer identifies a central account by the pair **(`iss`, `sub`)**, not by email. Email and display name are profile attributes and must not be used as stable identity keys.
-
-One Auth-Gateway account may have multiple linked external identities. Linking is explicit: the user must already be authenticated to the existing account and prove control of the new provider identity. Auth-Gateway does not automatically merge or link accounts based on matching email addresses.
-
-## Consumer provider setup wizard
-
-The planned Auth-Gateway administration/developer experience includes a guided page for each registered consumer OIDC client. The authorized client owner can browse provider instances actually available to that client, select which ones the application should offer, save the server-side client allowlist and generate a consumer-safe JSON snippet such as:
-
-```json
-{
-  "AuthGateway": {
-    "Authority": "https://auth-gateway.example.com",
-    "ClientId": "rockpedia-web",
-    "Providers": [ "google", "microsoft-workforce" ]
-  }
-}
-```
-
-Initial provider examples are Google (`google`) and GitHub (`github`); Microsoft Entra ID (`microsoft-workforce`) is an illustrative future configured instance. Auth-Gateway must populate the live page from its actual registry and policy, and must not describe an unconfigured instance as available. The JSON contains only public consumer settings; it never contains upstream secrets. The local list narrows presentation choices and cannot expand the server-side allowlist.
-
-See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) for the proposed workflow and security boundaries.
-
-## External provider administration
-
-Google and GitHub are the initial upstream identity providers. The target design also includes an Auth-Gateway administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
-
-For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Auth-Gateway stores and enforces that per-client allowlist.
-
-The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
-
-See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability is proposed and is not implemented yet.
-
-## User authentication methods
-
-A new user chooses an enabled provider and authenticates on that provider's own page. Auth-Gateway validates the response and, when the registration policy permits, creates an ordinary User account with the first external identity linked. Auth-Gateway does not collect or store a local password. After sign-in, the user can connect additional provider identities through explicit authorization and enable or disable already-linked identities. Disabling retains the link; unlinking is a separate, security-sensitive action. Users do not supply upstream ClientIds or ClientSecrets: administrators configure those globally.
-
-Users do not need to generate a personal API key to access consumer applications. Consumers use their registered OIDC client and Authorization Code + PKCE, then map the stable `(iss, sub)` identity to a local user. Personal API keys, if ever offered for a separate programmatic API, will be an independent feature and will not replace OIDC.
-
-A sign-in is permitted only when the provider is globally enabled, the requesting consumer OIDC client allows it, and the user's linked identity is enabled. User preferences cannot override global or per-client restrictions.
-
-See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md) and [Account Security Lifecycle Policy](docs/architecture/account-security-lifecycle-policy.md). This account-management capability is proposed and not implemented.
-
-## Auth-Gateway administrators and bootstrap
-
-The Auth-Gateway administration portal uses the same upstream federated authentication as consumer applications after initial setup. The first administrator is identified by the email configured in the original appsettings/environment bootstrap mechanism; no upstream provider needs to be configured beforehand. Email comparison is only an account locator, not authentication. The temporary setup flow must be protected by a separate one-time proof or equivalent operational restriction, and the initial administrator must explicitly link a federated identity before bootstrap is completed. The exact protection mechanism remains open. Bootstrap is one-time and idempotent; it must not reopen or reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Auth-Gateway accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Auth-Gateway administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
-
-See [Auth-Gateway Account Registration and Administration](docs/architecture/credentials-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
-
-## Technology and architecture direction
-
-- .NET 11 / C# 15
-- ASP.NET Core
-- PostgreSQL
-- OpenID Connect / OAuth 2.0
-- Authorization Code + PKCE for interactive browser clients
-- A mature .NET OIDC server library; OpenIddict is a candidate to evaluate, not an approved dependency
-- Clean Architecture dependency boundaries
-- Vertical Slice organization for use cases
-- Lightweight CQRS with direct handler invocation by default
-- Independent deployment, database and release lifecycle
-
-Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway remains a separate identity service, not a shared application database.
-
-## Security and integration rules
-
-- Use HTTPS for all production issuer, callback and API communication.
-- Register exact redirect URIs; do not use wildcard redirect matching.
-- Use Authorization Code + PKCE for public clients.
-- Never embed a client secret in Blazor WebAssembly, JavaScript, MAUI or any other distributed client.
-- Validate issuer, audience, signature, expiry, state, nonce and PKCE as applicable to the flow.
-- Validate access tokens at APIs; do not accept client-supplied user IDs as proof of identity.
-- Use `(iss, sub)` as the central identity key; never auto-link by email.
-- Keep local roles, permissions and business authorization in each consuming application.
-- Do not embed the hosted login page in an iframe.
-- Each consumer application configures its preferred provider-instance keys in `AuthGateway:Providers`; the proposed setup wizard saves the server-side client allowlist and generates this local JSON. Auth-Gateway enforces the server-side maximum allowlist. The reusable Blazor component discovers available providers dynamically and exposes no provider-specific parameters.
-- Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
-
-## Current status
-
-| Area | Status |
-|---|---|
-| Project purpose and responsibility boundary | Accepted direction |
-| Google and GitHub as initial external providers | Accepted direction |
-| Stable external identity key (`iss` + `sub`) | Accepted direction |
-| Multiple external identities per Auth-Gateway account | Cardinality and core linking invariants accepted |
-| Consumer-owned local profiles and authorization | Accepted direction |
-| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |
-| Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
-| Auth-Gateway-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
-| Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
-| OpenIddict selection | Candidate; evaluation pending |
-| Token, session, refresh, logout and revocation policy | Open |
-| Registration and consumer client access policy | Proposed per-client model; defaults not approved |
-| Native mobile integration details | Open |
-| Machine-to-machine authentication | Deferred; not in initial approved scope |
-| Production federation and security validation | Not started |
-
-## Repository structure
-
-```text
-docs/
-  README.md
-  architecture/
-    overview.md
-    identity-model.md
-    account-linking-lifecycle.md
-    account-security-lifecycle-policy.md
-    registration-and-client-access-policy.md
-    credentials-account-administration.md
-    browser-client-integration.md
-    oidc-token-session-contract.md
-    oidc-client-registration-policy.md
-    hosted-login-experience.md
-    dynamic-provider-administration.md
-    reusable-blazor-login-component.md
-    vertical-slice-example.md
-  operations/
-    hosting-and-deployment.md
-  decisions/
-    ADR-001-responsibility-boundary.md
-    ADR-002-external-identity-linking.md
-    ADR-003-oidc-protocol-and-client-flow.md
-    ADR-004-application-architecture.md
-    ADR-005-hosting-and-deployment.md
-    ADR-006-dynamic-provider-registry.md
-  research/
-    ai-gateway-extraction.md
-    oidc-server-library-evaluation.md
-  project-status.md
-```
-
-See [Hosting and Deployment](docs/operations/hosting-and-deployment.md), [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md), [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Dynamic Provider Administration](docs/architecture/dynamic-provider-administration.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md) and [OIDC Token, Session and Logout Contract](docs/architecture/oidc-token-session-contract.md), [OIDC Client Registration Policy](docs/architecture/oidc-client-registration-policy.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
-
-## Source material
-
-The first extraction pass is based on AI-Gateway's multi-user workstream:
-
-- Source branch: `feature/models-dev-catalog-persistence`
-- Source snapshot: `1c9864a8555d97b2a3554209488b93a0e1a94b25`
-- Source PR: [AI-Gateway PR #15](https://github.com/marcosbrandi/AI-Gateway/pull/15) — open and Draft at the time of extraction
-- Main source document: [AI-Gateway security design](https://github.com/marcosbrandi/AI-Gateway/blob/feature/models-dev-catalog-persistence/docs/security.md)
-
-The source workstream is not merged into the AI-Gateway consolidated branch. Its implementation and validation status must be described as branch/PR evidence, not as a released or production-deployed authentication service.
-
-## Development policy
-
-- Keep architecture and decision status explicit: Accepted, Proposed, Open, Deferred or Implemented.
-- Do not claim implementation from a design document or an open pull request.
-- Do not copy AI-Gateway-specific API-key or provider-credential behavior into Auth-Gateway.
-- Do not link accounts by email alone.
-- Keep provider secrets out of source control, logs, API responses and documentation.
-- Apply Clean Architecture dependency boundaries and organize use cases as Vertical Slices, consistently with Rockpedia.
-- Use lightweight CQRS and explicit handler invocation; do not add mandatory mediator/message-bus infrastructure.
-- Prefer focused classes over large startup files or generic abstractions without a demonstrated need.
-- Preserve source links and implementation evidence when extracting decisions from other repositories.
+The result must not silently convert a POC implementation into production architecture. Owner review is required before merge, package adoption or schema design.
