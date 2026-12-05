@@ -81,6 +81,10 @@ Each consumer owns its local user profile, role/permission model and business da
 
 The exact hosting provider, public issuer URL, network topology, backup policy and deployment pipeline are open. The issuer URL must be stable because it becomes part of the identity trust contract.
 
+The proposed hosting reference is a VPS-based Docker Compose deployment: public DNS and HTTPS terminate at Nginx, which forwards traffic over a private Docker network to the Credentials ASP.NET Core host. PostgreSQL remains private. Data Protection and OIDC signing material use protected persistent storage. GitHub Actions publishes immutable images to GHCR and deploys a selected image tag. The complete topology, configuration boundaries, backup and recovery requirements are specified in [Hosting and Deployment](../operations/hosting-and-deployment.md).
+
+This is a proposed, portable reference. The VPS vendor, issuer hostname, same-host versus external PostgreSQL, TLS automation, key-management implementation and operational targets remain open. No production deployment is implied.
+
 ## 7. Security requirements
 
 - External identity key is issuer/provider namespace plus opaque subject.
@@ -123,4 +127,4 @@ The precise project split remains open until the first implementation scaffold d
 - Account linking, unlinking and provider disconnection lifecycle.
 - MFA/passkeys and step-up authentication.
 - Client consent, scopes and claims contract.
-- Operational hosting, public issuer domain and deployment topology.
+- Final hosting choices: VPS vendor, public issuer domain, same-host versus external PostgreSQL, TLS automation, secret/key management, backup targets and deployment pipeline details.
