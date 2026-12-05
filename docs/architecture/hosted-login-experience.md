@@ -45,11 +45,13 @@ Example policy:
 | Google | Enabled | Enabled |
 | GitHub | Disabled | Enabled |
 
-The effective provider set is the intersection of:
+The server-side effective provider set is the intersection of:
 1. provider instances configured, globally enabled and operational in Credentials; and
-2. provider instances selected/enabled for the requesting OIDC client by that consumer application's owner.
+2. provider instances allowed for the requesting OIDC client.
 
-Both the hosted page and the reusable Blazor component obtain this set dynamically from Credentials. The component receives safe presentation metadata only; it has no compile-time provider list or provider-specific boolean parameters. A newly configured supported provider is therefore available without changing the consumer application's source or package version.
+A consumer application may additionally configure a preferred subset by stable provider-instance keys (for example, `Providers: ["google", "microsoft"]` in its application configuration). Its embedded Blazor component intersects that list with the server-discovered set. This local list is a presentation/selection preference, not a grant. It can narrow the choices but cannot expand the Credentials client allowlist. If the consumer wants the hosted login page to use the same narrower subset, the OIDC request may carry a provider-selection hint; Credentials must intersect it with the server allowlist. The hint is not an authorization control and its protocol representation remains to be finalized.
+
+The hosted page obtains its permitted set from Credentials. The reusable Blazor component also discovers that set dynamically, then applies the consumer application's configured provider-key subset. It receives safe presentation metadata only; it has no compile-time provider list or provider-specific boolean parameters. A newly configured supported provider is discoverable without changing the package; the consumer adds its returned key to local configuration if it wants to offer it.
 
 A provider must not appear for a client unless both conditions are true. The policy is enforced server-side; hiding a button is only presentation and is not a security boundary.
 
@@ -62,7 +64,7 @@ externalProviders:
   github: false
 ```
 
-This is illustrative documentation, not a committed configuration format or database schema. The `externalProviders` selection is the consumer's per-client choice, stored and enforced by Credentials. It is not sent as an authorization claim from the browser and is not controlled by Razor component parameters.
+This is illustrative documentation, not a committed configuration format or database schema. The `externalProviders` selection is the server-side maximum allowlist for that client. Separately, the consumer may define a local `Credentials:Providers` list to narrow what its own UI offers. The local list is not an authorization grant and cannot expand the server-side allowlist.
 
 Provider policy should support:
 - enabled/disabled state per client;
