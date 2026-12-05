@@ -238,13 +238,15 @@ Use the Auth-Gateway-hosted sign-in page unless the application has a supported 
 
 Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Auth-Gateway grant is already supported. A future service identity/client-auth-gateway model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
 
-## Development environment — Docker-first
+## Development environment — Aspire + Docker
 
-The current implementation priority is local DEV. All application runtimes, databases, supporting services, build/test SDKs and migration tooling must run in Docker containers. Docker Compose is the baseline until an integrated workflow proves a better fit.
+The current implementation priority is local DEV. **.NET Aspire is mandatory for orchestration and Docker is mandatory for application and infrastructure execution.** The Aspire AppHost is the source of truth for the local application model, dependencies, service references, startup ordering and health-aware orchestration.
+
+All application workloads must run as Docker/container resources. Aspire's default project-resource behavior can launch .NET applications as host processes; that mode is not acceptable for application services in this environment. Container execution must be verified, not inferred from a successful AppHost launch.
 
 AI-Gateway, Auth-Gateway and Rockpedia remain independently runnable. When developed together, they use one shared local PostgreSQL container with a separate database and least-privilege user for each application. They do not share application tables, credentials or migration ownership.
 
-The shared infrastructure Compose ownership and exact Docker network/service names are still open and will be decided across all three repositories. See [Docker-First Development Environment](docs/operations/development-environment.md) and [ADR-007](docs/decisions/ADR-007-docker-first-development.md).
+The integrated Aspire AppHost ownership and exact Docker network/service names remain open and will be decided across all three repositories. Docker Compose may be generated or used as an auxiliary interoperability artifact, but it is not a parallel source of truth. See [Aspire + Docker Development Environment](docs/operations/development-environment.md) and [ADR-007](docs/decisions/ADR-007-docker-first-development.md).
 
 ## HML and PRD hosting — deferred
 
