@@ -11,7 +11,9 @@ Two realistic .NET candidates were evaluated:
 - **OpenIddict 7.x**: strongest default candidate for a cost-conscious, extensible, .NET-native implementation with control over persistence. Apache-2.0. It supplies the OAuth 2.0/OIDC protocol engine and storage abstractions, but leaves user authentication to the application. The reviewed official documentation does not establish first-class built-in support for the OP side of OIDC Back-Channel Logout (BCL). BCL must therefore be treated as a POC gate and likely an Auth-Gateway-owned extension.
 - **Duende IdentityServer v8 documentation line**: more complete integrated identity-server product, with persisted-grant stores, server-side sessions, session-management APIs and Back-Channel Logout delivery. Custom persistence is supported through store abstractions. It is source-available, not generally free for production; production requires a paid license unless the organization qualifies for a Community Edition. Duende's BFF is a separate product/capability and licensing must be evaluated independently.
 
-**Proposed direction:** run a bounded OpenIddict POC first, not a production implementation. If BCL, session lifecycle or required protocol behavior cannot be implemented cleanly through supported extension points, compare the real total cost of Duende with the cost and risk of owning those features. Do not choose OpenIddict merely because it is free, and do not choose Duende before confirming license eligibility and cost.
+**Cost preference:** prefer integrations and libraries that are free to use in production and have a permissive/open-source license. Avoid recurring commercial licenses and per-deployment/per-client fees by default. A paid product may be considered only if a free alternative cannot meet a mandatory requirement and the owner explicitly approves the business case.
+
+**Proposed direction:** run a bounded OpenIddict POC first, not a production implementation. If BCL, session lifecycle or required protocol behavior cannot be implemented cleanly through supported extension points, first evaluate other viable free/open-source components or a narrowly owned implementation. Duende remains a comparison-only exception, not the default fallback; do not adopt it without explicit approval of eligibility, license terms and recurring cost.
 
 ## 2. Candidate comparison
 
@@ -145,17 +147,24 @@ The selected library must pass all of the following:
 - Compatible with .NET 10, Docker and Aspire development workflow.
 - Licensing and long-term maintenance acceptable to the owner.
 
-## 7. Recommendation and decision status
+## 7. Cost policy and recommendation
+
+The Auth-Gateway should use production-usable integrations without recurring license fees wherever technically viable. This preference applies to protocol libraries, BFF components, persistence providers and supporting infrastructure. Open-source dependencies still require license review, security maintenance and operational cost assessment; “free” does not mean maintenance-free.
+
+Duende is not an acceptable default fallback under this preference. It may be evaluated only to quantify the trade-off if the free candidate fails a mandatory acceptance criterion, and adoption requires explicit owner approval. The preferred response to a gap is to assess another free/open-source option or a small, standards-compliant Auth-Gateway-owned extension before proposing a paid dependency.
+
+## 8. Recommendation and decision status
 
 | Decision | Recommendation | Status |
 |---|---|---|
 | First library to POC | OpenIddict 7.10.1 (or later security-patched stable 7.x) | Proposed |
-| Duende | Keep as fallback/benchmark if OpenIddict BCL/session gap is expensive | Proposed |
+| Duende | Comparison-only exception; no adoption without explicit cost approval | Deferred |
 | ASP.NET Core Identity | Optional user/password/MFA subsystem, not the OIDC OP implementation | Proposed |
 | Browser pattern | Server-side BFF with HttpOnly cookie; tokens stay server-side | Proposed |
 | Blazor WebAssembly | Retain as UI runtime; same-origin API/BFF calls | Proposed |
 | JavaScript | No custom JS; validate .NET cookie credential APIs end-to-end | Proposed |
-| Production package selection | Defer until POC and commercial assessment | Open |
+| Production package selection | Select a production-usable free/open-source option if it passes all gates | Open |
+| Paid dependencies | Avoid by default; explicit owner approval required | Policy |
 | Physical persistence schema | Defer until library/persistence POC and owner approval | Open |
 
 No ADR is accepted by this evaluation. The selected package, BFF placement, token lifetimes, session policy and database schema remain owner decisions.
