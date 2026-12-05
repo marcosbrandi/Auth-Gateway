@@ -72,6 +72,23 @@ The first-release registration policy must be explicit. The recommended directio
 
 Auth-Gateway must also define account activation/deactivation, suspension, recovery and audit behavior. A disabled or suspended central Account must not be able to access the Auth-Gateway portal or obtain new tokens, subject to the final session-revocation policy.
 
+### 6.1 Ordinary user registration and first sign-in
+
+The ordinary user onboarding flow uses upstream federation; Auth-Gateway does not collect or store a local password.
+
+1. The visitor selects an enabled provider offered by the Auth-Gateway first-party client (for example, Google, GitHub or a later administrator-configured provider).
+2. The browser follows the normal provider authorization flow. The user enters credentials only on the provider's own trusted page.
+3. Auth-Gateway validates the provider response and resolves the exact external identity using its trusted issuer/provider namespace and opaque subject.
+4. If that external identity is already linked, Auth-Gateway loads its existing Account and checks account status and sign-in preferences.
+5. If it is unknown and the configured registration policy permits new accounts, Auth-Gateway atomically creates an ordinary Account and its first ExternalIdentity association. The new account receives the internal User role; the first linked identity is enabled for sign-in.
+6. The user enters the authenticated account area and can connect additional provider identities through explicit authorization, then enable or disable already-linked identities according to the user-provider preference policy.
+
+Email and display name are profile attributes. Email may be used for display, notifications or a separately defined verification policy, but it is not the identity key and matching email addresses must never automatically link or merge accounts. The central account identity remains stable when the user connects another provider.
+
+The first successful provider authentication is not an API-key issuance flow. The user does not need to generate a personal API key to use a consumer application. Consumer applications use the registered OIDC client and standard Authorization Code + PKCE flow; they identify the user by the Auth-Gateway issuer and subject (`iss`, `sub`) and maintain their own local profile and authorization.
+
+Personal API keys, if introduced later for programmatic access to a dedicated Auth-Gateway API, must be treated as a separate capability with explicit scopes, expiry, one-time secret display, hashed storage, revocation and audit. They must not replace OIDC for interactive user sign-in or be placed in browser-delivered consumer configuration.
+
 ## 7. Authorization enforcement
 
 The UI may hide or disable administrative controls for ordinary users, but that is presentation only. Every administrative API/use case must independently enforce the internal Auth-Gateway Administrator policy on the server.
