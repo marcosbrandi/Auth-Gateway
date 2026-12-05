@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.Extensions;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
@@ -54,9 +55,11 @@ public static class PocAuthorizationEndpoints
                 authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         });
 
-        endpoints.MapGet("/test/login", (string? returnUrl) =>
+        endpoints.MapGet("/test/login", (HttpContext context, IAntiforgery antiforgery, string? returnUrl) =>
         {
+            var tokens = antiforgery.GetAndStoreTokens(context);
             var encodedReturnUrl = HtmlEncoder.Default.Encode(returnUrl ?? "/");
+            var encodedRequestToken = HtmlEncoder.Default.Encode(tokens.RequestToken ?? string.Empty);
             var html = $"""
                 <!doctype html>
                 <html lang="en">
@@ -64,6 +67,7 @@ public static class PocAuthorizationEndpoints
                 <body>
                   <h1>Auth-Gateway POC sign in</h1>
                   <form method="post" action="/test/login">
+                    <input type="hidden" name="__RequestVerificationToken" value="{encodedRequestToken}">
                     <label>Username <input name="username" autocomplete="username" required></label>
                     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
                     <input type="hidden" name="returnUrl" value="{encodedReturnUrl}">
@@ -76,8 +80,17 @@ public static class PocAuthorizationEndpoints
             return Results.Content(html, "text/html", Encoding.UTF8);
         });
 
-        endpoints.MapPost("/test/login", async (HttpContext context) =>
+        endpoints.MapPost("/test/login", async (HttpContext context, IAntiforgery antiforgery) =>
         {
+            try
+            {
+                await antiforgery.ValidateRequestAsync(context);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                return Results.BadRequest();
+            }
+
             var form = await context.Request.ReadFormAsync();
             var username = Encoding.UTF8.GetBytes(form["username"].ToString());
             var password = Encoding.UTF8.GetBytes(form["password"].ToString());
