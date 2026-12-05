@@ -13,7 +13,7 @@ The one-to-many relationship between Account and ExternalIdentity and its core i
 - (trusted issuer/provider namespace, exact opaque subject) is unique and maps to at most one Account.
 - Email equality never links or merges accounts.
 - An identity linked to another Account is rejected by ordinary linking.
-- Unlinking does not delete the Credentials Account or consumer-local profiles.
+- Unlinking does not delete the Auth-Gateway Account or consumer-local profiles.
 - The last usable sign-in method cannot be removed unless an independently approved recovery method remains.
 - Account sub remains stable when identities are linked or unlinked.
 - Account merging is outside the first release.
@@ -22,7 +22,7 @@ The one-to-many relationship between Account and ExternalIdentity and its core i
 
 ### Recommendation
 
-Require recent proof of authentication to the existing Credentials Account before both link and unlink operations. The provider callback that proves control of the new identity is a separate proof and does not replace re-authentication to the existing Account.
+Require recent proof of authentication to the existing Auth-Gateway Account before both link and unlink operations. The provider callback that proves control of the new identity is a separate proof and does not replace re-authentication to the existing Account.
 
 Use a configurable freshness window, enforced server-side, with a conservative initial default selected during the threat-model review. Require full re-authentication if the existing authentication is older than the allowed window.
 
@@ -39,16 +39,16 @@ Do not hard-code a duration in UI or domain logic before this policy is approved
 
 Distinguish:
 - Upstream provider session/cookie (Google or GitHub).
-- Credentials browser session.
-- Credentials OIDC authorization session.
-- Credentials refresh-token grant.
+- Auth-Gateway browser session.
+- Auth-Gateway OIDC authorization session.
+- Auth-Gateway refresh-token grant.
 - Access token already issued to a consumer.
 
-These are not interchangeable. Removing an ExternalIdentity prevents it from authenticating the Account in future; it does not automatically invalidate every existing Credentials or consumer session.
+These are not interchangeable. Removing an ExternalIdentity prevents it from authenticating the Account in future; it does not automatically invalidate every existing Auth-Gateway or consumer session.
 
 ### Recommendation
 
-- Revoke refresh-token grants and Credentials sessions whose authentication dependency is the removed ExternalIdentity, where that provenance is available.
+- Revoke refresh-token grants and Auth-Gateway sessions whose authentication dependency is the removed ExternalIdentity, where that provenance is available.
 - Preserve unrelated sessions authenticated through another still-linked identity, unless risk policy requires account-wide revocation.
 - Do not claim that already-issued self-contained access tokens are immediately revoked unless consumers perform introspection or another revocation-aware validation.
 - Define a maximum access-token lifetime and consumer behavior as part of the OIDC token policy.
