@@ -81,7 +81,7 @@ public sealed class OpenIddictProtocolTests
     [TestMethod]
     public async Task AuthorizationEndpoint_RejectsUnregisteredRedirectUri()
     {
-        var query = new Dictionary<string, string>
+        var query = new Dictionary<string, string?>
         {
             ["client_id"] = "rockpedia-poc",
             ["response_type"] = "code",
@@ -101,7 +101,7 @@ public sealed class OpenIddictProtocolTests
     [TestMethod]
     public async Task AuthorizationEndpoint_RejectsPublicClientRequestWithoutPkce()
     {
-        var query = new Dictionary<string, string>
+        var query = new Dictionary<string, string?>
         {
             ["client_id"] = "rockpedia-poc",
             ["response_type"] = "code",
@@ -179,9 +179,9 @@ public sealed class OpenIddictProtocolTests
         const string nonce = "poc-nonce-2026";
         const string state = "poc-state-2026";
         const string verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-        const string challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSofte4";
+        const string challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
-        var authorizationQuery = QueryString.Create(new Dictionary<string, string>
+        var authorizationQuery = QueryString.Create(new Dictionary<string, string?>
         {
             ["client_id"] = "rockpedia-poc",
             ["response_type"] = "code",
@@ -246,7 +246,7 @@ public sealed class OpenIddictProtocolTests
 
         var callbackUri = callbackResponse.Headers.Location.IsAbsoluteUri
             ? callbackResponse.Headers.Location
-            : new Uri(new Uri(redirectUri), callbackResponse.Headers.Location);
+            : new Uri(new Uri(redirectUri), callbackResponse.Headers.Location!);
         Assert.AreEqual(redirectUri, callbackUri.GetLeftPart(UriPartial.Path));
 
         var callbackQuery = QueryHelpers.ParseQuery(callbackUri.Query);
@@ -255,7 +255,7 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(state, callbackQuery["state"].ToString());
         var authorizationCode = codeValues.ToString();
 
-        var tokenRequestValues = new Dictionary<string, string>
+        var tokenRequestValues = new Dictionary<string, string?>
         {
             ["grant_type"] = "authorization_code",
             ["client_id"] = "rockpedia-poc",
