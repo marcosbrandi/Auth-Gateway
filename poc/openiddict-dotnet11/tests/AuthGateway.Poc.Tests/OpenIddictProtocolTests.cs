@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace AuthGateway.Poc.Tests;
@@ -201,7 +202,7 @@ public sealed class OpenIddictProtocolTests
         using var unauthenticatedResponse = await _client.GetAsync(authorizationPath);
         Assert.AreEqual(HttpStatusCode.Redirect, unauthenticatedResponse.StatusCode);
 
-        var loginUri = new Uri(_client.BaseAddress!, unauthenticatedResponse.Headers.Location);
+        var loginUri = new Uri(_client.BaseAddress!, unauthenticatedResponse.Headers.Location!);
         Assert.AreEqual("/test/login", loginUri.AbsolutePath);
         var loginQuery = QueryHelpers.ParseQuery(loginUri.Query);
         Assert.IsTrue(loginQuery.TryGetValue("returnUrl", out var returnUrlValues));
@@ -259,7 +260,7 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(state, callbackQuery["state"].ToString());
         var authorizationCode = codeValues.ToString();
 
-        var tokenRequestValues = new Dictionary<string, string?>
+        var tokenRequestValues = new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
             ["client_id"] = "rockpedia-poc",
@@ -402,7 +403,7 @@ public sealed class OpenIddictProtocolTests
 
         var authorizationUri = challengeResponse.Headers.Location.IsAbsoluteUri
             ? challengeResponse.Headers.Location
-            : new Uri(new Uri("https://localhost/"), challengeResponse.Headers.Location);
+            : new Uri(new Uri("https://localhost/"), challengeResponse.Headers.Location!);
         Assert.AreEqual("https://localhost", authorizationUri.GetLeftPart(UriPartial.Authority));
 
         var authorizationParameters = QueryHelpers.ParseQuery(authorizationUri.Query);
@@ -413,7 +414,7 @@ public sealed class OpenIddictProtocolTests
 
         using var issuerChallenge = await _client.GetAsync(authorizationUri.PathAndQuery);
         Assert.AreEqual(HttpStatusCode.Redirect, issuerChallenge.StatusCode);
-        var loginUri = new Uri(_client.BaseAddress!, issuerChallenge.Headers.Location);
+        var loginUri = new Uri(_client.BaseAddress!, issuerChallenge.Headers.Location!);
         var loginParameters = QueryHelpers.ParseQuery(loginUri.Query);
         var returnUrl = loginParameters["returnUrl"].ToString();
 
@@ -456,7 +457,7 @@ public sealed class OpenIddictProtocolTests
 
         var callbackUri = callbackRedirect.Headers.Location.IsAbsoluteUri
             ? callbackRedirect.Headers.Location
-            : new Uri(new Uri(bffHost), callbackRedirect.Headers.Location);
+            : new Uri(new Uri(bffHost), callbackRedirect.Headers.Location!);
         Assert.AreEqual(bffHost, callbackUri.GetLeftPart(UriPartial.Authority));
         Assert.AreEqual("/signin-oidc", callbackUri.AbsolutePath);
 
