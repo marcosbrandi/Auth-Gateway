@@ -219,7 +219,7 @@ services:
     environment:
       POSTGRES_DB: auth-gateway
       POSTGRES_USER: auth-gateway_app
-      POSTGRES_PASSWORD: ${CREDENTIALS_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${AUTH_GATEWAY_DB_PASSWORD}
     volumes:
       - auth-gateway-postgres:/var/lib/postgresql/data
     networks:
