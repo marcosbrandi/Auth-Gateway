@@ -1,5 +1,6 @@
 using AuthGateway.Poc.Bff;
 using System.Net;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -10,6 +11,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace AuthGateway.Poc.Tests;
@@ -346,6 +350,109 @@ public sealed class OpenIddictProtocolTests
     }
 
 
+
+
+    [TestMethod]
+    public async Task AuthorizationEndpoint_RejectsRedirectUriRegisteredToDifferentClient()
+    {
+        var cases = new[]
+        {
+            (ClientId: "rockpedia-poc", RedirectUri: "https://rockpedia-bff.local/signin-oidc"),
+            (ClientId: "rockpedia-bff-poc", RedirectUri: "http://localhost:7002/signin-oidc")
+        };
+
+        foreach (var testCase in cases)
+        {
+            var query = QueryString.Create(new Dictionary<string, string?>
+            {
+                ["client_id"] = testCase.ClientId,
+                ["response_type"] = "code",
+                ["scope"] = "openid profile",
+                ["redirect_uri"] = testCase.RedirectUri,
+                ["state"] = "client-isolation-test",
+                ["code_challenge"] = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+                ["code_challenge_method"] = "S256"
+            });
+
+            using var response = await _client.GetAsync("/connect/authorize" + query);
+            Assert.AreEqual(
+                HttpStatusCode.BadRequest,
+                response.StatusCode,
+                $"Client '{testCase.ClientId}' must not use another client's registered redirect URI.");
+        }
+    }
+
+    [TestMethod]
+    public async Task BffTokenValidation_RejectsWrongAudience()
+    {
+        using var bffFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+
+        var validationParameters = bffFactory.Services
+            .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(OpenIdConnectDefaults.AuthenticationScheme)
+            .TokenValidationParameters
+            .Clone();
+
+        var signingKey = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
+        validationParameters.IssuerSigningKey = signingKey;
+
+        var handler = new JsonWebTokenHandler();
+        var token = handler.CreateToken(CreateTestTokenDescriptor(
+            signingKey,
+            audience: "another-registered-client",
+            expires: DateTime.UtcNow.AddMinutes(5)));
+
+        var result = await handler.ValidateTokenAsync(token, validationParameters);
+
+        Assert.IsFalse(result.IsValid, "The BFF must reject an ID Token issued for a different client.");
+        Assert.IsInstanceOfType(result.Exception, typeof(SecurityTokenInvalidAudienceException));
+    }
+
+    [TestMethod]
+    public async Task BffTokenValidation_RejectsExpiredToken()
+    {
+        using var bffFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+
+        var validationParameters = bffFactory.Services
+            .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(OpenIdConnectDefaults.AuthenticationScheme)
+            .TokenValidationParameters
+            .Clone();
+
+        var signingKey = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
+        validationParameters.IssuerSigningKey = signingKey;
+
+        var handler = new JsonWebTokenHandler();
+        var token = handler.CreateToken(CreateTestTokenDescriptor(
+            signingKey,
+            audience: "rockpedia-bff-poc",
+            expires: DateTime.UtcNow.AddMinutes(-2)));
+
+        var result = await handler.ValidateTokenAsync(token, validationParameters);
+
+        Assert.IsFalse(result.IsValid, "The BFF must reject an expired ID Token.");
+        Assert.IsInstanceOfType(result.Exception, typeof(SecurityTokenExpiredException));
+    }
+
+    private static SecurityTokenDescriptor CreateTestTokenDescriptor(
+        SecurityKey signingKey,
+        string audience,
+        DateTime expires)
+    {
+        var issuedAt = DateTime.UtcNow.AddMinutes(-1);
+        return new SecurityTokenDescriptor
+        {
+            Issuer = "https://localhost/",
+            Audience = audience,
+            IssuedAt = issuedAt,
+            NotBefore = issuedAt,
+            Expires = expires,
+            Subject = new ClaimsIdentity([new Claim("sub", "poc-user-1")]),
+            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)
+        };
+    }
 
     private static byte[] DecodeBase64Url(string value)
     {
