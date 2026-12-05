@@ -61,7 +61,7 @@ Proposed lifecycle:
 6. Release the lease conditionally. A worker that lost its lease must never overwrite a newer ticket.
 7. Other requests encountering an active lease wait only for a bounded period, then re-read the session/ticket or fail safely; they must not independently redeem the same refresh token.
 
-Lease expiry permits recovery after a worker crash, but it does not prove whether the upstream token request was processed. A stale worker is fenced from writing, even if it later resumes.
+Lease expiry permits recovery of database ownership, but it does **not** prove whether the upstream token request was processed and is not permission for another worker to redeem the same refresh token. If request dispatch may have occurred and the outcome is unknown, transition the session to reauthentication-required; do not retry the old token. Fencing prevents stale writes, not duplicate upstream redemption. See [BFF Refresh Protocol Integration](bff-refresh-protocol-integration.md) for the client-side state machine and failure matrix.
 
 Do not hold a database transaction or row lock across the external HTTP request. Do not rely on process-local locks, semaphores or caches for correctness across replicas.
 
@@ -76,7 +76,7 @@ The protocol contract between BFF and Auth-Gateway must define:
 - how the BFF can recover if the response is lost after token consumption;
 - whether refresh operations support an idempotency/recovery mechanism.
 
-Until that contract exists, the safe default for an ambiguous outcome is to mark the session as requiring reauthentication (or another explicitly defined recovery path), not to reuse the old refresh token. This is a proposed fail-closed policy, not an implemented behavior.
+Until that contract exists, the safe default for an ambiguous outcome is to mark the session as requiring reauthentication, not to reuse the old refresh token. The current OIDC lifecycle proposal already describes this conservative fallback; a custom idempotency extension is not selected. This is a proposed fail-closed policy, not an implemented behavior.
 
 ### 5. Revocation and concurrency precedence
 
