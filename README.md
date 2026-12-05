@@ -67,7 +67,7 @@ The consumer selects the providers it wants through configuration, using provide
 }
 ```
 
-Another consumer could use `[ "github", "microsoft" ]`. The component queries Credentials for the providers permitted for that client, then displays only the intersection with the consumer's configured list. The same package works with providers added later; the consumer only adds a new provider key to configuration when it wants to offer it.
+Another consumer could use `[ "github", "google" ]`. A future configured Microsoft Entra tenant could use an instance key such as `microsoft-workforce`. These are examples, not a claim that Microsoft is currently configured or that Google/GitHub federation is already implemented. The component queries Credentials for the provider instances permitted for that client, then displays only the intersection with the consumer's configured list. The same package works with providers added later; the consumer only adds a new provider key to configuration when it wants to offer it.
 
 The effective provider list in the embedded component is:
 
@@ -277,6 +277,24 @@ A consumer identifies a central account by the pair **(`iss`, `sub`)**, not by e
 
 One Credentials account may have multiple linked external identities. Linking is explicit: the user must already be authenticated to the existing account and prove control of the new provider identity. Credentials does not automatically merge or link accounts based on matching email addresses.
 
+## Consumer provider setup wizard
+
+The planned Credentials administration/developer experience includes a guided page for each registered consumer OIDC client. The authorized client owner can browse provider instances actually available to that client, select which ones the application should offer, save the server-side client allowlist and generate a consumer-safe JSON snippet such as:
+
+```json
+{
+  "Credentials": {
+    "Authority": "https://credentials.example.com",
+    "ClientId": "rockpedia-web",
+    "Providers": [ "google", "microsoft-workforce" ]
+  }
+}
+```
+
+Initial provider examples are Google (`google`) and GitHub (`github`); Microsoft Entra ID (`microsoft-workforce`) is an illustrative future configured instance. Credentials must populate the live page from its actual registry and policy, and must not describe an unconfigured instance as available. The JSON contains only public consumer settings; it never contains upstream secrets. The local list narrows presentation choices and cannot expand the server-side allowlist.
+
+See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) for the proposed workflow and security boundaries.
+
 ## External provider administration
 
 Google and GitHub are the initial upstream identity providers. The target design also includes a Credentials administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
@@ -285,7 +303,7 @@ For standard OIDC providers, the proposed configuration includes display name, i
 
 The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
 
-See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability is proposed and is not implemented yet.
+See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability is proposed and is not implemented yet.
 
 ## Technology and architecture direction
 
@@ -313,7 +331,7 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 - Use `(iss, sub)` as the central identity key; never auto-link by email.
 - Keep local roles, permissions and business authorization in each consuming application.
 - Do not embed the hosted login page in an iframe.
-- Each consumer application configures its preferred provider-instance keys in `Credentials:Providers`; Credentials maintains and enforces the server-side maximum allowlist for the registered OIDC client. The reusable Blazor component discovers available providers dynamically and exposes no provider-specific parameters.
+- Each consumer application configures its preferred provider-instance keys in `Credentials:Providers`; the proposed setup wizard saves the server-side client allowlist and generates this local JSON. Credentials enforces the server-side maximum allowlist. The reusable Blazor component discovers available providers dynamically and exposes no provider-specific parameters.
 - Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
 
 ## Current status
