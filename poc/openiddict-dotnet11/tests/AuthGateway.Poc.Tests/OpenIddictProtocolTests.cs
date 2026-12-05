@@ -345,6 +345,15 @@ public sealed class OpenIddictProtocolTests
     }
 
 
+
+    private static string GetFormValue(string html, string name)
+    {
+        var pattern = $@"name=""{Regex.Escape(name)}"" value=""([^""]*)""";
+        var match = Regex.Match(html, pattern);
+        Assert.IsTrue(match.Success, $"The form-post response must contain the '{name}' field.");
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+
     private static byte[] DecodeBase64Url(string value)
     {
         var normalized = value.Replace('-', '+').Replace('_', '/');
@@ -442,17 +451,31 @@ public sealed class OpenIddictProtocolTests
             HttpMethod.Get,
             authorizationUri.PathAndQuery);
         authenticatedAuthorization.Headers.Add("Cookie", string.Join("; ", issuerSessionCookies));
-        using var callbackRedirect = await _client.SendAsync(authenticatedAuthorization);
-        Assert.AreEqual(HttpStatusCode.Redirect, callbackRedirect.StatusCode);
-        Assert.IsNotNull(callbackRedirect.Headers.Location);
+        using var authorizationResponse = await _client.SendAsync(authenticatedAuthorization);
+        Assert.AreEqual(HttpStatusCode.OK, authorizationResponse.StatusCode);
 
-        var callbackUri = callbackRedirect.Headers.Location.IsAbsoluteUri
-            ? callbackRedirect.Headers.Location
-            : new Uri(new Uri(bffHost), callbackRedirect.Headers.Location!);
+        // The OIDC middleware requests response_mode=form_post. OpenIddict returns
+        // an auto-post HTML form, which the browser would submit to the BFF callback.
+        var authorizationHtml = await authorizationResponse.Content.ReadAsStringAsync();
+        var formActionMatch = Regex.Match(
+            authorizationHtml,
+            @"<form\\b[^>]*\\baction=""([^""]+)""",
+            RegexOptions.IgnoreCase);
+        Assert.IsTrue(formActionMatch.Success, "The authorization response must contain the form-post callback.");
+
+        var callbackUri = new Uri(WebUtility.HtmlDecode(formActionMatch.Groups[1].Value));
         Assert.AreEqual(bffHost, callbackUri.GetLeftPart(UriPartial.Authority));
         Assert.AreEqual("/signin-oidc", callbackUri.AbsolutePath);
 
-        using var bffCallback = await bffClient.GetAsync(callbackUri.PathAndQuery);
+        var callbackValues = new Dictionary<string, string>
+        {
+            ["code"] = GetFormValue(authorizationHtml, "code"),
+            ["state"] = GetFormValue(authorizationHtml, "state"),
+            ["iss"] = GetFormValue(authorizationHtml, "iss")
+        };
+        using var bffCallback = await bffClient.PostAsync(
+            callbackUri.PathAndQuery,
+            new FormUrlEncodedContent(callbackValues));
         Assert.AreEqual(HttpStatusCode.Redirect, bffCallback.StatusCode);
         Assert.AreEqual("/bff/session", bffCallback.Headers.Location?.OriginalString);
 
