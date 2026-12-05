@@ -4,7 +4,7 @@
 **Date:** 2026-12-04  
 **Applies to:** Auth-Gateway and its browser-based consumers, initially Rockpedia.
 
-## 1. Why this decision matters
+> **Environment boundary:** DEV always uses .NET Aspire + Docker. The GitHub Pages, custom-domain and VPS examples below are comparative topology scenarios only. They do not select HML or PRD. Those environments will be decided together across AI-Gateway, Auth-Gateway and Rockpedia as part of the shared infrastructure architecture.\n\n## 1. Why this decision matters
 
 Auth-Gateway is intended to issue OIDC tokens to consuming applications. Rockpedia's frontend is planned as Blazor WebAssembly, but its HML/PRD hosting topology is not currently being selected. This document compares browser OAuth/OIDC patterns and deployment scenarios without approving an environment.
 
