@@ -2,7 +2,7 @@
 
 **Status:** Proposed reference architecture. It is intended to be reproducible, but has not been implemented or validated for Auth-Gateway.
 
-This document makes the intended hosting shape explicit so a future implementation can be deployed consistently in development, staging and production. It follows the practical deployment approach already used as a reference in AI-Gateway: Docker images, GHCR, GitHub Actions and Docker Compose on a VPS. It does not imply that Auth-Gateway is already deployed or that a hosting provider/domain has been selected.
+This document records a future deployment reference only. It does not define the current DEV environment, which is Docker-first and documented separately in [Development Environment](development-environment.md). HML and PRD topology, hosting and deployment decisions are deferred until AI-Gateway, Auth-Gateway and Rockpedia are designed as one shared infrastructure. The VPS/GHCR/GitHub Actions material below is a proposal, not an approved target.
 
 ## 1. Hosting goals
 
