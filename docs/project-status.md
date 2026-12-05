@@ -78,6 +78,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
+| Blazor WASM to BFF | .NET 11 no-JavaScript integration contract documented; real-browser automation not yet implemented or validated |
+| BFF RP-Initiated / Back-Channel Logout | Protocol contract documented; endpoints, replay store and issuer notification flow not implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Product tests not implemented; POC baseline and hardening builds/tests passed in #109/#110; cross-client isolation protocol tests passed in #112, with Aspire smoke still running at last check |
 | Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
