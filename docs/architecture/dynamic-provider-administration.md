@@ -125,7 +125,9 @@ Do not create a separate project or hard-coded branch for every provider. Use a 
 
 Adding a new provider configuration should not require a release when its protocol and required capabilities are already supported. Adding a new protocol implementation or provider-specific behavior may require code, tests and a deployment.
 
-## 8. Global and per-client availability
+## 8. Global availability and consumer-selected provider policy
+
+Each consuming application must be able to choose which registered provider instances it wants to offer. The Credentials client registration therefore carries a provider allowlist that the owner of that consumer application can manage through an authorized Credentials client-configuration surface. This is distinct from the global provider registry: Credentials administrators create and operate provider instances; each consumer client owner selects among the globally enabled instances for that client.
 
 The effective provider list for a login transaction is:
 
@@ -137,7 +139,7 @@ Provider instance is allowed for the requesting OIDC client
 Any optional consumer presentation preferences
 ~~~
 
-The server enforces this policy. The Blazor component discovers this effective list at runtime and has no provider-specific flags or local provider allowlist. A consumer cannot add or authorize a provider through component parameters.
+The server enforces this policy. The consumer's selection is persisted as trusted client configuration in Credentials, not accepted from browser-supplied provider lists. The Blazor component discovers the resulting effective list at runtime and has no provider-specific flags or local provider allowlist. A consumer cannot add or authorize a provider through component parameters.
 
 The hosted login page should obtain the provider list from the validated OIDC client context. A direct visit without a valid authorization transaction must not reveal or initiate a client-specific provider flow.
 
@@ -211,7 +213,7 @@ Avoid persisting arbitrary executable configuration or arbitrary callback URLs. 
 - Credentials generates and displays the exact callback URI.
 - Client secrets are write-only in UI/API and encrypted at rest.
 - A provider can be tested, enabled and disabled.
-- Each OIDC client has a server-enforced allowlist of provider instances.
+- Each OIDC client owner can select provider instances for that client through Credentials; the resulting allowlist is server-enforced.
 - Hosted login and the reusable Blazor integration discover and reflect the effective provider list dynamically, without provider-specific component parameters or consumer redeployment.
 - A supported Microsoft Entra ID tenant can be configured without a provider-specific code deployment.
 - SSRF, issuer-confusion, callback-binding, secret-disclosure and unauthorized-admin tests pass.
