@@ -21,6 +21,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
 - [x] Proposed operational security policy for step-up, session revocation, identity retention, recovery, audit and profile refresh.
 - [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017.
+- [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
@@ -28,9 +29,10 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 ## In progress / next
 
 1. Approve the proposed link/unlink step-up freshness, session revocation, unlinked identity retention/re-linking, recovery and audit policies.
-2. Decide whether first release includes a central account-management UI.
-3. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
-4. Define client registration, scopes, claims, redirect URI and logout policy.
+2. Approve hosted login experience and per-client provider allowlist model; define client display name/branding policy.
+3. Decide whether first release includes a central account-management UI.
+4. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
+5. Define client registration, scopes, claims, redirect URI and logout policy.
 5. Define refresh-token rotation, session inventory, logout and revocation.
 6. Define MFA/step-up and security-event audit scope.
 7. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
@@ -50,6 +52,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Google federation | Not implemented/validated in Credentials |
 | GitHub federation | Not implemented/validated in Credentials |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
+| Hosted login page | Proposed; not implemented |
+| Per-client provider allowlist | Proposed; not implemented |
 | Browser client pattern | BFF recommended for evaluation; not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
