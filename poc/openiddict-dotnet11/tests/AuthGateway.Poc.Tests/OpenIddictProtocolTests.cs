@@ -697,7 +697,7 @@ public sealed class OpenIddictProtocolTests
         Assert.IsTrue(session.GetProperty("hasServerSideAccessToken").GetBoolean());
         var bffDatabaseFactory = bffFactory.Services.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
         await using var bffDatabase = await bffDatabaseFactory.CreateDbContextAsync();
-        var persistedSession = await bffDatabase.Sessions.SingleAsync(session => session.Subject == "poc-user-1");
+        var persistedSession = await bffDatabase.Sessions.AsNoTracking().SingleAsync(session => session.Subject == "poc-user-1");
         Assert.IsFalse(string.IsNullOrWhiteSpace(persistedSession.ProtectedTicket),
             "The ticket and its tokens must be protected and persisted server-side.");
         Assert.IsFalse(sessionJson.Contains("access_token", StringComparison.OrdinalIgnoreCase));
@@ -733,10 +733,10 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(HttpStatusCode.NoContent, refreshResponse.StatusCode,
             "The BFF must redeem the refresh token server-side and persist its rotated successor.");
 
-        var refreshAttempt = await bffDatabase.RefreshAttempts.SingleAsync();
+        var refreshAttempt = await bffDatabase.RefreshAttempts.AsNoTracking().SingleAsync(attempt => attempt.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreEqual(RefreshAttemptStates.Ready, refreshAttempt.State);
         Assert.AreEqual(1L, refreshAttempt.Generation);
-        var refreshedSession = await bffDatabase.Sessions.SingleAsync(session => session.Subject == "poc-user-1");
+        var refreshedSession = await bffDatabase.Sessions.AsNoTracking().SingleAsync(session => session.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreNotEqual(persistedSession.ProtectedTicket, refreshedSession.ProtectedTicket,
             "The protected server-side ticket must be replaced with the rotated token set.");
 
@@ -751,6 +751,7 @@ public sealed class OpenIddictProtocolTests
         using var logoutResponse = await bffClient.SendAsync(logoutRequest);
         Assert.AreEqual(HttpStatusCode.NoContent, logoutResponse.StatusCode);
         Assert.IsTrue(await bffDatabase.Sessions.AnyAsync(session =>
+                session.SessionHandleHash == persistedSession.SessionHandleHash &&
                 session.RevokedAt != null && session.RevocationReason == "local-logout"),
             "Local logout must revoke the persisted server-side session.");
 
