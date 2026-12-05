@@ -459,7 +459,7 @@ public sealed class OpenIddictProtocolTests
         var authorizationHtml = await authorizationResponse.Content.ReadAsStringAsync();
         var formActionMatch = Regex.Match(
             authorizationHtml,
-            @"<form\\b[^>]*\\baction=""([^""]+)""",
+            @"<form\b[^>]*\baction=""([^""]+)""",
             RegexOptions.IgnoreCase);
         Assert.IsTrue(formActionMatch.Success, "The authorization response must contain the form-post callback.");
 
