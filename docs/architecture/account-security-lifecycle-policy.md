@@ -37,13 +37,21 @@ This is a proposed default, not an accepted value. Provider capabilities differ;
 
 ### Recommended session model
 
-Maintain a server-side record for each Auth-Gateway login session and each refresh-token grant/family. Associate them with:
-- Account ID;
-- session identifier (`sid`) and client ID;
-- authentication time and authentication context;
-- creation, last-use and expiry timestamps;
-- revocation timestamp and reason;
-- the ExternalIdentity used for the authentication, where applicable.
+Maintain separate server-side records and relationships for:
+- Each Auth-Gateway OP browser/device session, identified by one opaque OIDC sid and associated with the Account.
+- Each client authorization/grant established under that OP session, associated with its client ID and resource/audience policy.
+- Each refresh-token family, associated with exactly the relevant client grant and its rotation/revocation lifecycle.
+- Each consumer's local session, which is owned by that consumer and mapped to the validated issuer, client/audience, sid and subject.
+
+The OP sid identifies the authenticated user-agent/device session at Auth-Gateway. It is not a client ID, grant ID, refresh-token-family ID or consumer local-session ID. One OP session may authorize multiple OIDC clients; those clients may receive the same sid in their ID Tokens, but their grants and local sessions remain independent. A new browser/device OP session receives a new sid.
+
+Record authentication provenance as a durable event associated with the OP session:
+- the ExternalIdentity used by the successful authentication ceremony, where applicable;
+- authentication time and validated authentication context/assurance;
+- the provider/issuer reference and the relevant internal identity reference;
+- correlation to any later step-up or reauthentication event.
+
+Do not infer authentication provenance from the Account's current linked identities. Linking another identity later does not retroactively change how the current OP session was authenticated. The initial proposal is that a fresh authentication through another identity creates a new OP session/sid rather than silently rewriting the provenance of an existing session. The exact step-up/session-continuity policy remains open.
 
 Refresh-token rotation should detect reuse. Reuse of an invalidated token should revoke the associated token family and trigger a security event.
 
@@ -71,7 +79,7 @@ Revoking a refresh grant does not invalidate an already-issued self-contained ac
 
 The exact access-token lifetime, back-channel logout support and consumer behavior remain open. Do not promise instantaneous global revocation unless the selected token-validation architecture actually provides it.
 
-The consumer-facing notification format, Logout Token validation, durable delivery/retry and consumer acknowledgement requirements are specified in the [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md). Central revocation must not depend on successful consumer delivery.
+The consumer-facing notification format, Logout Token validation, durable delivery/retry and consumer acknowledgement requirements are specified in the [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md). The OP sid lifecycle and client-grant separation are specified in the [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md). Central revocation must not depend on successful consumer delivery.
 
 ## 4. Unlinking, tombstones and re-linking
 
@@ -181,7 +189,7 @@ The profile fields, source precedence, refresh trigger and user-editable fields 
 |---|---|---|---|
 | SEC-01 | Step-up required for link/unlink, recovery and role changes | Require fresh upstream authentication bound to the operation | Proposed |
 | SEC-02 | Step-up freshness window | 5 minutes for high-impact actions; provider assurance must be validated | Proposed |
-| SEC-03 | Session inventory | Server-side session and refresh-grant tracking | Proposed |
+| SEC-03 | Session inventory | Separate OP sessions/sid, client grants, refresh-token families and immutable authentication provenance | Proposed |
 | SEC-04 | Unlink/disable revocation | Revoke sessions and refresh grants tied to the affected identity | Proposed |
 | SEC-05 | Account suspension | Revoke all sessions/grants and deny new tokens | Proposed |
 | SEC-06 | Role change propagation | Re-evaluate central authorization promptly; prevent stale admin claims from authorizing operations | Proposed |
