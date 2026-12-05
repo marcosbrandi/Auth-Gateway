@@ -313,13 +313,13 @@ Users do not need to generate a personal API key to access consumer applications
 
 A sign-in is permitted only when the provider is globally enabled, the requesting consumer OIDC client allows it, and the user's linked identity is enabled. User preferences cannot override global or per-client restrictions.
 
-See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md). This account-management capability is proposed and not implemented.
+See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md) and [Account Security Lifecycle Policy](docs/architecture/account-security-lifecycle-policy.md). This account-management capability is proposed and not implemented.
 
 ## Auth-Gateway administrators and bootstrap
 
 The Auth-Gateway administration portal uses the same upstream federated authentication as consumer applications after initial setup. The first administrator is identified by the email configured in the original appsettings/environment bootstrap mechanism; no upstream provider needs to be configured beforehand. Email comparison is only an account locator, not authentication. The temporary setup flow must be protected by a separate one-time proof or equivalent operational restriction, and the initial administrator must explicitly link a federated identity before bootstrap is completed. The exact protection mechanism remains open. Bootstrap is one-time and idempotent; it must not reopen or reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Auth-Gateway accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Auth-Gateway administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
 
-See [Auth-Gateway Account Registration and Administration](docs/architecture/auth-gateway-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
+See [Auth-Gateway Account Registration and Administration](docs/architecture/credentials-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
 
 ## Technology and architecture direction
 
@@ -365,6 +365,7 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
 | OpenIddict selection | Candidate; evaluation pending |
 | Token, session, refresh, logout and revocation policy | Open |
+| Registration and consumer client access policy | Proposed per-client model; defaults not approved |
 | Native mobile integration details | Open |
 | Machine-to-machine authentication | Deferred; not in initial approved scope |
 | Production federation and security validation | Not started |
@@ -378,7 +379,9 @@ docs/
     overview.md
     identity-model.md
     account-linking-lifecycle.md
-    account-linking-security-policy.md
+    account-security-lifecycle-policy.md
+    registration-and-client-access-policy.md
+    credentials-account-administration.md
     browser-client-integration.md
     hosted-login-experience.md
     dynamic-provider-administration.md
