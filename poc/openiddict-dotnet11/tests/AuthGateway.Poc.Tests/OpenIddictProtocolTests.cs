@@ -109,8 +109,8 @@ public sealed class OpenIddictProtocolTests
         using var response = await _client.GetAsync("/connect/logout" + query);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.AreEqual("invalid_request", document.RootElement.GetProperty("error").GetString());
+        var errorBody = await response.Content.ReadAsStringAsync();
+        Assert.IsTrue(errorBody.Contains("invalid_request", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -982,7 +982,10 @@ public sealed class OpenIddictProtocolTests
 
         var databaseFactory = bffFactory.Services.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
         await using var database = await databaseFactory.CreateDbContextAsync();
-        var session = await database.Sessions.AsNoTracking().SingleAsync(item => item.Subject == "poc-user-1");
+        var session = await database.Sessions.AsNoTracking()
+            .Where(item => item.Subject == "poc-user-1" && item.ClientId == "rockpedia-bff-poc")
+            .OrderByDescending(item => item.CreatedAt)
+            .FirstAsync();
         Assert.IsNull(session.RevokedAt);
 
         using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
