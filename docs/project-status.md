@@ -26,8 +26,11 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
-- [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.\n- [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
-- [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.\n- [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client credentials; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.\n- [x] Credentials first-party account administration proposal: same federated sign-in, original appsettings/environment bootstrap administrator, internal User/Administrator roles and administrator-managed role assignment.
+- [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.
+- [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
+- [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
+- [x] User-level provider responsibility split accepted: administrators configure global providers and OAuth client credentials; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
+- [x] Credentials first-party account administration proposal: same federated sign-in, original appsettings/environment bootstrap administrator, internal User/Administrator roles and administrator-managed role assignment.
 
 ## In progress / next
 
@@ -57,7 +60,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
 | Hosted login page | Proposed; not implemented |
 | Reusable Blazor component / NuGet package | Proposed: `<Credentials />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
-| Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |\n| User-level provider linking and enable/disable preferences | Proposed; not implemented |
+| Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
+| User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended for evaluation; not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
