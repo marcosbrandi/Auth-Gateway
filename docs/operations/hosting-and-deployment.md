@@ -1,12 +1,12 @@
 # Hosting and Deployment Reference
 
-**Status:** Proposed reference architecture. It is intended to be reproducible, but has not been implemented or validated for Credentials.
+**Status:** Proposed reference architecture. It is intended to be reproducible, but has not been implemented or validated for Auth-Gateway.
 
-This document makes the intended hosting shape explicit so a future implementation can be deployed consistently in development, staging and production. It follows the practical deployment approach already used as a reference in AI-Gateway: Docker images, GHCR, GitHub Actions and Docker Compose on a VPS. It does not imply that Credentials is already deployed or that a hosting provider/domain has been selected.
+This document makes the intended hosting shape explicit so a future implementation can be deployed consistently in development, staging and production. It follows the practical deployment approach already used as a reference in AI-Gateway: Docker images, GHCR, GitHub Actions and Docker Compose on a VPS. It does not imply that Auth-Gateway is already deployed or that a hosting provider/domain has been selected.
 
 ## 1. Hosting goals
 
-- Keep the public Credentials issuer URL stable for the lifetime of the identity system.
+- Keep the public Auth-Gateway issuer URL stable for the lifetime of the identity system.
 - Make the deployment reproducible from versioned Docker/Compose configuration.
 - Keep application, database and reverse-proxy responsibilities separate.
 - Keep PostgreSQL private and persistent.
@@ -23,7 +23,7 @@ The initial reference deployment is a single Linux VPS running Docker Engine and
 ~~~text
                          Internet
                             |
-                    DNS: credentials.example.com
+                    DNS: auth-gateway.example.com
                             |
                          HTTPS :443
                             |
@@ -35,7 +35,7 @@ The initial reference deployment is a single Linux VPS running Docker Engine and
                    private Docker network
                             |
                   +----------------------+
-                  | Credentials Host     |
+                  | Auth-Gateway Host     |
                   | ASP.NET Core          |
                   |                       |
                   | - OIDC endpoints      |
@@ -47,13 +47,13 @@ The initial reference deployment is a single Linux VPS running Docker Engine and
               private network   persistent volumes
                       |              |
              +----------------+  +----------------------+
-             | PostgreSQL     |  | Credentials keys     |
+             | PostgreSQL     |  | Auth-Gateway keys     |
              | private        |  | Data Protection      |
              | persistent DB  |  | OIDC signing keys    |
              +----------------+  +----------------------+
 ~~~
 
-The Blazor login component is a client-side NuGet/Razor Class Library consumed by other applications. It is not a separately hosted server in this topology. The central hosted login page is served by the Credentials host.
+The Blazor login component is a client-side NuGet/Razor Class Library consumed by other applications. It is not a separately hosted server in this topology. The central hosted login page is served by the Auth-Gateway host.
 
 ### Public and private network boundaries
 
@@ -61,8 +61,8 @@ The Blazor login component is a client-side NuGet/Razor Class Library consumed b
 |---|---:|---|
 | DNS hostname | Yes | Stable issuer address |
 | Nginx | Yes, ports 80/443 | HTTPS entry point and reverse proxy |
-| Credentials host | No direct public port | OIDC protocol, hosted login and provider callbacks |
-| PostgreSQL | No | Credentials persistence |
+| Auth-Gateway host | No direct public port | OIDC protocol, hosted login and provider callbacks |
+| PostgreSQL | No | Auth-Gateway persistence |
 | Data Protection/signing-key storage | No | Persistent cryptographic material |
 | SSH administration | Restricted | Deployment and server maintenance |
 
@@ -75,7 +75,7 @@ The public issuer is a permanent identity boundary, not merely a deployment URL.
 Example placeholder:
 
 ~~~text
-https://credentials.example.com
+https://auth-gateway.example.com
 ~~~
 
 The same exact issuer value must be used consistently in:
@@ -92,7 +92,7 @@ DNS should point the hostname to the reverse-proxy public IP. TLS certificates m
 
 ## 4. Container and service responsibilities
 
-### Credentials host
+### Auth-Gateway host
 
 One ASP.NET Core host initially serves:
 
@@ -104,20 +104,20 @@ One ASP.NET Core host initially serves:
 
 The host is built as an immutable Docker image and listens on an internal container port. It must correctly handle reverse-proxy forwarded headers and know its externally visible HTTPS issuer URL. Do not infer the public issuer from an untrusted Host or forwarded header.
 
-The optional Credentials.Blazor package is distributed separately as a NuGet package. Its consumers communicate with Credentials through OIDC; it does not connect directly to Credentials' database.
+The optional AuthGateway.Blazor package is distributed separately as a NuGet package. Its consumers communicate with Auth-Gateway through OIDC; it does not connect directly to Auth-Gateway' database.
 
 ### PostgreSQL
 
-Credentials owns a dedicated PostgreSQL database and a dedicated least-privilege database user.
+Auth-Gateway owns a dedicated PostgreSQL database and a dedicated least-privilege database user.
 
 - The database may run as a separate Compose service on the same VPS for the initial low-cost deployment, or on a separate managed/hosted PostgreSQL server.
 - The application must connect through a private Docker network or private network connection.
 - Do not publish PostgreSQL's port on a public interface.
 - Use persistent storage; container replacement must not erase the database.
 - Backups must be encrypted, stored outside the VPS and periodically restore-tested.
-- Credentials must not share application tables with Rockpedia, AI-Gateway or any other consumer.
+- Auth-Gateway must not share application tables with Rockpedia, AI-Gateway or any other consumer.
 
-A database server may be shared at the infrastructure level, but database, database user, credentials and backup/restore lifecycle remain isolated.
+A database server may be shared at the infrastructure level, but database, database user, auth-gateway and backup/restore lifecycle remain isolated.
 
 ### Persistent cryptographic material
 
@@ -138,18 +138,18 @@ The implementation should keep deployment assets versioned alongside application
 ~~~text
 /
   src/
-    Credentials.Domain/
-    Credentials.Application/
-    Credentials.Infrastructure/
-    Credentials.Contracts/
-    Credentials.Api/
+    Auth-Gateway.Domain/
+    Auth-Gateway.Application/
+    Auth-Gateway.Infrastructure/
+    Auth-Gateway.Contracts/
+    Auth-Gateway.Api/
   tests/
     ...
   deploy/
     docker/
       Dockerfile
     nginx/
-      credentials.conf
+      auth-gateway.conf
     compose/
       compose.yml
       compose.production.yml
@@ -180,17 +180,17 @@ services:
       - "80:80"
       - "443:443"
     depends_on:
-      credentials:
+      auth-gateway:
         condition: service_healthy
     networks:
       - edge
       - application
     volumes:
-      - ./nginx/credentials.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/auth-gateway.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certificates:/etc/nginx/certificates:ro
 
-  credentials:
-    image: ghcr.io/marcosbrandi/credentials:${IMAGE_TAG}
+  auth-gateway:
+    image: ghcr.io/marcosbrandi/auth-gateway:${IMAGE_TAG}
     restart: unless-stopped
     env_file:
       - .env
@@ -204,11 +204,11 @@ services:
       - data
       - outbound
     volumes:
-      - credentials-data-protection:/var/lib/credentials/data-protection
-      - credentials-signing-keys:/var/lib/credentials/signing-keys
+      - auth-gateway-data-protection:/var/lib/auth-gateway/data-protection
+      - auth-gateway-signing-keys:/var/lib/auth-gateway/signing-keys
     healthcheck:
       # Replace with the implemented readiness endpoint.
-      test: ["CMD", "dotnet", "Credentials.Api.dll", "--health-check"]
+      test: ["CMD", "dotnet", "Auth-Gateway.Api.dll", "--health-check"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -217,15 +217,15 @@ services:
     image: postgres:<pinned-major-version>
     restart: unless-stopped
     environment:
-      POSTGRES_DB: credentials
-      POSTGRES_USER: credentials_app
+      POSTGRES_DB: auth-gateway
+      POSTGRES_USER: auth-gateway_app
       POSTGRES_PASSWORD: ${CREDENTIALS_DB_PASSWORD}
     volumes:
-      - credentials-postgres:/var/lib/postgresql/data
+      - auth-gateway-postgres:/var/lib/postgresql/data
     networks:
       - data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U credentials_app -d credentials"]
+      test: ["CMD-SHELL", "pg_isready -U auth-gateway_app -d auth-gateway"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -240,12 +240,12 @@ networks:
     # Outbound access is required for Google/GitHub federation and external services.
 
 volumes:
-  credentials-postgres:
-  credentials-data-protection:
-  credentials-signing-keys:
+  auth-gateway-postgres:
+  auth-gateway-data-protection:
+  auth-gateway-signing-keys:
 ~~~
 
-**Important:** the sketch deliberately marks the health-check command as a placeholder. A real image should expose a purpose-built readiness endpoint and use an appropriate health-check utility. Pin image versions/digests rather than deploying floating tags. Compose network design must allow Nginx to reach the host while keeping PostgreSQL inaccessible from the public edge. The Credentials host also needs controlled outbound Internet access for upstream Google/GitHub federation; give only the application the required egress path and do not expose its listening port publicly.
+**Important:** the sketch deliberately marks the health-check command as a placeholder. A real image should expose a purpose-built readiness endpoint and use an appropriate health-check utility. Pin image versions/digests rather than deploying floating tags. Compose network design must allow Nginx to reach the host while keeping PostgreSQL inaccessible from the public edge. The Auth-Gateway host also needs controlled outbound Internet access for upstream Google/GitHub federation; give only the application the required egress path and do not expose its listening port publicly.
 
 If PostgreSQL is external, remove the Compose database service and configure a private/TLS database connection. The application deployment must not depend on a specific database hosting vendor.
 
@@ -257,7 +257,7 @@ Expected configuration categories include:
 
 | Category | Examples | Handling |
 |---|---|---|
-| Public issuer | https://credentials.example.com | Non-secret environment/configuration |
+| Public issuer | https://auth-gateway.example.com | Non-secret environment/configuration |
 | Database | Host, database, username | Runtime configuration; password as secret |
 | Upstream providers | Google/GitHub client IDs and callback settings | Runtime configuration |
 | Provider secrets | OAuth client secrets | Secret store or protected server-side environment |
@@ -268,11 +268,11 @@ Expected configuration categories include:
 
 Use an .env.example containing names and safe placeholders only. The real .env must be excluded from source control and Docker build context. Production secrets must be injected by the deployment environment or a secret manager and must never appear in workflow logs.
 
-The Credentials host must fail safely when required secrets or cryptographic material are missing or invalid. Do not silently generate an ephemeral production signing key.
+The Auth-Gateway host must fail safely when required secrets or cryptographic material are missing or invalid. Do not silently generate an ephemeral production signing key.
 
 ## 8. CI/CD and release flow
 
-The intended pipeline follows the AI-Gateway deployment pattern while keeping Credentials independently releasable:
+The intended pipeline follows the AI-Gateway deployment pattern while keeping Auth-Gateway independently releasable:
 
 ~~~text
 Pull request
@@ -314,7 +314,7 @@ Release accepted or rollback to previous image
 Recommended image convention:
 
 ~~~text
-ghcr.io/marcosbrandi/credentials:sha-<commit>
+ghcr.io/marcosbrandi/auth-gateway:sha-<commit>
 ~~~
 
 Deployment should select an immutable IMAGE_TAG; do not deploy latest. CI should build and test without production secrets. Production deployment secrets should be limited to the deployment workflow and protected environment. Database migrations must be backward-compatible where practical and run as an explicit controlled step, not independently by every application replica at startup.
@@ -333,7 +333,7 @@ Real Google/GitHub federation and browser round-trip tests remain a separate val
 
 ## 9. Backup, recovery and rollback
 
-Credentials is an identity authority; losing its database or cryptographic keys can lock out every consumer. Backup and recovery are production-critical requirements.
+Auth-Gateway is an identity authority; losing its database or cryptographic keys can lock out every consumer. Backup and recovery are production-critical requirements.
 
 At minimum, define and test:
 
@@ -346,7 +346,7 @@ At minimum, define and test:
 - recovery-point and recovery-time objectives;
 - a documented incident procedure for suspected key compromise.
 
-A database backup without the corresponding required cryptographic material is not a complete Credentials recovery plan. Conversely, restoring old signing keys without the matching database/session state may invalidate or weaken expected session behavior. The complete restore procedure must be tested together.
+A database backup without the corresponding required cryptographic material is not a complete Auth-Gateway recovery plan. Conversely, restoring old signing keys without the matching database/session state may invalidate or weaken expected session behavior. The complete restore procedure must be tested together.
 
 ## 10. Environments
 
@@ -357,7 +357,7 @@ A database backup without the corresponding required cryptographic material is n
 | Staging | Validate deployment, TLS, OIDC and provider callbacks | Separate hostname, database, secrets and client registrations |
 | Production | Real identity authority | Stable issuer hostname, persistent database and keys, encrypted off-host backups |
 
-Staging must not share production database credentials, signing keys, provider secrets or OIDC client registrations. Production issuer identity must never be used for local development.
+Staging must not share production database auth-gateway, signing keys, provider secrets or OIDC client registrations. Production issuer identity must never be used for local development.
 
 ## 11. Operational checklist
 
