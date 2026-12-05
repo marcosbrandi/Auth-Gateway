@@ -154,4 +154,4 @@ app.MapPocAuthorizationEndpoints();
 
 app.Run();
 
-public partial class Program { }
+public partial class ApiProgram { }
