@@ -131,7 +131,8 @@ await using (var scope = app.Services.CreateAsyncScope())
             DisplayName = "Rockpedia BFF POC",
             RedirectUris =
             {
-                new Uri("https://rockpedia-bff.local/signin-oidc")
+                new Uri("https://rockpedia-bff.local/signin-oidc"),
+                new Uri("http://localhost:7002/signin-oidc")
             },
             Permissions =
             {
