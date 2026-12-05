@@ -138,3 +138,17 @@ Prefer the dedicated BFF context for isolation unless the consumer has a strong 
 - Consumer-side Back-Channel Logout replay/idempotency schema.
 
 This model is a design input only. It authorizes no schema creation, migration, production data change or package implementation.
+
+
+## 8. Proposed architecture decision
+
+The dedicated BFF persistence context and database-backed refresh lease/fencing approach are now captured in [ADR: Durable BFF Session Persistence and Refresh Coordination](adr-bff-durable-session-and-refresh-coordination.md).
+
+The ADR remains **Proposed**. It clarifies that:
+- the EF adapter owns BFF mappings while the consumer owns provider registration, database provisioning and migration execution;
+- `ITicketStore` is the ticket-storage integration, not the refresh concurrency protocol;
+- refresh coordination occurs outside long-running database transactions and uses conditional lease acquisition plus fencing;
+- ambiguous upstream refresh outcomes require an explicit Auth-Gateway recovery contract and must not trigger blind reuse of the previous refresh token;
+- revocation and expiry must win over concurrent refresh commits.
+
+No schema, migration, production key-management provider or implementation is approved by this documentation.
