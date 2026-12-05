@@ -12,10 +12,10 @@ Credentials should publish a reusable Blazor component so any consuming Blazor a
 Illustrative consumer markup:
 
 ```razor
-<CredentialsLogin Google="true" GitHub="false" />
+<Credentials />
 ```
 
-The exact public component name and parameter casing are subject to the package API review. The example expresses the desired developer experience.
+The proposed public component has no provider-specific parameters. Its configuration is resolved through the consumer application's Credentials client options and dependency injection.
 
 This component is complementary to the Credentials-hosted login page. Both use the same OIDC authorization server, client registration and provider policy.
 
@@ -56,28 +56,21 @@ It must not:
 
 After the user chooses a provider, the component initiates the registered OIDC authorization request. Credentials performs the actual provider authentication and issues the authorization code only after validating the OIDC transaction.
 
-## 4. Provider parameters and enforcement
+## 4. Dynamic provider discovery and enforcement
 
-The desired API allows a consumer to express a local presentation preference:
+The public component must not expose provider-specific parameters or a compile-time provider enumeration. In particular, do not add properties such as `Google`, `GitHub`, `Microsoft` or a fixed provider list. The same compiled package must work when an administrator adds a new provider instance after the consumer application has been deployed.
 
-```razor
-<CredentialsLogin Google="true" GitHub="false" />
-```
+The component obtains the provider choices dynamically from Credentials for its registered OIDC client. The response contains only safe presentation metadata (for example, stable provider-instance identifier, display name and optional approved icon reference); it must never contain upstream client IDs, secrets, tokens or internal endpoint configuration.
 
-Interpret these flags as **consumer-side visibility/selection preferences**, never as permission grants.
+The effective list is the intersection of globally enabled/available provider instances and the provider instances explicitly allowed for the requesting OIDC client. There is no consumer-side provider allowlist parameter. If a consumer needs to restrict providers, an authorized Credentials administrator changes that client's provider policy. The component may support presentation customization (CSS, localization and accessible labels), but presentation customization cannot add or authorize providers.
 
-The providers shown by the component must be the intersection of:
-1. providers globally configured and available in Credentials;
-2. providers enabled for the registered OIDC client in Credentials; and
-3. providers the consumer component has not locally hidden.
+When a user selects a returned provider, the component starts the normal OIDC Authorization Code + PKCE request with a provider-selection hint. Credentials binds that hint to the validated authorization transaction and rechecks the current global and per-client policy before redirecting upstream. The hint is never an authorization grant; tampering, stale identifiers or a provider disabled after discovery must be rejected safely.
 
-A component flag set to false may hide a provider. A flag set to true must never enable a provider that Credentials has disabled for that client. The server-side client policy remains authoritative and must reject attempts to use a disallowed provider even if a caller manipulates the UI or URL.
-
-Provider identifiers should be extensible. The first public parameters may offer convenient Google/GitHub booleans, but the internal model should not hard-code the component to only two providers. Consider a typed provider collection or options object for future extensibility, without making the first-use syntax cumbersome.
+A newly configured provider that uses an already-supported protocol becomes available to the component through this discovery response without a package update or consumer redeployment.
 
 ## 5. OIDC client configuration
 
-The component must receive or resolve the registered consumer configuration. At minimum, integration requires:
+The component resolves the registered consumer configuration through dependency injection/options; the provider list is fetched dynamically at runtime. At minimum, integration requires:
 - Credentials authority/issuer URL;
 - registered OIDC client identifier (public identifier for a browser client; never a secret);
 - exact registered redirect URI;
@@ -140,9 +133,9 @@ Do not create multiple packages before real reuse needs justify them. The first 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
 | BLAZOR-01 | Distribution | NuGet Razor Class Library owned by Credentials | Proposed |
-| BLAZOR-02 | Public component | `CredentialsLogin` with concise provider parameters | Proposed |
-| BLAZOR-03 | Provider flags | Local hide/preferences only; server allowlist is authoritative | Required invariant |
-| BLAZOR-04 | Initial providers | Google and GitHub conveniences; extensible internal provider model | Proposed |
+| BLAZOR-02 | Public component | `<Credentials />` with no provider-specific parameters | Proposed |
+| BLAZOR-03 | Provider discovery | Runtime list from Credentials; no fixed provider flags or consumer-side provider allowlist | Required invariant |
+| BLAZOR-04 | Initial providers | Google/GitHub are initial data/configuration, not component API constants | Proposed |
 | BLAZOR-05 | Hosting compatibility | Verify WASM and Server separately | Open |
 | BLAZOR-06 | OIDC implementation | Standards-compliant Authorization Code + PKCE; no JS by default | Required constraint |
 | BLAZOR-07 | BFF consumers | Separate server-side integration; do not expose confidential credentials to component | Proposed |
@@ -154,7 +147,7 @@ Before implementation:
 2. Resolve browser client versus BFF flow for each supported hosting model.
 3. Select and test a .NET OIDC client library against the no-JavaScript requirement.
 4. Define client configuration and safe return navigation.
-5. Verify provider flags cannot override server policy.
+5. Verify runtime discovery and provider-selection hints cannot override server policy.
 6. Add component tests, protocol/security tests and a sample consumer app.
 7. Publish no package until a working sample is validated.
 
