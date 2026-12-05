@@ -1,0 +1,122 @@
+using System.Security.Claims;
+using System.Text;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using OpenIddict.Abstractions;
+using OpenIddict.Server.AspNetCore;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
+namespace AuthGateway.Poc.Api.Endpoints;
+
+public static class PocAuthorizationEndpoints
+{
+    public static IEndpointRouteBuilder MapPocAuthorizationEndpoints(
+        this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapMethods("/connect/authorize", ["GET", "POST"], async (
+            HttpContext context) =>
+        {
+            var request = context.GetOpenIddictServerRequest()
+                ?? throw new InvalidOperationException("The OpenID Connect request is unavailable.");
+
+            var authentication = await context.AuthenticateAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+
+            if (!authentication.Succeeded || authentication.Principal is null)
+            {
+                return Results.Challenge(
+                    new AuthenticationProperties
+                    {
+                        RedirectUri = context.Request.GetEncodedUrl()
+                    },
+                    [CookieAuthenticationDefaults.AuthenticationScheme]);
+            }
+
+            var subject = authentication.Principal.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? throw new InvalidOperationException("The test identity has no stable subject.");
+
+            var identity = new ClaimsIdentity(
+                TokenValidationParameters.DefaultAuthenticationType,
+                Claims.Name,
+                Claims.Role);
+
+            identity.SetClaim(Claims.Subject, subject);
+            identity.AddClaim(new Claim(Claims.Name, "POC User")
+                .SetDestinations(Destinations.IdentityToken));
+            identity.SetScopes(request.GetScopes());
+
+            return Results.SignIn(
+                new ClaimsPrincipal(identity),
+                authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        });
+
+        endpoints.MapGet("/test/login", (string? returnUrl) =>
+        {
+            var encodedReturnUrl = HtmlEncoder.Default.Encode(returnUrl ?? "/");
+            var html = $"""
+                <!doctype html>
+                <html lang="en">
+                <head><meta charset="utf-8"><title>Auth-Gateway POC sign in</title></head>
+                <body>
+                  <h1>Auth-Gateway POC sign in</h1>
+                  <form method="post" action="/test/login">
+                    <label>Username <input name="username" autocomplete="username" required></label>
+                    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+                    <input type="hidden" name="returnUrl" value="{encodedReturnUrl}">
+                    <button type="submit">Sign in</button>
+                  </form>
+                </body>
+                </html>
+                """;
+
+            return Results.Content(html, "text/html", Encoding.UTF8);
+        });
+
+        endpoints.MapPost("/test/login", async (HttpContext context) =>
+        {
+            var form = await context.Request.ReadFormAsync();
+            var username = Encoding.UTF8.GetBytes(form["username"].ToString());
+            var password = Encoding.UTF8.GetBytes(form["password"].ToString());
+            var expectedUsername = Encoding.UTF8.GetBytes("poc-user");
+            var expectedPassword = Encoding.UTF8.GetBytes("poc-password");
+
+            var validUsername = username.Length == expectedUsername.Length &&
+                System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                    username, expectedUsername);
+            var validPassword = password.Length == expectedPassword.Length &&
+                System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                    password, expectedPassword);
+
+            if (!validUsername || !validPassword)
+            {
+                return Results.Unauthorized();
+            }
+
+            var identity = new ClaimsIdentity(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+            identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, "poc-user-1"));
+            identity.AddClaim(new Claim(ClaimTypes.Name, "POC User"));
+
+            await context.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity));
+
+            var returnUrl = form["returnUrl"].ToString();
+            if (!IsLocalReturnUrl(returnUrl))
+            {
+                returnUrl = "/";
+            }
+
+            return Results.Redirect(returnUrl);
+        });
+
+        return endpoints;
+    }
+
+    private static bool IsLocalReturnUrl(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.StartsWith('/', StringComparison.Ordinal) &&
+        !value.StartsWith("//", StringComparison.Ordinal) &&
+        !value.StartsWith("/\\", StringComparison.Ordinal);
+}
