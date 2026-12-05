@@ -232,6 +232,44 @@ Initial proposal:
 
 The exact assurance taxonomy, accepted provider/method combinations, whether assurance can be downgraded without ending the session, and the identity-dependency revocation policy require owner approval. The initial recommendation is preserve sid for same-session step-up, immutable event history, and fail closed when the evidence supporting current assurance is revoked.
 
+### 7.5 OP session and consumer-session lifetimes
+
+Do not model session lifetime as one timestamp or one sliding timeout. Keep at least these controls distinct:
+
+- **OP session idle timeout:** maximum inactivity period before the Auth-Gateway browser/device session requires authentication again.
+- **OP session absolute lifetime:** maximum age from initial authentication, regardless of activity or token refresh.
+- **Authentication freshness:** maximum age of the last qualifying active authentication event for a client or operation; enforce through `max_age` and the approved step-up policy.
+- **Client grant lifetime:** authorization lifetime for one Account/client/resource context. It is not automatically extended by a browser visit.
+- **Refresh-token family inactivity and absolute limits:** independent limits; rotation must not extend the family beyond its absolute lifetime.
+- **Consumer local-session idle and absolute limits:** Rockpedia's own cookie/session limits, enforced independently of the browser's Auth-Gateway cookie.
+
+Initial proposal:
+
+1. Define configurable session policy profiles by client risk classification rather than one global timeout for every consumer. Auth-Gateway's client registration selects an approved profile; clients cannot lengthen their own policy by sending request parameters.
+2. Apply both idle and absolute expiry to the OP session. Meaningful user activity may renew the idle deadline under policy, but silent background refresh, polling or token rotation must not keep the session alive indefinitely.
+3. Enforce authentication freshness separately. A still-active OP session may need active reauthentication for a sensitive client or operation. An SSO cookie alone does not satisfy `max_age` or a stronger `acr` requirement.
+4. A consumer local session must be invalidated when its mapped central grant/session is revoked or expires. Its own idle/absolute limits may be shorter, never silently longer than the authorization model that sustains it.
+5. If a future offline-access grant is approved, document its independent lifetime and revocation semantics. Do not infer that an OP browser session remains active merely because an offline refresh token remains valid; nor assume logout revokes an `offline_access` token contrary to the approved OIDC policy.
+6. Record creation, last meaningful activity, absolute expiry and revocation separately. Clock skew allowances are protocol-validation tolerances, not extensions to business session lifetime.
+
+Exact idle/absolute durations, risk tiers and which user actions count as meaningful activity remain owner decisions. Do not hard-code arbitrary durations into the entity model or confuse cookie expiry with central session expiry.
+
+### 7.6 Access-token lifetime and residual validity
+
+A signed self-contained access token remains cryptographically valid until its expiry unless the resource API performs an additional online or locally synchronized revocation check. Ending an OP session, revoking a refresh-token family or sending Back-Channel Logout does not magically erase a previously issued JWT from a resource server's validation path.
+
+Initial proposal for interactive clients:
+
+- Prefer short-lived access tokens; use **5–10 minutes as an initial design range for review**, not as a standard-mandated value or a hard-coded constant.
+- Keep access-token audience and scopes narrow. A token must not outlive the relevant grant by design; token expiry should be no later than the remaining authorization lifetime.
+- For ordinary low/medium-risk API calls, short expiry may be an acceptable residual-validity window if the product explicitly accepts it.
+- For operations requiring immediate revocation (account suspension, sensitive writes, high-impact administration), the resource API needs an online authorization/grant check or a reliably propagated revocation/version mechanism. Do not rely on short expiry while claiming immediate invalidation.
+- If reference tokens/introspection are selected, define availability, caching, timeout and fail-closed/fail-open behavior. If JWTs are selected, define how revocation events reach each API, how long caches may remain stale and what happens during event-delivery failure.
+- The Rockpedia BFF can stop using tokens and invalidate its local session immediately after receiving a valid revocation notification, but this does not by itself revoke a token already copied elsewhere or invalidate an in-flight API request.
+- The token profile, format, signing/key rotation, API cache behavior and exact lifetime must be selected together with the OIDC library and resource-server architecture.
+
+There is no universal token lifetime that guarantees both immediate revocation and fully offline validation. The owner must choose the acceptable residual-risk window for each API/client class. Until that choice is made, documentation and UI must not promise instantaneous revocation of offline-validated JWTs.
+
 ## 8. Owner decisions still open
 
 
@@ -243,14 +281,14 @@ The exact assurance taxonomy, accepted provider/method combinations, whether ass
 | FLOW-03 | Consent and remembered consent | Separate client assignment from user consent; require explicit consent for sensitive scopes/resources and bind remembered consent to client, audience, scope and policy version | Proposed |
 | FLOW-04 | Client authorization/grant cardinality | Reuse a compatible active grant for the same subject/client/OP session/resource; update or supersede when authorization materially changes | Proposed |
 | FLOW-05 | Authorization code lifetime and transaction persistence | Short-lived, single-use, bound to client/redirect/PKCE/session context | Proposed |
-| FLOW-06 | OP session idle and absolute lifetime | Define both; require reauthentication when policy demands | Open |
+| FLOW-06 | OP session idle and absolute lifetime | Separate idle and absolute limits, apply client risk profiles and require active reauthentication for freshness/step-up; exact durations remain owner-approved | Open |
 | FLOW-07 | Refresh rotation concurrency | Client-side single-flight plus atomic server rotation; no generic grace window; define safe idempotent retry or reauthentication after lost response | Proposed |
 | FLOW-08 | Offline access | Disable by default for initial interactive clients; separately approve any offline use | Proposed |
 | FLOW-09 | RP-Initiated Logout semantics | Distinguish local-only logout from ending the OP session | Proposed |
 | FLOW-10 | Identity unlink/provider disable dependency | Revoke sessions based on immutable authentication provenance | Proposed |
 | FLOW-11 | Step-up continuity | Preserve sid for same OP session; append immutable auth event and update current assurance; revoke/downgrade policy follows contributing identity dependencies | Proposed |
-| FLOW-12 | Access-token residual validity | Select JWT expiry, introspection or online status check | Open |
-| FLOW-13 | Local session lifetime | Consumer local session must not outlive the approved central session/grant policy without an explicit offline model | Proposed |
+| FLOW-12 | Access-token residual validity | Prefer short-lived access tokens (initial 5–10 minute proposal); choose online revocation only where immediate invalidation is required | Proposed |
+| FLOW-13 | Local session lifetime | Consumer session has independent idle/absolute limits, is bounded by central grant/session policy, and is invalidated on validated revocation | Proposed |
 
 ## 9. Implementation gates
 
