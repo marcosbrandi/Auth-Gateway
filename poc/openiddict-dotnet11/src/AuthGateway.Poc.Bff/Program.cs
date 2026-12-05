@@ -17,6 +17,7 @@ var clientSecret = builder.Configuration["Oidc:ClientSecret"]
     ?? (builder.Environment.IsDevelopment()
         ? "poc-bff-secret"
         : throw new InvalidOperationException("The confidential OIDC client secret is required."));
+var backchannelAuthority = builder.Configuration["Oidc:BackchannelAuthority"];
 
 builder.Services.AddSingleton<InMemoryTicketStore>();
 builder.Services.AddSingleton<ITicketStore>(services =>
@@ -58,6 +59,25 @@ builder.Services
         options.Scope.Add("openid");
         options.Scope.Add("profile");
         options.BackchannelTimeout = TimeSpan.FromSeconds(30);
+        if (!string.IsNullOrWhiteSpace(backchannelAuthority))
+        {
+            if (!builder.Environment.IsDevelopment())
+            {
+                throw new InvalidOperationException(
+                    "The OIDC backchannel authority rewrite is restricted to the Development environment.");
+            }
+
+            options.Backchannel = new HttpClient(
+                new IssuerAuthorityRewriteHandler(authority, backchannelAuthority)
+                {
+                    InnerHandler = new SocketsHttpHandler()
+                },
+                disposeHandler: true)
+            {
+                Timeout = TimeSpan.FromSeconds(30)
+            };
+        }
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
