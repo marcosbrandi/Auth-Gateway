@@ -119,6 +119,34 @@ await using (var scope = app.Services.CreateAsyncScope())
             }
         });
     }
+
+    if (await applications.FindByClientIdAsync("rockpedia-bff-poc") is null)
+    {
+        await applications.CreateAsync(new OpenIddictApplicationDescriptor
+        {
+            ClientId = "rockpedia-bff-poc",
+            ClientSecret = "poc-bff-secret",
+            ClientType = ClientTypes.Confidential,
+            ConsentType = ConsentTypes.Implicit,
+            DisplayName = "Rockpedia BFF POC",
+            RedirectUris =
+            {
+                new Uri("https://rockpedia-bff.local/signin-oidc")
+            },
+            Permissions =
+            {
+                Permissions.Endpoints.Authorization,
+                Permissions.Endpoints.Token,
+                Permissions.GrantTypes.AuthorizationCode,
+                Permissions.ResponseTypes.Code,
+                Permissions.Scopes.Profile
+            },
+            Requirements =
+            {
+                Requirements.Features.ProofKeyForCodeExchange
+            }
+        });
+    }
 }
 
 app.MapPocHealthEndpoints();
