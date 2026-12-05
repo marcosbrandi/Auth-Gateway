@@ -17,7 +17,7 @@ namespace AuthGateway.Poc.Tests;
 [DoNotParallelize]
 public sealed class OpenIddictProtocolTests
 {
-    private WebApplicationFactory<Program> _factory = null!;
+    private WebApplicationFactory<ApiProgram> _factory = null!;
     private HttpClient _client = null!;
     private string? _previousConnectionString;
     private string? _previousIssuer;
@@ -36,7 +36,7 @@ public sealed class OpenIddictProtocolTests
         Environment.SetEnvironmentVariable("ConnectionStrings__authgateway-poc", connectionString);
         Environment.SetEnvironmentVariable("OpenIddict__Issuer", "https://localhost/");
 
-        _factory = new WebApplicationFactory<Program>()
+        _factory = new WebApplicationFactory<ApiProgram>()
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
 
         _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
