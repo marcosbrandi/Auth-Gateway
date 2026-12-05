@@ -4,7 +4,7 @@
 
 ## 1. Goal
 
-Credentials administrators configure the global upstream provider integrations. Each authenticated user independently chooses which configured providers are enabled as sign-in methods for their own Credentials Account.
+Auth-Gateway administrators configure the global upstream provider integrations. Each authenticated user independently chooses which configured providers are enabled as sign-in methods for their own Auth-Gateway Account.
 
 This is a user-level preference and identity lifecycle feature. It does not allow users to register provider applications, supply upstream ClientIds or ClientSecrets, or change global provider configuration.
 
@@ -12,9 +12,9 @@ This is a user-level preference and identity lifecycle feature. It does not allo
 
 A provider can be used for a user sign-in only when all applicable layers permit it:
 
-1. **Global provider configuration — Credentials administrator:** registers the provider instance, including protocol, issuer/endpoint, upstream ClientId, ClientSecret and scopes; validates and enables it globally.
-2. **Consumer OIDC client policy — authorized client owner:** selects which globally enabled provider instances the consuming application is allowed to offer. Credentials stores and enforces this server-side allowlist.
-3. **User preference and identity — authenticated user:** links their own external identity and enables or disables that sign-in method for their Credentials Account.
+1. **Global provider configuration — Auth-Gateway administrator:** registers the provider instance, including protocol, issuer/endpoint, upstream ClientId, ClientSecret and scopes; validates and enables it globally.
+2. **Consumer OIDC client policy — authorized client owner:** selects which globally enabled provider instances the consuming application is allowed to offer. Auth-Gateway stores and enforces this server-side allowlist.
+3. **User preference and identity — authenticated user:** links their own external identity and enables or disables that sign-in method for their Auth-Gateway Account.
 
 The effective availability for a particular user and login request is the intersection of global provider availability, the requesting OIDC client's allowlist, and that user's enabled/linked identity state. No lower layer can override a higher-level restriction.
 
@@ -30,7 +30,7 @@ For each provider instance visible to the user, show:
 - Whether that identity is enabled or disabled for sign-in.
 - Actions to connect, enable, disable or explicitly unlink, as applicable.
 
-A user who has not linked an identity cannot simply switch it on. Selecting **Connect / Enable** starts the normal provider authorization flow. Credentials verifies control of the external identity and explicitly links it to the already authenticated Account. The identity must never be attached based on matching email alone.
+A user who has not linked an identity cannot simply switch it on. Selecting **Connect / Enable** starts the normal provider authorization flow. Auth-Gateway verifies control of the external identity and explicitly links it to the already authenticated Account. The identity must never be attached based on matching email alone.
 
 ## 4. Enable, disable and unlink are different operations
 
@@ -39,7 +39,7 @@ A user who has not linked an identity cannot simply switch it on. Selecting **Co
 - **Disable:** prevent that linked identity from being used for future sign-ins. Keep the identity association and audit history.
 - **Unlink:** remove the association between the ExternalIdentity and Account. This is a separate security-sensitive operation and follows the accepted account-linking invariants and the still-open recovery/retention/session policies.
 
-Disabling a method must not delete the ExternalIdentity, revoke unrelated consumer profiles, or delete the Credentials Account. A globally disabled provider or provider disallowed for a client remains unavailable regardless of the user's preference.
+Disabling a method must not delete the ExternalIdentity, revoke unrelated consumer profiles, or delete the Auth-Gateway Account. A globally disabled provider or provider disallowed for a client remains unavailable regardless of the user's preference.
 
 ## 5. Security invariants
 
@@ -51,7 +51,7 @@ Disabling a method must not delete the ExternalIdentity, revoke unrelated consum
 - The user cannot enable an identity linked to another Account.
 - Disabling/unlinking the last usable sign-in method is blocked unless an independently approved recovery method remains.
 - All connect, enable, disable, unlink, conflict and recovery operations are auditable.
-- Provider disablement by a Credentials administrator overrides all user preferences.
+- Provider disablement by a Auth-Gateway administrator overrides all user preferences.
 - A consumer OIDC client's allowlist overrides user preference for that client; it does not unlink or globally disable the user's identity.
 - Provider secrets are never exposed to users or browser clients.
 
@@ -75,17 +75,17 @@ SignInEnabled is a candidate per-identity account preference. It must not be con
 
 The exact semantics of enabling one identity across all consumer clients versus a client-specific preference remain to be finalized. The initial recommendation is account-wide enablement, with client policy applied independently at each login transaction.
 
-## 7. Relationship to upstream OAuth credentials
+## 7. Relationship to upstream OAuth auth-gateway
 
-For standard OIDC/OAuth federation, the upstream ClientId and ClientSecret belong to the provider integration registered by the Credentials administrator. Users normally do not create their own OAuth applications or submit their own ClientIds/ClientSecrets.
+For standard OIDC/OAuth federation, the upstream ClientId and ClientSecret belong to the provider integration registered by the Auth-Gateway administrator. Users normally do not create their own OAuth applications or submit their own ClientIds/ClientSecrets.
 
-The user authorizes their personal provider account through the standard authorization flow. Credentials stores the resulting external identity association, not the user's provider password.
+The user authorizes their personal provider account through the standard authorization flow. Auth-Gateway stores the resulting external identity association, not the user's provider password.
 
 Per-user OAuth client registrations or user-supplied API keys are separate advanced capabilities and are outside this feature's scope.
 
 ## 8. Acceptance criteria for implementation
 
-- An authorized Credentials administrator can configure and globally enable supported provider instances.
+- An authorized Auth-Gateway administrator can configure and globally enable supported provider instances.
 - An authorized consumer-client owner can select the provider instances allowed for that OIDC client.
 - An authenticated user can view the provider methods available to their account and connect a new external identity.
 - The user can enable or disable an already-linked identity without unlinking it.
