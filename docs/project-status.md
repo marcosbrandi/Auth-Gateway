@@ -20,15 +20,16 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] One-to-many Account–ExternalIdentity cardinality accepted: multiple external identities may be explicitly linked to one Account; no email-based auto-linking.
 - [x] Account-linking lifecycle, accepted security invariants and open operational policies documented.
 - [x] Proposed operational security policy for step-up, session revocation, identity retention, recovery, audit and profile refresh.
+- [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
 
 ## In progress / next
 
-1. Review and approve the remaining account-linking operational security policies: step-up freshness, session/refresh-grant revocation, identity retention/re-linking, recovery and audit retention.
+1. Approve the proposed link/unlink step-up freshness, session revocation, unlinked identity retention/re-linking, recovery and audit policies.
 2. Decide whether first release includes a central account-management UI.
-3. Decide BFF versus SPA client integration and browser token handling.
+3. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
 4. Define client registration, scopes, claims, redirect URI and logout policy.
 5. Define refresh-token rotation, session inventory, logout and revocation.
 6. Define MFA/step-up and security-event audit scope.
@@ -49,6 +50,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Google federation | Not implemented/validated in Credentials |
 | GitHub federation | Not implemented/validated in Credentials |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
+| Browser client pattern | BFF recommended for evaluation; not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
 | Production deployment | Not started |
