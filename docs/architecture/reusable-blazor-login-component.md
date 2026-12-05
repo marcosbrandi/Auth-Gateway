@@ -74,7 +74,7 @@ The consuming application chooses its preferred providers in its own configurati
 }
 ```
 
-A different application may configure `[ "github", "microsoft" ]`. These identifiers are values returned by Credentials' provider-discovery endpoint; they are not a compile-time enum or a list of built-in provider types. The same application can change this list through configuration without changing its Razor markup or rebuilding the RCL.
+A different application may configure `[ "github", "google" ]`. A future configured Microsoft Entra tenant could use an instance key such as `microsoft-workforce`. These are illustrative stable instance keys, not a promise that those instances are currently live. The identifiers are values returned by Credentials' provider-discovery endpoint; they are not a compile-time enum or a list of built-in provider types. The same application can change this list through configuration without changing its Razor markup or rebuilding the RCL.
 
 At runtime, the component retrieves the provider instances available to the registered OIDC client and intersects that response with the consumer's configured `Providers` list. It displays only the intersection. If a configured key is no longer available, it is not displayed and the integration should report a diagnostic rather than silently substituting another provider.
 
@@ -83,6 +83,8 @@ There are two different controls here: the consumer's `Providers` list expresses
 When a user selects a returned provider, the component starts the normal OIDC Authorization Code + PKCE request with a provider-selection hint. Credentials binds that hint to the validated authorization transaction and rechecks the current global and per-client policy before redirecting upstream. The hint is never an authorization grant; tampering, stale identifiers or a provider disabled after discovery must be rejected safely.
 
 A newly configured provider that uses an already-supported protocol becomes available to the component through this discovery response without a package update or consumer redeployment.
+
+The proposed [Consumer Application Provider Setup Wizard](consumer-provider-setup-wizard.md) helps the authorized client owner select the server-side provider allowlist and generates the corresponding consumer JSON. Its provider keys are stable configured instance identifiers, not component parameters or a compile-time enum.
 
 ## 5. OIDC client configuration
 
