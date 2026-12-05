@@ -2,106 +2,314 @@
 
 **Central identity and authentication service for the RockPedia ecosystem and other applications.**
 
-Credentials is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia) and [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway). Users authenticate through supported external identity providers; consuming applications rely on Credentials to establish a stable, verifiable identity.
+Credentials is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia), [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway), and future applications built with different UI and backend technologies.
 
-The service centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
+Credentials centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** documentation and architecture foundation only. The existing AI-Gateway authentication work is being reviewed and extracted as prior art. Credentials does not yet provide a production OIDC issuer, public registration flow, or validated Google/GitHub federation.
+> **Current state:** documentation and architecture foundation only. Credentials does not yet provide a production OIDC issuer, a published Blazor package, public registration, or validated Google/GitHub federation. The examples below describe the target integration contract; they are not claims that these endpoints, packages or flows are already implemented.
 
-## Goals
+## What Credentials provides
 
-- Provide a central authentication authority for multiple independent applications.
-- Initially support Google and GitHub as external sign-in providers.
-- Remain extensible so additional identity providers can be added without redesigning consumer applications.
-- Maintain stable external identity mapping using the identity provider's issuer/provider namespace and immutable subject.
-- Issue standard OpenID Connect tokens to registered client applications.
-- Support modern browser authentication flows, with Authorization Code + PKCE as the target.
-- Keep application-specific authorization in the consuming application.
-- Maintain independent deployment, data and release lifecycle.
+- One central account per person, with support for explicitly linking multiple external identities.
+- Initial upstream sign-in providers: Google and GitHub.
+- A standard OpenID Connect (OIDC) issuer for registered client applications.
+- A hosted sign-in experience that can be used by applications regardless of their UI technology.
+- A planned reusable Blazor component package for applications that want to render the provider choices inside their own Blazor page.
+- Stable consumer identity based on the OIDC `iss` (issuer) and `sub` (subject) claims.
 
-## Responsibility boundaries
+Credentials is the identity provider **for consuming applications**. Google and GitHub are external identity providers **for Credentials**. These are separate protocol relationships.
 
-| Credentials owns | Consuming applications own |
-|---|---|
-| Central account identity | Local application profile |
-| External identity federation and linking | Local roles and permissions |
-| Authentication and sign-in lifecycle | Business authorization |
-| OIDC issuer, client registration and token issuance | Application-specific data and user preferences |
-| Central authentication sessions and token lifecycle | Access to application resources |
-| Identity security policies | Application-specific account status/policies where required |
+## Ways to consume Credentials
 
-Credentials is **not** a shared business-user database for every application. A consuming application maps a validated Credentials identity to its own local user record using the token's issuer and subject.
+There are two complementary sign-in experiences, both using the same OIDC authorization flow:
 
-### Explicit non-goals
+1. **Credentials-hosted sign-in:** the application redirects the user to Credentials. This is the technology-neutral option and works for web applications that do not use Blazor.
+2. **Reusable Blazor component:** a Blazor application places a Credentials component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
 
-- AI-Gateway API keys or inference authentication.
-- Upstream AI provider API keys, credential encryption or provider routing.
-- Rockpedia roles, catalog administration, ratings or personal collections.
-- Generic cross-application RBAC or business permissions.
-- Billing, subscriptions or entitlement management.
-- A password-based local account system in the initial direction; external identity federation is the planned sign-in mechanism.
+After authentication, the consuming application validates the OIDC result and establishes its own local application session or user context. Its API independently validates access tokens before authorizing protected requests.
+
+### Integration overview
+
+| Consumer | Recommended integration | What the user sees |
+|---|---|---|
+| Blazor WebAssembly | Planned `Credentials.Blazor` component, or hosted sign-in redirect | Provider buttons in the app, or Credentials-hosted page |
+| Blazor Server | OIDC server-side web-client flow; optional Blazor component as presentation | Provider buttons in the app, or Credentials-hosted page |
+| ASP.NET Core MVC / Razor Pages | OIDC middleware and hosted sign-in | Credentials-hosted page |
+| Other web SPA | Standard OIDC Authorization Code + PKCE client | Credentials-hosted page or app-owned sign-in screen that redirects to Credentials |
+| .NET MAUI / native mobile | Native OIDC client using the system browser and PKCE | System browser opens Credentials |
+| Backend API | Validate Credentials access tokens; do not initiate interactive sign-in in the API | No login UI; the client signs in |
+
+The exact client registration, redirect URIs, scopes, token policy and supported client types must be finalized before implementation. A client must never be able to choose an unregistered redirect URI.
+
+## Practical examples
+
+The following examples use illustrative values. Replace the authority, client ID, callback URL and scopes with values issued for the registered application. Do not copy placeholders into production configuration.
+
+### 1. Blazor application — reusable component
+
+The intended NuGet package is **`Credentials.Blazor`**, a Razor Class Library. The public component API is proposed to support a concise declaration such as:
+
+```razor
+@* Login.razor *@
+
+<Credentials Google="true" GitHub="false" />
+```
+
+This asks the component to display Google and omit GitHub from this particular presentation. It does **not** grant Google access or override the application's server-side policy.
+
+The effective provider list is:
+
+```text
+Globally configured and available providers
+                 INTERSECT
+Providers allowed for this OIDC client
+                 INTERSECT
+Providers requested by the component
+```
+
+Credentials is authoritative. If the component requests a provider that the client is not allowed to use, the server rejects the attempt. Hiding a button is a presentation choice, not a security control.
+
+The consuming Blazor application configures its OIDC client once, using its registered public client ID and exact callback URI. The component starts the authorization flow; it does not:
+
+- Call Google or GitHub directly.
+- Collect or handle provider passwords.
+- Store provider client secrets.
+- Issue or validate Credentials tokens.
+- Define the application's local roles or permissions.
+
+**Illustrative configuration (not yet an implemented package API):**
+
+```csharp
+// Example only: the final Credentials.Blazor configuration API
+// and OIDC library have not been selected or implemented.
+builder.Services.AddCredentials(options =>
+{
+    options.Authority = "https://credentials.example.com";
+    options.ClientId = "rockpedia-web";
+    options.CallbackPath = "/authentication/callback";
+    options.Scopes = ["openid", "profile"];
+});
+```
+
+The component is intended to be reusable in Blazor WebAssembly and Blazor Server. Compatibility, callback handling and the exact configuration API will be verified in the package proof of concept. A Blazor Hybrid/MAUI integration must use a native/system-browser OIDC flow where required; it must not assume that the browser component is automatically suitable for native authentication.
+
+### 2. Blazor application — redirect to hosted sign-in
+
+A Blazor application may choose not to render provider buttons itself. It can instead start the normal OIDC challenge and let Credentials render the sign-in page:
+
+```text
+User selects "Sign in"
+        |
+        v
+Blazor application starts OIDC Authorization Code + PKCE
+        |
+        v
+Browser navigates to Credentials authorization endpoint
+        |
+        v
+Credentials displays providers allowed for this client
+        |
+        v
+User authenticates with Google or GitHub
+        |
+        v
+Credentials returns the authorization response
+        |
+        v
+Blazor application completes sign-in
+```
+
+This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. The provider allowlist is enforced by Credentials, not only by the consuming application's UI.
+
+### 3. ASP.NET Core MVC or Razor Pages application
+
+A server-rendered ASP.NET Core application uses the standard OIDC middleware. The application is registered as an OIDC client and redirects unauthenticated users to Credentials.
+
+Illustrative setup:
+
+```csharp
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultScheme = "Cookies";
+        options.DefaultChallengeScheme = "Credentials";
+    })
+    .AddCookie("Cookies")
+    .AddOpenIdConnect("Credentials", options =>
+    {
+        options.Authority = "https://credentials.example.com";
+        options.ClientId = "my-server-web-app";
+
+        // The final client type determines whether a confidential
+        // client secret or another approved client-authentication
+        // method is required. Never put a secret in browser code.
+        options.ResponseType = "code";
+        options.UsePkce = true;
+        options.Scope.Add("profile");
+        options.SaveTokens = false;
+    });
+```
+
+This is a configuration sketch, not a drop-in production recipe. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
+
+### 4. Backend API — validate access tokens
+
+A backend API does not show a login page and must not trust a user ID supplied by the caller. The frontend obtains an access token through the OIDC flow; the API validates the token and uses its trusted claims to identify the caller.
+
+Illustrative ASP.NET Core API setup:
+
+```csharp
+builder.Services
+    .AddAuthentication("Bearer")
+    .AddJwtBearer("Bearer", options =>
+    {
+        options.Authority = "https://credentials.example.com";
+        options.Audience = "my-api";
+        options.RequireHttpsMetadata = true;
+    });
+
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/profile", (ClaimsPrincipal user) =>
+{
+    var subject = user.FindFirst("sub")?.Value;
+    return Results.Ok(new { Subject = subject });
+}).RequireAuthorization();
+```
+
+The issuer, audience, signing keys, token format and claims must match the final Credentials configuration. The API must validate signature, issuer, audience, expiry and other applicable protocol requirements. It then maps `(iss, sub)` to its own local user and applies its own authorization rules.
+
+### 5. .NET MAUI or another native mobile application
+
+A native application uses a standards-compliant native OIDC client and opens the **system browser** for authentication:
+
+```text
+Native app
+   |
+   | Authorization Code + PKCE
+   v
+System browser -> Credentials -> Google / GitHub
+   |
+   | Registered app redirect / universal link
+   v
+Native app receives the authorization response
+   |
+   v
+Native app obtains tokens and calls its API
+```
+
+Use the platform's secure storage for tokens according to the final mobile security policy. Do not embed the Credentials login page in a WebView, do not ship a client secret in the mobile application, and do not implement the Google/GitHub OAuth flows separately in each app.
+
+The precise redirect mechanism (custom URI scheme, app/universal link), logout behavior and token renewal policy remain to be specified and tested for each target platform.
+
+### 6. Any other OIDC-compatible web application
+
+A consumer written in another language or framework does not need a Credentials-specific SDK. It uses standard OIDC discovery and a maintained OIDC client library for its platform:
+
+1. Read the issuer's discovery document at `{authority}/.well-known/openid-configuration`.
+2. Configure the registered client ID and exact redirect URI.
+3. Use Authorization Code + PKCE for a public browser client.
+4. Redirect the browser to the authorization endpoint discovered in metadata.
+5. Complete the callback and validate the protocol response using the OIDC library.
+6. Send an access token to the API over HTTPS; never send an ID token as an API access token.
+
+Use the Credentials-hosted sign-in page unless the application has a supported integration component for its own technology.
+
+### 7. Service-to-service applications
+
+Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Credentials grant is already supported. A future service identity/client-credentials model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
+
+## Identity and authorization responsibilities
+
+| Concern | Credentials | Consuming application |
+|---|---|---|
+| Authenticate a person | Yes | No; redirects/delegates to Credentials |
+| Link Google/GitHub identities to a central account | Yes, through explicit authenticated linking | No |
+| Issue OIDC identity/access tokens | Yes | No |
+| Validate incoming access tokens | Issuer signs; consumers validate | Yes, for its APIs |
+| Create local user profile | No | Yes |
+| Define roles and permissions | No shared business roles | Yes |
+| Authorize access to application features/data | No | Yes |
+| Store application-specific preferences/data | No | Yes |
+
+A consumer identifies a central account by the pair **(`iss`, `sub`)**, not by email. Email and display name are profile attributes and must not be used as stable identity keys.
+
+One Credentials account may have multiple linked external identities. Linking is explicit: the user must already be authenticated to the existing account and prove control of the new provider identity. Credentials does not automatically merge or link accounts based on matching email addresses.
 
 ## Initial identity providers
 
 - Google
 - GitHub
 
-The provider list is extensible. A provider's display name, OAuth/OIDC configuration and provider-specific claim mapping must be isolated behind a provider integration boundary.
+The provider model is intended to be extensible. Provider configuration, display metadata and claim normalization belong behind a provider integration boundary.
 
-External identity is never established by email matching alone. The stable identity key is the external issuer/provider namespace plus its subject. Email and display name are profile attributes, not identity keys.
+Each registered OIDC client will have a server-enforced allowlist of upstream providers. The hosted page and the optional Blazor component display only providers that are globally available and allowed for that client. Per-client provider configuration is a proposed design and must be completed before implementation.
 
-## Target client flow
-
-~~~text
-User
-  |
-  v
-Consuming application (Rockpedia / AI-Gateway)
-  |
-  | OpenID Connect Authorization Code + PKCE
-  v
-Credentials
-  |
-  | External sign-in
-  v
-Google / GitHub
-  |
-  | Verified external identity
-  v
-Credentials account + linked external identity
-  |
-  | Authorization code / OIDC tokens
-  v
-Consuming application
-  |
-  | Validates issuer, audience, signature, expiry and claims
-  v
-Local application user + local authorization
-~~~
-
-Credentials is the central identity provider to applications. Google and GitHub are upstream external identity providers to Credentials. These are two different protocol relationships.
-
-## Technology direction
+## Technology and architecture direction
 
 - .NET 11 / C# 15
 - ASP.NET Core
 - PostgreSQL
 - OpenID Connect / OAuth 2.0
-- Authorization Code + PKCE for browser-based clients
-- A mature .NET OIDC server library; OpenIddict is a candidate to evaluate, not yet an approved dependency
-- Docker-based deployment, with local orchestration and production hosting decisions to be documented separately
-- PowerShell-friendly development workflow
+- Authorization Code + PKCE for interactive browser clients
+- A mature .NET OIDC server library; OpenIddict is a candidate to evaluate, not an approved dependency
+- Clean Architecture dependency boundaries
+- Vertical Slice organization for use cases
+- Lightweight CQRS with direct handler invocation by default
+- Independent deployment, database and release lifecycle
 
-The precise hosting topology, client UI/BFF model, token format, refresh-token policy, session/revocation behavior and OIDC library selection remain design decisions.
+Credentials and Rockpedia use the same architecture principles. Credentials remains a separate identity service, not a shared application database.
+
+## Security and integration rules
+
+- Use HTTPS for all production issuer, callback and API communication.
+- Register exact redirect URIs; do not use wildcard redirect matching.
+- Use Authorization Code + PKCE for public clients.
+- Never embed a client secret in Blazor WebAssembly, JavaScript, MAUI or any other distributed client.
+- Validate issuer, audience, signature, expiry, state, nonce and PKCE as applicable to the flow.
+- Validate access tokens at APIs; do not accept client-supplied user IDs as proof of identity.
+- Use `(iss, sub)` as the central identity key; never auto-link by email.
+- Keep local roles, permissions and business authorization in each consuming application.
+- Do not embed the hosted login page in an iframe.
+- Provider visibility flags in a UI component are not authorization controls.
+- Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
+
+## Current status
+
+| Area | Status |
+|---|---|
+| Project purpose and responsibility boundary | Accepted direction |
+| Google and GitHub as initial external providers | Accepted direction |
+| Stable external identity key (`iss` + `sub`) | Accepted direction |
+| Multiple external identities per Credentials account | Cardinality and core linking invariants accepted |
+| Consumer-owned local profiles and authorization | Accepted direction |
+| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |
+| Credentials-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
+| Reusable `Credentials.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
+| OpenIddict selection | Candidate; evaluation pending |
+| Token, session, refresh, logout and revocation policy | Open |
+| Native mobile integration details | Open |
+| Machine-to-machine authentication | Deferred; not in initial approved scope |
+| Production federation and security validation | Not started |
 
 ## Repository structure
 
-~~~text
+```text
 docs/
   README.md
   architecture/
     overview.md
     identity-model.md
+    account-linking-lifecycle.md
+    account-linking-security-policy.md
+    browser-client-integration.md
+    hosted-login-experience.md
+    reusable-blazor-login-component.md
     vertical-slice-example.md
   decisions/
     ADR-001-responsibility-boundary.md
@@ -110,33 +318,18 @@ docs/
     ADR-004-application-architecture.md
   research/
     ai-gateway-extraction.md
+    oidc-server-library-evaluation.md
   project-status.md
-~~~
+```
 
-## Current status
-
-| Area | Status |
-|---|---|
-| Project purpose and responsibility boundary | Accepted direction |
-| Google and GitHub as initial external providers | Accepted direction |
-| Stable external identity key (issuer + subject) | Accepted direction |
-| Consumer-owned local profiles and authorization | Accepted direction |
-| OIDC issuer for consuming applications | Target architecture; not implemented |
-| Authorization Code + PKCE | Target architecture; not implemented |
-| OpenIddict selection | Candidate; evaluation pending |
-| Account linking / multiple external identities | One-to-many cardinality and core linking invariants accepted; operational lifecycle policies remain open |
-| Token, session and revocation policy | Open |
-| Production hosting and deployment | Open |
-| Production security validation | Not started |
-
-See [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
+See [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
 
 ## Source material
 
 The first extraction pass is based on AI-Gateway's multi-user workstream:
 
-- Source branch: feature/models-dev-catalog-persistence
-- Source snapshot: 1c9864a8555d97b2a3554209488b93a0e1a94b25
+- Source branch: `feature/models-dev-catalog-persistence`
+- Source snapshot: `1c9864a8555d97b2a3554209488b93a0e1a94b25`
 - Source PR: [AI-Gateway PR #15](https://github.com/marcosbrandi/AI-Gateway/pull/15) — open and Draft at the time of extraction
 - Main source document: [AI-Gateway security design](https://github.com/marcosbrandi/AI-Gateway/blob/feature/models-dev-catalog-persistence/docs/security.md)
 
@@ -148,18 +341,8 @@ The source workstream is not merged into the AI-Gateway consolidated branch. Its
 - Do not claim implementation from a design document or an open pull request.
 - Do not copy AI-Gateway-specific API-key or provider-credential behavior into Credentials.
 - Do not link accounts by email alone.
-- Do not trust client-supplied user IDs or authorization claims without validating the token.
 - Keep provider secrets out of source control, logs, API responses and documentation.
 - Apply Clean Architecture dependency boundaries and organize use cases as Vertical Slices, consistently with Rockpedia.
 - Use lightweight CQRS and explicit handler invocation; do not add mandatory mediator/message-bus infrastructure.
 - Prefer focused classes over large startup files or generic abstractions without a demonstrated need.
 - Preserve source links and implementation evidence when extracting decisions from other repositories.
-
-## Next steps
-
-1. Review the extracted AI-Gateway identity/authentication requirements.
-2. Close the Credentials account and linked-external-identity model.
-3. Select the OIDC server library and decide the client integration model.
-4. Define registration, account linking, session, refresh, logout and revocation behavior.
-5. Define the first deployable vertical slice and its security tests.
-6. Implement and validate Google/GitHub federation and a first OIDC client.
