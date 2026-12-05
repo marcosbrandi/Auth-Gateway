@@ -235,6 +235,7 @@ Before implementation:
 Related documents:
 - [Browser Client Integration](browser-client-integration.md)
 - [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
+- [Logical Persistence Model and Transaction Invariants](logical-persistence-model.md)
 - [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md)
 - [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md)
 - [Registration and Consumer Client Access Policy](registration-and-client-access-policy.md)
