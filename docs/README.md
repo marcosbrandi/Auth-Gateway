@@ -7,6 +7,7 @@
 | [Account linking lifecycle](architecture/account-linking-lifecycle.md) | Options and accepted core rules for linking/unlinking multiple external identities |
 | [Account linking security policy proposal](architecture/account-linking-security-policy.md) | Proposed step-up, session revocation, retention, recovery, audit and profile-refresh policies |
 | [Browser client integration analysis](architecture/browser-client-integration.md) | BFF, token-mediating backend and SPA trade-offs for Blazor WebAssembly consumers |
+| [Hosted login experience](architecture/hosted-login-experience.md) | Central login page, public OIDC entry point and per-client upstream provider allowlists |
 | [ADR-001 — Responsibility boundary](decisions/ADR-001-responsibility-boundary.md) | Credentials versus consuming application responsibilities |
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Proposed OIDC flow, PKCE and library-selection gate |
