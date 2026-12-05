@@ -28,6 +28,7 @@ A successful upstream sign-in does not automatically authorize access to a consu
 | External provider registry and administration | Manages provider instances, protocol adapter selection, configuration, global availability and claim mapping |
 | Hosted login experience | Presents the central sign-in page for a validated OIDC authorization request |
 | Reusable Blazor component | Provides an optional NuGet Razor Class Library for consumers that want provider buttons embedded in their own Blazor page |
+| Reusable consumer integration | Provides optional server-side BFF libraries and consumer-oriented .NET templates; each consumer owns its own BFF instance and session boundary |
 | Client provider policy | Restricts which globally available upstream providers each registered OIDC client may use |
 | External authentication handlers | Executes provider-specific OAuth/OIDC challenges and callbacks |
 | External identity normalizer | Converts provider claims into a canonical external identity without changing the opaque subject |
@@ -52,7 +53,7 @@ The component list is conceptual. It does not prescribe a project-per-component 
 8. A new account may be created under the registration policy; an existing account is loaded. Account linking is an explicit authenticated operation, never an email-based automatic merge.
 9. Auth-Gateway completes the OIDC authorization transaction and returns an authorization code to the exact registered redirect URI.
 10. The client redeems the code using the PKCE verifier.
-10. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps (iss, sub) to its local user.
+11. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps (iss, sub) to its local user.
 
 Auth-Gateway owns the hosted login page and provider selection. A reusable Blazor component may alternatively render provider buttons inside a consumer's own page and initiate the same OIDC flow. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
 
@@ -78,6 +79,8 @@ Each consumer must:
 - avoid trusting client-side role flags or arbitrary user identifiers.
 
 The Auth-Gateway subject is an opaque stable identifier. Consumers must not parse it or assume it is an email, provider subject or database implementation detail.
+
+For browser applications, the proposed reusable integration is described in [Reusable Consumer Integration — BFF Libraries and Templates](reusable-consumer-integration.md). The shared packages provide implementation; each consumer runs and owns its own BFF, session store, cryptographic keys and local authorization. This is a proposed direction, not an approved package API or production implementation.
 
 ## 7. Data ownership and deployment
 
@@ -123,7 +126,8 @@ The precise project split remains open until the first implementation scaffold d
 
 ## 10. Decisions still open
 
-- OIDC server library: OpenIddict is a candidate, not selected.\n- Provider administration and generic OIDC adapter capability set; see the dynamic provider administration proposal.
+- OIDC server library: OpenIddict is a candidate, not selected.
+- Provider administration and generic OIDC adapter capability set; see the dynamic provider administration proposal.
 - Public registration and account recovery policy.
 - Whether Auth-Gateway exposes a first-party account-management UI in the first release.
 - BFF versus SPA client integration and browser token handling.
