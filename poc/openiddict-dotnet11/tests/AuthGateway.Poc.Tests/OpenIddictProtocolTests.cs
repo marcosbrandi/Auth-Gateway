@@ -1015,7 +1015,12 @@ public sealed class OpenIddictProtocolTests
             : new Uri(new Uri("https://localhost/"), logoutResponse.Headers.Location!);
         Assert.AreEqual("/connect/logout", endSessionUri.AbsolutePath);
         var endSessionParameters = QueryHelpers.ParseQuery(endSessionUri.Query);
-        Assert.AreEqual("rockpedia-bff-poc", endSessionParameters["client_id"].ToString());
+        // RP-Initiated Logout permits the client to be identified by id_token_hint;
+        // client_id is optional when the hint is present.
+        if (endSessionParameters.TryGetValue("client_id", out var endSessionClientId))
+        {
+            Assert.AreEqual("rockpedia-bff-poc", endSessionClientId.ToString());
+        }
         Assert.IsFalse(string.IsNullOrWhiteSpace(endSessionParameters["id_token_hint"].ToString()));
         Assert.AreEqual(
             $"{bffHost}/signout-callback-oidc",
