@@ -23,7 +23,7 @@ Auth-Gateway must authenticate users centrally and provide a standard integratio
 - Auth-Gateway will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
 - Client-specific scopes and claims will be deliberately defined; consumers retain local authorization.
 
-OpenIddict is a candidate .NET implementation. It has not yet been selected. The comparison of OpenIddict and Duende, including BFF and persistence implications, is recorded in [ .NET OpenID Provider Library Evaluation](../architecture/dotnet-oidc-library-evaluation.md). The evaluation remains Proposed; the POC and owner review are required before package selection.
+OpenIddict is a candidate .NET implementation. It has not yet been selected. The comparison of OpenIddict and Duende, including BFF and persistence implications, is recorded in [.NET OpenID Provider Library Evaluation](../architecture/dotnet-oidc-library-evaluation.md). The evaluation remains Proposed; the POC and owner review are required before package selection.
 
 ## Not decided
 
