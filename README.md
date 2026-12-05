@@ -307,7 +307,9 @@ See [Dynamic External Provider Administration](docs/architecture/dynamic-provide
 
 ## User authentication methods
 
-An authenticated user will have an account page to manage their own external sign-in identities. The user can connect a provider account through its normal authorization flow and enable or disable an already-linked identity. Disabling retains the identity link; unlinking is a separate, security-sensitive action. Users do not supply their own upstream ClientIds or ClientSecrets: those are configured globally by Auth-Gateway administrators.
+A new user chooses an enabled provider and authenticates on that provider's own page. Auth-Gateway validates the response and, when the registration policy permits, creates an ordinary User account with the first external identity linked. Auth-Gateway does not collect or store a local password. After sign-in, the user can connect additional provider identities through explicit authorization and enable or disable already-linked identities. Disabling retains the link; unlinking is a separate, security-sensitive action. Users do not supply upstream ClientIds or ClientSecrets: administrators configure those globally.
+
+Users do not need to generate a personal API key to access consumer applications. Consumers use their registered OIDC client and Authorization Code + PKCE, then map the stable `(iss, sub)` identity to a local user. Personal API keys, if ever offered for a separate programmatic API, will be an independent feature and will not replace OIDC.
 
 A sign-in is permitted only when the provider is globally enabled, the requesting consumer OIDC client allows it, and the user's linked identity is enabled. User preferences cannot override global or per-client restrictions.
 
