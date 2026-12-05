@@ -83,6 +83,7 @@ The Auth-Gateway subject is an opaque stable identifier. Consumers must not pars
 For browser applications, the proposed reusable integration is described in [Reusable Consumer Integration — BFF Libraries and Templates](reusable-consumer-integration.md). The shared packages provide implementation; each consumer runs and owns its own BFF, session store, cryptographic keys and local authorization. This is a proposed direction, not an approved package API or production implementation.
 The current disposable BFF spike has been reviewed for extraction readiness; see [BFF POC Technical Review](bff-poc-extraction-review.md) for concrete findings and the staged extraction plan. The POC remains a separate, non-production branch.
 A proposed package API/configuration contract is documented in [AuthGateway.Bff Public API Contract](bff-public-api-contract.md); its names, signatures and security defaults remain subject to implementation and review.
+A candidate consumer-owned persistence model for opaque sessions, protected tickets and refresh coordination is documented in [BFF Durable Session Store](bff-durable-session-store.md); no schema or migration is approved.
 
 ## 7. Data ownership and deployment
 
