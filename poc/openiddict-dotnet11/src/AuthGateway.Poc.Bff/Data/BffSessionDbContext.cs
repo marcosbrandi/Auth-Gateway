@@ -37,9 +37,14 @@ public sealed class BffSessionDbContext(DbContextOptions<BffSessionDbContext> op
             entity.ToTable("bff_refresh_attempts");
             entity.HasKey(attempt => attempt.SessionHandleHash);
             entity.Property(attempt => attempt.SessionHandleHash).HasMaxLength(64);
-            entity.Property(attempt => attempt.State).HasMaxLength(40).IsRequired();
-            entity.Property(attempt => attempt.FailureCode).HasMaxLength(100);
-            entity.Property(attempt => attempt.Generation).IsConcurrencyToken();
+            entity.Property(attempt => attempt.SessionHandleHash).HasColumnName("session_handle_hash").HasMaxLength(64);
+            entity.Property(attempt => attempt.State).HasColumnName("state").HasMaxLength(40).IsRequired();
+            entity.Property(attempt => attempt.Generation).HasColumnName("generation").IsConcurrencyToken();
+            entity.Property(attempt => attempt.LeaseId).HasColumnName("lease_id");
+            entity.Property(attempt => attempt.LeaseExpiresAt).HasColumnName("lease_expires_at");
+            entity.Property(attempt => attempt.DispatchStartedAt).HasColumnName("dispatch_started_at");
+            entity.Property(attempt => attempt.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(attempt => attempt.FailureCode).HasColumnName("failure_code").HasMaxLength(100);
             entity.HasIndex(attempt => attempt.LeaseExpiresAt);
         });
 
