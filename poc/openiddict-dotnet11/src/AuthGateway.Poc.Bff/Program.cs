@@ -7,11 +7,16 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Development defaults are disposable POC values only; non-development hosts must provide explicit configuration.
 var authority = builder.Configuration["Oidc:Authority"]
-    ?? throw new InvalidOperationException("The OIDC authority is required.");
+    ?? (builder.Environment.IsDevelopment()
+        ? "https://localhost/"
+        : throw new InvalidOperationException("The OIDC authority is required."));
 var clientId = builder.Configuration["Oidc:ClientId"] ?? "rockpedia-bff-poc";
 var clientSecret = builder.Configuration["Oidc:ClientSecret"]
-    ?? throw new InvalidOperationException("The confidential OIDC client secret is required.");
+    ?? (builder.Environment.IsDevelopment()
+        ? "poc-bff-secret"
+        : throw new InvalidOperationException("The confidential OIDC client secret is required."));
 
 builder.Services.AddSingleton<InMemoryTicketStore>();
 builder.Services.AddSingleton<ITicketStore>(services =>
