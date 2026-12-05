@@ -125,7 +125,13 @@ Do not create a separate project or hard-coded branch for every provider. Use a 
 
 Adding a new provider configuration should not require a release when its protocol and required capabilities are already supported. Adding a new protocol implementation or provider-specific behavior may require code, tests and a deployment.
 
-## 8. Global availability and consumer-selected provider policy
+## 8. Consumer application provider setup wizard
+
+The Credentials developer/administration experience should include a guided page for an authorized owner of a registered OIDC client. It displays the actual provider instances currently available to that client, lets the owner select the instances the application should offer, saves that selection as the server-side client allowlist, and generates a consumer-safe JSON configuration snippet. See [Consumer Application Provider Setup Wizard](consumer-provider-setup-wizard.md) for the proposed workflow, examples and security requirements.
+
+This is separate from global provider administration: Credentials administrators manage provider instances; consumer-client owners select among globally enabled instances for their own OIDC client. The generated JSON expresses the consumer's local presentation preference and never grants provider access by itself.
+
+## 9. Global availability and consumer-selected provider policy
 
 Each consuming application must be able to choose which registered provider instances it wants to offer. The Credentials client registration therefore carries a provider allowlist that the owner of that consumer application can manage through an authorized Credentials client-configuration surface. This is distinct from the global provider registry: Credentials administrators create and operate provider instances; each consumer client owner selects among the globally enabled instances for that client.
 
@@ -143,7 +149,7 @@ The server enforces this policy. The consumer's selection is persisted as truste
 
 The hosted login page should obtain the provider list from the validated OIDC client context. A direct visit without a valid authorization transaction must not reveal or initiate a client-specific provider flow.
 
-## 9. Provider lifecycle safeguards
+## 10. Provider lifecycle safeguards
 
 - Disable first when investigating a compromised provider credential.
 - Support client-secret rotation without returning the old secret.
@@ -155,7 +161,7 @@ The hosted login page should obtain the provider list from the validated OIDC cl
 - Define behavior for in-flight authentication transactions when a provider is disabled or edited.
 - Restrict administration to a dedicated Credentials administrative permission; consuming applications' local Admin roles do not grant Credentials administration.
 
-## 10. Proposed conceptual data
+## 11. Proposed conceptual data
 
 This is a domain-level sketch, not an approved relational schema:
 
@@ -194,7 +200,7 @@ ExternalIdentity
 
 Avoid persisting arbitrary executable configuration or arbitrary callback URLs. Provider configuration should be validated and versioned. Secret storage may use a separate secret reference rather than placing encrypted secret bytes directly in the provider row.
 
-## 11. Open decisions
+## 12. Open decisions
 
 - Which OIDC capabilities and account types the first generic adapter must support.
 - Whether Microsoft Entra ID is the first additional provider after Google/GitHub.
@@ -206,14 +212,14 @@ Avoid persisting arbitrary executable configuration or arbitrary callback URLs. 
 - Which OAuth 2.0 non-OIDC providers, if any, are in first-release scope.
 - Exact Credentials admin roles and audit retention policy.
 
-## 12. Acceptance criteria for implementation
+## 13. Acceptance criteria for implementation
 
 - An authorized administrator can create and edit an OIDC provider instance without code changes.
 - Credentials validates issuer and discovery metadata before enabling it.
 - Credentials generates and displays the exact callback URI.
 - Client secrets are write-only in UI/API and encrypted at rest.
 - A provider can be tested, enabled and disabled.
-- Each OIDC client owner can select provider instances for that client through Credentials; the resulting allowlist is server-enforced.
+- Each OIDC client owner can select provider instances for that client through the provider setup wizard; the resulting allowlist is server-enforced and a consumer-safe JSON snippet is generated.
 - Hosted login and the reusable Blazor integration discover and reflect the effective provider list dynamically, without provider-specific component parameters or consumer redeployment.
 - A supported Microsoft Entra ID tenant can be configured without a provider-specific code deployment.
 - SSRF, issuer-confusion, callback-binding, secret-disclosure and unauthorized-admin tests pass.
