@@ -6,7 +6,7 @@
 
 Auth-Gateway needs an internal account and administration model for operating its own identity service. This is separate from the local user, role and permission models of Rockpedia, AI-Gateway and other consumer applications.
 
-A Auth-Gateway administrator is authorized to manage Auth-Gateway itself: global upstream provider instances, OIDC clients and their provider allowlists, account administration and security settings. Auth-Gateway administrator privileges are not automatically issued to consumer applications and do not make the person an administrator in those applications.
+An Auth-Gateway administrator is authorized to manage Auth-Gateway itself: global upstream provider instances, OIDC clients and their provider allowlists, account administration and security settings. Auth-Gateway administrator privileges are not automatically issued to consumer applications and do not make the person an administrator in those applications.
 
 ## 2. Authentication of Auth-Gateway users
 
