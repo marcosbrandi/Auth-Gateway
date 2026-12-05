@@ -2,7 +2,7 @@
 
 **Status:** Proposed recommendations; owner approval required before implementation.
 **Scope:** Central Auth-Gateway Accounts, ExternalIdentity links, browser/native sessions, refresh grants and security audit.
-**Date:** 2026-12-05
+**Date:** 2026-12-04
 
 This document turns the open operational questions in [Account Linking and External Identity Lifecycle](account-linking-lifecycle.md) into a coherent first-release proposal. It is not an accepted security policy and does not authorize schema, migrations or implementation.
 
