@@ -4,7 +4,7 @@
 
 ## Current state
 
-The repository is an initial documentation and architecture foundation. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV in Docker; HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
+The repository is an initial documentation and architecture foundation. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
 
 The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready.
 
@@ -54,7 +54,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 | Area | Status |
 |---|---|
-| Documentation consistency | Initial review pending |\n| Docker-first DEV architecture | Documented and accepted; Compose implementation pending |
+| Documentation consistency | Initial review pending |\n| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
 | .NET solution/project structure | Not created |
 | OIDC library evaluation | Documentation review completed; proof of concept pending |
 | OIDC discovery/JWKS | Not implemented |
@@ -69,7 +69,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
-| Docker-first DEV runtime/Compose | Architecture documented; not implemented or validated |\n| HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
+| Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |\n| HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
 ## Source evidence
