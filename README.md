@@ -403,7 +403,7 @@ docs/
   project-status.md
 ```
 
-See [Hosting and Deployment](docs/operations/hosting-and-deployment.md), [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md), [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Dynamic Provider Administration](docs/architecture/dynamic-provider-administration.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md) and [OIDC Token, Session and Logout Contract](docs/architecture/oidc-token-session-contract.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
+See [Hosting and Deployment](docs/operations/hosting-and-deployment.md), [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md), [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Dynamic Provider Administration](docs/architecture/dynamic-provider-administration.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md) and [OIDC Token, Session and Logout Contract](docs/architecture/oidc-token-session-contract.md), plus [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
 
 ## Source material
 
