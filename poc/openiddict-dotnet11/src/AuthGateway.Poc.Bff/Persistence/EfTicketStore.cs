@@ -149,9 +149,11 @@ public sealed class EfTicketStore(
             EnsureSessionBinding(session, ticket);
             return ticket;
         }
-        catch (CryptographicException)
+        catch (Exception exception) when (
+            exception is CryptographicException or InvalidOperationException or FormatException)
         {
-            // A ticket that cannot be decrypted is not an authenticated session.
+            // A ticket that cannot be decrypted or no longer matches its persisted
+            // session binding is not an authenticated session.
             return null;
         }
     }
