@@ -1,11 +1,17 @@
 # BFF logout protocol integration
 
-**Status:** Proposed implementation contract  
+**Status:** Proposed implementation contract; RP-Initiated Logout has isolated POC evidence, while Back-Channel Logout remains unimplemented  
 **Target:** `AuthGateway.Bff` and the isolated consumer BFF persistence model  
 **Runtime baseline:** .NET 11 stable  
 **Scope:** RP-Initiated Logout, OIDC Back-Channel Logout, local session invalidation and optional refresh-token revocation.
 
-This document defines the protocol boundary before implementation. It does not claim that either logout protocol is currently implemented in the POC or issuer.
+This document defines the protocol boundary. The isolated `poc/openiddict-dotnet11` branch now contains an end-to-end RP-Initiated Logout implementation validated by CI run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381). This is evidence for the disposable relying-party POC only; it is not a production implementation or an accepted architecture decision. Back-Channel Logout remains unimplemented.
+
+## 0. Current POC evidence (2026-12-05)
+
+The RP-Initiated Logout flow passed workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) on commit `a3e37700d02ba263ed91840b5d8f81c63b8bb997`. The POC advertises the OpenIddict end-session endpoint, validates registered post-logout redirect URIs, and exposes an authenticated/antiforgery-protected BFF logout endpoint. It uses the previously validated ID Token as `id_token_hint`, revokes the local BFF session before redirecting, and uses the OIDC middleware's state/callback handling. The end-to-end test verifies CSRF rejection, invalid post-logout URI rejection, local-first revocation and a signed-out callback.
+
+This evidence does **not** establish a production-grade durable logout transaction/state store, Back-Channel Logout delivery, OP-wide session tracking, refresh-token revocation on logout, or production key protection. The BCL requirements below remain a design contract and have not been implemented or validated.
 
 ## 1. Ownership and invariants
 
