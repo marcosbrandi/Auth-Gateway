@@ -15,6 +15,7 @@ Auth-Gateway centralizes **authentication and identity**. Each consuming applica
 - A standard OpenID Connect (OIDC) issuer for registered client applications.
 - A hosted sign-in experience that can be used by applications regardless of their UI technology.
 - A planned reusable Blazor component package for applications that want to render the provider choices inside their own Blazor page.
+- A proposed reusable ASP.NET Core BFF integration and consumer-oriented .NET templates, so applications can reuse secure server-side OIDC/session handling without sharing a BFF or sessions.
 - Stable consumer identity based on the OIDC `iss` (issuer) and `sub` (subject) claims.
 
 Auth-Gateway is the identity provider **for consuming applications**. Google and GitHub are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
@@ -27,6 +28,8 @@ There are two complementary sign-in experiences, both using the same OIDC author
 2. **Reusable Blazor component:** a Blazor application places an Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
 
 After authentication, the consuming application validates the OIDC result and establishes its own local application session or user context. Its API independently validates access tokens before authorizing protected requests.
+
+For browser applications, the proposed preferred integration is a consumer-owned BFF using the reusable packages described in [Reusable Consumer Integration — BFF Libraries and Templates](docs/architecture/reusable-consumer-integration.md). The packages share implementation only: every consumer runs its own BFF and owns its sessions, tokens, persistence and local authorization. The template package is named `AuthGateway.Templates`; consumers do not need to know the BFF implementation detail to start a project.
 
 ### Integration overview
 
