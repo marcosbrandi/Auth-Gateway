@@ -12,5 +12,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/AuthGateway.Poc.Api/AuthGateway.Poc.Api.csproj" />
+    <ProjectReference Include="../../src/AuthGateway.Poc.Bff/AuthGateway.Poc.Bff.csproj" />
   </ItemGroup>
 </Project>
