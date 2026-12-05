@@ -23,7 +23,7 @@ Exact public issuer URL and endpoint paths are deployment/library decisions and 
 
 ## 2. Hosted login versus embedded component
 
-**Recommendation:** the initial reusable login component is a Auth-Gateway-owned hosted page, not a UI package copied into every consumer and not an iframe.
+**Recommendation:** the initial reusable login component is an Auth-Gateway-owned hosted page, not a UI package copied into every consumer and not an iframe.
 
 Reasons:
 - Auth-Gateway controls the authentication transaction and provider policy.
