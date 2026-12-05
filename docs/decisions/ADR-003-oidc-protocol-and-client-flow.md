@@ -5,18 +5,18 @@
 
 ## Context
 
-Credentials must authenticate users centrally and provide a standard integration contract for independent applications. AI-Gateway currently performs provider sign-in directly for its own browser UI and issues an application-specific cookie; that implementation is not a central OIDC issuer.
+Auth-Gateway must authenticate users centrally and provide a standard integration contract for independent applications. AI-Gateway currently performs provider sign-in directly for its own browser UI and issues an application-specific cookie; that implementation is not a central OIDC issuer.
 
 ## Proposal
 
-- Credentials will act as an OpenID Connect Provider for registered consuming applications.
-- Credentials will host the central login experience; consumers initiate it through the standard OIDC authorization endpoint rather than embedding upstream provider login screens.
+- Auth-Gateway will act as an OpenID Connect Provider for registered consuming applications.
+- Auth-Gateway will host the central login experience; consumers initiate it through the standard OIDC authorization endpoint rather than embedding upstream provider login screens.
 - Each client will have an explicit upstream-provider allowlist. The effective set is the intersection of globally configured/available providers and the providers enabled for that client. Enforcement is server-side.
-- Google and GitHub will initially act as upstream external identity providers to Credentials.
+- Google and GitHub will initially act as upstream external identity providers to Auth-Gateway.
 - Browser-based clients will use Authorization Code flow with PKCE.
 - Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
 - Consumers will validate issuer, audience, signature, expiry, state, nonce and required claims as applicable.
-- Credentials will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
+- Auth-Gateway will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
 - Client-specific scopes and claims will be deliberately defined; consumers retain local authorization.
 
 OpenIddict is a candidate .NET implementation. It has not yet been selected. The evaluation must cover supported flows, external provider federation, token/session lifecycle, persistence, key rotation, revocation, maintenance and operational complexity.
