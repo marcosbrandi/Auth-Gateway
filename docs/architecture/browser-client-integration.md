@@ -6,7 +6,7 @@
 
 ## 1. Why this decision matters
 
-Auth-Gateway is intended to issue OIDC tokens to consuming applications. Rockpedia's planned frontend is Blazor WebAssembly hosted statically, with its API hosted separately on a VPS. This creates a browser-based OAuth/OIDC client architecture decision.
+Auth-Gateway is intended to issue OIDC tokens to consuming applications. Rockpedia's frontend is planned as Blazor WebAssembly, but its HML/PRD hosting topology is not currently being selected. This document compares browser OAuth/OIDC patterns and deployment scenarios without approving an environment.
 
 A Blazor WebAssembly application is still a browser-based application for OAuth threat analysis. The IETF's August 2026 RFC 10017 explicitly says its browser security recommendations apply to WebAssembly runtimes as well as JavaScript runtimes. The user's no-JavaScript implementation rule therefore does not remove browser-origin/XSS or token-exposure concerns.
 
