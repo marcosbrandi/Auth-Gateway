@@ -30,11 +30,12 @@ These operations should be correlated, but each has its own persistence and fail
 
 ## 3. Revocation triggers and scope
 
-Auth-Gateway should revoke the narrowest affected scope and issue notifications for affected client sessions:
+Auth-Gateway should revoke the narrowest affected scope and issue notifications for affected client sessions. A consumer-initiated local logout is performed by that consumer; it clears its local session and may request revocation of its own grant. The table below describes central/issuer-side revocation actions and notifications:
 
 | Central security event | Central action | Consumer notification scope |
 |---|---|---|
-| User signs out of one consumer | Revoke that consumer's relevant grant/session | The matching client session |
+| Issuer revokes one consumer authorization | Revoke that client's relevant grant/session | The matching client session at that client |
+| Consumer initiates local logout | Consumer clears its own local session; it may revoke its refresh token/grant | No Back-Channel Logout notification to the initiating consumer is required |
 | User signs out everywhere | Revoke all Account sessions/grants | Every active session for that subject at each affected client |
 | Account suspended/disabled | Deny new authorization/refresh and revoke all Account sessions/grants | Every active session for that subject at each affected client |
 | ExternalIdentity unlinked or disabled | Revoke sessions/grants authenticated through that identity | Only client sessions backed by affected central sessions |
@@ -66,7 +67,7 @@ The same active OP session may authorize more than one OIDC client. In that case
 
 Use a new, unpredictable, opaque sid for each new OP browser/device session; keep it stable for that session's lifetime, never reuse it, and do not encode PII or internal database identifiers. A separate OP session on another browser/device receives a different sid. The RP learns sid from the ID Token and maps it to its own local session; the issuer maintains the association between the OP session, Account, client authorizations/grants and relevant authentication provenance.
 
-A client-specific logout revokes only the affected client authorization/grant and sends a session-scoped Logout Token to that client. It does not end the shared OP session or notify other clients unless the user explicitly chooses issuer-wide/global sign-out or a central security policy requires it. Ending the OP session revokes its associated active client authorizations/grants and queues a notification for each affected client.
+An issuer-initiated revocation of one client's authorization revokes only the affected client authorization/grant and sends a session-scoped Logout Token to that client. It does not end the shared OP session or notify other clients unless the user explicitly chooses issuer-wide/global sign-out or a central security policy requires it. A consumer-initiated local logout is different: the consumer invalidates its own local session immediately and may request token/grant revocation; it does not need a Back-Channel Logout notification to itself. Ending the OP session revokes its associated active client authorizations/grants and queues a notification for each affected client.
 
 A Logout Token MUST contain sid or sub (or both). For clients requiring sid, Auth-Gateway must not silently fall back to a subject-only token. When both are present, the consumer should also verify that sub matches the subject mapped to the identified local session. Subject-only notification remains available only for clients whose registration permits it and has the broader all-sessions-for-that-subject effect at that client.
 
@@ -193,3 +194,4 @@ Do not implement logout endpoints, outbox tables, token revocation or session in
 - [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md)
 - [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
+- [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md)
