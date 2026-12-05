@@ -88,6 +88,10 @@ The initial executable scaffold has been committed:
 
 **Validation status:** the original scaffold passed GitHub Actions on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The current authorization-code/PKCE implementation is a new change set; its restore/build and Docker build are being checked by the latest workflow. No end-to-end protocol test has passed yet. Container startup, PostgreSQL readiness and HTTP health checks remain for the final local validation.
 
+**Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
+
+The registered public test client is `rockpedia-poc`, with exact callback URI `http://localhost:7002/signin-oidc`. The client application and end-to-end callback harness are not implemented yet, so the current API server scaffold is not a complete interactive OIDC demonstration.
+
 From this directory, the intended local startup sequence is:
 
 ```powershell
