@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           LOG_FILE="$RUNNER_TEMP/authgateway-aspire.log"
-          dotnet tool run aspire -- run >"$LOG_FILE" 2>&1 &
+          dotnet tool run aspire -- run --apphost src/AuthGateway.Poc.AppHost/AuthGateway.Poc.AppHost.csproj --non-interactive --nologo >"$LOG_FILE" 2>&1 &
           APPHOST_PID=$!
           cleanup() {
             status=$?
