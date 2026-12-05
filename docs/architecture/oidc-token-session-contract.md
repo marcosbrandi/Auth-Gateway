@@ -74,7 +74,7 @@ Proposed baseline:
 - jti: unique token identifier where useful for revocation/audit.
 - client_id (or equivalent): client to which the grant was issued.
 - scope: only the API capabilities granted to this client/user.
-- sid: issuer session correlation identifier if supported by the selected token profile.
+- sid: not a baseline access-token claim. Include it only if a separately documented resource-server token profile needs session correlation; OIDC Back-Channel Logout session correlation is based on sid in the ID Token and Logout Token.
 - auth_time, acr, amr: only when meaningfully validated and needed by the client.
 
 Do not place consumer business roles, collection permissions, catalog-admin privileges or other Rockpedia-specific authorization in central Auth-Gateway roles/claims. Rockpedia resolves (iss, sub) to its local user and enforces its own roles, permissions, ownership and business rules.
