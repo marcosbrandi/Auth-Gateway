@@ -101,13 +101,35 @@ The selected format must be evaluated against the requirement for account/provid
 ## 6. Session and refresh-token lifecycle
 
 Recommended initial direction:
-- Auth-Gateway maintains a central issuer session and refresh-grant inventory.
-- Each BFF maintains its own consumer session, associated with the Auth-Gateway grant/session.
+- Auth-Gateway maintains a central OP session inventory, a separate per-client authorization/grant inventory, and refresh-token-family state.
+- The OIDC sid identifies the OP user-agent/device session. It is stable for that session, opaque, unpredictable, non-PII and unique within the issuer. A new browser/device OP session gets a new sid.
+- One OP session may authorize multiple OIDC clients. The same sid may therefore be present in ID Tokens for more than one client; each client's grant and each consumer's local session remain separate and are selected by the client audience and server-side mapping.
+- Each BFF maintains its own consumer session and maps it to the validated issuer, client registration, sid and subject. The local session ID is never the OIDC sid.
+- A grant/refresh-token family is not a session identifier. Revoking one client grant must not automatically end the OP session or other clients' grants.
 - Refresh tokens are stored only by the confidential BFF/server-side client, encrypted at rest where persisted, and never returned to browser code.
 - Use refresh-token rotation and reuse detection when refresh tokens are enabled.
 - Reuse of a rotated/invalidated refresh token revokes the associated token family and raises an audit/security event.
 - Define absolute lifetime, inactivity timeout, renewal rules and reauthentication requirements separately.
 - Consumer local session lifetime must not silently exceed the usable central grant/session policy.
+
+### 6.1 OIDC sid semantics and lifecycle
+
+The OIDC Back-Channel Logout specification reuses the sid claim defined by the Front-Channel Logout specification. It identifies a session associated with a logged-in End-User's user agent/device at the OP; it is not an OAuth grant, refresh-token family or individual token identifier. The issuer must advertise backchannel_logout_session_supported=true when it issues sid in ID Tokens and Logout Tokens.
+
+Proposed Auth-Gateway model:
+1. Create one OP session and opaque sid after successful authentication establishes the Auth-Gateway browser/device session.
+2. Keep sid unchanged while that OP session remains active. Do not derive it from Account ID, email, provider subject, client ID, grant ID or timestamps.
+3. When an OIDC client authorizes a flow under that OP session, create/associate a separate client authorization/grant record with the OP session. Include the same sid in the ID Token issued to that client.
+4. A client may have multiple grant/token records over time under the same OP session; those records are not interchangeable with the sid.
+5. On a new browser/device OP session, issue a different sid even for the same Account.
+6. On OP-session termination, revoke the session's active client authorizations/grants and notify each affected client. On client-only logout, revoke only that client's relevant authorization/grant and notify only that client.
+7. Never reuse a sid after termination. Retain only the minimum historical association needed for audit, replay handling and delayed notification processing.
+
+A Back-Channel Logout Token is addressed to one RP/client through aud. The receiving client resolves (validated issuer, its registered client_id/audience, sid) to its own local session(s). A shared sid across two clients does not make one client's notification a command to the other client. If a token contains both sid and sub, the consumer must ensure they identify the same mapped subject/session; sid is the primary session selector.
+
+The OIDC Logout Token must contain sid, sub, or both. A client that registered backchannel_logout_session_required=true requires sid; Auth-Gateway must not send a subject-only fallback to that client. Without sid, a token containing sub means all sessions for that subject at the receiving RP are to be logged out.
+
+This model is a proposed contract, not approval of a database schema or library-specific implementation. The exact relationship between upstream authentication provenance and OP sessions (especially when an ExternalIdentity is unlinked/disabled) remains a separate policy detail: Auth-Gateway must be able to identify which active OP sessions depend on the affected identity without treating a later identity-link operation as proof that an existing session was authenticated through it.
 
 A starting access-token lifetime of 5–10 minutes is a proposal only. It must be evaluated against API call volume, refresh behavior, issuer availability and the actual revocation mechanism. Do not promise immediate revocation of self-contained JWT access tokens already issued.
 
@@ -190,11 +212,11 @@ The OIDC callback is a navigation from Auth-Gateway and may interact with correl
 | TOK-03 | Access-token lifetime | 5–10 minutes as a starting proposal | Proposed |
 | TOK-04 | Refresh-token use | BFF/server only; rotation and reuse detection | Proposed |
 | TOK-05 | BFF client authentication | Evaluate secret for POC vs private_key_jwt/mTLS | Open |
-| TOK-06 | Session inventory | Track issuer sessions and refresh-grant families | Proposed |
+| TOK-06 | Session inventory | Separate OP sessions/sid, per-client grants and refresh-token families | Proposed |
 | TOK-07 | Logout propagation | RP-Initiated + Back-Channel Logout for BFF clients | Proposed |
 | TOK-08 | Global sign-out | Revoke all central sessions/grants and notify consumers | Proposed |
 | TOK-09 | Claim contract | Stable iss/sub, explicit aud, minimal scopes/claims; consumer roles stay local | Proposed |
-| TOK-10 | Consumer local session | Separate per-client session; map to central session/grant | Proposed |
+| TOK-10 | Consumer local session | Separate per-client local session; map to issuer + client + sid + subject | Proposed |
 | TOK-11 | CSRF/CORS | Exact origins, credentials only when needed, custom header/anti-forgery defense | Proposed |
 | TOK-12 | Machine-to-machine | Defer from first release | Deferred |
 
@@ -222,4 +244,5 @@ Related documents:
 - [RFC 10017 — OAuth 2.0 for Browser-Based Applications (August 2026)](https://www.rfc-editor.org/rfc/rfc10017.html)
 - [RFC 9700 — Best Current Practice for OAuth 2.0 Security (January 2025)](https://www.rfc-editor.org/rfc/rfc9700.html)
 - [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
-- [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html)
+- [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0-final.html)
+- [OpenID Connect Front-Channel Logout 1.0 — Session and sid definition](https://openid.net/specs/openid-connect-frontchannel-1_0.html)
