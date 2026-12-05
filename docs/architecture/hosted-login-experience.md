@@ -36,7 +36,7 @@ A future optional SDK/helper may make it easier for a consumer to initiate the O
 
 ## 3. Client-specific provider selection
 
-Each registered OIDC client has an explicit allowlist of upstream provider instances. Credentials administrators manage provider instances in a central registry; only globally enabled instances can be selected for client allowlists. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
+Each registered OIDC client has an explicit allowlist of upstream provider instances. Credentials administrators manage provider instances in a central registry; only globally enabled instances can be selected for client allowlists. The registry configures protocol adapter, display name, issuer/authority, client ID, client secret, scopes and provider-specific options such as Microsoft tenant. Credentials validates metadata, generates the upstream callback URI and protects secrets. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
 
 Example policy:
 
@@ -69,7 +69,7 @@ Provider policy should support:
 - future providers without adding provider-specific branches to consumer applications;
 - administrative audit of policy changes.
 
-Do not expose provider secrets or provider registration details to consumers or the browser.
+Do not expose provider secrets or provider registration details to consumers or the browser. For OIDC, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be validated against SSRF, DNS-rebinding and credential-exfiltration risks.
 
 ## 4. Authorization flow
 
