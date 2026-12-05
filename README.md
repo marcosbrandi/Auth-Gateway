@@ -55,21 +55,21 @@ The intended NuGet package is **`Credentials.Blazor`**, a Razor Class Library. T
 <Credentials Google="true" GitHub="false" />
 ```
 
-This asks the component to display Google and omit GitHub from this particular presentation. It does **not** grant Google access or override the application's server-side policy.
+The component retrieves the provider choices dynamically from Credentials for the registered OIDC client. It has no `Google`, `GitHub`, `Microsoft` or other provider-specific parameters. When an administrator adds a supported provider instance, it can appear in the component without changing the package or redeploying the consumer application.
 
 The effective provider list is:
 
 ```text
-Globally configured and available providers
+Globally enabled and available provider instances
                  INTERSECT
-Providers allowed for this OIDC client
-                 INTERSECT
-Providers requested by the component
+Provider instances allowed for this OIDC client
 ```
 
-Credentials is authoritative. If the component requests a provider that the client is not allowed to use, the server rejects the attempt. Hiding a button is a presentation choice, not a security control.
+The component receives only safe presentation metadata. It does not receive upstream endpoints, client IDs or secrets. Provider selection is revalidated by Credentials when the OIDC authorization request is processed.
 
-The consuming Blazor application configures its OIDC client once, using its registered public client ID and exact callback URI. The component starts the authorization flow; it does not:
+Credentials is authoritative. There are no provider selection flags in the component API. If an application needs to restrict available providers, that policy is configured by an authorized administrator in Credentials, not by consumer markup.
+
+The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers the allowed providers at runtime and starts the authorization flow; it does not:
 
 - Call Google or GitHub directly.
 - Collect or handle provider passwords.
@@ -119,7 +119,7 @@ Credentials returns the authorization response
 Blazor application completes sign-in
 ```
 
-This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. The provider allowlist is enforced by Credentials, not only by the consuming application's UI.
+This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. The provider allowlist is enforced by Credentials and is dynamically reflected in the hosted login page.
 
 ### 3. ASP.NET Core MVC or Razor Pages application
 
@@ -150,7 +150,7 @@ builder.Services
     });
 ```
 
-This is a configuration sketch, not a drop-in production recipe. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
+This is a configuration sketch, not a drop-in production recipe. Provider selection is not configured here; it is managed centrally in Credentials for this OIDC client. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
 
 ### 4. Backend API — validate access tokens
 
