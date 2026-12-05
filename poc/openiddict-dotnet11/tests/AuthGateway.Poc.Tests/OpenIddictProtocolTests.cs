@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Hosting;
@@ -9,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace AuthGateway.Poc.Tests;
 
 [TestClass]
+[DoNotParallelize]
 public sealed class OpenIddictProtocolTests
 {
     private WebApplicationFactory<Program> _factory = null!;
@@ -129,15 +131,43 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
-    public async Task TestLogin_ReturnUrlCannotRedirectToExternalHost()
+    public async Task TestLogin_ExternalReturnUrlFallsBackToRootAfterValidSignIn()
     {
-        using var response = await _client.GetAsync(
+        using var getResponse = await _client.GetAsync(
             "/test/login?returnUrl=https%3A%2F%2Fattacker.example");
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-        var html = await response.Content.ReadAsStringAsync();
-        Assert.IsFalse(
-            Regex.IsMatch(html, "value=\"https://attacker\\.example", RegexOptions.IgnoreCase),
-            "The rendered form must not contain an untrusted external return URL.");
+        Assert.AreEqual(HttpStatusCode.OK, getResponse.StatusCode);
+
+        var html = await getResponse.Content.ReadAsStringAsync();
+        var tokenMatch = Regex.Match(
+            html,
+            "name=\\"__RequestVerificationToken\\" value=\\"([^\\"]+)\\"");
+
+        Assert.IsTrue(tokenMatch.Success, "The login form must contain an antiforgery request token.");
+
+        Assert.IsTrue(
+            getResponse.Headers.TryGetValues("Set-Cookie", out var setCookieHeaders),
+            "The login page must issue an antiforgery cookie.");
+
+        var cookieHeader = string.Join(
+            "; ",
+            setCookieHeaders!.Select(value => value.Split(';', 2)[0]));
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/test/login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["username"] = "poc-user",
+                ["password"] = "poc-password",
+                ["returnUrl"] = "https://attacker.example",
+                ["__RequestVerificationToken"] = WebUtility.HtmlDecode(tokenMatch.Groups[1].Value)
+            })
+        };
+        request.Headers.Add("Cookie", cookieHeader);
+
+        using var response = await _client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.AreEqual("/", response.Headers.Location?.OriginalString);
     }
 }
