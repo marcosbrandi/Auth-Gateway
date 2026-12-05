@@ -1,7 +1,119 @@
+using AuthGateway.Poc.Api.Data;
+using AuthGateway.Poc.Api.Endpoints;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+using OpenIddict.Abstractions;
+using OpenIddict.Server.AspNetCore;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("authgateway-poc")
+    ?? throw new InvalidOperationException(
+        "The Aspire authgateway-poc PostgreSQL connection string is required.");
+
+var issuer = builder.Configuration["OpenIddict:Issuer"]
+    ?? "http://localhost:7001/";
+
+builder.Services.AddDbContext<PocDbContext>(options =>
+{
+    options.UseNpgsql(connectionString);
+    options.UseOpenIddict();
+});
+
+builder.Services.AddOpenIddict()
+    .AddCore(options =>
+    {
+        options.UseEntityFrameworkCore()
+            .UseDbContext<PocDbContext>();
+    })
+    .AddServer(options =>
+    {
+        options.SetIssuer(new Uri(issuer))
+            .SetAuthorizationEndpointUris("/connect/authorize")
+            .SetTokenEndpointUris("/connect/token");
+
+        options.AllowAuthorizationCodeFlow()
+            .RequireProofKeyForCodeExchange();
+
+        options.RegisterScopes(Scopes.Profile);
+        options.SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2));
+        options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));
+
+        options.AddDevelopmentEncryptionCertificate()
+            .AddDevelopmentSigningCertificate();
+
+        var aspNetCore = options.UseAspNetCore()
+            .EnableAuthorizationEndpointPassthrough();
+
+        // HTTP is permitted only for this isolated local protocol spike.
+        // Production must use HTTPS and must not disable this requirement.
+        if (builder.Environment.IsDevelopment())
+        {
+            aspNetCore.DisableTransportSecurityRequirement();
+        }
+    });
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "authgateway-poc.session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.LoginPath = "/test/login";
+        options.ReturnUrlParameter = "returnUrl";
+        options.SlidingExpiration = false;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    });
+
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+    await database.Database.EnsureCreatedAsync();
+
+    var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+    if (await applications.FindByClientIdAsync("rockpedia-poc") is null)
+    {
+        await applications.CreateAsync(new OpenIddictApplicationDescriptor
+        {
+            ClientId = "rockpedia-poc",
+            ClientType = ClientTypes.Public,
+            ConsentType = ConsentTypes.Implicit,
+            DisplayName = "Rockpedia POC",
+            RedirectUris =
+            {
+                new Uri("http://localhost:7002/signin-oidc")
+            },
+            Permissions =
+            {
+                Permissions.Endpoints.Authorization,
+                Permissions.Endpoints.Token,
+                Permissions.GrantTypes.AuthorizationCode,
+                Permissions.ResponseTypes.Code,
+                Permissions.Scopes.Profile
+            },
+            Requirements =
+            {
+                Requirements.Features.ProofKeyForCodeExchange
+            }
+        });
+    }
+}
+
 app.MapPocHealthEndpoints();
+app.MapPocAuthorizationEndpoints();
 
 app.Run();
+
+public partial class Program;
