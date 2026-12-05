@@ -690,7 +690,7 @@ public sealed class OpenIddictProtocolTests
         Assert.IsTrue(session.GetProperty("hasServerSideAccessToken").GetBoolean());
         var bffDatabaseFactory = bffFactory.Services.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
         await using var bffDatabase = await bffDatabaseFactory.CreateDbContextAsync();
-        var persistedSession = await bffDatabase.Sessions.SingleAsync();
+        var persistedSession = await bffDatabase.Sessions.SingleAsync(session => session.Subject == "poc-user-1");
         Assert.IsFalse(string.IsNullOrWhiteSpace(persistedSession.ProtectedTicket),
             "The ticket and its tokens must be protected and persisted server-side.");
         Assert.IsFalse(sessionJson.Contains("access_token", StringComparison.OrdinalIgnoreCase));

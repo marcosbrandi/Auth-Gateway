@@ -35,7 +35,7 @@ public sealed class EfTicketStore(
         var handle = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var hash = HashHandle(handle);
         var serializedTicket = TicketSerializer.Default.Serialize(ticket);
-        var protectedTicket = _protector.Protect(serializedTicket);
+        var protectedTicket = Convert.ToBase64String(_protector.Protect(serializedTicket));
         var ticketExpiry = ticket.Properties.ExpiresUtc ?? now.Add(IdleLifetime);
 
         await using var database = await contextFactory.CreateDbContextAsync();
@@ -75,7 +75,7 @@ public sealed class EfTicketStore(
             return;
         }
 
-        session.ProtectedTicket = _protector.Protect(TicketSerializer.Default.Serialize(ticket));
+        session.ProtectedTicket = Convert.ToBase64String(_protector.Protect(TicketSerializer.Default.Serialize(ticket)));
         session.LastSeenAt = now;
         session.IdleExpiresAt = Min(
             ticket.Properties.ExpiresUtc ?? now.Add(IdleLifetime),
@@ -104,7 +104,7 @@ public sealed class EfTicketStore(
 
         try
         {
-            var serializedTicket = _protector.Unprotect(session.ProtectedTicket);
+            var serializedTicket = _protector.Unprotect(Convert.FromBase64String(session.ProtectedTicket));
             return TicketSerializer.Default.Deserialize(serializedTicket);
         }
         catch (CryptographicException)
