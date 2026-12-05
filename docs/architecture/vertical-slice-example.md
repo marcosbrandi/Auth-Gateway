@@ -1,17 +1,17 @@
 # Vertical slice example: Link an External Identity
 
-This is a **structural design example**, not implemented application code. It illustrates how the accepted account-linking rule is enforced across the Credentials architecture.
+This is a **structural design example**, not implemented application code. It illustrates how the accepted account-linking rule is enforced across the Auth-Gateway architecture.
 
 ## User-visible behavior
 
-An already authenticated user explicitly links a new Google or GitHub identity to the currently authenticated Credentials Account. The user must prove control of the new provider identity. Email equality is not sufficient.
+An already authenticated user explicitly links a new Google or GitHub identity to the currently authenticated Auth-Gateway Account. The user must prove control of the new provider identity. Email equality is not sufficient.
 
 If the external identity is already linked to another Account, the operation is rejected. The account and identity relationship must be committed atomically.
 
 ## Feature layout
 
 ```text
-Credentials.Application/
+Auth-Gateway.Application/
 └── ExternalIdentities/
     └── Link/
         ├── LinkExternalIdentityCommand.cs
@@ -19,27 +19,27 @@ Credentials.Application/
         ├── LinkExternalIdentityResult.cs
         └── LinkExternalIdentityPolicy.cs
 
-Credentials.Api/
+Auth-Gateway.Api/
 └── Features/
     └── ExternalIdentities/
         └── LinkExternalIdentityEndpoint.cs
 
-Credentials.Contracts/
+Auth-Gateway.Contracts/
 └── ExternalIdentities/
     └── LinkExternalIdentityResponse.cs
 
-Credentials.Infrastructure/
+Auth-Gateway.Infrastructure/
 ├── Persistence/
 │   └── ExternalIdentityConfiguration.cs
 └── ExternalProviders/
     └── ...
 
 tests/
-├── Credentials.Domain.Tests/
+├── Auth-Gateway.Domain.Tests/
 │   └── ExternalIdentities/
-├── Credentials.Application.Tests/
+├── Auth-Gateway.Application.Tests/
 │   └── ExternalIdentities/Link/
-└── Credentials.Api.Tests/
+└── Auth-Gateway.Api.Tests/
     └── ExternalIdentities/
 ```
 
@@ -50,7 +50,7 @@ These names are illustrative. The selected OIDC/provider library may own callbac
 ```mermaid
 sequenceDiagram
     participant User
-    participant Host as Credentials Host
+    participant Host as Auth-Gateway Host
     participant Provider as Google/GitHub
     participant App as Application handler
     participant Store as Infrastructure
