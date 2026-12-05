@@ -13,6 +13,20 @@ The RP-Initiated Logout flow passed workflow [#125](https://github.com/marcosbra
 
 This evidence does **not** establish a production-grade durable logout transaction/state store, Back-Channel Logout delivery, OP-wide session tracking, refresh-token revocation on logout, or production key protection. The BCL requirements below remain a design contract and have not been implemented or validated.
 
+## 0.1 OpenIddict 7.10.1 capability boundary
+
+A source review of the exact stable POC dependency, OpenIddict 7.10.1, found its server session handlers and discovery handlers cover the end-session endpoint but contain no Back-Channel Logout token generation/delivery, `backchannel_logout_uri` registration, `sid` session registry, or Back-Channel Logout discovery metadata implementation. The relevant version-pinned source files are:
+
+- [OpenIddictServerHandlers.Session.cs (7.10.1)](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.Session.cs)
+- [OpenIddictServerEvents.Session.cs (7.10.1)](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerEvents.Session.cs)
+- [OpenIddictServerHandlers.Discovery.cs (7.10.1)](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.Discovery.cs)
+
+Therefore, do not assume that enabling OpenIddict's end-session endpoint also enables Back-Channel Logout. Auth-Gateway must own the missing OP behavior: stable OP session identifiers (`sid`) in ID Tokens, active client/session association, registered BCL endpoint metadata, signed Logout Token creation, and reliable delivery/retry to each affected client. The consumer BFF must independently validate tokens and apply idempotent client-scoped revocation. This is custom application integration around the library, not a built-in OpenIddict feature in the pinned version.
+
+The protocol requirements are defined by [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html): a Logout Token carries the logout event, issuer/audience, `iat`, `jti`, and either `sid` or `sub`, must not contain `nonce`, and is delivered to a registered RP back-channel URI. If the OP advertises session-specific BCL support, `sid` must also be present in ID Tokens. The OP must retain enough session/client association to know which RPs to notify; discovery support flags must reflect actual implementation, not merely configuration.
+
+**Implementation sequence:** (1) add issuer session IDs and persist active OP-session/client associations; (2) register and advertise BCL endpoints only for clients that configure them; (3) create a durable logout outbox with per-client signed Logout Tokens and retry/idempotency semantics; (4) implement the consumer BFF receiver, replay store and atomic session revocation; (5) test process crashes, duplicate delivery, client isolation and session-wide logout across multiple BFF instances. Do not advertise BCL support before these capabilities pass integration tests.
+
 ## 1. Ownership and invariants
 
 - The consumer BFF owns its browser cookie, local session records, protected ticket, Data Protection key ring and Back-Channel Logout replay store.
