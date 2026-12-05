@@ -23,16 +23,17 @@ Represents one authenticated identity at an upstream provider.
 
 Candidate attributes:
 - Internal ID.
-- Account ID.
-- Issuer/provider identifier.
-- Opaque external subject.
+- Required Account ID.
+- Trusted issuer/provider identifier.
+- Exact opaque external subject.
 - Provider-specific profile claims needed for display or account management.
 - Email and email-verification state as attributes.
 - Linked/created timestamps and last-authenticated timestamp.
+- Optional unlink/retention metadata, subject to policy.
 
-Uniqueness invariant: one external identity key (issuer, subject) can be linked to at most one Credentials account.
+Uniqueness invariant: one external identity key (trusted issuer, exact subject) can be linked to at most one Credentials Account.
 
-A central Account should be able to link multiple ExternalIdentity records over time, subject to an explicit account-linking policy. This is a target model recommendation; the detailed link/unlink UX and recovery rules remain open.
+**Accepted cardinality:** one Account may have zero or more linked ExternalIdentity records. A usable account must have at least one usable sign-in method or an independently approved recovery method. Account creation and initial identity attachment are atomic.
 
 ### OidcClient
 
@@ -58,31 +59,33 @@ Do not assume that an external provider login cookie, an OIDC client session, an
 
 ## 2. Stable identity key
 
-For Credentials itself, an external identity is resolved by the external issuer/provider namespace and the exact subject returned by that provider.
+For Credentials itself, an external identity is resolved by the trusted external issuer/provider namespace and the exact subject returned by that provider.
 
 For a consuming application, the stable central identity is:
 - iss identifies the Credentials issuer.
 - sub identifies the central Credentials account.
 - Both values are required and validated.
-- The pair is stable across changes to email, display name or upstream provider profile.
+- The pair is stable across changes to email, display name or upstream provider profile, including linking or unlinking an upstream identity.
 - A consumer must not use email as the primary key or silently merge accounts when email addresses match.
 
 The external provider subject and Credentials subject are different namespaces. A consumer must never store a Google/GitHub subject as though it were the Credentials sub.
 
-## 3. Multiple external identities and account linking
+## 3. Account and external identity lifecycle
 
-The recommended model permits multiple external identities per Account, for example a user signing in with Google today and explicitly linking GitHub later.
+The Account–ExternalIdentity relationship is **one-to-many**. Multiple providers (or distinct identities at a provider) may be linked to one Account, but only through an explicit authenticated flow.
 
-Rules to preserve:
+Accepted invariants:
 - Never auto-link solely because two providers return the same email.
-- Linking must be initiated from an already authenticated account and prove control of the identity being linked.
-- Require recent/re-authenticated proof for sensitive linking or unlinking operations.
-- Prevent one external identity from being linked to multiple accounts.
+- Linking must be initiated from an already authenticated Account and prove control of the identity being linked.
+- One exact (issuer, subject) pair can belong to at most one Account.
+- An identity linked to another Account cannot be moved by ordinary linking.
+- Require recent/re-authenticated proof for sensitive linking or unlinking; exact freshness policy remains open.
 - Do not allow removal of the last usable sign-in method unless an approved recovery method exists.
-- Record security events for linking, unlinking and recovery.
+- Record security events for linking, unlinking, conflicts and recovery.
 - Provider disconnection must not delete the central Account or consumer-local profiles.
+- Account merging is not part of the first-release linking workflow.
 
-The exact UX, recovery alternatives, verification freshness and last-identity policy remain open. See [Account Linking and External Identity Lifecycle](account-linking-lifecycle.md) for the detailed options, recommended flow and approval gate.
+Open implementation policies include exact step-up freshness, session/refresh-grant revocation after unlink, unlinked-identity retention, recovery process, audit retention and provider profile refresh. See [Account Linking and External Identity Lifecycle](account-linking-lifecycle.md).
 
 ## 4. Email and profile attributes
 
@@ -113,6 +116,9 @@ The consumer decides what happens when a central account becomes inactive or a t
 - Email uniqueness and verified-email uniqueness policy.
 - Whether phone number or recovery email is in scope.
 - Whether external profile attributes are snapshotted or refreshed on each sign-in.
-- Whether a user can unlink a provider and under what recovery constraints.
+- Exact re-authentication freshness window for link/unlink.
+- Session and refresh-token revocation behavior after unlink.
+- Unlinked identity retention/tombstone policy.
+- Account recovery and merge process (merge remains out of first-release scope).
 - Session and refresh-token persistence, device inventory and revocation.
 - Audit event retention and privacy policy.
