@@ -1,9 +1,9 @@
 # Account Linking and External Identity Lifecycle
 
-**Status:** design proposal; multiple identities per Account are not yet an accepted business rule.  
+**Status:** accepted cardinality and core security invariants; operational policy details remain open.  
 **Date:** 2026-12-04
 
-This document expands the open account-linking questions in the Credentials identity model. It does not authorize multi-identity implementation, schema creation or account migration.
+This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants, and defines operational details still to be finalized before implementation. It does not authorize schema creation or account migration.
 
 ## 1. Problem
 
@@ -50,7 +50,7 @@ Disadvantages:
 - Requires recovery policy to prevent users locking themselves out.
 - Requires audit events and concurrency-safe uniqueness enforcement.
 
-This is the recommended direction, but it remains proposed until explicitly accepted.
+**Accepted decision.** The owner approved multiple external identities per Account, linked only through an explicit authenticated flow.
 
 ### Option C — automatic linking by matching email
 
@@ -108,7 +108,7 @@ Account merging is outside the first-release scope.
 
 ## 4. Invariants
 
-If multiple identities per Account are approved, preserve these invariants:
+The following invariants are accepted:
 
 1. (trusted issuer/provider namespace, exact subject) is globally unique within Credentials.
 2. One external identity maps to at most one Account.
@@ -150,7 +150,7 @@ Whether unlinked identities are hard-deleted or retained as tombstones for audit
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| AL-01 | One or multiple external identities per Account? | Multiple, explicitly linked | Open / owner approval required |
+| AL-01 | One or multiple external identities per Account? | Multiple, explicitly linked | Accepted |
 | AL-02 | Is linking allowed only across providers or also multiple accounts at one provider? | Allow multiple exact subjects if needed; no provider-only uniqueness rule | Open |
 | AL-03 | Re-authentication freshness for link/unlink | Require recent authentication; define exact window during security design | Open |
 | AL-04 | Last identity removal | Block unless another usable method or approved recovery exists | Proposed safeguard |
@@ -160,13 +160,11 @@ Whether unlinked identities are hard-deleted or retained as tombstones for audit
 | AL-08 | Account merge | Exclude from first release; separate recovery process if ever needed | Proposed scope boundary |
 | AL-09 | Provider profile refresh | Define which claims are refreshed and which are user-managed | Open |
 
-## 7. Recommendation and approval gate
+## 7. Accepted decision and remaining approval gates
 
-Recommend Option B because Credentials is intended to be a shared identity authority across multiple applications and because it preserves one stable central identity when a user adds another sign-in provider.
+Option B is accepted. One Account may link multiple external identities. The link operation must start from an authenticated Account, prove control of the new provider identity, and reject an identity already linked to another Account. Email matching never links or merges accounts. Account merging remains outside first-release scope.
 
-However, this is not an accepted rule yet. Do not implement multi-identity linking, account merging, provider unlinking or account-recovery workflows until the owner approves the account cardinality and lifecycle policy.
-
-The accepted ADR-002 invariants remain in force regardless of this decision: exact issuer/subject identity, no email-based auto-linking and stable consumer (iss, sub).
+The cardinality and core invariants are approved; implementation remains blocked until the operational details listed in Section 6 (step-up freshness, unlink/session effects, identity retention, recovery and audit policy) are sufficiently defined. The accepted consumer identity remains stable (iss, sub).
 
 ## 8. Validation disclaimer
 
