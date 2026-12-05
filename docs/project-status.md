@@ -10,6 +10,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 ## Completed
 
+- [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. Implementation and integrated AppHost ownership remain pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
+
 - [x] Repository purpose and initial README.
 - [x] Auth-Gateway versus consuming-application responsibility boundary.
 - [x] Initial Google/GitHub provider direction.
@@ -46,15 +48,17 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 6. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
 7. Define MFA/step-up and security-event audit scope.
 8. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
-9. Finalize hosting choices from the proposed reference: VPS/provider, issuer hostname, PostgreSQL placement, TLS/secret/key management, backups, monitoring and deployment approvals.
+9. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
 10. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
 11. Validate Google/GitHub browser federation and a first consuming application.
+12. Defer HML and PRD topology, hosting, domains and deployment decisions until the shared infrastructure architecture is reviewed across all three projects.
 
 ## Validation status
 
 | Area | Status |
 |---|---|
-| Documentation consistency | Initial review pending |\n| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
+| Documentation consistency | Initial review pending |
+| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
 | .NET solution/project structure | Not created |
 | OIDC library evaluation | Documentation review completed; proof of concept pending |
 | OIDC discovery/JWKS | Not implemented |
@@ -69,7 +73,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
-| Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |\n| HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
+| Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
+| HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
 ## Source evidence
