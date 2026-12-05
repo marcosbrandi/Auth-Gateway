@@ -355,10 +355,12 @@ public sealed class OpenIddictProtocolTests
     [TestMethod]
     public async Task AuthorizationEndpoint_RejectsRedirectUriRegisteredToDifferentClient()
     {
+        // This callback is registered exclusively to the confidential BFF client.
+        // The localhost callback is intentionally shared by the two disposable POC clients
+        // for the Aspire smoke topology and therefore is not suitable for this isolation assertion.
         var cases = new[]
         {
-            (ClientId: "rockpedia-poc", RedirectUri: "https://rockpedia-bff.local/signin-oidc"),
-            (ClientId: "rockpedia-bff-poc", RedirectUri: "http://localhost:7002/signin-oidc")
+            (ClientId: "rockpedia-poc", RedirectUri: "https://rockpedia-bff.local/signin-oidc")
         };
 
         foreach (var testCase in cases)
@@ -441,7 +443,7 @@ public sealed class OpenIddictProtocolTests
         string audience,
         DateTime expires)
     {
-        var issuedAt = DateTime.UtcNow.AddMinutes(-1);
+        var issuedAt = expires.AddMinutes(-6);
         return new SecurityTokenDescriptor
         {
             Issuer = "https://localhost/",
