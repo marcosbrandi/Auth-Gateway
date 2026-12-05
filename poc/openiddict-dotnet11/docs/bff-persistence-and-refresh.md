@@ -63,7 +63,7 @@ The POC test suite includes:
 - concurrent logout and refresh completion leaving the session and refresh attempt revoked;
 - cookie renewal after refresh reusing the same session record, extending idle expiry without extending absolute lifetime.
 
-These tests use the two disposable PostgreSQL 18 databases configured in GitHub Actions. The latest full run [#99](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47569248405) passed all 15 protocol/security tests, both Docker builds, and the Aspire runtime smoke test. They do not touch production databases or secrets.
+These tests use the two disposable PostgreSQL 18 databases configured in GitHub Actions. The baseline run [#102](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47569737229) passed all 15 protocol/security tests, both Docker builds, and the Aspire runtime smoke test. Later review-hardening commits are subject to their own follow-up workflow run and are not covered by #102. They do not touch production databases or secrets.
 
 The multi-host tests create independent `WebApplicationFactory` host instances that share PostgreSQL and the Data Protection key ring. They validate cross-host cookie/session continuity and database-backed concurrency, but do not kill an OS process during an in-flight token request; that remains a separate final resilience exercise.
 
@@ -76,3 +76,6 @@ The multi-host tests create independent `WebApplicationFactory` host instances t
 - The Data Protection key ring is persisted but not encrypted with a production key-encryption mechanism.
 - No production key rotation, retention cleanup, distributed database failover or disaster-recovery exercise has been performed.
 - No deployment, package publication, production configuration or architecture ADR acceptance is implied.
+
+
+See [BFF POC implementation review](bff-poc-code-review.md) for code-review findings addressed and remaining production blockers.
