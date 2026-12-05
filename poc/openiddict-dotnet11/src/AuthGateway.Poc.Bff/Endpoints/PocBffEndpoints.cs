@@ -1,0 +1,57 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Antiforgery;
+
+namespace AuthGateway.Poc.Bff.Endpoints;
+
+public static class PocBffEndpoints
+{
+    public static IEndpointRouteBuilder MapPocBffEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/bff/login", () =>
+            Results.Challenge(
+                new AuthenticationProperties { RedirectUri = "/bff/session" },
+                [OpenIdConnectDefaults.AuthenticationScheme]));
+
+        endpoints.MapGet("/bff/session", async (HttpContext context) =>
+        {
+            var accessToken = await context.GetTokenAsync("access_token");
+            return Results.Json(new
+            {
+                authenticated = context.User.Identity?.IsAuthenticated == true,
+                hasServerSideAccessToken = !string.IsNullOrWhiteSpace(accessToken),
+                claims = context.User.Claims.Select(claim => new
+                {
+                    type = claim.Type,
+                    value = claim.Value
+                })
+            });
+        }).RequireAuthorization();
+
+        endpoints.MapGet("/bff/csrf", (HttpContext context, IAntiforgery antiforgery) =>
+        {
+            var tokens = antiforgery.GetAndStoreTokens(context);
+            return Results.Json(new { requestToken = tokens.RequestToken });
+        }).RequireAuthorization();
+
+        endpoints.MapPost("/bff/logout", async (
+            HttpContext context,
+            IAntiforgery antiforgery) =>
+        {
+            try
+            {
+                await antiforgery.ValidateRequestAsync(context);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                return Results.BadRequest();
+            }
+
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.NoContent();
+        }).RequireAuthorization();
+
+        return endpoints;
+    }
+}
