@@ -155,6 +155,8 @@ The central security lifecycle policy defines the proposed triggers. The protoco
 
 For self-contained access tokens, an API may continue accepting a token until expiry unless it checks online status or receives an effective revocation signal. The design must explicitly select an acceptable maximum exposure window.
 
+The exact consumer notification, Back-Channel Logout Token validation, delivery reliability, idempotency and local-session invalidation contract is specified in [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md). Token revocation and consumer logout notification are separate operations; neither should be treated as an instantaneous substitute for the other.
+
 ## 9. Browser cookie and CSRF contract
 
 For BFF consumer sessions, the proposed defaults are:
@@ -211,6 +213,7 @@ Before implementation:
 Related documents:
 - [Browser Client Integration](browser-client-integration.md)
 - [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
+- [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md)
 - [Registration and Consumer Client Access Policy](registration-and-client-access-policy.md)
 - [ADR-003: OIDC Protocol and Client Flow](../decisions/ADR-003-oidc-protocol-and-client-flow.md)
 
