@@ -155,7 +155,7 @@ The fallback connection strings are intended only for isolated CI PostgreSQL dat
 
 **Current evidence:** run #99 passed the 15-test PostgreSQL-backed protocol/security suite. It covers discovery/JWKS, exact and cross-client redirect isolation, mandatory PKCE, authorization-code replay, ID Token signature and claim validation, wrong-audience/expired-token rejection, BFF login and server-side token custody, refresh rotation/replay, and the durable session/refresh lifecycle.
 
-**Gate A:** not yet passed. Blazor WebAssembly browser integration and the remaining logout protocol work are still open; no implicit/hybrid flow or browser-held client secret/token is introduced.
+**Gate A:** not yet passed. Blazor WebAssembly browser integration and Back-Channel Logout remain open; RP-Initiated Logout is now covered by the POC flow and CI run #125. No implicit/hybrid flow or browser-held client secret/token is introduced.
 
 ### Stage B — BFF and Blazor WebAssembly
 
@@ -196,6 +196,8 @@ The fallback connection strings are intended only for isolated CI PostgreSQL dat
 **Gate D:** behavior is deterministic and compatible with the proposed RefreshTokenFamily boundary, or the mismatch is documented as a blocker.
 
 ### Stage E — Back-Channel Logout
+
+**Current evidence:** none yet. RP-Initiated Logout is implemented and CI-validated in run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381); this is a separate relying-party initiated flow and does not implement OP-to-client Back-Channel Logout.
 
 - Verify whether OpenIddict exposes supported extension points sufficient for OP-side BCL.
 - Implement only standards-based Logout Token generation and delivery in the spike if extension points are viable.
@@ -252,3 +254,18 @@ The spike is complete when all stages are tested or explicitly blocked, evidence
 3. The cost and maintenance impact of owning any protocol extension.
 
 The result must not silently convert a POC implementation into production architecture. Owner review is required before merge, package adoption or schema design.
+
+
+## 8. RP-Initiated Logout POC (2026-12-05)
+
+The isolated POC now exercises RP-Initiated Logout end to end:
+
+- OpenIddict discovery advertises the OP `end_session_endpoint` at `/connect/logout`.
+- The issuer validates the logout request and only permits registered post-logout redirect URIs; the disposable BFF client registers its exact callback URI.
+- The BFF exposes an authenticated, antiforgery-protected `POST /bff/logout/oidc` endpoint. It obtains the previously validated ID Token from the server-side ticket, revokes the local BFF session first, clears the local cookie, and then delegates redirect/state handling to the OIDC middleware.
+- The OP clears its issuer cookie and returns to the registered BFF signed-out callback. The test verifies state/callback handling and that the browser remains signed out.
+- The RP-Initiated Logout integration test also verifies antiforgery rejection and invalid/unregistered post-logout URI rejection. The protocol permits client identification through `id_token_hint`; the test does not incorrectly require a separate `client_id` parameter.
+
+**Validation:** workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) passed on commit `a3e37700d02ba263ed91840b5d8f81c63b8bb997`: AppHost build, API and BFF Docker builds, PostgreSQL-backed protocol/security tests, and Aspire runtime smoke all succeeded.
+
+**Scope limits:** this proves the RP-Initiated Logout path in the disposable POC only. It does not implement Back-Channel Logout delivery, global OP session management, refresh-token revocation on logout, production callback/state persistence policy, or production key management. It does not complete Gate A or authorize package extraction, ADR acceptance, merge or deployment.
