@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -377,13 +376,6 @@ public sealed class OpenIddictProtocolTests
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Development");
-                builder.ConfigureAppConfiguration((_, configuration) =>
-                    configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["Oidc:Authority"] = "https://localhost/",
-                        ["Oidc:ClientId"] = clientId,
-                        ["Oidc:ClientSecret"] = clientSecret
-                    }));
                 builder.ConfigureServices(services =>
                     services.Configure<OpenIdConnectOptions>(
                         OpenIdConnectDefaults.AuthenticationScheme,
