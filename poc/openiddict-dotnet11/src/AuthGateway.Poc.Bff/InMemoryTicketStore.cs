@@ -10,6 +10,9 @@ public sealed class InMemoryTicketStore : ITicketStore
 {
     private readonly ConcurrentDictionary<string, AuthenticationTicket> _tickets = new(StringComparer.Ordinal);
 
+    public bool HasServerSideAccessToken => _tickets.Values.Any(ticket =>
+        !string.IsNullOrWhiteSpace(ticket.Properties.GetTokenValue("access_token")));
+
     public Task<string> StoreAsync(AuthenticationTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
