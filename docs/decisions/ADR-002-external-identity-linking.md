@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-04
+- **Updated:** 2026-12-04 — multi-identity-per-account decision accepted
 
 ## Context
 
@@ -17,24 +18,34 @@ AI-Gateway's external authentication implementation already resolves an existing
 4. Email equality must never trigger automatic account linking or account merging.
 5. The consuming application identifies the central account using the Credentials token's (iss, sub) pair.
 6. Provider subjects are opaque identifiers. Do not lowercase, parse or reinterpret them.
+7. **One Credentials Account may be linked to multiple ExternalIdentity records.** This is an accepted domain rule.
+8. Linking is explicit and requires an already authenticated Account plus proof of control of the new external identity.
+9. An ExternalIdentity already linked to a different Account cannot be moved through ordinary linking. Reject the attempt; account merging is a separate, out-of-scope process.
+10. Unlinking an external identity does not delete the Credentials Account or consumer-local profiles.
+11. The last usable sign-in method must not be removed unless an independently approved recovery method remains available.
+12. Account subject (Credentials sub) remains stable when external identities are linked or unlinked.
 
-## Proposed extension: multiple external identities per account
+## Account linking lifecycle
 
-Allowing one Account to link multiple external identities is the recommended direction, but is **not yet an accepted business rule**. It requires explicit decisions about linking, unlinking, recent authentication, recovery, and removal of the last sign-in method. Do not implement multi-identity account linking until that lifecycle is approved.
+The accepted cardinality and security invariants are defined above. The detailed operational lifecycle is documented in [Account Linking and External Identity Lifecycle](../architecture/account-linking-lifecycle.md).
 
-## Account linking
+The following details remain policy/implementation decisions and must be finalized before implementation:
+- exact recent-authentication/step-up freshness window;
+- behavior of existing sessions and refresh grants after unlink;
+- tombstone versus deletion/retention for unlinked external identities;
+- exact recovery process and any future account merge procedure;
+- profile claim refresh and conflict policy;
+- audit event schema, retention and access.
 
-Linking another provider identity requires:
-- an already authenticated Credentials account;
-- proof of control of the new external identity;
-- protection against callback/provider mix-up;
-- a policy for recent authentication or step-up;
-- audit events and a recovery path.
-
-Unlinking must not delete the Credentials account or consumer-local profiles. The last usable authentication method must not be removed unless a separately approved recovery method exists.
-
-The exact UX, re-authentication window, recovery policy and unlink restrictions remain open.
+These open details do not reopen the accepted one-to-many Account–ExternalIdentity relationship or permit email-based auto-linking.
 
 ## Consequences
 
-The conceptual model separates Account from ExternalIdentity. A single provider/subject pair must be unique globally within the Credentials issuer's trusted external identity namespace. Whether multiple ExternalIdentity records may be linked to one Account remains proposed. Email uniqueness and account recovery are separate policy decisions.
+- The conceptual relationship is Account 1 to 0..N ExternalIdentity.
+- A unique constraint on (trusted issuer/provider namespace, exact subject) is required.
+- AccountId is required on each linked ExternalIdentity.
+- Account creation with the first ExternalIdentity must be atomic.
+- Adding an ExternalIdentity to an existing Account must be atomic and concurrency-safe.
+- Consumers continue to use validated Credentials (iss, sub), never upstream provider subjects.
+- Linking/unlinking operations require security audit events.
+- Email uniqueness and account recovery remain separate policy decisions.
