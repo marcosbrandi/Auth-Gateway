@@ -72,7 +72,7 @@ The external provider subject and Auth-Gateway subject are different namespaces.
 
 ## 3. User-level provider preferences
 
-**Accepted responsibility split:** Auth-Gateway administrators own global provider configuration and OAuth client auth-gateway; authenticated users own the enable/disable preference for their linked external identities; consumer-client owners control the separate per-client allowlist. Detailed account-wide versus per-client preference semantics remain open.
+**Accepted responsibility split:** Auth-Gateway administrators own global provider configuration and OIDC client is registered with Auth-Gateway; authenticated users own the enable/disable preference for their linked external identities; consumer-client owners control the separate per-client allowlist. Detailed account-wide versus per-client preference semantics remain open.
 
 Provider availability has three independent policy layers:
 1. Auth-Gateway administrator configures and globally enables the provider instance, including the upstream ClientId and ClientSecret.
