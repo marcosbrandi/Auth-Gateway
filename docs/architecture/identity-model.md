@@ -70,7 +70,20 @@ For a consuming application, the stable central identity is:
 
 The external provider subject and Credentials subject are different namespaces. A consumer must never store a Google/GitHub subject as though it were the Credentials sub.
 
-## 3. Account and external identity lifecycle
+## 3. User-level provider preferences
+
+Provider availability has three independent policy layers:
+1. Credentials administrator configures and globally enables the provider instance, including the upstream ClientId and ClientSecret.
+2. An authorized consumer OIDC client owner selects which globally enabled instances that application may offer.
+3. The authenticated Account owner links their own ExternalIdentity and enables or disables it for future sign-ins.
+
+The user's preference cannot override global provider disablement or the requesting OIDC client's allowlist. A user cannot enable an identity that has not been linked; connecting requires an authenticated linking flow and proof of control of the external identity. Email matching is never sufficient.
+
+**Enable, disable and unlink are distinct:** disabling blocks future sign-in through that linked identity but retains the association; unlinking removes the association and follows the separate account-linking safeguards. Disabling a provider globally overrides all user preferences.
+
+The preferred initial behavior is account-wide user enablement, with global and per-client policy evaluated independently on every login transaction. Whether enablement should instead vary by consumer client remains open. See [User-Level External Provider Preferences](user-provider-preferences.md).
+
+## 4. Account and external identity lifecycle
 
 The Account–ExternalIdentity relationship is **one-to-many**. Multiple providers (or distinct identities at a provider) may be linked to one Account, but only through an explicit authenticated flow.
 
@@ -87,7 +100,7 @@ Accepted invariants:
 
 Open implementation policies include exact step-up freshness, session/refresh-grant revocation after unlink, unlinked-identity retention, recovery process, audit retention and provider profile refresh. See [Account Linking and External Identity Lifecycle](account-linking-lifecycle.md).
 
-## 4. Email and profile attributes
+## 5. Email and profile attributes
 
 Email and display name are profile/contact attributes, not identity keys.
 
@@ -99,7 +112,7 @@ Email and display name are profile/contact attributes, not identity keys.
 
 The AI-Gateway implementation requires an explicit verified-email claim in its current multi-user branch. Credentials should retain that security lesson while defining a provider-neutral verification contract.
 
-## 5. Application-local identity
+## 6. Application-local identity
 
 Each consuming application maintains a local user record keyed by the validated central issuer/subject pair. The local record may contain:
 - application-specific display/preferences;
