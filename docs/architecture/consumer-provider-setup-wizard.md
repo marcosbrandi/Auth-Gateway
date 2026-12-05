@@ -68,7 +68,7 @@ The page generates a JSON snippet containing only consumer-safe settings, for ex
 
 ```json
 {
-  "Auth-Gateway": {
+  "AuthGateway": {
     "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [
@@ -113,7 +113,7 @@ Illustrative JSON:
 
 ```json
 {
-  "Auth-Gateway": {
+  "AuthGateway": {
     "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [ "google", "microsoft-workforce" ]
@@ -129,7 +129,7 @@ A different application may select GitHub and Google:
 
 ```json
 {
-  "Auth-Gateway": {
+  "AuthGateway": {
     "Authority": "https://auth-gateway.example.com",
     "ClientId": "ai-gateway-web",
     "Providers": [ "github", "google" ]
