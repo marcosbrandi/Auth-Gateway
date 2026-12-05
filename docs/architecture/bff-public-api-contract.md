@@ -215,7 +215,7 @@ Before freezing the public API, tests must cover:
 - Ticket persistence across process restart and multiple BFF replicas.
 - Concurrent renew/remove and no resurrection after revocation.
 - Refresh rotation, replay, concurrency and lost response.
-- Local logout, RP-Initiated Logout and Back-Channel Logout as distinct flows.
+- Local logout, RP-Initiated Logout and Back-Channel Logout as distinct flows, using the [BFF Logout Protocol Integration](bff-logout-protocol-integration.md) contract.
 - Cross-client isolation for ticket lookup, refresh, logout and Back-Channel Logout.
 - Generated template builds and runs through Docker + .NET Aspire.
 
@@ -238,7 +238,7 @@ These are implementation observations, not a final package API or accepted secur
 - Data Protection key management and ticket payload protection implementation.
 - EF Core schema ownership and whether session persistence is a dedicated DbContext or consumer-provided model.
 - Refresh coordination/lease and replay semantics.
-- Exact logout endpoints and Back-Channel Logout persistence/idempotency contract.
+- Exact logout endpoints and Back-Channel Logout persistence/idempotency contract; see [BFF Logout Protocol Integration](bff-logout-protocol-integration.md), still proposed and not implemented.
 - How consumer-specific session display fields are projected.
 - Whether BFF serves Blazor WASM assets or sits behind a same-origin reverse proxy.
 
