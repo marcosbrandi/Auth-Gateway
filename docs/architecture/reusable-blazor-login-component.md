@@ -66,7 +66,7 @@ The consuming application chooses its preferred providers in its own configurati
 
 ```json
 {
-  "Auth-Gateway": {
+  "AuthGateway": {
     "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [ "google", "microsoft" ]
