@@ -84,6 +84,9 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(
             "https://localhost/connect/token",
             root.GetProperty("token_endpoint").GetString());
+        Assert.AreEqual(
+            "https://localhost/connect/logout",
+            root.GetProperty("end_session_endpoint").GetString());
 
         var methods = root.GetProperty("code_challenge_methods_supported")
             .EnumerateArray()
@@ -91,6 +94,23 @@ public sealed class OpenIddictProtocolTests
             .ToArray();
 
         CollectionAssert.Contains(methods, "S256");
+    }
+
+    [TestMethod]
+    public async Task EndSessionEndpoint_RejectsUnregisteredPostLogoutRedirectUri()
+    {
+        var query = QueryString.Create(new Dictionary<string, string?>
+        {
+            ["client_id"] = "rockpedia-bff-poc",
+            ["post_logout_redirect_uri"] = "https://attacker.example/logout",
+            ["state"] = "test-state"
+        });
+
+        using var response = await _client.GetAsync("/connect/logout" + query);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.AreEqual("invalid_request", document.RootElement.GetProperty("error").GetString());
     }
 
     [TestMethod]
