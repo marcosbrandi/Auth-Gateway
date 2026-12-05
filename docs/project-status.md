@@ -45,13 +45,13 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
-3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md), [durable session-store model](architecture/bff-durable-session-store.md), [persistence/refresh coordination ADR](architecture/adr-bff-durable-session-and-refresh-coordination.md) and [BFF refresh protocol integration](architecture/bff-refresh-protocol-integration.md) against the isolated .NET 11 POC evidence. Complete the outstanding cross-client isolation, OS-process crash/failover, Blazor browser, logout and key-protection gates before deciding whether to accept or revise the dedicated EF context, distributed single-flight, fencing and ambiguous-outcome reauthentication proposals. Do not publish packages, create production migrations or treat the API sketch as final.
+3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md), [durable session-store model](architecture/bff-durable-session-store.md), [persistence/refresh coordination ADR](architecture/adr-bff-durable-session-and-refresh-coordination.md) and [BFF refresh protocol integration](architecture/bff-refresh-protocol-integration.md) against the isolated .NET 11 POC evidence and the proposed [BFF Logout Protocol Integration](architecture/bff-logout-protocol-integration.md). Complete the outstanding cross-client isolation, OS-process crash/failover, Blazor browser, RP-Initiated Logout, Back-Channel Logout and key-protection gates before deciding whether to accept or revise the dedicated EF context, distributed single-flight, fencing and ambiguous-outcome reauthentication proposals. Do not publish packages, create production migrations or treat the API sketch as final.
 4. Decide whether first release includes a central account-management UI.
 5. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
 6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
 7. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
 8. Define MFA/step-up and security-event audit scope.
-9. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
+9. Continue the isolated OpenIddict/.NET 11 POC: the Authorization Code + PKCE issuer/BFF flow, durable BFF ticket persistence, refresh rotation/coordination and Aspire Docker smoke test are implemented in the separate POC branch. The current next gates are cross-client isolation, OS-process crash/failover, browser integration, logout protocols and production key protection; do not confuse the spike with delivered product code.
 10. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
 11. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
 12. Validate Google/GitHub browser federation and a first consuming application.
@@ -77,7 +77,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | PostgreSQL persistence | Not implemented |
-| Automated security tests | Product tests not implemented; isolated POC has 15 protocol/security tests passing in baseline CI; later hardening commits await their follow-up CI result |
+| Automated security tests | Product tests not implemented; POC baseline 15/15 protocol/security tests, Docker builds and Aspire smoke passed in CI #109/#110; cross-client isolation test is under validation in #112 after correcting its test backchannel setup |
 | Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
