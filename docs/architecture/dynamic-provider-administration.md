@@ -107,7 +107,7 @@ For OIDC configuration:
 - Never forward client secrets to arbitrary URLs or include them in diagnostic output.
 - Do not allow arbitrary token, authorization or JWKS endpoint overrides without protocol-specific validation and security review.
 - Validate state, nonce, PKCE, issuer, audience, signatures and callback/provider binding during authentication.
-- Keep provider auth-gateway out of browser responses, logs, exception messages and telemetry.
+- Keep provider credentials out of browser responses, logs, exception messages and telemetry.
 
 A provider's metadata URL is not safe merely because it was entered by an administrator. The backend must enforce outbound request policy.
 
