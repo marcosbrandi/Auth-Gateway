@@ -30,6 +30,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Proposed reusable consumer integration architecture: `AuthGateway.Bff`, optional `AuthGateway.Bff.EntityFrameworkCore`, and consumer-oriented `AuthGateway.Templates`; each consumer owns its own BFF/session boundary. Package APIs, persistence contract and templates remain unimplemented and unapproved.
 - [x] Reviewed the disposable BFF POC for extraction readiness; documented blockers, security gaps, reusable boundaries and staged extraction plan in [BFF POC Technical Review](architecture/bff-poc-extraction-review.md). This is a code review/documentation result, not a production-readiness approval.
 - [x] Drafted a proposed `AuthGateway.Bff` public API/configuration contract, endpoint DTOs, persistence boundaries and required test gates in [BFF Public API Contract](architecture/bff-public-api-contract.md); it is not implemented or approved.
+- [x] Drafted a consumer-owned durable BFF session/ticket persistence model, including opaque handle hashing, protected ticket payloads, lifecycle metadata and refresh concurrency caveats in [BFF Durable Session Store](architecture/bff-durable-session-store.md); no schema or migration is approved.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
@@ -44,7 +45,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
-3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md) and settle the durable session-store design; do not publish packages or treat the API sketch as final.
+3. Review the proposed [BFF public API contract](architecture/bff-public-api-contract.md) and [durable session-store model](architecture/bff-durable-session-store.md), then settle the refresh concurrency and Data Protection strategy; do not publish packages or treat the API sketch as final.
 4. Decide whether first release includes a central account-management UI.
 5. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
 6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
