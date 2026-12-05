@@ -85,6 +85,15 @@ The initial executable scaffold has been committed:
 
 **Validation status:** scaffold committed, but restore, build, container startup and HTTP health checks have not yet been executed. No test stage is passed. The next action is to validate this scaffold through the Docker/Aspire workflow before adding protocol behavior.
 
+From this directory, the intended local startup sequence is:
+
+```powershell
+dotnet tool restore
+dotnet tool run aspire -- run
+```
+
+Aspire must build and run the API from its Dockerfile and start PostgreSQL as a container. Confirm the API's `/health/live` endpoint and both container states before marking the scaffold validated.
+
 ## 6. Test stages and gates
 
 ### Stage A — Protocol baseline
