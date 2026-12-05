@@ -2,31 +2,29 @@
 
 **Status:** Accepted development baseline  
 **Scope:** Local development only  
-**Date:** 2026-12-05
+**Date:** 2026-12-04
 
 ## 1. Scope and boundary
 
-The immediate engineering priority is the local development environment (DEV) for AI-Gateway, Auth-Gateway and Rockpedia.
+The immediate engineering priority is local DEV for AI-Gateway, Auth-Gateway and Rockpedia.
 
-Every application and infrastructure service that is part of DEV must run in Docker containers. The developer may use an IDE, terminal and browser on the host machine, but application runtimes, databases, supporting services, build/test SDKs and migration tooling must execute in containers.
+.NET Aspire is mandatory for orchestration. Docker is mandatory for application and infrastructure execution. The developer may use an IDE, terminal and browser on the host, but application workloads, databases, supporting services and reproducible build/test/migration workloads must execute in containers.
 
-This document does not decide HML or PRD. Their topology, hosting, domains, deployment pipelines and shared infrastructure must be designed together across the three projects. The VPS/GHCR deployment material is future reference only and must not drive current DEV implementation.
+This document does not decide HML or PRD. Their topology, hosting, domains, deployment pipelines and shared infrastructure must be designed together across the three projects. VPS/GHCR deployment material is future reference only and must not drive current DEV implementation.
 
 ## 2. Accepted principles
 
-1. **Docker is mandatory in DEV.** Do not require developers to install or run application runtimes or databases directly on the host.
-2. **Docker Compose is the baseline orchestrator** for local containers until a concrete integrated workflow demonstrates a better fit.
-5. **Projects remain independently runnable.** A developer can run only AI-Gateway, Auth-Gateway or Rockpedia, without starting the other application containers.
-6. **Integrated development shares infrastructure.** When multiple projects run together, they use one shared local PostgreSQL service rather than starting redundant PostgreSQL containers.
-7. **Database isolation remains mandatory.** The shared PostgreSQL server contains a separate database and least-privilege database user for each application:
-   - AI-Gateway: database/user dedicated to AI-Gateway.
-   - Auth-Gateway: database/user dedicated to Auth-Gateway.
-   - Rockpedia: database/user dedicated to Rockpedia.
-8. **No shared application tables or cross-database joins.** Sharing a PostgreSQL server is an infrastructure decision, not shared data ownership.
-9. **Container-to-container communication uses Docker DNS and networks.** Applications connect to PostgreSQL through Aspire service references/configuration and Docker-internal networking, not through a host-published address.
-10. **Persistent local data uses Docker volumes.** Container replacement must not erase developer databases.
-11. **Configuration and secrets stay outside images and source control.** Commit safe .env.example templates; ignore real .env files and local secret material.
-12. **Build, test and migration commands run in containers.** The host IDE may edit source and attach a debugger, but the documented, reproducible execution path must not depend on host-installed .NET or PostgreSQL runtimes.
+1. **Aspire is mandatory.** The Aspire AppHost defines and orchestrates the local application model, dependencies, service references, startup ordering and health-aware execution.
+2. **Docker is mandatory.** Application and infrastructure workloads run in containers; do not run application services or databases directly on the host.
+3. **Containerize Aspire application resources.** Aspire's default project-resource behavior can launch .NET applications as host processes. That is not acceptable for application workloads here. Use Docker/container resources (for example, Dockerfile-backed resources) and verify actual container execution.
+4. **Projects remain independently runnable.** A developer can work on AI-Gateway, Auth-Gateway or Rockpedia without starting the other application containers.
+5. **Integrated development shares infrastructure.** When multiple projects run together, they use one shared local PostgreSQL container rather than redundant PostgreSQL instances.
+6. **Database isolation remains mandatory.** PostgreSQL contains a separate database and least-privilege user for each application: AI-Gateway, Auth-Gateway and Rockpedia.
+7. **No shared application tables or cross-database joins.** Sharing a PostgreSQL server is an infrastructure decision, not shared data ownership.
+8. **Container-to-container communication uses Docker networking.** Applications use Aspire service references/configuration and Docker-internal networking, not host-published addresses.
+9. **Persistent local data uses Docker volumes.** Container replacement must not erase developer databases.
+10. **Configuration and secrets stay outside images and source control.** Commit safe .env.example templates; ignore real .env files and local secret material.
+11. **Build, test and migration workloads run in containers.** The host IDE may edit source and attach a debugger, but the reproducible execution path must not depend on host-installed .NET or PostgreSQL runtimes.
 
 ## 3. Two supported development modes
 
@@ -38,7 +36,7 @@ For example, Auth-Gateway development does not require Rockpedia or AI-Gateway a
 
 ### Integrated ecosystem mode
 
-AI-Gateway, Auth-Gateway and Rockpedia application containers can run simultaneously and join the same local development network. They share the PostgreSQL server process, but each application connects only to its own database and user.
+AI-Gateway, Auth-Gateway and Rockpedia application containers can run simultaneously on the local Docker network. They share one PostgreSQL server process, but each application connects only to its own database and user.
 
 The intended logical topology is:
 
@@ -47,6 +45,8 @@ Developer workstation
   IDE / terminal / browser
            |
        Docker Engine
+           |
+     Aspire AppHost
            |
    Shared DEV Docker network
       |          |          |
@@ -60,7 +60,7 @@ Developer workstation
        own DB/user own DB/user own DB/user
 ~~~
 
-The diagram describes the intended DEV topology, not an implemented Aspire AppHost.
+The diagram describes the intended DEV topology, not an implemented AppHost.
 
 ## 4. Aspire AppHost and cross-repository orchestration
 
@@ -72,9 +72,9 @@ The final ownership of the integrated AppHost is a cross-repository decision. Op
 
 The shared PostgreSQL resource must be represented once in the integrated Aspire application model. Individual project workflows may attach to that shared infrastructure rather than creating competing PostgreSQL instances. The exact Aspire composition mechanism, repository location, resource names and Docker network names remain open until the three repositories are reviewed together.
 
-Aspire project resources that run directly on the host do not satisfy this policy. Application workloads must be represented as Docker/container resources, using Dockerfiles or another supported container resource mechanism. A successful AppHost launch alone is not proof: acceptance requires verifying that the application processes are running inside Docker containers.
+Aspire project resources that run directly on the host do not satisfy this policy. Application workloads must be represented as Docker/container resources, using Dockerfiles or another supported container resource mechanism. A successful AppHost launch alone is not proof: acceptance requires verifying that application processes are running inside Docker containers.
 
-Docker Compose may be generated or used as an auxiliary interoperability artifact where useful, but it must not become a second, independently maintained source of truth alongside Aspire.
+Docker Compose is not the primary developer workflow or a parallel source of truth. It may be generated or used as an auxiliary interoperability artifact where useful, while Aspire remains the entry point and source of truth.
 
 ## 5. Database isolation and initialization
 
@@ -91,7 +91,7 @@ The shared PostgreSQL container is an infrastructure convenience only.
 ## 6. Ports, persistence and secrets
 
 - Publish host ports only when a developer-facing tool needs host access, and bind them to loopback where practical.
-- Application containers should communicate over Docker networks using service names.
+- Application containers should communicate over Docker networks using service names and Aspire-provided configuration.
 - Use named volumes for PostgreSQL and any stateful supporting service.
 - Never bake secrets, .env files, OAuth client secrets or signing keys into images.
 - Keep per-project credentials distinct even though the PostgreSQL server is shared.
@@ -100,23 +100,23 @@ The shared PostgreSQL container is an infrastructure convenience only.
 
 ## 7. Build, test and debugging
 
-The repository must provide documented Docker-based commands for:
+The repository must provide documented Aspire/Docker-based commands and workflows for:
 
 - restoring and building the solution;
 - running unit and integration tests;
 - starting the application and its required local dependencies;
 - applying that application's EF Core migrations;
-- inspecting logs and health status;
+- inspecting logs and health status through Aspire and Docker;
 - stopping containers without deleting persistent volumes;
 - deliberately resetting only that application's local database when needed.
 
-A .NET SDK container or application build container should perform SDK-dependent commands. The exact image, SDK pinning, bind-mount layout, cache strategy and debugging workflow will be selected when the solution scaffolding is created.
+The exact Windows workflow, SDK/tooling invocation, Dockerfile strategy, image caching, bind mounts and container debugging experience will be selected during solution scaffolding. These implementation details must preserve the requirement that application workloads execute in Docker.
 
-## 8. Aspire
+## 8. Aspire tooling boundary
 
-.NET Aspire may be evaluated as a developer-experience/orchestration layer, but it does not override the Docker-first rule. Any adopted Aspire workflow must demonstrably keep application and infrastructure processes containerized and must support both individual-project and integrated ecosystem workflows.
+Aspire is mandatory, not optional. Its AppHost defines and orchestrates the DEV application model. Docker is the execution environment for application and infrastructure workloads.
 
-Until that is proven, Docker Compose remains the documented baseline. Do not add Aspire or replace Compose merely for architectural fashion.
+The AppHost/IDE/CLI control-plane process is developer tooling. Its exact execution location (host tooling versus a containerized toolchain) remains an implementation detail to validate. This must not result in APIs, web applications, databases or other application services running outside Docker, nor require a host-installed PostgreSQL or application runtime.
 
 ## 9. Explicitly out of scope
 
@@ -124,8 +124,8 @@ Until that is proven, Docker Compose remains the documented baseline. Do not add
 - PRD topology, VPS layout, domains, reverse proxy and public TLS.
 - GHCR publication and production deployment workflows.
 - Shared production PostgreSQL placement, backups, monitoring and high availability.
-- Final ownership/repository location of the shared DEV infrastructure Compose definition.
-- Final Docker network/service names and exact AppHost and Docker resource names.
+- Final ownership/repository location of the integrated Aspire AppHost.
+- Final Aspire composition mechanism, Docker network/service names and exact resource names.
 
 These topics must be decided together across AI-Gateway, Auth-Gateway and Rockpedia rather than independently in this repository.
 
@@ -133,12 +133,13 @@ These topics must be decided together across AI-Gateway, Auth-Gateway and Rockpe
 
 The DEV setup is ready when:
 
-1. A clean Windows developer workstation with Docker Desktop can follow the repository instructions without installing .NET or PostgreSQL runtimes on the host.
-2. Each project can start its application containers independently.
-3. The three application containers can run together.
-4. Integrated mode uses exactly one shared PostgreSQL container.
-5. Each application can connect only with its own database credentials.
-6. Stopping/recreating application containers preserves database contents.
-7. Build, test and migration commands are reproducible in containers.
-8. No real secret or local database file is tracked by Git.
-9. The workflow does not require HML or PRD infrastructure.
+1. A clean Windows developer workstation with Docker Desktop can follow the repository instructions.
+2. Aspire is the supported entry point for starting and observing the development application model.
+3. Each project can start its application containers independently.
+4. The three application containers can run together.
+5. Integrated mode uses exactly one shared PostgreSQL container.
+6. Each application can connect only with its own database credentials.
+7. Stopping/recreating application containers preserves database contents.
+8. Build, test and migration workloads are reproducible in containers.
+9. No real secret or local database file is tracked by Git.
+10. The workflow does not require HML or PRD infrastructure.
