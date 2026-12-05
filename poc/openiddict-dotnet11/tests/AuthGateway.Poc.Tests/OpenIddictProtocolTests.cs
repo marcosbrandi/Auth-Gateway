@@ -170,4 +170,137 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
         Assert.AreEqual("/", response.Headers.Location?.OriginalString);
     }
+
+    [TestMethod]
+    public async Task AuthorizationCodeFlow_CompletesPkceAndRejectsAuthorizationCodeReplay()
+    {
+        const string redirectUri = "http://localhost:7002/signin-oidc";
+        const string nonce = "poc-nonce-2026";
+        const string state = "poc-state-2026";
+        const string verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        const string challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSofte4";
+
+        var authorizationQuery = QueryString.Create(new Dictionary<string, string>
+        {
+            ["client_id"] = "rockpedia-poc",
+            ["response_type"] = "code",
+            ["scope"] = "openid profile",
+            ["redirect_uri"] = redirectUri,
+            ["state"] = state,
+            ["nonce"] = nonce,
+            ["code_challenge"] = challenge,
+            ["code_challenge_method"] = "S256"
+        });
+
+        var authorizationPath = "/connect/authorize" + authorizationQuery;
+        using var unauthenticatedResponse = await _client.GetAsync(authorizationPath);
+        Assert.AreEqual(HttpStatusCode.Redirect, unauthenticatedResponse.StatusCode);
+
+        var loginUri = new Uri(_client.BaseAddress!, unauthenticatedResponse.Headers.Location);
+        Assert.AreEqual("/test/login", loginUri.AbsolutePath);
+        var loginQuery = QueryHelpers.ParseQuery(loginUri.Query);
+        Assert.IsTrue(loginQuery.TryGetValue("returnUrl", out var returnUrlValues));
+        var returnUrl = returnUrlValues.ToString();
+        Assert.AreEqual(authorizationPath, returnUrl);
+
+        using var loginPageResponse = await _client.GetAsync(loginUri.PathAndQuery);
+        Assert.AreEqual(HttpStatusCode.OK, loginPageResponse.StatusCode);
+
+        var loginHtml = await loginPageResponse.Content.ReadAsStringAsync();
+        var tokenMatch = Regex.Match(
+            loginHtml,
+            @"name=""__RequestVerificationToken"" value=""([^""]+)""");
+        Assert.IsTrue(tokenMatch.Success, "The login form must contain an antiforgery request token.");
+
+        var antiforgeryCookies = GetCookiePairs(loginPageResponse);
+        Assert.IsNotEmpty(antiforgeryCookies, "The login page must issue an antiforgery cookie.");
+
+        using var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/test/login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["username"] = "poc-user",
+                ["password"] = "poc-password",
+                ["returnUrl"] = returnUrl,
+                ["__RequestVerificationToken"] = WebUtility.HtmlDecode(tokenMatch.Groups[1].Value)
+            })
+        };
+        loginRequest.Headers.Add("Cookie", string.Join("; ", antiforgeryCookies));
+
+        using var loginResponse = await _client.SendAsync(loginRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, loginResponse.StatusCode);
+        Assert.AreEqual(returnUrl, loginResponse.Headers.Location?.OriginalString);
+
+        var sessionCookies = GetCookiePairs(loginResponse)
+            .Where(cookie => cookie.StartsWith("authgateway-poc.session=", StringComparison.Ordinal))
+            .ToArray();
+        Assert.IsNotEmpty(sessionCookies, "Successful login must issue the server-side session cookie.");
+
+        using var authenticatedRequest = new HttpRequestMessage(HttpMethod.Get, authorizationPath);
+        authenticatedRequest.Headers.Add("Cookie", string.Join("; ", sessionCookies));
+
+        using var callbackResponse = await _client.SendAsync(authenticatedRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, callbackResponse.StatusCode);
+        Assert.IsNotNull(callbackResponse.Headers.Location);
+
+        var callbackUri = callbackResponse.Headers.Location.IsAbsoluteUri
+            ? callbackResponse.Headers.Location
+            : new Uri(new Uri(redirectUri), callbackResponse.Headers.Location);
+        Assert.AreEqual(redirectUri, callbackUri.GetLeftPart(UriPartial.Path));
+
+        var callbackQuery = QueryHelpers.ParseQuery(callbackUri.Query);
+        Assert.IsTrue(callbackQuery.TryGetValue("code", out var codeValues));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(codeValues.ToString()));
+        Assert.AreEqual(state, callbackQuery["state"].ToString());
+        var authorizationCode = codeValues.ToString();
+
+        var tokenRequestValues = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = "rockpedia-poc",
+            ["redirect_uri"] = redirectUri,
+            ["code"] = authorizationCode,
+            ["code_verifier"] = verifier
+        };
+
+        using var tokenResponse = await _client.PostAsync(
+            "/connect/token",
+            new FormUrlEncodedContent(tokenRequestValues));
+        Assert.AreEqual(HttpStatusCode.OK, tokenResponse.StatusCode);
+
+        using var tokenDocument = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
+        var tokenRoot = tokenDocument.RootElement;
+        Assert.IsTrue(tokenRoot.TryGetProperty("access_token", out var accessToken));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(accessToken.GetString()));
+        Assert.IsTrue(tokenRoot.TryGetProperty("id_token", out var idToken));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(idToken.GetString()));
+
+        var idTokenParts = idToken.GetString()!.Split('.');
+        Assert.AreEqual(3, idTokenParts.Length, "The ID Token must be a compact signed JWT.");
+        var payload = idTokenParts[1].Replace('-', '+').Replace('_', '/');
+        payload = payload.PadRight(payload.Length + ((4 - payload.Length % 4) % 4), '=');
+        using var idTokenPayload = JsonDocument.Parse(Convert.FromBase64String(payload));
+        Assert.AreEqual(nonce, idTokenPayload.RootElement.GetProperty("nonce").GetString());
+        Assert.AreEqual("https://localhost/", idTokenPayload.RootElement.GetProperty("iss").GetString());
+        Assert.AreEqual("rockpedia-poc", idTokenPayload.RootElement.GetProperty("aud").GetString());
+
+        using var replayResponse = await _client.PostAsync(
+            "/connect/token",
+            new FormUrlEncodedContent(tokenRequestValues));
+        Assert.AreEqual(HttpStatusCode.BadRequest, replayResponse.StatusCode,
+            "An authorization code must be single-use.");
+    }
+
+    private static string[] GetCookiePairs(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var values))
+        {
+            return [];
+        }
+
+        return values
+            .Select(value => value.Split(';', 2)[0])
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .ToArray();
+    }
 }
