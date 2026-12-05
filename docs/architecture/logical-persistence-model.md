@@ -258,6 +258,8 @@ Do not create physical entities, ORM configurations, migrations, indexes or prod
 
 ## References
 
+- [.NET OpenID Provider Library Evaluation](dotnet-oidc-library-evaluation.md)
+
 - [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md)
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md)
 - [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
