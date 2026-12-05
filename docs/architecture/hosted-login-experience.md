@@ -75,6 +75,8 @@ Provider policy should support:
 
 Do not expose provider secrets or provider registration details to consumers or the browser. For OIDC, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be validated against SSRF, DNS-rebinding and credential-exfiltration risks.
 
+Consumer-client owners should be able to manage their provider allowlist and generate the matching local JSON configuration through the [Consumer Application Provider Setup Wizard](consumer-provider-setup-wizard.md). The generated `Credentials:Providers` list is a local presentation preference; the server-side client allowlist remains authoritative.
+
 ## 4. Authorization flow
 
 1. The consumer starts a standard OIDC Authorization Code + PKCE request.
@@ -159,7 +161,7 @@ Each consumer:
 Before implementation:
 1. Approve hosted login and per-client provider policy.
 2. Decide public issuer URL and hosting.
-3. Define client registration fields and ownership permissions, including display name, optional logo, consumer-selected allowed providers and exact redirect/logout URIs.
+3. Define client registration fields and ownership permissions, including display name, optional logo, consumer-selected allowed providers, generated consumer JSON configuration and exact redirect/logout URIs.
 4. Decide account registration, blocked-account and recovery behavior.
 5. Decide BFF/SPA client flow and browser cookie/token lifecycle.
 6. Verify the chosen UI and OIDC libraries against the no-JavaScript policy.
