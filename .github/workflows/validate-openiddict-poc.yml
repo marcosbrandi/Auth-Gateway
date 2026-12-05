@@ -143,6 +143,6 @@ jobs:
           curl -fsS http://localhost:7001/health/live
           curl -fsS http://localhost:7002/health/live
           curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o /dev/null http://localhost:7002/bff/login
-          grep -qiE '^Location: http://localhost:7001/connect/authorize\\?' "$RUNNER_TEMP/bff-login.headers"
+          grep -qiE '^Location: http://localhost:7001/connect/authorize\?' "$RUNNER_TEMP/bff-login.headers"
           grep -qi 'client_id=rockpedia-bff-poc' "$RUNNER_TEMP/bff-login.headers"
           grep -qi 'code_challenge_method=S256' "$RUNNER_TEMP/bff-login.headers"
