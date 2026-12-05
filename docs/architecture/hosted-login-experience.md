@@ -91,6 +91,8 @@ Consumer-client owners should be able to manage their provider allowlist and gen
 
 The hosted page must not accept an arbitrary return URL or redirect destination. It must not infer a client from an untrusted returnUrl parameter. The OIDC client_id and registered redirect URI are authoritative.
 
+A valid Auth-Gateway browser session may be reused for SSO, but it never bypasses the requesting client's access/assignment, provider, scope, audience or consent policy. These checks run for every authorization request, including when the user is already signed in. If the current session's authentication provider does not satisfy the requesting client's provider policy, the proposed behavior is fresh authentication through a permitted provider or denial; see [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md).
+
 ## 5. Public URL behavior
 
 The public entry point should be the standard authorization endpoint, not a standalone login form that accepts arbitrary redirect URLs.
