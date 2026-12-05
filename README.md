@@ -311,7 +311,13 @@ An authenticated user will have an account page to manage their own external sig
 
 A sign-in is permitted only when the provider is globally enabled, the requesting consumer OIDC client allows it, and the user's linked identity is enabled. User preferences cannot override global or per-client restrictions.
 
-See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md). This account-management capability is proposed and not implemented.\n\n## Credentials administrators and bootstrap\n\nThe Credentials administration portal uses the same upstream federated authentication as consumer applications. The first Credentials Administrator is provisioned through the protected appsettings/environment bootstrap mechanism defined for the original Credentials design. Bootstrap is idempotent and must not reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Credentials accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Credentials administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.\n\nSee [Credentials Account Registration and Administration](docs/architecture/credentials-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
+See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md). This account-management capability is proposed and not implemented.
+
+## Credentials administrators and bootstrap
+
+The Credentials administration portal uses the same upstream federated authentication as consumer applications. The first Credentials Administrator is provisioned through the protected appsettings/environment bootstrap mechanism defined for the original Credentials design. Bootstrap is idempotent and must not reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Credentials accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Credentials administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
+
+See [Credentials Account Registration and Administration](docs/architecture/credentials-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
 
 ## Technology and architecture direction
 
@@ -351,7 +357,8 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 | Stable external identity key (`iss` + `sub`) | Accepted direction |
 | Multiple external identities per Credentials account | Cardinality and core linking invariants accepted |
 | Consumer-owned local profiles and authorization | Accepted direction |
-| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |\n| Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
+| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |
+| Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
 | Credentials-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
 | Reusable `Credentials.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
 | OpenIddict selection | Candidate; evaluation pending |
@@ -371,7 +378,8 @@ docs/
     account-linking-lifecycle.md
     account-linking-security-policy.md
     browser-client-integration.md
-    hosted-login-experience.md\n    dynamic-provider-administration.md
+    hosted-login-experience.md
+    dynamic-provider-administration.md
     reusable-blazor-login-component.md
     vertical-slice-example.md
   operations/
@@ -381,7 +389,8 @@ docs/
     ADR-002-external-identity-linking.md
     ADR-003-oidc-protocol-and-client-flow.md
     ADR-004-application-architecture.md
-    ADR-005-hosting-and-deployment.md\n    ADR-006-dynamic-provider-registry.md
+    ADR-005-hosting-and-deployment.md
+    ADR-006-dynamic-provider-registry.md
   research/
     ai-gateway-extraction.md
     oidc-server-library-evaluation.md
