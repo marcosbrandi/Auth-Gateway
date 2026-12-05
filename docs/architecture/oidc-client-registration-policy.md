@@ -220,14 +220,15 @@ Before implementation:
 2. Decide the Client Manager delegation boundary and redirect URI change workflow.
 3. Define the first resource audience and scopes for Rockpedia and AI-Gateway.
 4. Select confidential-client authentication and secret rotation behavior.
-5. Define environment isolation and client suspension semantics.
+5. Define environment isolation, client suspension and Back-Channel Logout callback registration/validation.
 6. Integrate provider allowlist management with the existing consumer setup wizard.
-7. Validate the registration model in the OIDC server library proof of concept.
+7. Validate the registration model, Logout Token metadata and callback behavior in the OIDC server library proof of concept.
 
 Related documents:
 - [Hosted Login Experience](hosted-login-experience.md)
 - [Consumer Application Provider Setup Wizard](consumer-provider-setup-wizard.md)
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md)
+- [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md)
 - [Registration and Consumer Client Access Policy](registration-and-client-access-policy.md)
 - [ADR-003: OIDC Protocol and Client Flow](../decisions/ADR-003-oidc-protocol-and-client-flow.md)
 
