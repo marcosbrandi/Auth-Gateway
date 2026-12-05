@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
@@ -264,6 +266,15 @@ public sealed class OpenIddictProtocolTests
             ["code_verifier"] = verifier
         };
 
+        var invalidVerifierValues = new Dictionary<string, string>(tokenRequestValues)
+        {
+            ["code_verifier"] = verifier + "x"
+        };
+        using var invalidVerifierResponse = await _client.PostAsync(
+            "/connect/token",
+            new FormUrlEncodedContent(invalidVerifierValues));
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalidVerifierResponse.StatusCode);
+
         using var tokenResponse = await _client.PostAsync(
             "/connect/token",
             new FormUrlEncodedContent(tokenRequestValues));
@@ -278,18 +289,65 @@ public sealed class OpenIddictProtocolTests
 
         var idTokenParts = idToken.GetString()!.Split('.');
         Assert.AreEqual(3, idTokenParts.Length, "The ID Token must be a compact signed JWT.");
-        var payload = idTokenParts[1].Replace('-', '+').Replace('_', '/');
-        payload = payload.PadRight(payload.Length + ((4 - payload.Length % 4) % 4), '=');
-        using var idTokenPayload = JsonDocument.Parse(Convert.FromBase64String(payload));
-        Assert.AreEqual(nonce, idTokenPayload.RootElement.GetProperty("nonce").GetString());
-        Assert.AreEqual("https://localhost/", idTokenPayload.RootElement.GetProperty("iss").GetString());
-        Assert.AreEqual("rockpedia-poc", idTokenPayload.RootElement.GetProperty("aud").GetString());
+
+        using var idTokenHeader = JsonDocument.Parse(DecodeBase64Url(idTokenParts[0]));
+        Assert.AreEqual("RS256", idTokenHeader.RootElement.GetProperty("alg").GetString());
+
+        using var discoveryResponse = await _client.GetAsync("/.well-known/openid-configuration");
+        discoveryResponse.EnsureSuccessStatusCode();
+        using var discovery = JsonDocument.Parse(await discoveryResponse.Content.ReadAsStringAsync());
+        var jwksUri = discovery.RootElement.GetProperty("jwks_uri").GetString();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(jwksUri));
+
+        using var jwksResponse = await _client.GetAsync(new Uri(jwksUri!));
+        jwksResponse.EnsureSuccessStatusCode();
+        using var jwks = JsonDocument.Parse(await jwksResponse.Content.ReadAsStringAsync());
+
+        var keyId = idTokenHeader.RootElement.GetProperty("kid").GetString();
+        var signingKey = jwks.RootElement.GetProperty("keys")
+            .EnumerateArray()
+            .Single(key => key.GetProperty("kid").GetString() == keyId);
+        Assert.AreEqual("RSA", signingKey.GetProperty("kty").GetString());
+
+        using var rsa = RSA.Create();
+        rsa.ImportParameters(new RSAParameters
+        {
+            Modulus = DecodeBase64Url(signingKey.GetProperty("n").GetString()!),
+            Exponent = DecodeBase64Url(signingKey.GetProperty("e").GetString()!)
+        });
+
+        var signedContent = Encoding.ASCII.GetBytes($"{idTokenParts[0]}.{idTokenParts[1]}");
+        Assert.IsTrue(
+            rsa.VerifyData(
+                signedContent,
+                DecodeBase64Url(idTokenParts[2]),
+                HashAlgorithmName.SHA256,
+                RSASignaturePadding.Pkcs1),
+            "The ID Token signature must validate with the published signing key.");
+
+        using var idTokenPayload = JsonDocument.Parse(DecodeBase64Url(idTokenParts[1]));
+        var claims = idTokenPayload.RootElement;
+        Assert.AreEqual(nonce, claims.GetProperty("nonce").GetString());
+        Assert.AreEqual("https://localhost/", claims.GetProperty("iss").GetString());
+        Assert.AreEqual("rockpedia-poc", claims.GetProperty("aud").GetString());
+        Assert.IsFalse(string.IsNullOrWhiteSpace(claims.GetProperty("sub").GetString()));
+        Assert.IsTrue(
+            claims.GetProperty("exp").GetInt64() > DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            "The ID Token must not be expired.");
 
         using var replayResponse = await _client.PostAsync(
             "/connect/token",
             new FormUrlEncodedContent(tokenRequestValues));
         Assert.AreEqual(HttpStatusCode.BadRequest, replayResponse.StatusCode,
             "An authorization code must be single-use.");
+    }
+
+
+    private static byte[] DecodeBase64Url(string value)
+    {
+        var normalized = value.Replace('-', '+').Replace('_', '/');
+        normalized = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
+        return Convert.FromBase64String(normalized);
     }
 
     private static string[] GetCookiePairs(HttpResponseMessage response)
