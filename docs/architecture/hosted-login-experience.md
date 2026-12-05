@@ -36,7 +36,7 @@ A future optional SDK/helper may make it easier for a consumer to initiate the O
 
 ## 3. Client-specific provider selection
 
-Each registered OIDC client has an explicit allowlist of upstream identity providers.
+Each registered OIDC client has an explicit allowlist of upstream provider instances. Credentials administrators manage provider instances in a central registry; only globally enabled instances can be selected for client allowlists. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
 
 Example policy:
 
@@ -46,7 +46,7 @@ Example policy:
 | GitHub | Disabled | Enabled |
 
 The effective provider set is the intersection of:
-1. providers globally configured, enabled and operational in Credentials; and
+1. provider instances configured, globally enabled and operational in Credentials; and
 2. providers explicitly enabled for the requesting OIDC client.
 
 A provider must not appear for a client unless both conditions are true. The policy is enforced server-side; hiding a button is only presentation and is not a security boundary.
