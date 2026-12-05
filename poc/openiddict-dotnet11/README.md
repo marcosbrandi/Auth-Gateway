@@ -87,7 +87,7 @@ The initial executable scaffold has been committed:
 - Its multi-stage Dockerfile builds with the official .NET 11 SDK image and runs on the official ASP.NET Core 11 image.
 - `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions PostgreSQL with a persistent Docker volume, passes the database connection string to the API, and exposes the local issuer at `http://localhost:7001/`.
 
-**Validation status:** the original scaffold passed GitHub Actions on 2026-12-05 ([run](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47537814275)). The authorization-code/PKCE API and AppHost also compiled and the API image built successfully in [run 47538330850](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47538330850). The first integration-test workflow exposed a test-runner configuration mismatch: MSTest.Sdk uses Microsoft.Testing.Platform, while the CI command was still invoking the legacy VSTest mode. The repository now selects Microsoft.Testing.Platform in `global.json` and the workflow uses its native `dotnet test --project` mode. The protocol tests have not yet passed; runtime/container checks remain for final local validation.
+**Validation status (2026-12-05):** GitHub Actions run [#29](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47539951126) passed the API/AppHost build, API Docker image build and the initial five PostgreSQL-backed protocol/security integration tests. Run [#32](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47543743718) passed after adding the interactive Authorization Code + PKCE test: **6 tests passed, 0 failed**, AppHost build passed and the API Docker image built successfully. The end-to-end test exercises the login redirect, antiforgery token/cookie, server-side session cookie, authorization response with exact callback and state, authorization-code redemption with the RFC 7636 S256 verifier, access-token and ID-token issuance, nonce/issuer/audience claims, and rejection of authorization-code replay. The test inspects the ID Token claims but does not yet cryptographically validate its signature against discovery JWKS. Invalid-verifier rejection, signature/JWKS validation, expiry checks and the remaining Stage A cases are still open. CI uses a disposable PostgreSQL 18 service; it does not run the API container under Aspire. Local Docker/Aspire startup and health checks remain reserved for final validation.
 
 **Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
 
@@ -104,7 +104,7 @@ Aspire must build and run the API from its Dockerfile and start PostgreSQL as a 
 
 ## 6. Automated scaffold validation
 
-The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, and builds the API Docker image. It validates compilation and Docker build context only; it does not start containers, verify HTTP behavior, or pass any of stages A-F.
+The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, builds the API Docker image, and runs the protocol/security integration suite against a disposable PostgreSQL 18 service. The tests host the API with `WebApplicationFactory`; they do not start the API Docker image or the Aspire AppHost. A successful workflow therefore proves compilation, Docker image construction and the specific automated test cases only. It does not complete all Stage A checks or any of stages B-F.
 
 ### Running the automated protocol tests
 
@@ -132,7 +132,9 @@ The fallback connection string is intended only for the isolated CI PostgreSQL s
 - Distinct client registrations and independent policy checks.
 - Negative tests for invalid redirect, missing/invalid PKCE, replayed code and wrong audience.
 
-**Gate A:** protocol tests pass; no implicit/hybrid flow or browser-held client secret/token.
+**Current evidence:** the six automated tests pass, including a successful Authorization Code + PKCE exchange and authorization-code replay rejection. The end-to-end test checks ID Token issuer, audience and nonce claims, but does not yet validate the JWT signature against the discovery JWKS. Wrong-verifier rejection and the remaining discovery/ID Token validation cases are still pending.
+
+**Gate A:** not yet passed. Require cryptographic ID Token signature/JWKS validation, invalid-verifier rejection, expiry checks and the remaining negative cases; no implicit/hybrid flow or browser-held client secret/token.
 
 ### Stage B — BFF and Blazor WebAssembly
 
