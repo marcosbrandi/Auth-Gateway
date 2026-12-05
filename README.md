@@ -148,7 +148,9 @@ The source workstream is not merged into the AI-Gateway consolidated branch. Its
 - Do not link accounts by email alone.
 - Do not trust client-supplied user IDs or authorization claims without validating the token.
 - Keep provider secrets out of source control, logs, API responses and documentation.
-- Prefer clear vertical slices and focused classes over large startup files or generic abstractions without a demonstrated need.
+- Apply Clean Architecture dependency boundaries and organize use cases as Vertical Slices, consistently with Rockpedia.
+- Use lightweight CQRS and explicit handler invocation; do not add mandatory mediator/message-bus infrastructure.
+- Prefer focused classes over large startup files or generic abstractions without a demonstrated need.
 - Preserve source links and implementation evidence when extracting decisions from other repositories.
 
 ## Next steps
