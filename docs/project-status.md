@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 
 ## Current state
 
@@ -11,7 +11,6 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 ## Completed
 
 - [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. Implementation and integrated AppHost ownership remain pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
-
 - [x] Repository purpose and initial README.
 - [x] Auth-Gateway versus consuming-application responsibility boundary.
 - [x] Initial Google/GitHub provider direction.
@@ -28,6 +27,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] [Proposed OIDC Client Registration and Delegated Management Policy](architecture/oidc-client-registration-policy.md), defining client types, redirect/origin controls, Client Manager delegation, scopes/audiences, credential rotation and suspension; all decisions remain unapproved.
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
+- [x] Proposed reusable consumer integration architecture: `AuthGateway.Bff`, optional `AuthGateway.Bff.EntityFrameworkCore`, and consumer-oriented `AuthGateway.Templates`; each consumer owns its own BFF/session boundary. Package APIs, persistence contract and templates remain unimplemented and unapproved.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
@@ -42,16 +42,17 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
-3. Decide whether first release includes a central account-management UI.
-4. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
-5. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
-6. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
-7. Define MFA/step-up and security-event audit scope.
-8. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
-9. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
-10. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
-11. Validate Google/GitHub browser federation and a first consuming application.
-12. Defer HML and PRD topology, hosting, domains and deployment decisions until the shared infrastructure architecture is reviewed across all three projects.
+3. Review the proposed reusable BFF package boundaries, persistence/security contracts and consumer template; do not publish packages or treat the API sketch as final.
+4. Decide whether first release includes a central account-management UI.
+5. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
+6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
+7. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
+8. Define MFA/step-up and security-event audit scope.
+9. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
+10. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
+11. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
+12. Validate Google/GitHub browser federation and a first consuming application.
+13. Defer HML and PRD topology, hosting, domains and deployment decisions until the shared infrastructure architecture is reviewed across all three projects.
 
 ## Validation status
 
@@ -68,6 +69,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
 | Hosted login page | Proposed; not implemented |
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
+| Reusable consumer BFF packages and `AuthGateway.Templates` | Proposed; no package API, persistence adapter or template implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
