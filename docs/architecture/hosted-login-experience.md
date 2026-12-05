@@ -36,7 +36,7 @@ A reusable Blazor RCL is also planned as an optional embedded presentation. It m
 
 ## 3. Client-specific provider selection
 
-Each registered OIDC client has an explicit allowlist of upstream provider instances. Credentials administrators manage provider instances in a central registry; only globally enabled instances can be selected for client allowlists. The registry configures protocol adapter, display name, issuer/authority, client ID, client secret, scopes and provider-specific options such as Microsoft tenant. Credentials validates metadata, generates the upstream callback URI and protects secrets. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
+Each registered OIDC client has an explicit provider selection/allowlist. **The consuming application owner chooses which available providers that application will use**, by configuring its registered OIDC client in Credentials. Credentials administrators manage the global provider registry; only globally enabled instances can be selected by a client owner. The registry configures protocol adapter, display name, issuer/authority, client ID, client secret, scopes and provider-specific options such as Microsoft tenant. Credentials validates metadata, generates the upstream callback URI and protects secrets. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
 
 Example policy:
 
@@ -47,7 +47,7 @@ Example policy:
 
 The effective provider set is the intersection of:
 1. provider instances configured, globally enabled and operational in Credentials; and
-2. provider instances explicitly enabled for the requesting OIDC client.
+2. provider instances selected/enabled for the requesting OIDC client by that consumer application's owner.
 
 Both the hosted page and the reusable Blazor component obtain this set dynamically from Credentials. The component receives safe presentation metadata only; it has no compile-time provider list or provider-specific boolean parameters. A newly configured supported provider is therefore available without changing the consumer application's source or package version.
 
@@ -62,7 +62,7 @@ externalProviders:
   github: false
 ```
 
-This is illustrative documentation, not a committed configuration format or database schema.
+This is illustrative documentation, not a committed configuration format or database schema. The `externalProviders` selection is the consumer's per-client choice, stored and enforced by Credentials. It is not sent as an authorization claim from the browser and is not controlled by Razor component parameters.
 
 Provider policy should support:
 - enabled/disabled state per client;
@@ -129,7 +129,7 @@ Credentials:
 - hosts the central login experience;
 - owns upstream provider integrations and provider configuration;
 - maintains global provider availability;
-- maintains per-client provider allowlists;
+- maintains per-client provider allowlists, with each consumer application owner selecting providers for its own registered client;
 - validates OIDC authorization requests and redirects;
 - owns central account/session authentication.
 
@@ -145,7 +145,7 @@ Each consumer:
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
 | LOGIN-01 | Login experience | Credentials-hosted page | Proposed |
-| LOGIN-02 | Provider policy | Global provider availability intersected with per-client allowlist | Proposed |
+| LOGIN-02 | Provider policy | Global provider availability intersected with provider selection made by each consumer client owner | Proposed |
 | LOGIN-03 | Public URL | Standard OIDC authorization endpoint with a hosted login UX | Proposed |
 | LOGIN-04 | Embedded UI/iframe | Do not use for initial integration | Proposed |
 | LOGIN-05 | Consumer SDK | Optional redirect helper only, after protocol integration is stable | Deferred |
@@ -157,7 +157,7 @@ Each consumer:
 Before implementation:
 1. Approve hosted login and per-client provider policy.
 2. Decide public issuer URL and hosting.
-3. Define client registration fields, including display name, optional logo, allowed providers and exact redirect/logout URIs.
+3. Define client registration fields and ownership permissions, including display name, optional logo, consumer-selected allowed providers and exact redirect/logout URIs.
 4. Decide account registration, blocked-account and recovery behavior.
 5. Decide BFF/SPA client flow and browser cookie/token lifecycle.
 6. Verify the chosen UI and OIDC libraries against the no-JavaScript policy.
