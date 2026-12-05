@@ -899,6 +899,155 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
+    public async Task Bff_RpInitiatedLogout_RevokesLocalSessionBeforeIssuerRedirect()
+    {
+        const string bffHost = "https://rockpedia-bff.local";
+        var capturedRefreshTokens = new List<string>();
+
+        using var bffFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.ConfigureServices(services =>
+                    services.Configure<OpenIdConnectOptions>(
+                        OpenIdConnectDefaults.AuthenticationScheme,
+                        options => options.Backchannel = new HttpClient(
+                            new RefreshTokenCaptureHandler(
+                                _factory.Server.CreateHandler(),
+                                capturedRefreshTokens))));
+            });
+
+        using var bffClient = bffFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = true,
+            BaseAddress = new Uri(bffHost)
+        });
+
+        using var challengeResponse = await bffClient.GetAsync("/bff/login");
+        Assert.AreEqual(HttpStatusCode.Redirect, challengeResponse.StatusCode);
+        var authorizationUri = challengeResponse.Headers.Location!.IsAbsoluteUri
+            ? challengeResponse.Headers.Location
+            : new Uri(new Uri("https://localhost/"), challengeResponse.Headers.Location!);
+
+        using var issuerChallenge = await _client.GetAsync(authorizationUri.PathAndQuery);
+        Assert.AreEqual(HttpStatusCode.Redirect, issuerChallenge.StatusCode);
+        var loginUri = new Uri(_client.BaseAddress!, issuerChallenge.Headers.Location!);
+        var loginParameters = QueryHelpers.ParseQuery(loginUri.Query);
+
+        using var loginPage = await _client.GetAsync(loginUri.PathAndQuery);
+        Assert.AreEqual(HttpStatusCode.OK, loginPage.StatusCode);
+        var loginHtml = await loginPage.Content.ReadAsStringAsync();
+        var tokenMatch = Regex.Match(
+            loginHtml,
+            @"name=""__RequestVerificationToken"" value=""([^""]+)""");
+        Assert.IsTrue(tokenMatch.Success);
+
+        var antiforgeryCookies = GetCookiePairs(loginPage);
+        using var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/test/login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["username"] = "poc-user",
+                ["password"] = "poc-password",
+                ["returnUrl"] = loginParameters["returnUrl"].ToString(),
+                ["__RequestVerificationToken"] = WebUtility.HtmlDecode(tokenMatch.Groups[1].Value)
+            })
+        };
+        loginRequest.Headers.Add("Cookie", string.Join("; ", antiforgeryCookies));
+        using var loginResponse = await _client.SendAsync(loginRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, loginResponse.StatusCode);
+
+        var issuerSessionCookies = GetCookiePairs(loginResponse)
+            .Where(cookie => cookie.StartsWith("authgateway-poc.session=", StringComparison.Ordinal))
+            .ToArray();
+        Assert.IsTrue(issuerSessionCookies.Length > 0);
+
+        using var authenticatedAuthorization = new HttpRequestMessage(
+            HttpMethod.Get,
+            authorizationUri.PathAndQuery);
+        authenticatedAuthorization.Headers.Add("Cookie", string.Join("; ", issuerSessionCookies));
+        using var callbackRedirect = await _client.SendAsync(authenticatedAuthorization);
+        Assert.AreEqual(HttpStatusCode.Redirect, callbackRedirect.StatusCode);
+
+        var callbackUri = callbackRedirect.Headers.Location!.IsAbsoluteUri
+            ? callbackRedirect.Headers.Location
+            : new Uri(new Uri(bffHost), callbackRedirect.Headers.Location!);
+        using var bffCallback = await bffClient.GetAsync(callbackUri.PathAndQuery);
+        Assert.AreEqual(HttpStatusCode.Redirect, bffCallback.StatusCode);
+        Assert.AreEqual("/bff/session", bffCallback.Headers.Location?.OriginalString);
+
+        using var sessionResponse = await bffClient.GetAsync("/bff/session");
+        Assert.AreEqual(HttpStatusCode.OK, sessionResponse.StatusCode);
+
+        var databaseFactory = bffFactory.Services.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
+        await using var database = await databaseFactory.CreateDbContextAsync();
+        var session = await database.Sessions.AsNoTracking().SingleAsync(item => item.Subject == "poc-user-1");
+        Assert.IsNull(session.RevokedAt);
+
+        using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
+        Assert.AreEqual(HttpStatusCode.OK, csrfResponse.StatusCode);
+        using var csrfDocument = JsonDocument.Parse(await csrfResponse.Content.ReadAsStringAsync());
+        var requestToken = csrfDocument.RootElement.GetProperty("requestToken").GetString();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(requestToken));
+
+        using var rejectedLogout = new HttpRequestMessage(HttpMethod.Post, "/bff/logout/oidc")
+        {
+            Content = new StringContent(string.Empty)
+        };
+        using var rejectedResponse = await bffClient.SendAsync(rejectedLogout);
+        Assert.AreEqual(HttpStatusCode.BadRequest, rejectedResponse.StatusCode);
+
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/bff/logout/oidc")
+        {
+            Content = new StringContent(string.Empty)
+        };
+        logoutRequest.Headers.Add("X-CSRF-TOKEN", requestToken);
+        using var logoutResponse = await bffClient.SendAsync(logoutRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, logoutResponse.StatusCode);
+        Assert.IsNotNull(logoutResponse.Headers.Location);
+
+        var endSessionUri = logoutResponse.Headers.Location.IsAbsoluteUri
+            ? logoutResponse.Headers.Location
+            : new Uri(new Uri("https://localhost/"), logoutResponse.Headers.Location!);
+        Assert.AreEqual("/connect/logout", endSessionUri.AbsolutePath);
+        var endSessionParameters = QueryHelpers.ParseQuery(endSessionUri.Query);
+        Assert.AreEqual("rockpedia-bff-poc", endSessionParameters["client_id"].ToString());
+        Assert.IsFalse(string.IsNullOrWhiteSpace(endSessionParameters["id_token_hint"].ToString()));
+        Assert.AreEqual(
+            $"{bffHost}/signout-callback-oidc",
+            endSessionParameters["post_logout_redirect_uri"].ToString());
+        var state = endSessionParameters["state"].ToString();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(state));
+
+        await using var refreshedDatabase = await databaseFactory.CreateDbContextAsync();
+        var revokedSession = await refreshedDatabase.Sessions.AsNoTracking()
+            .SingleAsync(item => item.SessionHandleHash == session.SessionHandleHash);
+        Assert.IsNotNull(revokedSession.RevokedAt,
+            "The local BFF session must be revoked before the browser is sent to the OP.");
+
+        using var issuerLogoutRequest = new HttpRequestMessage(HttpMethod.Get, endSessionUri.PathAndQuery);
+        issuerLogoutRequest.Headers.Add("Cookie", string.Join("; ", issuerSessionCookies));
+        using var issuerLogoutResponse = await _client.SendAsync(issuerLogoutRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, issuerLogoutResponse.StatusCode);
+        Assert.IsNotNull(issuerLogoutResponse.Headers.Location);
+
+        var postLogoutCallback = issuerLogoutResponse.Headers.Location.IsAbsoluteUri
+            ? issuerLogoutResponse.Headers.Location
+            : new Uri(new Uri(bffHost), issuerLogoutResponse.Headers.Location!);
+        Assert.AreEqual("/signout-callback-oidc", postLogoutCallback.AbsolutePath);
+        Assert.AreEqual(state, QueryHelpers.ParseQuery(postLogoutCallback.Query)["state"].ToString());
+
+        using var callbackResponse = await bffClient.GetAsync(postLogoutCallback.PathAndQuery);
+        Assert.AreEqual(HttpStatusCode.Redirect, callbackResponse.StatusCode);
+        Assert.AreEqual("/", callbackResponse.Headers.Location?.OriginalString);
+
+        using var afterLogout = await bffClient.GetAsync("/bff/session");
+        Assert.AreEqual(HttpStatusCode.Redirect, afterLogout.StatusCode,
+            "The browser must remain signed out after the RP-Initiated Logout callback.");
+    }
+
+    [TestMethod]
     public async Task AspireBackchannelRewrite_ChangesOnlyThePublicIssuerAuthority()
     {
         var innerHandler = new RecordingHandler();
