@@ -4,7 +4,7 @@
 |---|---|
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
 | [Identity model](architecture/identity-model.md) | Central account, external identities, issuer/subject and consumer mapping |
-| [Account linking lifecycle](architecture/account-linking-lifecycle.md) | Options and security rules for linking/unlinking multiple external identities; owner approval still required |
+| [Account linking lifecycle](architecture/account-linking-lifecycle.md) | Options and security rules for linking/unlinking multiple external identities; cardinality and core invariants accepted, operational policies remain open |
 | [ADR-001 — Responsibility boundary](decisions/ADR-001-responsibility-boundary.md) | Credentials versus consuming application responsibilities |
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Proposed OIDC flow, PKCE and library-selection gate |
