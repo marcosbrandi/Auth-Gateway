@@ -27,11 +27,12 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
 - [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.\n- [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
+- [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
 
 ## In progress / next
 
 1. Approve the proposed link/unlink step-up freshness, session revocation, unlinked identity retention/re-linking, recovery and audit policies.
-2. Finalize hosted login experience and reusable Blazor component/RCL; define how consumer client owners select/manage their per-client provider allowlist and client display name/branding policy.
+2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
 3. Decide whether first release includes a central account-management UI.
 4. Decide the browser client pattern and confirm frontend/API/BFF domain topology.
 5. Define client registration, scopes, claims, redirect URI and logout policy.
@@ -56,7 +57,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
 | Hosted login page | Proposed; not implemented |
 | Reusable Blazor component / NuGet package | Proposed: `<Credentials />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
-| Per-client provider allowlist | Proposed; not implemented |
+| Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | Browser client pattern | BFF recommended for evaluation; not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
