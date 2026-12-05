@@ -1,0 +1,164 @@
+# Hosted Login Experience and Client Provider Policy
+
+**Status:** Proposed product/architecture direction  
+**Date:** 2026-12-05  
+**Owner:** Credentials  
+**Applies to:** Credentials and registered consuming applications
+
+## 1. Purpose
+
+Credentials should provide a first-party, centrally hosted sign-in experience for all registered OIDC clients. A consuming application should not need to build, embed or independently maintain its own Google/GitHub login screen.
+
+The hosted experience is reached through the normal OIDC authorization flow. The public URL is an entry point to the Credentials issuer, not a separate authentication protocol or a shortcut around client validation.
+
+Illustrative issuer: https://credentials.example.com
+
+Illustrative standard endpoints:
+- OIDC discovery: /.well-known/openid-configuration
+- Authorization: /connect/authorize
+- Token: /connect/token
+- JWKS: published through the discovery document's jwks_uri
+
+Exact public issuer URL and endpoint paths are deployment/library decisions and remain open.
+
+## 2. Hosted login versus embedded component
+
+**Recommendation:** the initial reusable login component is a Credentials-owned hosted page, not a UI package copied into every consumer and not an iframe.
+
+Reasons:
+- Credentials controls the authentication transaction and provider policy.
+- A single implementation provides consistent UX, accessibility, security fixes and branding.
+- Consumers avoid provider-specific secrets, callbacks and authentication logic.
+- The authorization request carries the registered client context; Credentials can select the correct login policy.
+- An iframe would add cross-origin, cookie, framing and clickjacking complexity and should not be the default integration.
+
+A future optional SDK/helper may make it easier for a consumer to initiate the OIDC redirect, but it must not own credentials, provider callbacks or the authentication decision. It is not required for the standard protocol integration.
+
+## 3. Client-specific provider selection
+
+Each registered OIDC client has an explicit allowlist of upstream identity providers.
+
+Example policy:
+
+| Provider | Rockpedia | AI-Gateway |
+|---|---:|---:|
+| Google | Enabled | Enabled |
+| GitHub | Disabled | Enabled |
+
+The effective provider set is the intersection of:
+1. providers globally configured, enabled and operational in Credentials; and
+2. providers explicitly enabled for the requesting OIDC client.
+
+A provider must not appear for a client unless both conditions are true. The policy is enforced server-side; hiding a button is only presentation and is not a security boundary.
+
+Suggested conceptual configuration:
+
+```yaml
+client: rockpedia-web
+externalProviders:
+  google: true
+  github: false
+```
+
+This is illustrative documentation, not a committed configuration format or database schema.
+
+Provider policy should support:
+- enabled/disabled state per client;
+- globally unavailable providers;
+- safe behavior if a configured provider is temporarily unavailable;
+- future providers without adding provider-specific branches to consumer applications;
+- administrative audit of policy changes.
+
+Do not expose provider secrets or provider registration details to consumers or the browser.
+
+## 4. Authorization flow
+
+1. The consumer starts a standard OIDC Authorization Code + PKCE request.
+2. The browser is redirected to Credentials' authorization endpoint with its registered client_id, exact redirect_uri, requested scopes, state, nonce and PKCE challenge.
+3. Credentials validates the client, redirect URI, allowed grant/response type, requested scopes and protocol parameters.
+4. Credentials resolves the client-specific provider policy.
+5. The hosted page displays only providers in the effective provider set, or continues an already selected provider challenge.
+6. The user chooses a provider; Credentials performs the upstream challenge and validates the provider-bound callback.
+7. Credentials resolves or creates the central Account according to registration policy.
+8. Credentials completes the OIDC authorization transaction and redirects only to the validated client redirect URI with an authorization code.
+9. The client redeems the code according to its client type and PKCE requirements.
+
+The hosted page must not accept an arbitrary return URL or redirect destination. It must not infer a client from an untrusted returnUrl parameter. The OIDC client_id and registered redirect URI are authoritative.
+
+## 5. Public URL behavior
+
+The public entry point should be the standard authorization endpoint, not a standalone login form that accepts arbitrary redirect URLs.
+
+A consumer may:
+- redirect the browser to the authorization endpoint as part of OIDC; or
+- offer a normal “Sign in” link/button that initiates that same authorization request.
+
+A person visiting the Credentials base URL without an authorization request may see a neutral public landing/help page. It should not create an authenticated consumer session or offer an ambiguous login flow without knowing which client is requesting authentication.
+
+If a convenience login URL is introduced later, it must resolve to a registered client configuration and still initiate the full OIDC protocol. It must not bypass state, nonce, PKCE, redirect URI validation or client provider policy.
+
+## 6. UX and security requirements
+
+- Credentials owns the login page, provider buttons, error states and accessible presentation.
+- Provider labels/logos must reflect configured providers; do not expose disabled providers as selectable.
+- Never collect upstream provider passwords in Credentials. Authentication occurs at the provider.
+- Do not place provider secrets, access tokens or refresh tokens in consumer pages.
+- Protect the hosted login and account session with HTTPS and appropriate secure cookie settings.
+- Apply anti-CSRF protections to state-changing browser operations.
+- Validate state, nonce, PKCE and provider callback binding.
+- Rate-limit login attempts and provider challenge initiation; add abuse monitoring.
+- Do not reveal whether an email/account exists through error messages.
+- Record security-relevant provider and client policy changes in the audit trail.
+- A consumer's local roles/permissions remain owned and enforced by that consumer.
+- The login page must not issue a consumer token merely because upstream sign-in succeeded; the OIDC authorization transaction must be valid for the registered client.
+
+## 7. Relationship to BFF and SPA
+
+The hosted login page is compatible with both a BFF and a browser-based public OIDC client. It does not decide where tokens are stored or how the consumer maintains its application session.
+
+- **BFF:** consumer redirects to Credentials; after callback, the consumer BFF maintains the browser session and keeps tokens server-side.
+- **SPA/public client:** browser client redirects to Credentials and redeems the authorization code using PKCE; token handling remains a separate security decision.
+
+The BFF remains the preferred consumer integration pattern for evaluation. Hosted login does not remove the need to resolve the consumer's frontend/API domain and cookie topology.
+
+## 8. Responsibilities
+
+Credentials:
+- hosts the central login experience;
+- owns upstream provider integrations and provider configuration;
+- maintains global provider availability;
+- maintains per-client provider allowlists;
+- validates OIDC authorization requests and redirects;
+- owns central account/session authentication.
+
+Each consumer:
+- registers as an OIDC client;
+- initiates the standard authorization flow;
+- validates tokens or establishes its BFF session;
+- owns local profile, roles, permissions and business authorization;
+- never directly invokes upstream provider authentication as a substitute for Credentials.
+
+## 9. Open decisions
+
+| ID | Decision | Recommendation | Status |
+|---|---|---|---|
+| LOGIN-01 | Login experience | Credentials-hosted page | Proposed |
+| LOGIN-02 | Provider policy | Global provider availability intersected with per-client allowlist | Proposed |
+| LOGIN-03 | Public URL | Standard OIDC authorization endpoint with a hosted login UX | Proposed |
+| LOGIN-04 | Embedded UI/iframe | Do not use for initial integration | Proposed |
+| LOGIN-05 | Consumer SDK | Optional redirect helper only, after protocol integration is stable | Deferred |
+| LOGIN-06 | Branding | Credentials baseline branding with client display name/logo from trusted registration | Open |
+| LOGIN-07 | Provider selection | User chooses among allowed providers unless a future explicit client policy requests one-provider auto-redirect | Open |
+
+## 10. Implementation gate
+
+Before implementation:
+1. Approve hosted login and per-client provider policy.
+2. Decide public issuer URL and hosting.
+3. Define client registration fields, including display name, optional logo, allowed providers and exact redirect/logout URIs.
+4. Decide account registration, blocked-account and recovery behavior.
+5. Decide BFF/SPA client flow and browser cookie/token lifecycle.
+6. Verify the chosen UI and OIDC libraries against the no-JavaScript policy.
+7. Threat-model authorization, login-CSRF, clickjacking, open redirect, account enumeration and provider callback binding.
+
+This proposal adds no OIDC endpoints, UI, database schema, provider configuration or authentication code.
