@@ -25,7 +25,9 @@ A successful upstream sign-in does not automatically authorize access to a consu
 
 | Component | Responsibility |
 |---|---|
-| External provider registry | Defines supported upstream providers, configuration and claim mapping |
+| External provider registry | Defines supported upstream providers, global availability, configuration and claim mapping |
+| Hosted login experience | Presents the central sign-in page for a validated OIDC authorization request |
+| Client provider policy | Restricts which globally available upstream providers each registered OIDC client may use |
 | External authentication handlers | Executes provider-specific OAuth/OIDC challenges and callbacks |
 | External identity normalizer | Converts provider claims into a canonical external identity without changing the opaque subject |
 | Account service | Creates and manages central Credentials accounts |
@@ -41,21 +43,24 @@ The component list is conceptual. It does not prescribe a project-per-component 
 
 1. A user opens a consuming application.
 2. The application redirects the browser to Credentials using OIDC Authorization Code + PKCE.
-3. Credentials starts authentication with the selected upstream provider.
-4. The provider authenticates the user and returns a provider-bound callback.
-5. Credentials validates the callback and provider response, including issuer/provider binding and required claims.
-6. Credentials resolves the external identity by its stable provider namespace and subject.
-7. A new account may be created under the registration policy; an existing account is loaded. Account linking is an explicit authenticated operation, never an email-based automatic merge.
-8. Credentials completes the OIDC authorization transaction and returns an authorization code to the exact registered redirect URI.
-9. The client redeems the code using the PKCE verifier.
+3. Credentials resolves the requesting OIDC client's provider allowlist and displays the centrally hosted login page with only providers both globally available and enabled for that client.
+4. The user selects an allowed provider; Credentials starts authentication with that upstream provider.
+5. The provider authenticates the user and returns a provider-bound callback.
+6. Credentials validates the callback and provider response, including issuer/provider binding and required claims.
+7. Credentials resolves the external identity by its stable provider namespace and subject.
+8. A new account may be created under the registration policy; an existing account is loaded. Account linking is an explicit authenticated operation, never an email-based automatic merge.
+9. Credentials completes the OIDC authorization transaction and returns an authorization code to the exact registered redirect URI.
+10. The client redeems the code using the PKCE verifier.
 10. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps (iss, sub) to its local user.
 
-Exact consent, registration and account-selection screens remain open.
+Credentials owns the hosted login page and provider selection. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
 
 ## 5. Consumer integration contract
 
 Each consumer must:
 - register as an OIDC client;
+- configure the upstream providers permitted for that client in Credentials;
+- redirect users to Credentials' hosted login through the standard OIDC authorization endpoint, rather than embedding a provider login form;
 - use exact registered redirect URIs;
 - use Authorization Code + PKCE for browser-based clients;
 - validate issuer, audience, signature, expiry, state/nonce and relevant scopes/claims;
