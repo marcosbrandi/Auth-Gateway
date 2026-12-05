@@ -502,6 +502,8 @@ public sealed class OpenIddictProtocolTests
         logoutRequest.Headers.Add("X-CSRF-TOKEN", requestToken);
         using var logoutResponse = await bffClient.SendAsync(logoutRequest);
         Assert.AreEqual(HttpStatusCode.NoContent, logoutResponse.StatusCode);
+        Assert.IsFalse(serverTicketStore.HasServerSideAccessToken,
+            "Local logout must remove the server-side token ticket.");
 
         using var afterLogout = await bffClient.GetAsync("/bff/session");
         Assert.AreEqual(HttpStatusCode.Redirect, afterLogout.StatusCode,
