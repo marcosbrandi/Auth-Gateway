@@ -224,6 +224,28 @@ Use the Credentials-hosted sign-in page unless the application has a supported i
 
 Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Credentials grant is already supported. A future service identity/client-credentials model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
 
+## Hosting and deployment reference
+
+Credentials is designed to run as an independently deployable service. The proposed production reference is a Linux VPS using Docker Compose, following the established AI-Gateway deployment pattern:
+
+~~~text
+Internet -> DNS / stable HTTPS issuer -> Nginx reverse proxy
+                                      |
+                               private Docker network
+                                      |
+                             Credentials ASP.NET Core host
+                               |                 |
+                         PostgreSQL       persistent key storage
+~~~
+
+The Credentials host serves the OIDC endpoints, provider callbacks and hosted login page. The optional Credentials.Blazor package is distributed to consumer applications as a NuGet package; it is not a separately hosted service. PostgreSQL remains private and uses a dedicated database and user. Data Protection and OIDC signing keys must persist across container replacement.
+
+The intended delivery path is GitHub Actions -> immutable Docker image in GHCR -> controlled Docker Compose deployment on the VPS. Configuration and secrets are injected at runtime; encrypted off-host backups, restore testing, health checks and rollback are required.
+
+The topology is deliberately portable: the VPS vendor and whether PostgreSQL runs on the same host or a separate private database service remain configurable. The public issuer URL, however, must remain stable.
+
+**This is a proposed reference, not an implemented deployment.** The topology, Compose sketch, repository deployment layout, CI/CD flow, security boundaries and production checklist are documented in [Hosting and Deployment](docs/operations/hosting-and-deployment.md) and [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md).
+
 ## Identity and authorization responsibilities
 
 | Concern | Credentials | Consuming application |
@@ -311,18 +333,21 @@ docs/
     hosted-login-experience.md
     reusable-blazor-login-component.md
     vertical-slice-example.md
+  operations/
+    hosting-and-deployment.md
   decisions/
     ADR-001-responsibility-boundary.md
     ADR-002-external-identity-linking.md
     ADR-003-oidc-protocol-and-client-flow.md
     ADR-004-application-architecture.md
+    ADR-005-hosting-and-deployment.md
   research/
     ai-gateway-extraction.md
     oidc-server-library-evaluation.md
   project-status.md
 ```
 
-See [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
+See [Hosting and Deployment](docs/operations/hosting-and-deployment.md), [ADR-005](docs/decisions/ADR-005-hosting-and-deployment.md), [Project Status](docs/project-status.md), [Architecture](docs/architecture/overview.md), [Identity Model](docs/architecture/identity-model.md), [Hosted Login](docs/architecture/hosted-login-experience.md), [Reusable Blazor Component](docs/architecture/reusable-blazor-login-component.md), [Browser Client Integration](docs/architecture/browser-client-integration.md), and [AI-Gateway Extraction](docs/research/ai-gateway-extraction.md).
 
 ## Source material
 
