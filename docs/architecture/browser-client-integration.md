@@ -14,7 +14,7 @@ References:
 - [RFC 10017 — OAuth 2.0 for Browser-Based Applications (August 2026)](https://www.rfc-editor.org/rfc/rfc10017.html)
 - [RFC 9700 — Best Current Practice for OAuth 2.0 Security (January 2025)](https://www.rfc-editor.org/rfc/rfc9700.html)
 
-RFC 10017 identifies three browser client patterns, ordered from stronger to weaker security properties: Backend for Frontend (BFF), token-mediating backend, and browser-based OAuth client. It recommends Authorization Code with PKCE for browser-based clients and discourages the Implicit grant.
+RFC 10017 identifies three browser client patterns, ordered from stronger to weaker security properties: Backend for Frontend (BFF), token-mediating backend, and browser-based OAuth client. It applies to WebAssembly runtimes as well as JavaScript runtimes, recommends Authorization Code with PKCE for browser-based clients, and discourages the Implicit grant.
 
 ## 2. Options
 
@@ -40,10 +40,12 @@ Operational cost:
 - RFC 10017 notes server-side session storage gives strong revocation control but introduces scaling/session-replication considerations.
 
 Fit with Rockpedia:
-- The existing Rockpedia API host on the VPS could potentially host BFF responsibilities, avoiding a separate microservice.
+- The existing Rockpedia API host on the VPS could host Rockpedia's BFF responsibilities, avoiding a separate microservice. This must remain a Rockpedia-owned BFF, not a shared Auth-Gateway BFF: each consumer owns its own application session and API routing.
 - Static frontend assets can remain separately hosted, but the browser must call the BFF for authenticated operations.
-- A custom domain and origin/site arrangement must be designed carefully. GitHub Pages' default project domain and a VPS API domain may be cross-site; browser cookie policies can make a cookie BFF awkward or unreliable.
-- Serving the UI and BFF under one origin, or using a carefully designed same-site custom-domain topology, is preferable. Cross-origin cookie usage requires strict CORS and CSRF design.
+- GitHub Pages' default project hostname (for example, a project under github.io) and a VPS API hostname are normally cross-site. A BFF cookie in that arrangement can be treated as a third-party cookie and blocked or partitioned by browsers; do not build the security model around that working consistently.
+- A custom domain can make the frontend and BFF same-site while still cross-origin, for example app.rockpedia.example and api.rockpedia.example. This can preserve static GitHub Pages hosting, but requires credentialed cross-origin requests, an exact CORS origin allowlist, a mandatory custom request header and/or framework anti-forgery tokens, host-only cookies, and careful subdomain/DNS security.
+- Same-site is not the same as same-origin. SameSite=Strict alone does not protect a BFF from a compromised sibling subdomain.
+- The strongest/simple browser arrangement is one origin with the frontend and BFF routed under it, for example rockpedia.example/ and rockpedia.example/bff. This likely means serving/proxying the static assets through the VPS or another controlled edge rather than relying on the default GitHub Pages hostname.
 
 ### Option B — Token-mediating backend
 
@@ -92,7 +94,7 @@ Reasons:
 3. Keeping OAuth tokens out of browser code reduces token-exfiltration risk.
 4. The current VPS-hosted API provides a plausible place to implement BFF responsibilities without introducing a separate microservice.
 
-However, this recommendation is not yet an accepted decision. The current static GitHub Pages hosting plan creates a real origin/cookie topology question. Do not implement BFF until a custom-domain and same-origin/same-site design is chosen and tested.
+However, this recommendation is not yet an accepted decision. The current static GitHub Pages hosting plan creates a real origin/cookie topology question. A custom domain with app and API/BFF subdomains is a plausible compromise that may preserve GitHub Pages while keeping the browser and BFF same-site, but it is cross-origin and needs explicit CORS/CSRF controls. Do not implement BFF until the domain topology is chosen and tested.
 
 If static hosting must remain exactly as currently planned and a same-site BFF topology cannot be achieved, compare Option B and Option C explicitly rather than quietly falling back to SPA tokens. Security requirements must not be weakened by deployment convenience.
 
@@ -123,7 +125,24 @@ Rockpedia:
 - If a required OIDC flow cannot be implemented without JS interop, document the exact limitation and evaluate alternatives; do not silently add JS.
 - Browser security still requires secure dependency management, output encoding, CSP where supported by hosting, HTTPS, strict redirect URI registration and server-side authorization.
 
-## 6. Decisions still required
+## 6. Domain and hosting topology options
+
+| Option | Example | GitHub Pages | Cookie/BFF implications | Assessment |
+|---|---|---|---|---|
+| A. Same origin | rockpedia.example for UI, /bff and /api routed to VPS/edge | Not as a direct browser-to-pages deployment; static assets must be served or proxied through the controlled origin | Simplest cookie and browser request model; no cross-origin API calls | Best security/operational simplicity if changing static hosting is acceptable |
+| B. Same-site sibling subdomains | app.rockpedia.example on GitHub Pages; api.rockpedia.example on VPS hosting BFF/API | Yes, with a custom domain and correct DNS/HTTPS setup | Cross-origin but same-site; credentialed CORS, exact origin allowlist, custom header/anti-forgery defense and host-only cookie required | Promising compromise; must be browser-tested and protect all sibling subdomains |
+| C. Cross-site default hosting | username.github.io/project and api.example.net | Yes, unchanged | Cross-site cookie behavior may be blocked/partitioned; BFF session reliability cannot be assumed | Do not select for cookie-based BFF without a different controlled topology |
+
+Important details for Option B:
+- The browser sends requests to the BFF origin with credentials enabled; the BFF accepts only the exact configured frontend origin.
+- The BFF cookie remains host-only on api.rockpedia.example; do not broaden its Domain attribute to the parent domain merely to share it with the frontend.
+- Require a non-simple custom header on state-changing browser requests and enforce anti-forgery validation. CORS alone does not protect endpoints that accept simple form submissions.
+- SameSite=Strict does not protect against a compromised sibling subdomain, because sibling subdomains are same-site. Treat every subdomain and DNS record as part of the security boundary; prevent dangling DNS/custom-domain takeover.
+- OIDC callback/correlation cookies and response mode must be tested independently from the main BFF session cookie.
+
+The recommendation is to test Option B first if retaining GitHub Pages is important, and compare it with Option A before implementation. Option C should not be the assumed production topology.
+
+## 7. Decisions still required
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
@@ -135,7 +154,7 @@ Rockpedia:
 | OIDC-06 | Client registration | Exact redirect URI, post-logout URI, scopes, audience and grant allowlists | Required design work |
 | OIDC-07 | OIDC library | OpenIddict remains a POC candidate only | Open |
 
-## 7. Implementation gate
+## 8. Implementation gate
 
 Before code:
 1. Confirm the public frontend domain and API/BFF domain topology.
