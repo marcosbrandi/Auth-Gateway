@@ -509,4 +509,46 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(HttpStatusCode.Redirect, afterLogout.StatusCode,
             "The local BFF session must be invalidated after logout.");
     }
+
+    [TestMethod]
+    public async Task AspireBackchannelRewrite_ChangesOnlyThePublicIssuerAuthority()
+    {
+        var innerHandler = new RecordingHandler();
+        using var invoker = new HttpMessageInvoker(
+            new IssuerAuthorityRewriteHandler(
+                "http://localhost:7001/",
+                "http://authgateway-poc-api:8080/")
+            {
+                InnerHandler = innerHandler
+            });
+
+        using var issuerRequest = new HttpRequestMessage(
+            HttpMethod.Post,
+            "http://localhost:7001/connect/token?grant_type=authorization_code");
+        using var issuerResponse = await invoker.SendAsync(issuerRequest, CancellationToken.None);
+        Assert.AreEqual(HttpStatusCode.OK, issuerResponse.StatusCode);
+        Assert.AreEqual(
+            new Uri("http://authgateway-poc-api:8080/connect/token?grant_type=authorization_code"),
+            innerHandler.LastRequestUri);
+
+        using var externalRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            "https://example.org/health");
+        using var externalResponse = await invoker.SendAsync(externalRequest, CancellationToken.None);
+        Assert.AreEqual(HttpStatusCode.OK, externalResponse.StatusCode);
+        Assert.AreEqual(new Uri("https://example.org/health"), innerHandler.LastRequestUri);
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        public Uri? LastRequestUri { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            LastRequestUri = request.RequestUri;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
+    }
 }
