@@ -370,7 +370,6 @@ public sealed class OpenIddictProtocolTests
     {
         const string bffHost = "https://rockpedia-bff.local";
         const string clientId = "rockpedia-bff-poc";
-        const string clientSecret = "poc-bff-secret";
 
         using var bffFactory = new WebApplicationFactory<BffProgram>()
             .WithWebHostBuilder(builder =>
