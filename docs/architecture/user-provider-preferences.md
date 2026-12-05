@@ -1,6 +1,6 @@
 # User-Level External Provider Preferences
 
-**Status:** Proposed capability based on the clarified product requirement. No UI, API, persistence or provider integration is implemented.
+**Status:** Core responsibility split accepted; detailed UX, persistence and security policies remain proposed. No UI, API, persistence or provider integration is implemented.
 
 ## 1. Goal
 
