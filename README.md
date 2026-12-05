@@ -102,10 +102,12 @@ docs/
   architecture/
     overview.md
     identity-model.md
+    vertical-slice-example.md
   decisions/
     ADR-001-responsibility-boundary.md
     ADR-002-external-identity-linking.md
     ADR-003-oidc-protocol-and-client-flow.md
+    ADR-004-application-architecture.md
   research/
     ai-gateway-extraction.md
   project-status.md
@@ -122,7 +124,7 @@ docs/
 | OIDC issuer for consuming applications | Target architecture; not implemented |
 | Authorization Code + PKCE | Target architecture; not implemented |
 | OpenIddict selection | Candidate; evaluation pending |
-| Account linking / multiple external identities | Required design topic; detailed lifecycle pending |
+| Account linking / multiple external identities | One-to-many cardinality and core linking invariants accepted; operational lifecycle policies remain open |
 | Token, session and revocation policy | Open |
 | Production hosting and deployment | Open |
 | Production security validation | Not started |
