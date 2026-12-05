@@ -1,14 +1,14 @@
-# Credentials
+# Auth-Gateway
 
 **Central identity and authentication service for the RockPedia ecosystem and other applications.**
 
-Credentials is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia), [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway), and future applications built with different UI and backend technologies.
+Auth-Gateway is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia), [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway), and future applications built with different UI and backend technologies.
 
-Credentials centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
+Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** documentation and architecture foundation only. Credentials does not yet provide a production OIDC issuer, a published Blazor package, public registration, or validated Google/GitHub federation. The examples below describe the target integration contract; they are not claims that these endpoints, packages or flows are already implemented.
+> **Current state:** documentation and architecture foundation only. Auth-Gateway does not yet provide a production OIDC issuer, a published Blazor package, public registration, or validated Google/GitHub federation. The examples below describe the target integration contract; they are not claims that these endpoints, packages or flows are already implemented.
 
-## What Credentials provides
+## What Auth-Gateway provides
 
 - One central account per person, with support for explicitly linking multiple external identities.
 - Initial upstream sign-in providers: Google and GitHub.
@@ -17,14 +17,14 @@ Credentials centralizes **authentication and identity**. Each consuming applicat
 - A planned reusable Blazor component package for applications that want to render the provider choices inside their own Blazor page.
 - Stable consumer identity based on the OIDC `iss` (issuer) and `sub` (subject) claims.
 
-Credentials is the identity provider **for consuming applications**. Google and GitHub are external identity providers **for Credentials**. These are separate protocol relationships.
+Auth-Gateway is the identity provider **for consuming applications**. Google and GitHub are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
 
-## Ways to consume Credentials
+## Ways to consume Auth-Gateway
 
 There are two complementary sign-in experiences, both using the same OIDC authorization flow:
 
-1. **Credentials-hosted sign-in:** the application redirects the user to Credentials. This is the technology-neutral option and works for web applications that do not use Blazor.
-2. **Reusable Blazor component:** a Blazor application places a Credentials component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
+1. **Auth-Gateway-hosted sign-in:** the application redirects the user to Auth-Gateway. This is the technology-neutral option and works for web applications that do not use Blazor.
+2. **Reusable Blazor component:** a Blazor application places a Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
 
 After authentication, the consuming application validates the OIDC result and establishes its own local application session or user context. Its API independently validates access tokens before authorizing protected requests.
 
@@ -32,12 +32,12 @@ After authentication, the consuming application validates the OIDC result and es
 
 | Consumer | Recommended integration | What the user sees |
 |---|---|---|
-| Blazor WebAssembly | Planned `Credentials.Blazor` component, or hosted sign-in redirect | Provider buttons in the app, or Credentials-hosted page |
-| Blazor Server | OIDC server-side web-client flow; optional Blazor component as presentation | Provider buttons in the app, or Credentials-hosted page |
-| ASP.NET Core MVC / Razor Pages | OIDC middleware and hosted sign-in | Credentials-hosted page |
-| Other web SPA | Standard OIDC Authorization Code + PKCE client | Credentials-hosted page or app-owned sign-in screen that redirects to Credentials |
-| .NET MAUI / native mobile | Native OIDC client using the system browser and PKCE | System browser opens Credentials |
-| Backend API | Validate Credentials access tokens; do not initiate interactive sign-in in the API | No login UI; the client signs in |
+| Blazor WebAssembly | Planned `AuthGateway.Blazor` component, or hosted sign-in redirect | Provider buttons in the app, or Auth-Gateway-hosted page |
+| Blazor Server | OIDC server-side web-client flow; optional Blazor component as presentation | Provider buttons in the app, or Auth-Gateway-hosted page |
+| ASP.NET Core MVC / Razor Pages | OIDC middleware and hosted sign-in | Auth-Gateway-hosted page |
+| Other web SPA | Standard OIDC Authorization Code + PKCE client | Auth-Gateway-hosted page or app-owned sign-in screen that redirects to Auth-Gateway |
+| .NET MAUI / native mobile | Native OIDC client using the system browser and PKCE | System browser opens Auth-Gateway |
+| Backend API | Validate Auth-Gateway access tokens; do not initiate interactive sign-in in the API | No login UI; the client signs in |
 
 The exact client registration, redirect URIs, scopes, token policy and supported client types must be finalized before implementation. A client must never be able to choose an unregistered redirect URI.
 
@@ -47,58 +47,58 @@ The following examples use illustrative values. Replace the authority, client ID
 
 ### 1. Blazor application — reusable component
 
-The intended NuGet package is **`Credentials.Blazor`**, a Razor Class Library. The public component API is proposed to support a concise declaration such as:
+The intended NuGet package is **`AuthGateway.Blazor`**, a Razor Class Library. The public component API is proposed to support a concise declaration such as:
 
 ```razor
 @* Login.razor *@
 
-<Credentials />
+<AuthGateway />
 ```
 
-The consumer selects the providers it wants through configuration, using provider-instance keys discovered from Credentials, not fixed component parameters. Example:
+The consumer selects the providers it wants through configuration, using provider-instance keys discovered from Auth-Gateway, not fixed component parameters. Example:
 
 ```json
 {
-  "Credentials": {
-    "Authority": "https://credentials.example.com",
+  "Auth-Gateway": {
+    "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [ "google", "microsoft" ]
   }
 }
 ```
 
-Another consumer could use `[ "github", "google" ]`. A future configured Microsoft Entra tenant could use an instance key such as `microsoft-workforce`. These are examples, not a claim that Microsoft is currently configured or that Google/GitHub federation is already implemented. The component queries Credentials for the provider instances permitted for that client, then displays only the intersection with the consumer's configured list. The same package works with providers added later; the consumer only adds a new provider key to configuration when it wants to offer it.
+Another consumer could use `[ "github", "google" ]`. A future configured Microsoft Entra tenant could use an instance key such as `microsoft-workforce`. These are examples, not a claim that Microsoft is currently configured or that Google/GitHub federation is already implemented. The component queries Auth-Gateway for the provider instances permitted for that client, then displays only the intersection with the consumer's configured list. The same package works with providers added later; the consumer only adds a new provider key to configuration when it wants to offer it.
 
 The effective provider list in the embedded component is:
 
 ```text
 Globally enabled and available provider instances
                  INTERSECT
-Provider instances allowed for this OIDC client in Credentials
+Provider instances allowed for this OIDC client in Auth-Gateway
                  INTERSECT
 Provider keys selected in the consumer application's configuration
 ```
 
-The component receives only safe presentation metadata. It does not receive upstream endpoints, client IDs or secrets. Provider selection is revalidated by Credentials when the OIDC authorization request is processed.
+The component receives only safe presentation metadata. It does not receive upstream endpoints, client IDs or secrets. Provider selection is revalidated by Auth-Gateway when the OIDC authorization request is processed.
 
-Credentials is authoritative. There are no provider selection flags in the component API. The consuming application selects its preferred subset in local configuration. Credentials separately enforces the maximum provider allowlist for that OIDC client; the local list can narrow but never expand that server-side policy.
+Auth-Gateway is authoritative. There are no provider selection flags in the component API. The consuming application selects its preferred subset in local configuration. Auth-Gateway separately enforces the maximum provider allowlist for that OIDC client; the local list can narrow but never expand that server-side policy.
 
-The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers providers allowed by Credentials at runtime, filters them using `Credentials:Providers`, and starts the authorization flow; it does not:
+The consuming Blazor application configures its OIDC client once through dependency injection/options, using its registered public client ID and exact callback URI. The component discovers providers allowed by Auth-Gateway at runtime, filters them using `AuthGateway:Providers`, and starts the authorization flow; it does not:
 
 - Call Google or GitHub directly.
 - Collect or handle provider passwords.
 - Store provider client secrets.
-- Issue or validate Credentials tokens.
+- Issue or validate Auth-Gateway tokens.
 - Define the application's local roles or permissions.
 
 **Illustrative configuration (not yet an implemented package API):**
 
 ```csharp
-// Example only: the final Credentials.Blazor configuration API
+// Example only: the final AuthGateway.Blazor configuration API
 // and OIDC library have not been selected or implemented.
-builder.Services.AddCredentials(options =>
+builder.Services.AddAuth-Gateway(options =>
 {
-    options.Authority = "https://credentials.example.com";
+    options.Authority = "https://auth-gateway.example.com";
     options.ClientId = "rockpedia-web";
     options.CallbackPath = "/authentication/callback";
     options.Scopes = ["openid", "profile"];
@@ -109,7 +109,7 @@ The component is intended to be reusable in Blazor WebAssembly and Blazor Server
 
 ### 2. Blazor application — redirect to hosted sign-in
 
-A Blazor application may choose not to render provider buttons itself. It can instead start the normal OIDC challenge and let Credentials render the sign-in page:
+A Blazor application may choose not to render provider buttons itself. It can instead start the normal OIDC challenge and let Auth-Gateway render the sign-in page:
 
 ```text
 User selects "Sign in"
@@ -118,26 +118,26 @@ User selects "Sign in"
 Blazor application starts OIDC Authorization Code + PKCE
         |
         v
-Browser navigates to Credentials authorization endpoint
+Browser navigates to Auth-Gateway authorization endpoint
         |
         v
-Credentials displays providers allowed for this client
+Auth-Gateway displays providers allowed for this client
         |
         v
 User authenticates with Google or GitHub
         |
         v
-Credentials returns the authorization response
+Auth-Gateway returns the authorization response
         |
         v
 Blazor application completes sign-in
 ```
 
-This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. Credentials enforces the server-side provider allowlist. The embedded component additionally applies the consumer's `Credentials:Providers` configuration. A narrower local selection can also be sent as an authorization-request hint for hosted login, subject to server-side intersection; that hint never grants access.
+This is the simplest UI-independent integration. The hosted page is not embedded in an iframe. Auth-Gateway enforces the server-side provider allowlist. The embedded component additionally applies the consumer's `AuthGateway:Providers` configuration. A narrower local selection can also be sent as an authorization-request hint for hosted login, subject to server-side intersection; that hint never grants access.
 
 ### 3. ASP.NET Core MVC or Razor Pages application
 
-A server-rendered ASP.NET Core application uses the standard OIDC middleware. The application is registered as an OIDC client and redirects unauthenticated users to Credentials.
+A server-rendered ASP.NET Core application uses the standard OIDC middleware. The application is registered as an OIDC client and redirects unauthenticated users to Auth-Gateway.
 
 Illustrative setup:
 
@@ -146,12 +146,12 @@ builder.Services
     .AddAuthentication(options =>
     {
         options.DefaultScheme = "Cookies";
-        options.DefaultChallengeScheme = "Credentials";
+        options.DefaultChallengeScheme = "Auth-Gateway";
     })
     .AddCookie("Cookies")
-    .AddOpenIdConnect("Credentials", options =>
+    .AddOpenIdConnect("Auth-Gateway", options =>
     {
-        options.Authority = "https://credentials.example.com";
+        options.Authority = "https://auth-gateway.example.com";
         options.ClientId = "my-server-web-app";
 
         // The final client type determines whether a confidential
@@ -164,7 +164,7 @@ builder.Services
     });
 ```
 
-This is a configuration sketch, not a drop-in production recipe. The embedded component's preferred provider subset is configured by the consumer in `Credentials:Providers`; the server-side maximum allowlist remains managed in Credentials. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client credentials belong only on the server.
+This is a configuration sketch, not a drop-in production recipe. The embedded component's preferred provider subset is configured by the consumer in `AuthGateway:Providers`; the server-side maximum allowlist remains managed in Auth-Gateway. The final secret storage, callback path, scopes, token persistence, logout and refresh behavior depend on the approved client and session policy. Confidential client auth-gateway belong only on the server.
 
 ### 4. Backend API — validate access tokens
 
@@ -177,7 +177,7 @@ builder.Services
     .AddAuthentication("Bearer")
     .AddJwtBearer("Bearer", options =>
     {
-        options.Authority = "https://credentials.example.com";
+        options.Authority = "https://auth-gateway.example.com";
         options.Audience = "my-api";
         options.RequireHttpsMetadata = true;
     });
@@ -196,7 +196,7 @@ app.MapGet("/profile", (ClaimsPrincipal user) =>
 }).RequireAuthorization();
 ```
 
-The issuer, audience, signing keys, token format and claims must match the final Credentials configuration. The API must validate signature, issuer, audience, expiry and other applicable protocol requirements. It then maps `(iss, sub)` to its own local user and applies its own authorization rules.
+The issuer, audience, signing keys, token format and claims must match the final Auth-Gateway configuration. The API must validate signature, issuer, audience, expiry and other applicable protocol requirements. It then maps `(iss, sub)` to its own local user and applies its own authorization rules.
 
 ### 5. .NET MAUI or another native mobile application
 
@@ -207,7 +207,7 @@ Native app
    |
    | Authorization Code + PKCE
    v
-System browser -> Credentials -> Google / GitHub
+System browser -> Auth-Gateway -> Google / GitHub
    |
    | Registered app redirect / universal link
    v
@@ -217,13 +217,13 @@ Native app receives the authorization response
 Native app obtains tokens and calls its API
 ```
 
-Use the platform's secure storage for tokens according to the final mobile security policy. Do not embed the Credentials login page in a WebView, do not ship a client secret in the mobile application, and do not implement the Google/GitHub OAuth flows separately in each app.
+Use the platform's secure storage for tokens according to the final mobile security policy. Do not embed the Auth-Gateway login page in a WebView, do not ship a client secret in the mobile application, and do not implement the Google/GitHub OAuth flows separately in each app.
 
 The precise redirect mechanism (custom URI scheme, app/universal link), logout behavior and token renewal policy remain to be specified and tested for each target platform.
 
 ### 6. Any other OIDC-compatible web application
 
-A consumer written in another language or framework does not need a Credentials-specific SDK. It uses standard OIDC discovery and a maintained OIDC client library for its platform:
+A consumer written in another language or framework does not need a Auth-Gateway-specific SDK. It uses standard OIDC discovery and a maintained OIDC client library for its platform:
 
 1. Read the issuer's discovery document at `{authority}/.well-known/openid-configuration`.
 2. Configure the registered client ID and exact redirect URI.
@@ -232,27 +232,27 @@ A consumer written in another language or framework does not need a Credentials-
 5. Complete the callback and validate the protocol response using the OIDC library.
 6. Send an access token to the API over HTTPS; never send an ID token as an API access token.
 
-Use the Credentials-hosted sign-in page unless the application has a supported integration component for its own technology.
+Use the Auth-Gateway-hosted sign-in page unless the application has a supported integration component for its own technology.
 
 ### 7. Service-to-service applications
 
-Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Credentials grant is already supported. A future service identity/client-credentials model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
+Machine-to-machine authentication is **not yet part of the approved initial scope**. Do not assume that a service can use a user's interactive login or that the OAuth Client Auth-Gateway grant is already supported. A future service identity/client-auth-gateway model requires a separate decision covering client registration, credential lifecycle, scopes, audience and revocation.
 
 ## Hosting and deployment reference
 
-Credentials is designed to run as an independently deployable service. The proposed production reference is a Linux VPS using Docker Compose, following the established AI-Gateway deployment pattern:
+Auth-Gateway is designed to run as an independently deployable service. The proposed production reference is a Linux VPS using Docker Compose, following the established AI-Gateway deployment pattern:
 
 ~~~text
 Internet -> DNS / stable HTTPS issuer -> Nginx reverse proxy
                                       |
                                private Docker network
                                       |
-                             Credentials ASP.NET Core host
+                             Auth-Gateway ASP.NET Core host
                                |                 |
                          PostgreSQL       persistent key storage
 ~~~
 
-The Credentials host serves the OIDC endpoints, provider callbacks and hosted login page. The optional Credentials.Blazor package is distributed to consumer applications as a NuGet package; it is not a separately hosted service. PostgreSQL remains private and uses a dedicated database and user. Data Protection and OIDC signing keys must persist across container replacement.
+The Auth-Gateway host serves the OIDC endpoints, provider callbacks and hosted login page. The optional AuthGateway.Blazor package is distributed to consumer applications as a NuGet package; it is not a separately hosted service. PostgreSQL remains private and uses a dedicated database and user. Data Protection and OIDC signing keys must persist across container replacement.
 
 The intended delivery path is GitHub Actions -> immutable Docker image in GHCR -> controlled Docker Compose deployment on the VPS. Configuration and secrets are injected at runtime; encrypted off-host backups, restore testing, health checks and rollback are required.
 
@@ -262,9 +262,9 @@ The topology is deliberately portable: the VPS vendor and whether PostgreSQL run
 
 ## Identity and authorization responsibilities
 
-| Concern | Credentials | Consuming application |
+| Concern | Auth-Gateway | Consuming application |
 |---|---|---|
-| Authenticate a person | Yes | No; redirects/delegates to Credentials |
+| Authenticate a person | Yes | No; redirects/delegates to Auth-Gateway |
 | Link Google/GitHub identities to a central account | Yes, through explicit authenticated linking | No |
 | Issue OIDC identity/access tokens | Yes | No |
 | Validate incoming access tokens | Issuer signs; consumers validate | Yes, for its APIs |
@@ -275,31 +275,31 @@ The topology is deliberately portable: the VPS vendor and whether PostgreSQL run
 
 A consumer identifies a central account by the pair **(`iss`, `sub`)**, not by email. Email and display name are profile attributes and must not be used as stable identity keys.
 
-One Credentials account may have multiple linked external identities. Linking is explicit: the user must already be authenticated to the existing account and prove control of the new provider identity. Credentials does not automatically merge or link accounts based on matching email addresses.
+One Auth-Gateway account may have multiple linked external identities. Linking is explicit: the user must already be authenticated to the existing account and prove control of the new provider identity. Auth-Gateway does not automatically merge or link accounts based on matching email addresses.
 
 ## Consumer provider setup wizard
 
-The planned Credentials administration/developer experience includes a guided page for each registered consumer OIDC client. The authorized client owner can browse provider instances actually available to that client, select which ones the application should offer, save the server-side client allowlist and generate a consumer-safe JSON snippet such as:
+The planned Auth-Gateway administration/developer experience includes a guided page for each registered consumer OIDC client. The authorized client owner can browse provider instances actually available to that client, select which ones the application should offer, save the server-side client allowlist and generate a consumer-safe JSON snippet such as:
 
 ```json
 {
-  "Credentials": {
-    "Authority": "https://credentials.example.com",
+  "Auth-Gateway": {
+    "Authority": "https://auth-gateway.example.com",
     "ClientId": "rockpedia-web",
     "Providers": [ "google", "microsoft-workforce" ]
   }
 }
 ```
 
-Initial provider examples are Google (`google`) and GitHub (`github`); Microsoft Entra ID (`microsoft-workforce`) is an illustrative future configured instance. Credentials must populate the live page from its actual registry and policy, and must not describe an unconfigured instance as available. The JSON contains only public consumer settings; it never contains upstream secrets. The local list narrows presentation choices and cannot expand the server-side allowlist.
+Initial provider examples are Google (`google`) and GitHub (`github`); Microsoft Entra ID (`microsoft-workforce`) is an illustrative future configured instance. Auth-Gateway must populate the live page from its actual registry and policy, and must not describe an unconfigured instance as available. The JSON contains only public consumer settings; it never contains upstream secrets. The local list narrows presentation choices and cannot expand the server-side allowlist.
 
 See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) for the proposed workflow and security boundaries.
 
 ## External provider administration
 
-Google and GitHub are the initial upstream identity providers. The target design also includes a Credentials administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
+Google and GitHub are the initial upstream identity providers. The target design also includes a Auth-Gateway administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
 
-For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Credentials validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Credentials stores and enforces that per-client allowlist.
+For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Auth-Gateway stores and enforces that per-client allowlist.
 
 The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
 
@@ -307,17 +307,17 @@ See [Dynamic External Provider Administration](docs/architecture/dynamic-provide
 
 ## User authentication methods
 
-An authenticated user will have an account page to manage their own external sign-in identities. The user can connect a provider account through its normal authorization flow and enable or disable an already-linked identity. Disabling retains the identity link; unlinking is a separate, security-sensitive action. Users do not supply their own upstream ClientIds or ClientSecrets: those are configured globally by Credentials administrators.
+An authenticated user will have an account page to manage their own external sign-in identities. The user can connect a provider account through its normal authorization flow and enable or disable an already-linked identity. Disabling retains the identity link; unlinking is a separate, security-sensitive action. Users do not supply their own upstream ClientIds or ClientSecrets: those are configured globally by Auth-Gateway administrators.
 
 A sign-in is permitted only when the provider is globally enabled, the requesting consumer OIDC client allows it, and the user's linked identity is enabled. User preferences cannot override global or per-client restrictions.
 
 See [User-Level External Provider Preferences](docs/architecture/user-provider-preferences.md) and [Account Linking Lifecycle](docs/architecture/account-linking-lifecycle.md). This account-management capability is proposed and not implemented.
 
-## Credentials administrators and bootstrap
+## Auth-Gateway administrators and bootstrap
 
-The Credentials administration portal uses the same upstream federated authentication as consumer applications after initial setup. The first administrator is identified by the email configured in the original appsettings/environment bootstrap mechanism; no upstream provider needs to be configured beforehand. Email comparison is only an account locator, not authentication. The temporary setup flow must be protected by a separate one-time proof or equivalent operational restriction, and the initial administrator must explicitly link a federated identity before bootstrap is completed. The exact protection mechanism remains open. Bootstrap is one-time and idempotent; it must not reopen or reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Credentials accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Credentials administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
+The Auth-Gateway administration portal uses the same upstream federated authentication as consumer applications after initial setup. The first administrator is identified by the email configured in the original appsettings/environment bootstrap mechanism; no upstream provider needs to be configured beforehand. Email comparison is only an account locator, not authentication. The temporary setup flow must be protected by a separate one-time proof or equivalent operational restriction, and the initial administrator must explicitly link a federated identity before bootstrap is completed. The exact protection mechanism remains open. Bootstrap is one-time and idempotent; it must not reopen or reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Auth-Gateway accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Auth-Gateway administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
 
-See [Credentials Account Registration and Administration](docs/architecture/credentials-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
+See [Auth-Gateway Account Registration and Administration](docs/architecture/auth-gateway-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
 
 ## Technology and architecture direction
 
@@ -332,7 +332,7 @@ See [Credentials Account Registration and Administration](docs/architecture/cred
 - Lightweight CQRS with direct handler invocation by default
 - Independent deployment, database and release lifecycle
 
-Credentials and Rockpedia use the same architecture principles. Credentials remains a separate identity service, not a shared application database.
+Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway remains a separate identity service, not a shared application database.
 
 ## Security and integration rules
 
@@ -345,7 +345,7 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 - Use `(iss, sub)` as the central identity key; never auto-link by email.
 - Keep local roles, permissions and business authorization in each consuming application.
 - Do not embed the hosted login page in an iframe.
-- Each consumer application configures its preferred provider-instance keys in `Credentials:Providers`; the proposed setup wizard saves the server-side client allowlist and generates this local JSON. Credentials enforces the server-side maximum allowlist. The reusable Blazor component discovers available providers dynamically and exposes no provider-specific parameters.
+- Each consumer application configures its preferred provider-instance keys in `AuthGateway:Providers`; the proposed setup wizard saves the server-side client allowlist and generates this local JSON. Auth-Gateway enforces the server-side maximum allowlist. The reusable Blazor component discovers available providers dynamically and exposes no provider-specific parameters.
 - Do not log passwords, authorization codes, access tokens, refresh tokens or provider secrets.
 
 ## Current status
@@ -355,12 +355,12 @@ Credentials and Rockpedia use the same architecture principles. Credentials rema
 | Project purpose and responsibility boundary | Accepted direction |
 | Google and GitHub as initial external providers | Accepted direction |
 | Stable external identity key (`iss` + `sub`) | Accepted direction |
-| Multiple external identities per Credentials account | Cardinality and core linking invariants accepted |
+| Multiple external identities per Auth-Gateway account | Cardinality and core linking invariants accepted |
 | Consumer-owned local profiles and authorization | Accepted direction |
 | OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |
 | Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
-| Credentials-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
-| Reusable `Credentials.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
+| Auth-Gateway-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
+| Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
 | OpenIddict selection | Candidate; evaluation pending |
 | Token, session, refresh, logout and revocation policy | Open |
 | Native mobile integration details | Open |
@@ -414,7 +414,7 @@ The source workstream is not merged into the AI-Gateway consolidated branch. Its
 
 - Keep architecture and decision status explicit: Accepted, Proposed, Open, Deferred or Implemented.
 - Do not claim implementation from a design document or an open pull request.
-- Do not copy AI-Gateway-specific API-key or provider-credential behavior into Credentials.
+- Do not copy AI-Gateway-specific API-key or provider-credential behavior into Auth-Gateway.
 - Do not link accounts by email alone.
 - Keep provider secrets out of source control, logs, API responses and documentation.
 - Apply Clean Architecture dependency boundaries and organize use cases as Vertical Slices, consistently with Rockpedia.
