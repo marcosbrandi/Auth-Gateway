@@ -101,6 +101,7 @@ The initial executable scaffold has been committed:
 - The BFF uses its own PostgreSQL database, separate from the issuer's OpenIddict database. Session handles are random 256-bit opaque values; only SHA-256 hashes are stored as lookup keys. Authentication tickets (including tokens) are protected with ASP.NET Core Data Protection before persistence.
 - A PostgreSQL-backed refresh coordinator provides distributed single-flight, lease ownership, fencing generations and explicit handling for ambiguous token-endpoint outcomes. The isolated POC enables `offline_access` only through an explicit development setting and configures OpenIddict with zero refresh-token reuse leeway. The BFF exposes an antiforgery-protected `POST /bff/refresh` endpoint; refresh tokens are redeemed only by the server and the rotated successor is written to the protected ticket before the lease is completed.
 - The BFF session database is initialized with `EnsureCreated` only inside this disposable POC. This is not a production schema, migration strategy or key-management recommendation. Production Data Protection keys require durable, separately protected storage and a tested backup/restore plan.
+- Detailed design, state transitions, automated scenarios and known limitations: [BFF durable session and refresh coordination](docs/bff-persistence-and-refresh.md).
 
 **Validation status (2026-12-05):** Latest GitHub Actions run [#99](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47569248405) completed successfully. It passed the .NET 11 AppHost build, API and BFF Docker image builds, **15 PostgreSQL-backed protocol/security tests (15 passed, 0 failed, 0 skipped)**, and the Aspire runtime smoke test. The smoke test started PostgreSQL, API and BFF containers, verified API/BFF liveness, and confirmed that `/bff/login` issues an Authorization Code + PKCE S256 challenge against the public issuer rather than the internal Docker hostname.
 
@@ -127,7 +128,7 @@ The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` rest
 
 ### Running the automated protocol tests
 
-CI runs the test project against a disposable PostgreSQL service named `authgateway_poc_tests`. For a local run, start the Aspire AppHost first and set both `AUTHGATEWAY_POC_TEST_CONNECTION` (issuer database) and `AUTHGATEWAY_BFF_TEST_CONNECTION` (separate BFF database) to their disposable POC connection strings; never point this test suite at production or a database containing real user data.
+CI starts one disposable PostgreSQL 18 service and creates two isolated databases: `authgateway_poc_tests` (issuer) and `authgateway_bff_poc_tests` (BFF). For a local run, start the Aspire AppHost first and set both `AUTHGATEWAY_POC_TEST_CONNECTION` (issuer database) and `AUTHGATEWAY_BFF_TEST_CONNECTION` (separate BFF database) to their disposable POC connection strings; never point this test suite at production or a database containing real user data.
 
 From `poc/openiddict-dotnet11`:
 
