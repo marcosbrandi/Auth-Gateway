@@ -141,7 +141,7 @@ public sealed class OpenIddictProtocolTests
         var html = await getResponse.Content.ReadAsStringAsync();
         var tokenMatch = Regex.Match(
             html,
-            "name=\\"__RequestVerificationToken\\" value=\\"([^\\"]+)\\"");
+            @"name=""__RequestVerificationToken"" value=""([^""]+)""");
 
         Assert.IsTrue(tokenMatch.Success, "The login form must contain an antiforgery request token.");
 
