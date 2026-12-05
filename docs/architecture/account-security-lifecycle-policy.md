@@ -71,6 +71,8 @@ Revoking a refresh grant does not invalidate an already-issued self-contained ac
 
 The exact access-token lifetime, back-channel logout support and consumer behavior remain open. Do not promise instantaneous global revocation unless the selected token-validation architecture actually provides it.
 
+The consumer-facing notification format, Logout Token validation, durable delivery/retry and consumer acknowledgement requirements are specified in the [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md). Central revocation must not depend on successful consumer delivery.
+
 ## 4. Unlinking, tombstones and re-linking
 
 ### Recommended unlink behavior
