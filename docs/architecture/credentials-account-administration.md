@@ -66,6 +66,8 @@ Controls:
 - Prevent removal/demotion/deactivation of the last active Administrator. A controlled recovery procedure is required if the last administrator is inaccessible.
 - Role changes do not alter external identity links or consumer-local profiles.
 
+The proposed step-up freshness, session revocation and audit controls are detailed in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md). Those operational recommendations remain unapproved until reviewed by the owner.
+
 ## 6. Registration and account status
 
 The first-release registration policy must be explicit. The recommended direction is that a successful, permitted upstream sign-in may create a normal User Account when registration is enabled; it must never create an Administrator. Whether public/self-service registration is open, invitation-only or restricted to approved domains remains a separate decision.
