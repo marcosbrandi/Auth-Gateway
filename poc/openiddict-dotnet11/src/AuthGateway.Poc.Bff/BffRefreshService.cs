@@ -141,9 +141,9 @@ public sealed class BffRefreshService(
             ticket.Properties.UpdateTokenValue("refresh_token", rotatedRefreshToken);
             if (!string.IsNullOrWhiteSpace(tokenType))
                 ticket.Properties.UpdateTokenValue("token_type", tokenType);
-            if (GetString(root, "id_token") is { Length: > 0 } idToken)
-                ticket.Properties.UpdateTokenValue("id_token", idToken);
-
+            // Do not replace the stored ID Token with an unvalidated token-endpoint
+            // response. A future logout implementation must validate any refreshed
+            // ID Token before using it as an id_token_hint.
             var now = timeProvider.GetUtcNow();
             ticket.Properties.IssuedUtc = now;
             ticket.Properties.ExpiresUtc = now.AddMinutes(30);
