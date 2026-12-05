@@ -3,6 +3,7 @@
 | Document | Purpose |
 |---|---|
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
+| [Hosting and deployment reference](operations/hosting-and-deployment.md) | Reproducible VPS/Docker Compose topology, persistent identity keys, CI/CD, backup and operations |
 | [Identity model](architecture/identity-model.md) | Central account, external identities, issuer/subject and consumer mapping |
 | [Account linking lifecycle](architecture/account-linking-lifecycle.md) | Options and accepted core rules for linking/unlinking multiple external identities |
 | [Account linking security policy proposal](architecture/account-linking-security-policy.md) | Proposed step-up, session revocation, retention, recovery, audit and profile-refresh policies |
@@ -13,6 +14,7 @@
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Proposed OIDC flow, PKCE and library-selection gate |
 | [ADR-004 — Application architecture](decisions/ADR-004-application-architecture.md) | Shared Clean Architecture, Vertical Slices and lightweight CQRS conventions |
+| [ADR-005 — Hosting and deployment](decisions/ADR-005-hosting-and-deployment.md) | Proposed VPS, reverse proxy, containers, PostgreSQL, persistent keys and release pipeline |
 | [Vertical slice example](architecture/vertical-slice-example.md) | Worked example for explicit external-identity linking |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
 | [OIDC server library evaluation](research/oidc-server-library-evaluation.md) | OpenIddict, Duende and alternative server options; recommendation for a proof of concept |
