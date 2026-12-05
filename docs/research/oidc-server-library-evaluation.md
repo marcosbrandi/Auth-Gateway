@@ -6,7 +6,7 @@
 
 ## 1. Evaluation scope
 
-Credentials is intended to be the OIDC issuer for Rockpedia, AI-Gateway and future independent applications. Google and GitHub are upstream identity providers; Credentials is the downstream identity provider for its client applications.
+Auth-Gateway is intended to be the OIDC issuer for Rockpedia, AI-Gateway and future independent applications. Google and GitHub are upstream identity providers; Auth-Gateway is the downstream identity provider for its client applications.
 
 The initial protocol target remains:
 
@@ -32,14 +32,14 @@ Relevant capabilities confirmed in the official documentation:
 - Client integration with external OAuth/OIDC providers; the WebIntegration package documents support for more than 100 providers, including GitHub.
 - Entity Framework Core persistence for applications, authorizations, scopes and tokens.
 - Token entries and authorization records, enabling lifecycle tracking and revocation.
-- Asymmetric signing credentials, discovery/JWKS and multiple registered keys to support key rotation.
+- Asymmetric signing auth-gateway, discovery/JWKS and multiple registered keys to support key rotation.
 - Optional reference access/refresh tokens; ordinary JWT/Data Protection tokens can also be revoked while token storage remains enabled.
 
 OpenIddict is released under Apache License 2.0, including commercial use.
 
 ### Important limitation: it is a framework, not a turnkey identity product
 
-The project explicitly describes itself as a framework requiring application code to become operational. Credentials must still implement and secure:
+The project explicitly describes itself as a framework requiring application code to become operational. Auth-Gateway must still implement and secure:
 
 - Login, account selection, registration and consent UX.
 - Account resolution and external identity linking.
@@ -49,7 +49,7 @@ The project explicitly describes itself as a framework requiring application cod
 - Key provisioning, rotation, backup and incident recovery.
 - Rate limiting, abuse detection, auditing and operational monitoring.
 
-The library provides protocol machinery; it does not decide Credentials' identity or business policies.
+The library provides protocol machinery; it does not decide Auth-Gateway' identity or business policies.
 
 ### Fit assessment
 
@@ -62,24 +62,24 @@ The library provides protocol machinery; it does not decide Credentials' identit
 | PostgreSQL persistence | Feasible through EF Core provider and OpenIddict EF Core stores |
 | Client-specific scopes/permissions | Supported by application/client metadata and permissions |
 | Token storage and revocation | Supported; immediate revocation checks have runtime/database trade-offs |
-| Key rotation | Supported by registering multiple signing/encryption credentials; operations remain our responsibility |
+| Key rotation | Supported by registering multiple signing/encryption auth-gateway; operations remain our responsibility |
 | Custom identity model | Supported through custom stores/entities and application-owned handlers |
 | License cost | Apache 2.0; no production runtime license fee |
 | Turnkey management UI | Not included in the core framework |
-| Operational/security responsibility | Remains with Credentials |
+| Operational/security responsibility | Remains with Auth-Gateway |
 
 ## 3. Duende IdentityServer
 
 Duende IdentityServer is a mature ASP.NET Core OIDC/OAuth framework and a credible alternative. It offers a more productized set of capabilities and commercial support options.
 
-However, production use generally requires a paid license. A free Community Edition exists for qualifying startups and non-profits, but eligibility must be verified against the current terms and the actual organization. We must not assume Credentials qualifies.
+However, production use generally requires a paid license. A free Community Edition exists for qualifying startups and non-profits, but eligibility must be verified against the current terms and the actual organization. We must not assume Auth-Gateway qualifies.
 
 This licensing dependency is a material disadvantage for a self-hosted project whose objective includes predictable operating cost. If the organization qualifies for Community Edition, Duende should remain a viable alternative and may deserve a second comparison based on support and operational features.
 
 ## 4. Other alternatives
 
 - **Keycloak:** mature, open-source identity and access management server. It would reduce the amount of protocol-server code we own, but introduces a separate runtime, configuration model, operational lifecycle and integration boundary outside the .NET application. It should be reconsidered if a turnkey administration and identity-management product becomes more important than a .NET-native implementation.
-- **ASP.NET Core authentication middleware alone:** useful for upstream Google/GitHub sign-in and for validating tokens, but it is not itself an OIDC authorization server. It cannot replace the server component required by Credentials.
+- **ASP.NET Core authentication middleware alone:** useful for upstream Google/GitHub sign-in and for validating tokens, but it is not itself an OIDC authorization server. It cannot replace the server component required by Auth-Gateway.
 - **Custom OIDC implementation:** rejected. Implementing protocol endpoints, cryptography, token validation and lifecycle from scratch would create unnecessary security risk.
 
 ## 5. Recommendation
@@ -91,7 +91,7 @@ Proceed with **OpenIddict as the preferred proof-of-concept candidate**, subject
 3. Verify OIDC discovery, JWKS, issuer/audience validation and exact redirect URI enforcement.
 4. Verify Google and GitHub upstream sign-in, including provider callback binding and stable subject extraction.
 5. Verify PostgreSQL/EF Core persistence, refresh-token behavior, token revocation and key rotation.
-6. Test multiple Credentials instances sharing the same persistent stores and signing/encryption keys.
+6. Test multiple Auth-Gateway instances sharing the same persistent stores and signing/encryption keys.
 7. Review security-sensitive configuration and operational runbooks before accepting the library.
 
 The proof of concept must be disposable or isolated: it must not introduce production schema, migration history, secrets or protocol endpoints into the main implementation before the decision is accepted.
@@ -123,7 +123,7 @@ Official project and documentation sources reviewed on 2026-12-04:
 - [OpenIddict external web-provider integrations](https://documentation.openiddict.com/integrations/web-providers)
 - [OpenIddict EF Core integration](https://documentation.openiddict.com/integrations/entity-framework-core)
 - [OpenIddict token storage and revocation](https://documentation.openiddict.com/configuration/token-storage)
-- [OpenIddict signing/encryption credentials and key rotation](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials)
+- [OpenIddict signing/encryption auth-gateway and key rotation](https://documentation.openiddict.com/configuration/encryption-and-signing-auth-gateway)
 - [OpenIddict project repository and Apache-2.0 license](https://github.com/openiddict/openiddict-core)
 - [Microsoft Learn: community OSS authentication options](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/community)
 - [Duende IdentityServer licensing](https://docs.duendesoftware.com/general/licensing/)
@@ -131,4 +131,4 @@ Official project and documentation sources reviewed on 2026-12-04:
 
 ## 8. Validation disclaimer
 
-This is a documentation-based evaluation. No package was installed, no code was compiled, no OIDC flow was executed, no provider credentials were used and no production behavior was validated.
+This is a documentation-based evaluation. No package was installed, no code was compiled, no OIDC flow was executed, no provider auth-gateway were used and no production behavior was validated.
