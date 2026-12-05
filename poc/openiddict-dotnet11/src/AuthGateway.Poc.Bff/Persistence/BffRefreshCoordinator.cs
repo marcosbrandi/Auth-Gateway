@@ -50,6 +50,17 @@ public sealed class BffRefreshCoordinator(
 
         var now = timeProvider.GetUtcNow();
         await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+
+        var session = await database.Sessions
+            .FromSqlInterpolated($"""SELECT * FROM bff_sessions WHERE "SessionHandleHash" = {sessionHandleHash} FOR UPDATE""")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (session is null || session.RevokedAt is not null ||
+            session.IdleExpiresAt <= now || session.AbsoluteExpiresAt <= now)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return new RefreshAcquireResult(RefreshAcquireStatus.Revoked);
+        }
 
         await database.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO bff_refresh_attempts
@@ -94,6 +105,7 @@ public sealed class BffRefreshCoordinator(
 
         var current = await database.RefreshAttempts.AsNoTracking()
             .SingleAsync(attempt => attempt.SessionHandleHash == sessionHandleHash, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         if (acquired == 1)
         {
@@ -118,7 +130,18 @@ public sealed class BffRefreshCoordinator(
     {
         var now = timeProvider.GetUtcNow();
         await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await database.RefreshAttempts
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var session = await database.Sessions
+            .FromSqlInterpolated($"""SELECT * FROM bff_sessions WHERE "SessionHandleHash" = {lease.SessionHandleHash} FOR UPDATE""")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (session is null || session.RevokedAt is not null ||
+            session.IdleExpiresAt <= now || session.AbsoluteExpiresAt <= now)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return false;
+        }
+
+        var updated = await database.RefreshAttempts
             .Where(attempt =>
                 attempt.SessionHandleHash == lease.SessionHandleHash &&
                 attempt.State == RefreshAttemptStates.InProgress &&
@@ -128,7 +151,9 @@ public sealed class BffRefreshCoordinator(
                 attempt.DispatchStartedAt == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(attempt => attempt.DispatchStartedAt, now)
-                .SetProperty(attempt => attempt.UpdatedAt, now), cancellationToken) == 1;
+                .SetProperty(attempt => attempt.UpdatedAt, now), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return updated == 1;
     }
 
     public async Task<bool> CompleteAsync(

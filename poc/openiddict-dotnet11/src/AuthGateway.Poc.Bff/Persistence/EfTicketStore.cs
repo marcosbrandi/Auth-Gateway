@@ -119,28 +119,34 @@ public sealed class EfTicketStore(
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
         await using var database = await contextFactory.CreateDbContextAsync();
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        var hash = HashHandle(key);
         var session = await database.Sessions.SingleOrDefaultAsync(
-            item => item.SessionHandleHash == HashHandle(key));
+            item => item.SessionHandleHash == hash);
 
         if (session is not null)
         {
-            session.RevokedAt = timeProvider.GetUtcNow();
+            var now = timeProvider.GetUtcNow();
+            session.RevokedAt = now;
             session.RevocationReason = "local-logout";
             session.ProtectedTicket = string.Empty;
             session.ConcurrencyVersion++;
-            await database.SaveChangesAsync();
+
             var refreshAttempt = await database.RefreshAttempts.SingleOrDefaultAsync(
-                attempt => attempt.SessionHandleHash == HashHandle(key));
+                attempt => attempt.SessionHandleHash == hash);
             if (refreshAttempt is not null)
             {
                 refreshAttempt.State = RefreshAttemptStates.Revoked;
                 refreshAttempt.LeaseId = null;
                 refreshAttempt.LeaseExpiresAt = null;
                 refreshAttempt.FailureCode = "local-logout";
-                refreshAttempt.UpdatedAt = timeProvider.GetUtcNow();
-                await database.SaveChangesAsync();
+                refreshAttempt.UpdatedAt = now;
             }
+
+            await database.SaveChangesAsync();
         }
+
+        await transaction.CommitAsync();
     }
 
     private static string HashHandle(string handle) =>

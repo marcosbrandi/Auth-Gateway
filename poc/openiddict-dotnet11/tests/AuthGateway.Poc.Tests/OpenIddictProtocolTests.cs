@@ -441,6 +441,30 @@ public sealed class OpenIddictProtocolTests
     }
 
 
+
+    private static async Task SeedActiveBffSessionAsync(
+        WebApplicationFactory<BffProgram> factory,
+        string sessionHash)
+    {
+        var databaseFactory = factory.Services.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
+        await using var database = await databaseFactory.CreateDbContextAsync();
+        var now = DateTimeOffset.UtcNow;
+        database.Sessions.Add(new BffSessionRecord
+        {
+            SessionHandleHash = sessionHash,
+            ClientId = "rockpedia-bff-poc",
+            Issuer = "https://localhost/",
+            Subject = "poc-refresh-user",
+            ProtectedTicket = "test-only-protected-ticket",
+            CreatedAt = now,
+            LastSeenAt = now,
+            IdleExpiresAt = now.AddHours(1),
+            AbsoluteExpiresAt = now.AddHours(12),
+            ConcurrencyVersion = 1
+        });
+        await database.SaveChangesAsync();
+    }
+
     [TestMethod]
     public async Task BffRefreshCoordinator_OnlyOneInstanceAcquiresTheSameSession()
     {
@@ -452,6 +476,7 @@ public sealed class OpenIddictProtocolTests
         var first = firstFactory.Services.GetRequiredService<BffRefreshCoordinator>();
         var second = secondFactory.Services.GetRequiredService<BffRefreshCoordinator>();
         var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+        await SeedActiveBffSessionAsync(firstFactory, sessionHash);
 
         var results = await Task.WhenAll(
             first.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10)),
@@ -468,13 +493,14 @@ public sealed class OpenIddictProtocolTests
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
         var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
         var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+        await SeedActiveBffSessionAsync(factory, sessionHash);
 
-        var acquired = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromMilliseconds(30));
+        var acquired = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromMilliseconds(250));
         Assert.AreEqual(RefreshAcquireStatus.Acquired, acquired.Status);
         var lease = acquired.Lease!;
         Assert.IsTrue(await coordinator.MarkRequestDispatchedAsync(lease));
 
-        await Task.Delay(80);
+        await Task.Delay(500);
 
         var afterExpiry = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
         Assert.AreEqual(RefreshAcquireStatus.ReauthenticationRequired, afterExpiry.Status);
@@ -493,6 +519,7 @@ public sealed class OpenIddictProtocolTests
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
         var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
         var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+        await SeedActiveBffSessionAsync(factory, sessionHash);
 
         var first = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromMilliseconds(30));
         Assert.AreEqual(RefreshAcquireStatus.Acquired, first.Status);
@@ -514,6 +541,7 @@ public sealed class OpenIddictProtocolTests
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
         var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
         var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
+        await SeedActiveBffSessionAsync(factory, sessionHash);
 
         var acquired = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
         Assert.AreEqual(RefreshAcquireStatus.Acquired, acquired.Status);
