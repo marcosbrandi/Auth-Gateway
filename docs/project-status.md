@@ -22,7 +22,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Proposed operational security policy for step-up, session revocation, identity retention, recovery, audit and profile refresh.
 - [x] Browser client integration analysis: BFF, token-mediating backend and SPA options, informed by RFC 10017.
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
-- [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library distribution and server-authoritative provider policy.
+- [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery and no provider-specific component parameters.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
@@ -55,7 +55,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | GitHub federation | Not implemented/validated in Credentials |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
 | Hosted login page | Proposed; not implemented |
-| Reusable Blazor component / NuGet package | Proposed; not implemented |
+| Reusable Blazor component / NuGet package | Proposed: `<Credentials />`, runtime provider discovery, no provider-specific parameters; not implemented |
 | Per-client provider allowlist | Proposed; not implemented |
 | Browser client pattern | BFF recommended for evaluation; not approved or implemented |
 | PostgreSQL persistence | Not implemented |
