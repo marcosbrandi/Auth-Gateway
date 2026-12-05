@@ -3,7 +3,8 @@
 | Document | Purpose |
 |---|---|
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
-| [Docker-first development environment](operations/development-environment.md) | Accepted DEV policy: all services in Docker, independent project execution and shared PostgreSQL with isolated databases/users |\n| [Hosting and deployment reference](operations/hosting-and-deployment.md) | Deferred HML/PRD deployment reference; not the current DEV setup |
+| [Aspire + Docker development environment](operations/development-environment.md) | Accepted DEV policy: Aspire orchestration, Docker execution, independent project workflows and shared PostgreSQL with isolated databases/users |
+| [Hosting and deployment reference](operations/hosting-and-deployment.md) | Deferred HML/PRD deployment reference; not the current DEV setup |
 | [Dynamic provider administration](architecture/dynamic-provider-administration.md) | Admin-managed external provider instances, OIDC configuration, Microsoft example and endpoint/secret security |
 | [Consumer provider setup wizard](architecture/consumer-provider-setup-wizard.md) | Consumer-client provider selection, server-side allowlist and generated JSON configuration |
 | [User-level provider preferences](architecture/user-provider-preferences.md) | User-owned linking and enable/disable preferences, distinct from global and per-client provider policy |
@@ -19,7 +20,8 @@
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Proposed OIDC flow, PKCE and library-selection gate |
 | [ADR-004 — Application architecture](decisions/ADR-004-application-architecture.md) | Shared Clean Architecture, Vertical Slices and lightweight CQRS conventions |
 | [ADR-005 — Hosting and deployment](decisions/ADR-005-hosting-and-deployment.md) | Proposed VPS, reverse proxy, containers, PostgreSQL, persistent keys and release pipeline |
-| [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Proposed data-driven provider instances and supported protocol adapters |\n| [ADR-007 — Aspire + Docker development](decisions/ADR-007-docker-first-development.md) | Accepted DEV orchestration/runtime baseline shared by AI-Gateway, Auth-Gateway and Rockpedia |\n| [ADR-007 — Docker-first development](decisions/ADR-007-docker-first-development.md) | Accepted Docker-only DEV execution baseline shared by AI-Gateway, Auth-Gateway and Rockpedia |
+| [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Proposed data-driven provider instances and supported protocol adapters |
+| [ADR-007 — Aspire + Docker development](decisions/ADR-007-docker-first-development.md) | Accepted DEV orchestration/runtime baseline shared by AI-Gateway, Auth-Gateway and Rockpedia |
 | [Vertical slice example](architecture/vertical-slice-example.md) | Worked example for explicit external-identity linking |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
 | [OIDC server library evaluation](research/oidc-server-library-evaluation.md) | OpenIddict, Duende and alternative server options; recommendation for a proof of concept |
