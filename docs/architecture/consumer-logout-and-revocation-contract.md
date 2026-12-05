@@ -1,0 +1,186 @@
+# Consumer Logout and Revocation Contract
+
+**Status:** Proposed protocol contract; owner approval required before implementation.
+**Date:** 2026-12-05
+**Scope:** Auth-Gateway notification of central session/grant revocation to OIDC consumer applications, initially Rockpedia.
+
+This document defines the proposed server-to-server logout notification and consumer invalidation responsibilities. It does not authorize endpoint, schema, token or production changes.
+
+## 1. Goals and non-goals
+
+The contract must allow Auth-Gateway to tell a consumer that a central login session is no longer valid, so the consumer can invalidate the corresponding local application session.
+
+It must not imply that:
+- Revoking a refresh token instantly invalidates a self-contained access token already issued.
+- A browser redirect or front-channel notification is a reliable server-side revocation mechanism.
+- The consumer owns or can override the central Auth-Gateway Account or ExternalIdentity state.
+- An OIDC logout token is a general-purpose security event message carrying arbitrary business details.
+
+Use OpenID Connect Back-Channel Logout 1.0 for logout propagation to registered confidential/BFF clients. Evaluate token introspection or an authenticated status-check mechanism separately if the chosen API token format requires online revocation.
+
+## 2. Three separate operations
+
+| Operation | Authority | Effect |
+|---|---|---|
+| Revoke central session/grant | Auth-Gateway | Prevent further use/refresh of the affected central session or grant under issuer policy |
+| Notify consumer (Back-Channel Logout) | Auth-Gateway | Deliver a signed logout token identifying the affected issuer session and/or subject for a registered client |
+| Invalidate local consumer session | Rockpedia | Mark the mapped local session unusable and reject subsequent requests using it |
+
+These operations should be correlated, but each has its own persistence and failure boundary.
+
+## 3. Revocation triggers and scope
+
+Auth-Gateway should revoke the narrowest affected scope and issue notifications for affected client sessions:
+
+| Central security event | Central action | Consumer notification scope |
+|---|---|---|
+| User signs out of one consumer | Revoke that consumer's relevant grant/session | The matching client session |
+| User signs out everywhere | Revoke all Account sessions/grants | Every active session for that subject at each affected client |
+| Account suspended/disabled | Deny new authorization/refresh and revoke all Account sessions/grants | Every active session for that subject at each affected client |
+| ExternalIdentity unlinked or disabled | Revoke sessions/grants authenticated through that identity | Only client sessions backed by affected central sessions |
+| Global upstream provider disabled for compromise | Block new use and revoke sessions authenticated through that provider | Only affected client sessions |
+| Central session expires or is administratively revoked | End that session and its associated grants | The matching client session |
+
+Auth-Gateway must maintain enough server-side association between Account, ExternalIdentity, central session, client and grant to calculate the affected set. A consumer must not infer which upstream provider was used from email or other profile claims.
+
+If the same consumer has multiple local sessions for one central subject, a session-scoped notification must not accidentally invalidate unrelated sessions. Conversely, account-wide suspension/global sign-out must cover every active session for that subject at that client.
+
+## 4. OIDC Back-Channel Logout token
+
+The consumer registers a dedicated HTTPS logout URI as part of its OIDC client registration. Auth-Gateway sends an HTTP POST containing a signed Logout Token as defined by the OpenID Connect Back-Channel Logout specification.
+
+The Logout Token must be validated by the consumer, including:
+- trusted issuer and signature using the issuer's published signing keys;
+- audience matching the exact registered consumer client;
+- required issued-at and unique token identifier claims;
+- the required back-channel logout event claim;
+- presence of at least one supported session/subject identifier (sid and/or sub);
+- rejection of a nonce claim;
+- applicable time, algorithm and key-rotation policy.
+
+The consumer must reject malformed, expired/out-of-policy, wrong-issuer, wrong-audience, invalid-signature and replayed notifications. Exact accepted algorithms and time tolerances must be configured, not guessed.
+
+Prefer a session-specific sid when Auth-Gateway can identify the affected issuer session. A subject-only notification has broader scope and must invalidate all matching consumer sessions for that subject. The precise sid lifecycle and its mapping to client sessions must be fixed in the token/session contract before implementation.
+
+Do not invent custom claims in the standard Logout Token to communicate a reason such as "provider unlinked" or "account suspended". The consumer's security action is to invalidate the matching session regardless of the central reason. Detailed reason and investigation data remain in Auth-Gateway's own audit log.
+
+## 5. Consumer endpoint and idempotency
+
+Each BFF consumer exposes a dedicated server-to-server HTTPS endpoint. It must not be a browser endpoint and must not depend on a user being online.
+
+On receipt, the consumer:
+1. Validates the Logout Token completely.
+2. Enforces replay protection using the issuer and unique token identifier (iss, jti) for an appropriate retention window.
+3. Resolves affected local sessions using the validated issuer plus sid, or issuer plus sub when the notification is subject-wide, scoped to the registered client.
+4. Marks matching sessions revoked in durable server-side state.
+5. Makes subsequent requests fail authentication even if the browser still holds a cookie.
+6. Returns success only after the invalidation has been durably accepted.
+
+Repeated delivery of the same valid notification must be safe. A duplicate must not recreate, extend or reactivate a session. Concurrent requests must not race a revoked session back into an active state.
+
+Do not accept a logout request based only on an unverified sid, sub, query parameter, browser cookie or caller-supplied account ID.
+
+## 6. Delivery reliability and operational behavior
+
+Auth-Gateway should persist logout-notification work durably (for example, through an outbox associated with the revocation transaction) so a process restart does not silently lose pending notifications.
+
+Proposed delivery behavior:
+- at-least-once delivery with bounded exponential backoff and jitter;
+- retry network failures and retryable server responses;
+- treat a successful consumer response as durable acceptance, not merely receipt by an in-memory queue;
+- record attempt count, last outcome, next retry and terminal failure;
+- alert operators when a consumer remains unavailable or delivery is permanently failing;
+- retain enough correlation data to investigate without logging tokens or unnecessary personal data.
+
+The consumer endpoint must be idempotent because duplicate delivery is expected. Do not claim exactly-once delivery.
+
+If Rockpedia is unavailable, Auth-Gateway must still revoke the central session/grant and retain/retry the notification. The already-issued access token may remain usable until expiry if the API validates it entirely offline. This residual window must be explicit and bounded by the selected token profile.
+
+## 7. Rockpedia session mapping and enforcement
+
+If Rockpedia selects BFF:
+- Store a durable mapping between the local session and the validated central issuer/client/session identifiers.
+- The browser cookie identifies only the Rockpedia local session; it is not the Auth-Gateway session ID or token.
+- On logout notification, revoke the mapped Rockpedia session(s) server-side.
+- Every authenticated request must verify that the local session is still active; a cookie that remains in the browser must not restore a revoked session.
+- Delete/expire the browser cookie on the next browser interaction where possible, but server-side revocation is authoritative.
+- A local logout ends the Rockpedia session and applies the approved central grant-revocation behavior; it does not imply issuer-wide logout.
+
+If Rockpedia selects token-mediating or public WASM:
+- Back-channel logout cannot erase an access token already held by browser code.
+- The API must use short access-token lifetimes and explicitly accept the residual validity window, or use online token introspection/session-status checks (or another approved effective revocation mechanism).
+- Do not claim that the browser has been logged out merely because a back-channel endpoint received a notification.
+
+The chosen pattern must determine whether the Rockpedia API trusts a BFF session, validates a bearer access token, or supports both through distinct endpoints. Do not mix the models implicitly.
+
+## 8. Token revocation and residual access
+
+Revoking a refresh token/grant prevents future token renewal according to issuer policy. It does not by itself invalidate an already-issued self-contained JWT at an API that validates only signature, issuer, audience and expiry.
+
+Before implementation, choose and document one of these API revocation strategies:
+- **Short-lived self-contained access tokens:** accept a bounded exposure window; BFF session revocation still blocks browser requests routed through that BFF, but direct bearer-token API access remains possible until expiry.
+- **Reference/opaque access tokens with introspection:** API checks current token status online or through a carefully bounded cache; define issuer outage and fail-open/fail-closed behavior.
+- **Self-contained tokens plus online session/status check:** API checks a trusted revocation/session version or equivalent state; define consistency, cache invalidation and availability behavior.
+
+A token revocation endpoint and Back-Channel Logout solve related but different problems. The former changes token/grant validity at the issuer; the latter informs the consumer to invalidate its own session. The final design may require both.
+
+## 9. RP-Initiated Logout and browser behavior
+
+RP-Initiated Logout is a browser navigation to the issuer's end-session endpoint. It is useful for ending the Auth-Gateway browser session and coordinating user-facing sign-out, but it is not a substitute for server-to-server Back-Channel Logout.
+
+Front-channel logout depends on browser behavior and must not be the sole mechanism for invalidating Rockpedia server sessions.
+
+A Rockpedia local logout must clearly distinguish:
+- signing out of Rockpedia only;
+- signing out of the Auth-Gateway issuer session;
+- signing out everywhere (central sessions/grants and registered consumer sessions).
+
+The UI must not promise that other consumer sessions or already-issued offline-validated access tokens have ended unless the corresponding mechanisms are implemented and verified.
+
+## 10. Security and observability
+
+Auth-Gateway and Rockpedia should correlate notification processing using safe identifiers such as client ID, issuer session ID, logout-token jti and a non-sensitive interaction/correlation ID.
+
+Never log the raw Logout Token, access/refresh/ID tokens, authorization codes, client secrets or full claim payloads. Restrict endpoint exposure, request size, rate and accepted methods. Require TLS and normal issuer-signature validation; do not rely on network location alone as authentication.
+
+Audit:
+- central revocation decision and affected client-session set;
+- notification queued, attempted, acknowledged, retried and terminally failed;
+- consumer validation outcome (without raw token);
+- local session invalidation and duplicate/replay outcome;
+- operational override/recovery actions.
+
+Retention, alert thresholds, retry schedule and incident response remain operational decisions.
+
+## 11. Decisions requiring owner approval
+
+| ID | Decision | Recommendation | Status |
+|---|---|---|---|
+| REV-01 | Consumer logout protocol | OIDC Back-Channel Logout for confidential BFF clients | Proposed |
+| REV-02 | Session identifier | Stable issuer sid, mapped per registered client session | Open |
+| REV-03 | Notification scope | Session-specific sid when possible; subject-wide only when required | Proposed |
+| REV-04 | Delivery guarantee | Durable at-least-once outbox/retry; consumer idempotency | Proposed |
+| REV-05 | Consumer acknowledgement | Success only after durable local invalidation | Proposed |
+| REV-06 | Access-token revocation | Select JWT expiry, introspection or online status check | Open |
+| REV-07 | Token lifetime | Set after residual-risk and API-call analysis | Open |
+| REV-08 | Consumer outage behavior | Central revocation proceeds; notifications retry; document residual token window | Proposed |
+| REV-09 | Logout UX | Distinguish local, issuer and global sign-out | Proposed |
+| REV-10 | Audit/alert retention | Define operational and privacy requirements | Open |
+
+## 12. Implementation gates
+
+Do not implement logout endpoints, outbox tables, token revocation or session invalidation until:
+1. The issuer session and sid semantics are approved.
+2. Client registration supports a dedicated exact HTTPS back-channel logout URI.
+3. Logout Token signing, validation, replay and key-rotation rules are approved.
+4. The consumer session mapping is defined for the selected browser pattern.
+5. The access-token residual validity/revocation strategy is selected.
+6. Durable delivery, retry, acknowledgement and alert behavior are specified.
+7. Tests cover session-scoped and subject-wide logout, duplicate/replay delivery, concurrent requests, consumer outage/recovery, central account suspension, identity unlink and already-issued access tokens.
+
+## References
+
+- [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html)
+- [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
+- [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md)
+- [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
