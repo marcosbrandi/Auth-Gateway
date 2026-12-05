@@ -28,6 +28,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Hosted login experience and per-client upstream provider policy proposal, using the standard OIDC authorization endpoint.
 - [x] Reusable Blazor login component proposal, including a NuGet Razor Class Library, runtime provider discovery, consumer-selected per-client provider policy and no provider-specific component parameters.
 - [x] Proposed reusable consumer integration architecture: `AuthGateway.Bff`, optional `AuthGateway.Bff.EntityFrameworkCore`, and consumer-oriented `AuthGateway.Templates`; each consumer owns its own BFF/session boundary. Package APIs, persistence contract and templates remain unimplemented and unapproved.
+- [x] Reviewed the disposable BFF POC for extraction readiness; documented blockers, security gaps, reusable boundaries and staged extraction plan in [BFF POC Technical Review](architecture/bff-poc-extraction-review.md). This is a code review/documentation result, not a production-readiness approval.
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
@@ -42,7 +43,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 1. Review and approve or revise the proposed account security lifecycle and per-client registration/access policies.
 2. Finalize hosted login experience, reusable Blazor component/RCL and consumer provider setup wizard; define client-owner permissions, generated configuration contract and client display name/branding policy.
-3. Review the proposed reusable BFF package boundaries, persistence/security contracts and consumer template; do not publish packages or treat the API sketch as final.
+3. Complete the BFF package contract and durable session-store design based on the [POC extraction review](architecture/bff-poc-extraction-review.md); do not publish packages or treat the API sketch as final.
 4. Decide whether first release includes a central account-management UI.
 5. Approve the browser client pattern and choose/test the frontend/API/BFF domain topology.
 6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
