@@ -14,7 +14,9 @@ This spike is intentionally isolated. It must not be merged into the foundation 
 ## 2. Fixed constraints
 
 - .NET 11 — project standard.
+- Use the newest stable .NET 11 SDK/runtime patch and stable compatible dependency versions available when the work is performed.
 - Docker-first development, orchestrated with .NET Aspire.
+- Use the newest stable Aspire release compatible with .NET 11; do not use preview/beta tooling as the baseline.
 - C# only; no custom JavaScript.
 - Blazor WebAssembly remains the UI runtime.
 - Browser authentication uses a same-origin BFF and Secure/HttpOnly cookie.
@@ -26,18 +28,62 @@ This spike is intentionally isolated. It must not be merged into the foundation 
 - Keep the POC small and disposable; no premature production abstractions.
 - Verify package compatibility, support status and security advisories for .NET 11 at implementation time; do not downgrade the project runtime to accommodate an outdated dependency.
 
-## 3. Proposed solution shape
+## 3. Verified tooling baseline (2026-12-05)
+
+The following versions were checked against the official .NET release/download pages, Aspire release notes and NuGet package metadata on 2026-12-05. They are a dated baseline, not permanent pins: repeat the stable-version and security-advisory check before each implementation stage and update to newer stable compatible patches when available.
+
+| Component | Version | Verification |
+|---|---:|---|
+| .NET SDK | 11.0.100 | .NET 11 GA SDK, released 2026-11-10 |
+| .NET Aspire | 17.0.1 | Stable Aspire patch release, released 2026-12-04 |
+| Aspire.Hosting.AppHost | 17.0.1 | Targets net10.0 and is NuGet-compatible with net11.0 |
+| Aspire.Hosting.PostgreSQL | 17.0.1 | Targets net10.0 and is compatible with net11.0 |
+| OpenIddict.AspNetCore | 7.10.1 | Stable release, compatible with net11.0; Apache-2.0 |
+
+References:
+- [.NET 11 downloads and SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
+- [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
+- [Aspire 17.0.1 release notes](https://github.com/microsoft/aspire/releases)
+- [Aspire.Hosting.AppHost 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.AppHost/17.0.1)
+- [Aspire.Hosting.PostgreSQL 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.PostgreSQL/17.0.1)
+- [OpenIddict.AspNetCore 7.10.1](https://www.nuget.org/packages/OpenIddict.AspNetCore/7.10.1)
+- [OpenIddict releases](https://github.com/openiddict/openiddict-core/releases)
+
+Aspire 17 declares .NET 10 as its minimum supported .NET version; the NuGet package metadata explicitly lists net11.0 as a compatible target. The application, API, test and AppHost projects must nevertheless target net11.0. This is not permission to introduce a net10 application project.
+
+OpenIddict 8.x is still prerelease as of this check and is excluded from the stable baseline. OpenIddict 7.10.1 is the current stable candidate; its refresh-token replay/concurrent-redemption behavior remains a mandatory POC test, not an accepted business policy.
+
+Before accepting any package update:
+1. Prefer the newest stable release compatible with net11.0.
+2. Check official release notes and security advisories, including transitive dependencies.
+3. Check license and production runtime cost.
+4. Restore and build using the .NET 11 SDK in the Docker/Aspire workflow.
+5. Record the exact resolved package graph and test evidence.
+
+## 4. Proposed solution shape
 
 Use the existing product naming conventions:
 
 - `AuthGateway.Api`: ASP.NET Core host, OpenIddict server endpoints and BFF endpoints.
 - `AuthGateway.Blazor`: reusable UI component library; no protocol implementation in the component.
-- A disposable POC host/test harness may be added under a clearly named `poc/` folder if the existing repository has no source projects yet.
+- The disposable implementation lives under `poc/openiddict-dotnet11/src/`; it is not the production application structure.
+- The POC API and AppHost are separate projects, both targeting `net11.0`.
 - Rockpedia consumer behavior is represented by an isolated test client/receiver in the POC, not by modifying Rockpedia production code.
 
 Do not create a second permanent production host merely to make the spike convenient. Record any temporary harness separately from the intended production topology.
 
-## 4. Test stages and gates
+## 5. Current scaffold status
+
+The initial executable scaffold has been committed:
+
+- `global.json` selects the .NET 11 SDK baseline and disallows prerelease SDKs.
+- `AuthGateway.Poc.Api` targets `net11.0`, references OpenIddict 7.10.1 and exposes a minimal liveness endpoint.
+- Its multi-stage Dockerfile builds with the official .NET 11 SDK image and runs on the official ASP.NET Core 11 image.
+- `AuthGateway.Poc.AppHost` targets `net11.0`, uses Aspire 17.0.1, provisions a local PostgreSQL container with a persistent Docker volume, and starts the API through Aspire's supported Dockerfile resource.
+
+**Validation status:** scaffold committed, but restore, build, container startup and HTTP health checks have not yet been executed. No test stage is passed. The next action is to validate this scaffold through the Docker/Aspire workflow before adding protocol behavior.
+
+## 6. Test stages and gates
 
 ### Stage A — Protocol baseline
 
@@ -107,7 +153,7 @@ Do not create a second permanent production host merely to make the spike conven
 
 **Gate F:** consumer invalidation is durable, idempotent and isolated from other clients.
 
-## 5. Required evidence
+## 7. Required evidence
 
 For each stage, record:
 
@@ -121,7 +167,7 @@ For each stage, record:
 
 A stage is not marked passed from code inspection alone; execute the test and retain its output.
 
-## 6. Explicit non-goals
+## 8. Explicit non-goals
 
 - No production schema or migrations.
 - No production OAuth provider credentials.
@@ -132,7 +178,7 @@ A stage is not marked passed from code inspection alone; execute the test and re
 - No paid Duende or BFF dependency.
 - No AI-Gateway work.
 
-## 7. Exit criteria
+## 9. Exit criteria
 
 The spike is complete when all stages are tested or explicitly blocked, evidence is recorded, package/license inventory is complete, and a recommendation is written comparing:
 
