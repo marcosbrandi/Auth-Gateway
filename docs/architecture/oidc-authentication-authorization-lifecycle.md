@@ -149,25 +149,110 @@ RP-Initiated Logout (browser navigation), Back-Channel Logout (server-to-server 
 - **Multiple local sessions mapped to one `sid`:** invalidate every local session in the receiving client that genuinely maps to that issuer/client/sid tuple; do not affect another client.
 - **External identity linked after session creation:** do not rewrite the session's authentication provenance. A new step-up event is separately recorded; whether it changes the current session's dependency set is open.
 
-## 7. Owner decisions still open
+## 7. Consent, grant cardinality, refresh concurrency and step-up
+
+These policies connect the protocol flow to the security objects above. They remain Proposed and require owner approval; they do not authorize a persistence schema or implementation.
+
+### 7.1 Consent is not client assignment
+
+Treat the following as separate controls:
+
+1. **Client registration:** Auth-Gateway operator decides whether a client is trusted, which redirect URIs it may use, which resources/scopes it may request and which authentication methods it accepts.
+2. **Account-to-client assignment:** an administrator, invitation or approved self-service process decides whether the Account is eligible to use that client. This is an entitlement, not user consent.
+3. **User consent:** the Account holder authorizes the client to receive particular claims or exercise particular permissions, where the data/action and applicable policy require consent.
+4. **Authentication:** proves an authentication event occurred. It does not grant the client arbitrary scopes or data access.
+
+Initial proposal:
+
+- Do not show a consent screen on every login solely for `openid` and the minimum identity claims required to establish the user's session, provided the client is registered, the user has client assignment, and the disclosure is covered by the approved first-party privacy/product policy.
+- Require explicit, understandable consent for non-essential profile disclosure, sensitive or personal-data scopes, access to external/private data, write/destructive scopes, and any future offline/background access.
+- Consent UI must identify the registered client using operator-controlled display name and purpose, and describe the requested resource and actions. Never trust a display name supplied in the authorization request.
+- `prompt=consent` must cause a consent interaction even when a remembered consent record exists. If interaction is prohibited (for example `prompt=none`), return the applicable interaction-required error rather than silently accepting or displaying UI.
+- A remembered consent is bound to the central subject, client ID, resource/audience, normalized scope set and consent/policy version. It is not global across clients, devices or audiences.
+- A remembered consent may satisfy a request whose scopes are a subset of the still-valid consent for the same client and resource. Any scope/resource expansion, materially changed purpose, policy version invalidation or expired consent requires a new decision.
+- Provide a way for the user to review and revoke remembered consents. Revocation prevents future issuance/refresh under that consent and revokes affected grants/families according to the approved propagation policy.
+- Account-to-client assignment may be revoked independently of user consent; either condition can block authorization.
+
+The exact baseline identity claims, consent expiry, policy-version migration and whether first-party clients can use a simplified notice remain owner/product/privacy decisions. Do not encode consent as a boolean on Account or treat a prior login as consent.
+
+### 7.2 Grant cardinality and reuse
+
+Keep the following cardinalities distinct:
+
+- One Account can have many OP sessions (for browsers/devices).
+- One OP session can authorize multiple clients through independent client grants.
+- One client grant can contain one or more explicitly approved resource/scope permissions, subject to the resource-audience model.
+- A refresh-token family belongs to one client grant and one rotation lineage.
+- A client may have multiple grants for the same Account when they represent genuinely separate OP sessions/devices or distinct approved authorization contexts.
+- A consumer may maintain multiple local sessions mapped to the same issuer/client/sid tuple; Back-Channel Logout invalidates all matching sessions for that client only.
+
+Initial grant policy proposal:
+
+1. Use a stable grant identity for the same `sub + client_id + OP sid + resource/audience` authorization context. Do not create a new grant or refresh family on every authorization-code flow when an active grant already represents the same approved authorization.
+2. Reuse an active grant only when its Account, client, OP session, resource, scope ceiling, consent record/version and client policy remain compatible.
+3. A request for a strict subset of the existing approved scopes may reuse the grant without broadening it. The access token issued for that transaction still contains only the scopes requested and approved for that token.
+4. A scope or resource expansion requires the corresponding new/expanded consent and policy checks. After approval, update the grant's authorization version and rotate or replace its refresh family; do not let an old refresh token mint the expanded privileges.
+5. A material reduction in privileges must take effect immediately for future issuance. Prefer superseding the old grant/family rather than silently retaining a refresh token that can restore the broader scope set. Existing self-contained access tokens remain subject to the separately selected residual-validity strategy.
+6. If consent is revoked, client assignment is removed, the client is suspended, or the OP session ends, mark the relevant grant/family revoked. Do not create a replacement grant as a side effect of refresh.
+7. Different OP sessions/devices receive separate grants and refresh families, even for the same Account and client. Do not merge device sessions merely because the subject/client pair matches.
+
+This is a logical cardinality rule, not a final database uniqueness constraint. The persistent model may need grant versions, consent records and resource-specific permission sets. Exact handling of multiple resources in one grant versus one grant per resource must be aligned with the selected OIDC library and token profile before schema design.
+
+### 7.3 Refresh rotation, concurrency and lost responses
+
+The authorization server must retain the rotation relationship so reuse of a consumed token can be detected. RFC 9700 describes rotation as issuing a successor, invalidating the previous token and retaining their relationship; if an invalidated token is replayed, the server cannot reliably know whether the legitimate client or an attacker was the replaying party. Revoking the active family is therefore the secure response, even though it may force the legitimate user to authorize again.
+
+Initial proposal:
+
+- **Client behavior:** a confidential BFF serializes refresh operations per grant/family (single-flight). All requests that need a new access token await the same in-progress refresh instead of submitting the same refresh token concurrently.
+- **Server behavior:** atomically compare-and-consume the active token, persist its successor and update the family state in one transaction. Exactly one request can win the rotation.
+- **Replay behavior:** use of an already-consumed token outside a recognized idempotent retry is treated as reuse; revoke the active family and emit a security event. Do not automatically terminate unrelated OP sessions or other clients.
+- **No generic grace window:** do not accept an old token for an arbitrary time window merely to mask concurrency. Such a window also gives an attacker holding the old token time to race the legitimate client.
+- **Lost response:** if the server committed rotation but the response was lost, the client may no longer possess the active successor. The simplest safe fallback is to require a new authorization flow. A more available option is a narrowly scoped idempotency extension: the client sends a unique request key; Auth-Gateway stores the exact successful response encrypted for a short bounded period, bound to the authenticated client, old-token fingerprint and request key; an identical retry returns the same response without creating another successor. Reuse with a different key remains replay and revokes the family. This extension is not an OAuth standard and must be approved and threat-modeled before implementation.
+- **Storage:** refresh-token secrets must be high-entropy opaque values, stored as keyed hashes for lookup/verification where possible; any short-lived cached response required for idempotent retry must be encrypted with a dedicated key and aggressively expired. Never log tokens or idempotency response bodies.
+- **Public clients:** do not issue refresh tokens to a public browser client by default. If ever approved, apply the RFC 9700 requirement for sender-constrained refresh tokens or rotation and define device binding/replay behavior explicitly.
+- **Policy rechecks:** every refresh checks client status, Account status, grant/consent validity, resource/scope ceiling, family state and relevant OP-session policy. Rotation cannot revive revoked or suspended authorization.
+
+Absolute lifetime and inactivity timeout remain separate limits. The client must handle invalidation at any time and must be able to restart authorization safely.
+
+### 7.4 Step-up authentication and continuity
+
+Step-up is a new authentication event that raises the assurance of an existing authenticated interaction; it is not account linking and not a new client grant by itself.
+
+Initial proposal:
+
+1. When a client requests stronger authentication, Auth-Gateway evaluates the requested context against its supported assurance policy. Use `max_age` to require recent active authentication and `acr_values` (where supported by the approved profile) to request an authentication context. `prompt=login` requires active reauthentication; `prompt=none` cannot be used to bypass an unmet step-up requirement.
+2. For a successful step-up within the same still-active browser/device OP session and same Account, preserve the existing `sid`. This maintains the identity of the OP session while its assurance state changes.
+3. Append an immutable authentication event recording time, exact ExternalIdentity/provider, validated methods (`amr`), achieved context (`acr`), assurance evidence and the reason/transaction that requested step-up. Never overwrite the original login event.
+4. Maintain an explicit current-assurance view derived from the relevant successful events. ID Tokens must report `auth_time`, `acr` and `amr` consistently with the authentication context actually achieved and the claims profile. Do not claim a stronger context merely because the user completed another login screen.
+5. A step-up through a different ExternalIdentity is allowed only if that identity is already securely linked to the same Account or a separately approved linking flow completes. Never change `sub` or merge Accounts as a side effect of step-up.
+6. Record which identity/provider evidence contributed to the current assurance level. If an identity/provider is disabled or unlinked and the current assurance depends on it, the initial safe policy is to invalidate the affected OP session (or require a new qualifying step-up before further authorization); do not silently retain a higher assurance claim after its evidence is withdrawn.
+7. A step-up does not automatically expand client assignment, scopes, resources, remembered consent or refresh-token privileges. Those checks remain independent.
+8. If the user changes browser/device or the original OP session has expired/terminated, create a new OP session with a new `sid`; do not carry step-up state across unrelated sessions without a separately approved device/session continuity design.
+
+The exact assurance taxonomy, accepted provider/method combinations, whether assurance can be downgraded without ending the session, and the identity-dependency revocation policy require owner approval. The initial recommendation is preserve sid for same-session step-up, immutable event history, and fail closed when the evidence supporting current assurance is revoked.
+
+## 8. Owner decisions still open
+
+
 
 | ID | Decision | Initial recommendation | Status |
 |---|---|---|---|
 | FLOW-01 | Existing OP session across clients | Reuse SSO, but evaluate client access independently on every authorization | Proposed |
 | FLOW-02 | Provider allowlist with reused OP session | Require fresh auth if the session's authentication provider is not allowed by the requesting client | Proposed |
-| FLOW-03 | Consent and remembered consent | Define client/scope/resource consent and persistence; do not infer consent from login | Open |
-| FLOW-04 | Client authorization/grant cardinality | Define when a new authorization reuses, narrows, supersedes or creates a separate grant | Open |
+| FLOW-03 | Consent and remembered consent | Separate client assignment from user consent; require explicit consent for sensitive scopes/resources and bind remembered consent to client, audience, scope and policy version | Proposed |
+| FLOW-04 | Client authorization/grant cardinality | Reuse a compatible active grant for the same subject/client/OP session/resource; update or supersede when authorization materially changes | Proposed |
 | FLOW-05 | Authorization code lifetime and transaction persistence | Short-lived, single-use, bound to client/redirect/PKCE/session context | Proposed |
 | FLOW-06 | OP session idle and absolute lifetime | Define both; require reauthentication when policy demands | Open |
-| FLOW-07 | Refresh rotation concurrency | Atomic rotation, reuse detection and explicit concurrent-request race policy | Open |
+| FLOW-07 | Refresh rotation concurrency | Client-side single-flight plus atomic server rotation; no generic grace window; define safe idempotent retry or reauthentication after lost response | Proposed |
 | FLOW-08 | Offline access | Disable by default for initial interactive clients; separately approve any offline use | Proposed |
 | FLOW-09 | RP-Initiated Logout semantics | Distinguish local-only logout from ending the OP session | Proposed |
 | FLOW-10 | Identity unlink/provider disable dependency | Revoke sessions based on immutable authentication provenance | Proposed |
-| FLOW-11 | Step-up continuity | Define whether step-up preserves or replaces OP session/sid and how provenance is represented | Open |
+| FLOW-11 | Step-up continuity | Preserve sid for same OP session; append immutable auth event and update current assurance; revoke/downgrade policy follows contributing identity dependencies | Proposed |
 | FLOW-12 | Access-token residual validity | Select JWT expiry, introspection or online status check | Open |
 | FLOW-13 | Local session lifetime | Consumer local session must not outlive the approved central session/grant policy without an explicit offline model | Proposed |
 
-## 8. Implementation gates
+## 9. Implementation gates
 
 Do not implement protocol endpoints, persistence, migrations or production authentication until:
 1. The OIDC server/library and its supported session/logout semantics are validated in an isolated POC.
