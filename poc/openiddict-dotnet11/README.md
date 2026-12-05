@@ -106,6 +106,19 @@ Aspire must build and run the API from its Dockerfile and start PostgreSQL as a 
 
 The GitHub Actions workflow `.github/workflows/validate-openiddict-poc.yml` restores the pinned Aspire CLI, builds the AppHost with .NET 11, and builds the API Docker image. It validates compilation and Docker build context only; it does not start containers, verify HTTP behavior, or pass any of stages A-F.
 
+### Running the automated protocol tests
+
+CI runs the test project against a disposable PostgreSQL service named `authgateway_poc_tests`. For a local run, start the Aspire AppHost first and set `AUTHGATEWAY_POC_TEST_CONNECTION` to the connection string for the disposable POC database exposed by Aspire; never point this test suite at production or a database containing real user data.
+
+From `poc/openiddict-dotnet11`:
+
+```powershell
+$env:AUTHGATEWAY_POC_TEST_CONNECTION = "<Aspire POC PostgreSQL connection string>"
+dotnet test --project tests/AuthGateway.Poc.Tests/AuthGateway.Poc.Tests.csproj --configuration Release --results-directory TestResults --report-trx
+```
+
+The fallback connection string is intended only for the isolated CI PostgreSQL service. The local Aspire database may use a dynamically assigned host port, so supply its actual connection string explicitly.
+
 ## 7. Test stages and gates
 
 ### Stage A — Protocol baseline
