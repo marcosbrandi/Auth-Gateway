@@ -36,6 +36,7 @@ The following versions were checked against the official .NET release/download p
 |---|---:|---|
 | .NET SDK | 11.0.100 | .NET 11 GA SDK, released 2026-11-10 |
 | .NET Aspire | 17.0.1 | Stable Aspire patch release, released 2026-12-04 |
+| Aspire CLI | 17.0.1 | Stable local tool, pinned in `.config/dotnet-tools.json` |
 | Aspire.Hosting.AppHost | 17.0.1 | Targets net10.0 and is NuGet-compatible with net11.0 |
 | Aspire.Hosting.PostgreSQL | 17.0.1 | Targets net10.0 and is compatible with net11.0 |
 | OpenIddict.AspNetCore | 7.10.1 | Stable release, compatible with net11.0; Apache-2.0 |
@@ -44,6 +45,7 @@ References:
 - [.NET 11 downloads and SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
 - [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
 - [Aspire 17.0.1 release notes](https://github.com/microsoft/aspire/releases)
+- [Aspire.Cli 17.0.1](https://www.nuget.org/packages/Aspire.Cli/17.0.1)
 - [Aspire.Hosting.AppHost 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.AppHost/17.0.1)
 - [Aspire.Hosting.PostgreSQL 17.0.1](https://www.nuget.org/packages/Aspire.Hosting.PostgreSQL/17.0.1)
 - [OpenIddict.AspNetCore 7.10.1](https://www.nuget.org/packages/OpenIddict.AspNetCore/7.10.1)
