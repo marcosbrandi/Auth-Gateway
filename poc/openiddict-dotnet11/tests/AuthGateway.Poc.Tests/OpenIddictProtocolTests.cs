@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -213,7 +214,7 @@ public sealed class OpenIddictProtocolTests
         Assert.IsTrue(tokenMatch.Success, "The login form must contain an antiforgery request token.");
 
         var antiforgeryCookies = GetCookiePairs(loginPageResponse);
-        Assert.IsNotEmpty(antiforgeryCookies, "The login page must issue an antiforgery cookie.");
+        Assert.IsTrue(antiforgeryCookies.Length > 0, "The login page must issue an antiforgery cookie.");
 
         using var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/test/login")
         {
@@ -234,7 +235,7 @@ public sealed class OpenIddictProtocolTests
         var sessionCookies = GetCookiePairs(loginResponse)
             .Where(cookie => cookie.StartsWith("authgateway-poc.session=", StringComparison.Ordinal))
             .ToArray();
-        Assert.IsNotEmpty(sessionCookies, "Successful login must issue the server-side session cookie.");
+        Assert.IsTrue(sessionCookies.Length > 0, "Successful login must issue the server-side session cookie.");
 
         using var authenticatedRequest = new HttpRequestMessage(HttpMethod.Get, authorizationPath);
         authenticatedRequest.Headers.Add("Cookie", string.Join("; ", sessionCookies));
