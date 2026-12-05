@@ -4,7 +4,7 @@
 **Date:** 2026-12-04
 **Scope:** Auth-Gateway as OIDC Provider and registered consumer applications, initially Rockpedia.
 
-This document defines the proposed protocol boundary for identity tokens, API access tokens, consumer sessions, refresh grants and logout. It is a design contract, not an implementation specification or approval to create token schemas.
+This document defines the proposed protocol boundary for identity tokens, API access tokens, consumer sessions, refresh grants and logout. The end-to-end request and lifecycle sequence is maintained in [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md). It is a design contract, not an implementation specification or approval to create token schemas.
 
 ## 1. Separate the three security contexts
 
@@ -105,7 +105,7 @@ Recommended initial direction:
 - The OIDC sid identifies the OP user-agent/device session. It is stable for that session, opaque, unpredictable, non-PII and unique within the issuer. A new browser/device OP session gets a new sid.
 - One OP session may authorize multiple OIDC clients. The same sid may therefore be present in ID Tokens for more than one client; each client's grant and each consumer's local session remain separate and are selected by the client audience and server-side mapping.
 - Each BFF maintains its own consumer session and maps it to the validated issuer, client registration, sid and subject. The local session ID is never the OIDC sid.
-- A grant/refresh-token family is not a session identifier. Revoking one client grant must not automatically end the OP session or other clients' grants.
+- A client authorization/grant and its refresh-token family are not session identifiers. Revoking one client grant must not automatically end the OP session or other clients' grants.
 - Refresh tokens are stored only by the confidential BFF/server-side client, encrypted at rest where persisted, and never returned to browser code.
 - Use refresh-token rotation and reuse detection when refresh tokens are enabled.
 - Reuse of a rotated/invalidated refresh token revokes the associated token family and raises an audit/security event.
@@ -114,7 +114,7 @@ Recommended initial direction:
 
 ### 6.1 OIDC sid semantics and lifecycle
 
-The OIDC Back-Channel Logout specification reuses the sid claim defined by the Front-Channel Logout specification. It identifies a session associated with a logged-in End-User's user agent/device at the OP; it is not an OAuth grant, refresh-token family or individual token identifier. The issuer must advertise backchannel_logout_session_supported=true when it issues sid in ID Tokens and Logout Tokens.
+The OIDC Back-Channel Logout specification reuses the sid claim defined by the Front-Channel Logout specification. It identifies a session of a user agent/device for a logged-in End-User at an RP, with distinct OP sessions represented by different sid values. The value is opaque to the RP and need only be unique within the issuer. It is not an OAuth grant, refresh-token family or individual token identifier. The issuer must advertise backchannel_logout_session_supported=true when it issues sid in ID Tokens and Logout Tokens.
 
 Proposed Auth-Gateway model:
 1. Create one OP session and opaque sid after successful authentication establishes the Auth-Gateway browser/device session.
@@ -122,7 +122,7 @@ Proposed Auth-Gateway model:
 3. When an OIDC client authorizes a flow under that OP session, create/associate a separate client authorization/grant record with the OP session. Include the same sid in the ID Token issued to that client.
 4. A client may have multiple grant/token records over time under the same OP session; those records are not interchangeable with the sid.
 5. On a new browser/device OP session, issue a different sid even for the same Account.
-6. On OP-session termination, revoke the session's active client authorizations/grants and notify each affected client. On client-only logout, revoke only that client's relevant authorization/grant and notify only that client.
+6. On OP-session termination, revoke the session's eligible active client authorizations/grants and queue notifications for each affected client. An issuer-initiated revocation of one client's authorization revokes only that client's grant/family and notifies only that client. A consumer-initiated local logout clears the consumer's own session and may revoke its grant; it does not need to send a Back-Channel Logout notification to itself.
 7. Never reuse a sid after termination. Retain only the minimum historical association needed for audit, replay handling and delayed notification processing.
 
 A Back-Channel Logout Token is addressed to one RP/client through aud. The receiving client resolves (validated issuer, its registered client_id/audience, sid) to its own local session(s). A shared sid across two clients does not make one client's notification a command to the other client. If a token contains both sid and sub, the consumer must ensure they identify the same mapped subject/session; sid is the primary session selector.
@@ -235,6 +235,7 @@ Before implementation:
 Related documents:
 - [Browser Client Integration](browser-client-integration.md)
 - [Account Security Lifecycle Policy](account-security-lifecycle-policy.md)
+- [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md)
 - [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md)
 - [Registration and Consumer Client Access Policy](registration-and-client-access-policy.md)
 - [ADR-003: OIDC Protocol and Client Flow](../decisions/ADR-003-oidc-protocol-and-client-flow.md)
