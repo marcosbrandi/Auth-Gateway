@@ -4,7 +4,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithDataVolume();
 
 var database = postgres.AddDatabase("authgateway-poc");
-var bffDatabase = postgres.AddDatabase("authgateway-bff-poc");
+var bffDatabase = postgres.AddDatabase("bff-poc");
 
 var api = builder.AddDockerfile("authgateway-poc-api", "../AuthGateway.Poc.Api")
     .WithHttpEndpoint(port: 7001, targetPort: 8080, name: "http")
