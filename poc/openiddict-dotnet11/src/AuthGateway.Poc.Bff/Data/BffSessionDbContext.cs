@@ -36,7 +36,6 @@ public sealed class BffSessionDbContext(DbContextOptions<BffSessionDbContext> op
         {
             entity.ToTable("bff_refresh_attempts");
             entity.HasKey(attempt => attempt.SessionHandleHash);
-            entity.Property(attempt => attempt.SessionHandleHash).HasMaxLength(64);
             entity.Property(attempt => attempt.SessionHandleHash).HasColumnName("session_handle_hash").HasMaxLength(64);
             entity.Property(attempt => attempt.State).HasColumnName("state").HasMaxLength(40).IsRequired();
             entity.Property(attempt => attempt.Generation).HasColumnName("generation").IsConcurrencyToken();

@@ -62,7 +62,7 @@ public sealed class BffRefreshCoordinator(
             return new RefreshAcquireResult(RefreshAcquireStatus.Revoked);
         }
 
-        await database.Database.ExecuteSqlInterpolatedAsync($"""
+        await database.Database.ExecuteSqlAsync($"""
             INSERT INTO bff_refresh_attempts
                 (session_handle_hash, state, generation, updated_at)
             VALUES

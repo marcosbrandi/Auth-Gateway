@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using AuthGateway.Poc.Bff.Data;
-using AuthGateway.Poc.Bff.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;

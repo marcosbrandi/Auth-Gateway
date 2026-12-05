@@ -1,5 +1,6 @@
 using AuthGateway.Poc.Bff;
 using AuthGateway.Poc.Bff.Data;
+using AuthGateway.Poc.Bff.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Security.Claims;
