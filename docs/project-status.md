@@ -1,6 +1,6 @@
 # Credentials — Project Status
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 
 ## Current state
 
@@ -26,6 +26,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
 - [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
+- [x] Proposed reproducible hosting reference: VPS, Docker Compose, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback requirements.
 
 ## In progress / next
 
@@ -37,7 +38,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 5. Define refresh-token rotation, session inventory, logout and revocation.
 6. Define MFA/step-up and security-event audit scope.
 7. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
-8. Define local development topology, PostgreSQL lifecycle, production hosting and deployment.
+8. Finalize hosting choices from the proposed reference: VPS/provider, issuer hostname, PostgreSQL placement, TLS/secret/key management, backups, monitoring and deployment approvals.
 9. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
 10. Validate Google/GitHub browser federation and a first consuming application.
 
@@ -59,6 +60,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Browser client pattern | BFF recommended for evaluation; not approved or implemented |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Not implemented |
+| Hosting/deployment reference documentation | Proposed; not implemented or validated |
 | Production deployment | Not started |
 
 ## Source evidence
