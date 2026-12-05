@@ -47,7 +47,7 @@ If the same consumer has multiple local sessions for one central subject, a sess
 
 ## 4. OIDC Back-Channel Logout token
 
-The consumer registers a dedicated HTTPS logout URI as part of its OIDC client registration. Auth-Gateway sends an HTTP POST containing a signed Logout Token as defined by the OpenID Connect Back-Channel Logout specification.
+The consumer registers a dedicated HTTPS logout URI as part of its OIDC client registration. Auth-Gateway sends an HTTP POST containing a signed Logout Token as defined by the OpenID Connect Back-Channel Logout specification. The client registration must expose the exact BackChannelLogoutUri and the BackChannelLogoutSessionRequired metadata. For the Rockpedia BFF direction, recommend requiring a session identifier (true) so notifications can target the matching local session rather than all sessions for a subject.
 
 The Logout Token must be validated by the consumer, including:
 - trusted issuer and signature using the issuer's published signing keys;
@@ -60,7 +60,7 @@ The Logout Token must be validated by the consumer, including:
 
 The consumer must reject malformed, expired/out-of-policy, wrong-issuer, wrong-audience, invalid-signature and replayed notifications. Exact accepted algorithms and time tolerances must be configured, not guessed.
 
-Prefer a session-specific sid when Auth-Gateway can identify the affected issuer session. A subject-only notification has broader scope and must invalidate all matching consumer sessions for that subject. The precise sid lifecycle and its mapping to client sessions must be fixed in the token/session contract before implementation.
+For BFF clients configured with BackChannelLogoutSessionRequired=true, Auth-Gateway must include sid. Prefer a session-specific sid so notifications target the matching local session rather than all sessions for a subject. The precise sid lifecycle, whether it identifies the issuer session or a client-specific session, and its mapping to local sessions must be fixed in the token/session contract before implementation. Subject-only notification remains a broader fallback only for clients whose registration permits it.
 
 Do not invent custom claims in the standard Logout Token to communicate a reason such as "provider unlinked" or "account suspended". The consumer's security action is to invalidate the matching session regardless of the central reason. Detailed reason and investigation data remain in Auth-Gateway's own audit log.
 
