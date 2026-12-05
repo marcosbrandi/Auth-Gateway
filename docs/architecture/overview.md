@@ -85,9 +85,9 @@ Auth-Gateway owns its own PostgreSQL database and database user. It may share a 
 
 Each consumer owns its local user profile, role/permission model and business data. There is no direct database dependency between Auth-Gateway and consumers.
 
-The exact hosting provider, public issuer URL, network topology, backup policy and deployment pipeline are open. The issuer URL must be stable because it becomes part of the identity trust contract.
+HML and PRD hosting provider, public issuer URL, network topology, backup policy and deployment pipeline remain open and will be decided jointly across all three projects. The issuer URL must be stable because it becomes part of the identity trust contract.
 
-The proposed hosting reference is a VPS-based Docker Compose deployment: public DNS and HTTPS terminate at Nginx, which forwards traffic over a private Docker network to the Auth-Gateway ASP.NET Core host. PostgreSQL remains private. Data Protection and OIDC signing material use protected persistent storage. GitHub Actions publishes immutable images to GHCR and deploys a selected image tag. The complete topology, configuration boundaries, backup and recovery requirements are specified in [Hosting and Deployment](../operations/hosting-and-deployment.md).
+A VPS-based Docker Compose topology remains a future deployment proposal only. It does not define DEV and is not an approved HML/PRD decision. See [Hosting and Deployment](../operations/hosting-and-deployment.md) for the proposal and its open questions.
 
 This is a proposed, portable reference. The VPS vendor, issuer hostname, same-host versus external PostgreSQL, TLS automation, key-management implementation and operational targets remain open. No production deployment is implied.
 
