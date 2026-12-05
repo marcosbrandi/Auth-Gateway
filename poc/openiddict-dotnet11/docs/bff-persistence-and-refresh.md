@@ -58,9 +58,14 @@ The POC test suite includes:
 - lease expiry after dispatch, transition to reauthentication and rejection of a late response;
 - refresh revocation racing a worker completion;
 - real Authorization Code + PKCE BFF login followed by server-side refresh-token redemption and persistence of the rotated token set;
-- antiforgery-protected logout revoking the local session.
+- antiforgery-protected logout revoking the local session;
+- consumed refresh-token replay rejection with zero reuse leeway and rejection of the successor token after authorization-family revocation;
+- concurrent logout and refresh completion leaving the session and refresh attempt revoked;
+- cookie renewal after refresh reusing the same session record, extending idle expiry without extending absolute lifetime.
 
-These tests use the disposable PostgreSQL service configured in GitHub Actions. They do not touch production databases or secrets.
+These tests use the two disposable PostgreSQL 18 databases configured in GitHub Actions. The latest full run [#99](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47569248405) passed all 15 protocol/security tests, both Docker builds, and the Aspire runtime smoke test. They do not touch production databases or secrets.
+
+The multi-host tests create independent `WebApplicationFactory` host instances that share PostgreSQL and the Data Protection key ring. They validate cross-host cookie/session continuity and database-backed concurrency, but do not kill an OS process during an in-flight token request; that remains a separate final resilience exercise.
 
 ## Known limitations and non-goals
 
