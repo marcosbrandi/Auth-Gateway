@@ -45,7 +45,7 @@ It may:
 - expose callbacks/events for presentation-level outcomes where this can be done safely.
 
 It must not:
-- collect Google/GitHub passwords or provider auth-gateway;
+- collect Google/GitHub passwords or provider credentials;
 - call Google/GitHub authorization endpoints directly;
 - contain provider client secrets;
 - issue, validate or sign Auth-Gateway tokens;
