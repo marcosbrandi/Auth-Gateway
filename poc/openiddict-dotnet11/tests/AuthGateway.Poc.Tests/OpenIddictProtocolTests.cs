@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -537,21 +539,41 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
-    public async Task BffRefreshCoordinator_RevocationWinsAndPreventsFurtherAcquisition()
+    public async Task BffLogoutRevocationWinsAgainstConcurrentRefreshCompletion()
     {
         using var factory = new WebApplicationFactory<BffProgram>()
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
         var coordinator = factory.Services.GetRequiredService<BffRefreshCoordinator>();
-        var sessionHash = Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray()));
-        await SeedActiveBffSessionAsync(factory, sessionHash);
+        var ticketStore = factory.Services.GetRequiredService<ITicketStore>();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("sub", "poc-refresh-user")], "test"));
+        var ticket = new AuthenticationTicket(
+            principal,
+            new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(30) },
+            CookieAuthenticationDefaults.AuthenticationScheme);
 
+        var sessionHandle = await ticketStore.StoreAsync(ticket);
+        var sessionHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(sessionHandle)));
         var acquired = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
         Assert.AreEqual(RefreshAcquireStatus.Acquired, acquired.Status);
-        await coordinator.RevokeAsync(sessionHash, "session-revoked");
+        Assert.IsTrue(await coordinator.MarkRequestDispatchedAsync(acquired.Lease!));
+
+        // The final persisted state must be revoked regardless of which database
+        // update wins the race against completion of the refresh worker.
+        await Task.WhenAll(
+            coordinator.CompleteAsync(acquired.Lease!),
+            ticketStore.RemoveAsync(sessionHandle));
+
+        var databaseFactory = factory.Services.GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
+        await using var database = await databaseFactory.CreateDbContextAsync();
+        var session = await database.Sessions.SingleAsync(item => item.SessionHandleHash == sessionHash);
+        var attempt = await database.RefreshAttempts.SingleAsync(item => item.SessionHandleHash == sessionHash);
+        Assert.IsNotNull(session.RevokedAt);
+        Assert.AreEqual(RefreshAttemptStates.Revoked, attempt.State);
 
         var afterRevocation = await coordinator.TryAcquireAsync(sessionHash, TimeSpan.FromSeconds(10));
         Assert.AreEqual(RefreshAcquireStatus.Revoked, afterRevocation.Status);
-        Assert.IsFalse(await coordinator.CompleteAsync(acquired.Lease!));
     }
 
     private static SecurityTokenDescriptor CreateTestTokenDescriptor(
@@ -706,6 +728,12 @@ public sealed class OpenIddictProtocolTests
 
         var sessionCookie = GetCookiePairs(bffCallback)
             .Single(cookie => cookie.StartsWith("rockpedia-bff.session=", StringComparison.Ordinal));
+        var sessionHandle = sessionCookie[(sessionCookie.IndexOf('=') + 1)..];
+        var ticketStore = bffFactory.Services.GetRequiredService<ITicketStore>();
+        var ticketBeforeRefresh = await ticketStore.RetrieveAsync(sessionHandle);
+        var consumedRefreshToken = ticketBeforeRefresh?.Properties.GetTokenValue("refresh_token");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(consumedRefreshToken),
+            "The confidential BFF ticket must retain the refresh token only on the server.");
         Assert.IsFalse(sessionCookie.Contains("eyJ", StringComparison.Ordinal),
             "The browser cookie must be an opaque server-side ticket reference, not a JWT.");
         Assert.IsTrue(
@@ -756,6 +784,35 @@ public sealed class OpenIddictProtocolTests
         var refreshedSession = await bffDatabase.Sessions.AsNoTracking().SingleAsync(session => session.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreNotEqual(persistedSession.ProtectedTicket, refreshedSession.ProtectedTicket,
             "The protected server-side ticket must be replaced with the rotated token set.");
+        var ticketAfterRefresh = await ticketStore.RetrieveAsync(sessionHandle);
+        var rotatedRefreshToken = ticketAfterRefresh?.Properties.GetTokenValue("refresh_token");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(rotatedRefreshToken));
+        Assert.AreNotEqual(consumedRefreshToken, rotatedRefreshToken,
+            "The issuer must return a new refresh token after redemption.");
+
+        // The issuer's zero reuse leeway must reject the consumed token and revoke
+        // the authorization family, including the successor token.
+        using var replayedTokenResponse = await _client.PostAsync("/connect/token",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "refresh_token",
+                ["client_id"] = "rockpedia-bff-poc",
+                ["client_secret"] = "poc-bff-secret",
+                ["refresh_token"] = consumedRefreshToken!
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, replayedTokenResponse.StatusCode,
+            "A consumed refresh token must be rejected immediately with zero reuse leeway.");
+
+        using var revokedSuccessorResponse = await _client.PostAsync("/connect/token",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "refresh_token",
+                ["client_id"] = "rockpedia-bff-poc",
+                ["client_secret"] = "poc-bff-secret",
+                ["refresh_token"] = rotatedRefreshToken!
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, revokedSuccessorResponse.StatusCode,
+            "Replaying the consumed token must revoke the whole authorization family.");
 
         using var rejectedLogout = await bffClient.PostAsync("/bff/logout", new StringContent(string.Empty));
         Assert.AreEqual(HttpStatusCode.BadRequest, rejectedLogout.StatusCode);
