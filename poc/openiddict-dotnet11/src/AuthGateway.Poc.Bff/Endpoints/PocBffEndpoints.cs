@@ -52,6 +52,41 @@ public static class PocBffEndpoints
             return Results.NoContent();
         }).RequireAuthorization();
 
+        endpoints.MapPost("/bff/logout/oidc", async (
+            HttpContext context,
+            IAntiforgery antiforgery) =>
+        {
+            try
+            {
+                await antiforgery.ValidateRequestAsync(context);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                return Results.BadRequest();
+            }
+
+            // Preserve only the previously validated ID Token as the logout hint.
+            // The local session is revoked before redirecting to the OP.
+            var idToken = await context.GetTokenAsync("id_token");
+            var properties = new AuthenticationProperties { RedirectUri = "/" };
+            if (!string.IsNullOrWhiteSpace(idToken))
+            {
+                properties.StoreTokens(
+                [
+                    new AuthenticationToken
+                    {
+                        Name = "id_token",
+                        Value = idToken
+                    }
+                ]);
+            }
+
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.SignOut(
+                properties,
+                [OpenIdConnectDefaults.AuthenticationScheme]);
+        }).RequireAuthorization();
+
         return endpoints;
     }
 }
