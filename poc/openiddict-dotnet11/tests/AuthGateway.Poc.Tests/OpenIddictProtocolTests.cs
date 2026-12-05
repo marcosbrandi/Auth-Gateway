@@ -764,6 +764,35 @@ public sealed class OpenIddictProtocolTests
         using var replicaDocument = JsonDocument.Parse(await replicaResponse.Content.ReadAsStringAsync());
         Assert.IsTrue(replicaDocument.RootElement.GetProperty("authenticated").GetBoolean());
 
+        // A host configured for another OIDC client must not accept this session,
+        // even when it can access the same persistence database and Data Protection key ring.
+        using var otherClientFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.ConfigureAppConfiguration((_, configuration) =>
+                    configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Oidc:ClientId"] = "another-consumer-client"
+                    }));
+            });
+        using var otherClient = otherClientFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri(bffHost)
+        });
+        using var crossClientRequest = new HttpRequestMessage(HttpMethod.Get, "/bff/session");
+        crossClientRequest.Headers.Add("Cookie", sessionCookie);
+        using var crossClientResponse = await otherClient.SendAsync(crossClientRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, crossClientResponse.StatusCode,
+            "A different consumer client must not accept another client's persisted BFF ticket.");
+
+        using var stillValidRequest = new HttpRequestMessage(HttpMethod.Get, "/bff/session");
+        stillValidRequest.Headers.Add("Cookie", sessionCookie);
+        using var stillValidResponse = await replicaClient.SendAsync(stillValidRequest);
+        Assert.AreEqual(HttpStatusCode.OK, stillValidResponse.StatusCode,
+            "A cross-client lookup failure must not revoke or mutate the owning client's session.");
+
         using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
         Assert.AreEqual(HttpStatusCode.OK, csrfResponse.StatusCode);
         using var csrfDocument = JsonDocument.Parse(await csrfResponse.Content.ReadAsStringAsync());
