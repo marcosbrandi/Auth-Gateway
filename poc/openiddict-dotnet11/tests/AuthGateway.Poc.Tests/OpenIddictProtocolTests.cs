@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -728,9 +729,10 @@ public sealed class OpenIddictProtocolTests
 
         var sessionCookie = GetCookiePairs(bffCallback)
             .Single(cookie => cookie.StartsWith("rockpedia-bff.session=", StringComparison.Ordinal));
-        var sessionHandle = sessionCookie[(sessionCookie.IndexOf('=') + 1)..];
-        var ticketStore = bffFactory.Services.GetRequiredService<ITicketStore>();
-        var ticketBeforeRefresh = await ticketStore.RetrieveAsync(sessionHandle);
+        var ticketProtector = bffFactory.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("AuthGateway.Poc.Bff.SessionTicket.v1");
+        var ticketBeforeRefresh = TicketSerializer.Default.Deserialize(
+            ticketProtector.Unprotect(Convert.FromBase64String(persistedSession.ProtectedTicket)));
         var consumedRefreshToken = ticketBeforeRefresh?.Properties.GetTokenValue("refresh_token");
         Assert.IsFalse(string.IsNullOrWhiteSpace(consumedRefreshToken),
             "The confidential BFF ticket must retain the refresh token only on the server.");
@@ -784,7 +786,8 @@ public sealed class OpenIddictProtocolTests
         var refreshedSession = await bffDatabase.Sessions.AsNoTracking().SingleAsync(session => session.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreNotEqual(persistedSession.ProtectedTicket, refreshedSession.ProtectedTicket,
             "The protected server-side ticket must be replaced with the rotated token set.");
-        var ticketAfterRefresh = await ticketStore.RetrieveAsync(sessionHandle);
+        var ticketAfterRefresh = TicketSerializer.Default.Deserialize(
+            ticketProtector.Unprotect(Convert.FromBase64String(refreshedSession.ProtectedTicket)));
         var rotatedRefreshToken = ticketAfterRefresh?.Properties.GetTokenValue("refresh_token");
         Assert.IsFalse(string.IsNullOrWhiteSpace(rotatedRefreshToken));
         Assert.AreNotEqual(consumedRefreshToken, rotatedRefreshToken,

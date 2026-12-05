@@ -34,7 +34,9 @@ public static class BffRefreshEndpoints
 
             return result.Outcome switch
             {
-                BffRefreshOutcome.Succeeded => Results.NoContent(),
+                BffRefreshOutcome.Succeeded => await RenewBrowserCookieAsync(
+                    context,
+                    authentication.Ticket),
                 BffRefreshOutcome.Busy => Results.Conflict(),
                 BffRefreshOutcome.NotConfigured => Results.StatusCode(StatusCodes.Status404NotFound),
                 BffRefreshOutcome.Rejected or BffRefreshOutcome.ReauthenticationRequired => Results.Unauthorized(),
@@ -43,5 +45,19 @@ public static class BffRefreshEndpoints
         }).RequireAuthorization();
 
         return endpoints;
+    }
+
+    private static async Task<IResult> RenewBrowserCookieAsync(
+        HttpContext context,
+        AuthenticationTicket ticket)
+    {
+        // Re-issue the same opaque session handle so the browser cookie's idle
+        // expiry slides without creating a second server-side session or resetting
+        // the absolute lifetime.
+        await context.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            ticket.Principal,
+            ticket.Properties);
+        return Results.NoContent();
     }
 }

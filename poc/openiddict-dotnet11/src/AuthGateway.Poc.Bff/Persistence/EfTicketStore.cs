@@ -31,15 +31,44 @@ public sealed class EfTicketStore(
         ArgumentNullException.ThrowIfNull(ticket);
 
         var now = timeProvider.GetUtcNow();
-        var handle = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var existingHandle = ticket.Properties.Items.GetValueOrDefault("bff.session-handle");
+        var handle = string.IsNullOrWhiteSpace(existingHandle)
+            ? WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32))
+            : existingHandle;
         var hash = HashHandle(handle);
+        if (ticket.Properties.Items.TryGetValue("bff.session-hash", out var storedHash) &&
+            !string.Equals(storedHash, hash, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The BFF session handle binding is invalid.");
+        }
+
         ticket.Properties.Items["bff.session-handle"] = handle;
         ticket.Properties.Items["bff.session-hash"] = hash;
-        var serializedTicket = TicketSerializer.Default.Serialize(ticket);
-        var protectedTicket = Convert.ToBase64String(_protector.Protect(serializedTicket));
+        var protectedTicket = Convert.ToBase64String(
+            _protector.Protect(TicketSerializer.Default.Serialize(ticket)));
         var ticketExpiry = ticket.Properties.ExpiresUtc ?? now.Add(IdleLifetime);
 
         await using var database = await contextFactory.CreateDbContextAsync();
+        if (!string.IsNullOrWhiteSpace(existingHandle))
+        {
+            var existingSession = await database.Sessions.SingleOrDefaultAsync(
+                session => session.SessionHandleHash == hash);
+            if (existingSession is null || existingSession.RevokedAt is not null ||
+                existingSession.AbsoluteExpiresAt <= now)
+            {
+                throw new InvalidOperationException("The BFF session is no longer active.");
+            }
+
+            existingSession.ProtectedTicket = protectedTicket;
+            existingSession.LastSeenAt = now;
+            existingSession.IdleExpiresAt = Min(
+                ticketExpiry,
+                Min(now.Add(IdleLifetime), existingSession.AbsoluteExpiresAt));
+            existingSession.ConcurrencyVersion++;
+            await database.SaveChangesAsync();
+            return handle;
+        }
+
         database.Sessions.Add(new BffSessionRecord
         {
             SessionHandleHash = hash,
