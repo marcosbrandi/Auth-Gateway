@@ -149,7 +149,15 @@ The server enforces this policy. The consumer's selection is persisted as truste
 
 The hosted login page should obtain the provider list from the validated OIDC client context. A direct visit without a valid authorization transaction must not reveal or initiate a client-specific provider flow.
 
-## 10. Provider lifecycle safeguards
+## 10. User-level provider preferences
+
+Global provider administration does not automatically enable every user's identity for that provider. After an administrator configures and globally enables a provider instance, each authenticated user manages their own linked identities and sign-in preferences in the account area.
+
+The user may connect their own provider account through the normal authorization flow, then enable or disable that linked identity. Disablement retains the identity link; unlinking is a separate operation governed by the account-linking lifecycle. Users do not enter provider ClientIds or ClientSecrets: those belong to the globally configured provider instance and are managed only by Credentials administrators.
+
+The final login decision intersects global provider availability, the requesting OIDC client's server-side provider allowlist and the user's linked/enabled identity. A user preference can never override global or client policy. See [User-Level External Provider Preferences](user-provider-preferences.md).
+
+## 11. Provider lifecycle safeguards
 
 - Disable first when investigating a compromised provider credential.
 - Support client-secret rotation without returning the old secret.
@@ -161,7 +169,7 @@ The hosted login page should obtain the provider list from the validated OIDC cl
 - Define behavior for in-flight authentication transactions when a provider is disabled or edited.
 - Restrict administration to a dedicated Credentials administrative permission; consuming applications' local Admin roles do not grant Credentials administration.
 
-## 11. Proposed conceptual data
+## 12. Proposed conceptual data
 
 This is a domain-level sketch, not an approved relational schema:
 
@@ -200,7 +208,7 @@ ExternalIdentity
 
 Avoid persisting arbitrary executable configuration or arbitrary callback URLs. Provider configuration should be validated and versioned. Secret storage may use a separate secret reference rather than placing encrypted secret bytes directly in the provider row.
 
-## 12. Open decisions
+## 13. Open decisions
 
 - Which OIDC capabilities and account types the first generic adapter must support.
 - Whether Microsoft Entra ID is the first additional provider after Google/GitHub.
@@ -212,14 +220,14 @@ Avoid persisting arbitrary executable configuration or arbitrary callback URLs. 
 - Which OAuth 2.0 non-OIDC providers, if any, are in first-release scope.
 - Exact Credentials admin roles and audit retention policy.
 
-## 13. Acceptance criteria for implementation
+## 14. Acceptance criteria for implementation
 
 - An authorized administrator can create and edit an OIDC provider instance without code changes.
 - Credentials validates issuer and discovery metadata before enabling it.
 - Credentials generates and displays the exact callback URI.
 - Client secrets are write-only in UI/API and encrypted at rest.
 - A provider can be tested, enabled and disabled.
-- Each OIDC client owner can select provider instances for that client through the provider setup wizard; the resulting allowlist is server-enforced and a consumer-safe JSON snippet is generated.
+- Each OIDC client owner can select provider instances for that client through the provider setup wizard; the resulting allowlist is server-enforced and a consumer-safe JSON snippet is generated.\n- Each authenticated user can connect and enable/disable their own linked provider identities; user preferences cannot override global or per-client restrictions.
 - Hosted login and the reusable Blazor integration discover and reflect the effective provider list dynamically, without provider-specific component parameters or consumer redeployment.
 - A supported Microsoft Entra ID tenant can be configured without a provider-specific code deployment.
 - SSRF, issuer-confusion, callback-binding, secret-disclosure and unauthorized-admin tests pass.
