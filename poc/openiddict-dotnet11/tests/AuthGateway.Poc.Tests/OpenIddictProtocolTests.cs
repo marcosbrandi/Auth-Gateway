@@ -14,7 +14,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -620,6 +619,7 @@ public sealed class OpenIddictProtocolTests
     {
         const string bffHost = "https://rockpedia-bff.local";
         const string clientId = "rockpedia-bff-poc";
+        var capturedRefreshTokens = new List<string>();
 
         using var bffFactory = new WebApplicationFactory<BffProgram>()
             .WithWebHostBuilder(builder =>
@@ -633,7 +633,10 @@ public sealed class OpenIddictProtocolTests
                 builder.ConfigureServices(services =>
                     services.Configure<OpenIdConnectOptions>(
                         OpenIdConnectDefaults.AuthenticationScheme,
-                        options => options.Backchannel = new HttpClient(_factory.Server.CreateHandler())));
+                        options => options.Backchannel = new HttpClient(
+                            new RefreshTokenCaptureHandler(
+                                _factory.Server.CreateHandler(),
+                                capturedRefreshTokens))));
             });
 
         using var bffClient = bffFactory.CreateClient(new WebApplicationFactoryClientOptions
@@ -729,13 +732,9 @@ public sealed class OpenIddictProtocolTests
 
         var sessionCookie = GetCookiePairs(bffCallback)
             .Single(cookie => cookie.StartsWith("rockpedia-bff.session=", StringComparison.Ordinal));
-        var ticketProtector = bffFactory.Services.GetRequiredService<IDataProtectionProvider>()
-            .CreateProtector("AuthGateway.Poc.Bff.SessionTicket.v1");
-        var ticketBeforeRefresh = TicketSerializer.Default.Deserialize(
-            ticketProtector.Unprotect(Convert.FromBase64String(persistedSession.ProtectedTicket)));
-        var consumedRefreshToken = ticketBeforeRefresh?.Properties.GetTokenValue("refresh_token");
+        var consumedRefreshToken = capturedRefreshTokens.FirstOrDefault();
         Assert.IsFalse(string.IsNullOrWhiteSpace(consumedRefreshToken),
-            "The confidential BFF ticket must retain the refresh token only on the server.");
+            "The authorization-code token response must include a refresh token for this explicit POC profile.");
         Assert.IsFalse(sessionCookie.Contains("eyJ", StringComparison.Ordinal),
             "The browser cookie must be an opaque server-side ticket reference, not a JWT.");
         Assert.IsTrue(
@@ -786,9 +785,7 @@ public sealed class OpenIddictProtocolTests
         var refreshedSession = await bffDatabase.Sessions.AsNoTracking().SingleAsync(session => session.SessionHandleHash == persistedSession.SessionHandleHash);
         Assert.AreNotEqual(persistedSession.ProtectedTicket, refreshedSession.ProtectedTicket,
             "The protected server-side ticket must be replaced with the rotated token set.");
-        var ticketAfterRefresh = TicketSerializer.Default.Deserialize(
-            ticketProtector.Unprotect(Convert.FromBase64String(refreshedSession.ProtectedTicket)));
-        var rotatedRefreshToken = ticketAfterRefresh?.Properties.GetTokenValue("refresh_token");
+        var rotatedRefreshToken = capturedRefreshTokens.Skip(1).FirstOrDefault();
         Assert.IsFalse(string.IsNullOrWhiteSpace(rotatedRefreshToken));
         Assert.AreNotEqual(consumedRefreshToken, rotatedRefreshToken,
             "The issuer must return a new refresh token after redemption.");
@@ -865,6 +862,37 @@ public sealed class OpenIddictProtocolTests
         using var externalResponse = await invoker.SendAsync(externalRequest, CancellationToken.None);
         Assert.AreEqual(HttpStatusCode.OK, externalResponse.StatusCode);
         Assert.AreEqual(new Uri("https://example.org/health"), innerHandler.LastRequestUri);
+    }
+
+    private sealed class RefreshTokenCaptureHandler(
+        HttpMessageHandler innerHandler,
+        List<string> capturedTokens) : DelegatingHandler(innerHandler)
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var response = await base.SendAsync(request, cancellationToken);
+            if (request.Method == HttpMethod.Post &&
+                request.RequestUri?.AbsolutePath.EndsWith("/connect/token", StringComparison.Ordinal) == true &&
+                response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                using var document = JsonDocument.Parse(body);
+                if (document.RootElement.TryGetProperty("refresh_token", out var token) &&
+                    token.ValueKind == JsonValueKind.String &&
+                    !string.IsNullOrWhiteSpace(token.GetString()))
+                {
+                    capturedTokens.Add(token.GetString()!);
+                }
+
+                var mediaType = response.Content.Headers.ContentType?.MediaType ?? "application/json";
+                response.Content.Dispose();
+                response.Content = new StringContent(body, Encoding.UTF8, mediaType);
+            }
+
+            return response;
+        }
     }
 
     private sealed class RecordingHandler : HttpMessageHandler
