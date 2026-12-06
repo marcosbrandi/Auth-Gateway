@@ -120,7 +120,7 @@ def login(
 
     status, final_url, _, body = request(
         browser,
-        f"{ISSUER}/test/login",
+        f"{urlparse(final_url).scheme}://{urlparse(final_url).netloc}/test/login",
         {
             "username": "poc-user",
             "password": "poc-password",
@@ -128,7 +128,11 @@ def login(
             "returnUrl": return_url,
         },
     )
-    if status != 200 or urlparse(final_url).path != BFF_SESSION_PATH:
+    if (
+        status != 200
+        or urlparse(final_url).path != BFF_SESSION_PATH
+        or urlparse(final_url).netloc != urlparse(base_url).netloc
+    ):
         fail(f"OIDC Authorization Code + PKCE did not establish the BFF session (HTTP {status}, {final_url}).")
 
     try:
@@ -537,7 +541,7 @@ def main() -> None:
         browser,
         base_url=BFF_REPLICA,
         no_redirect=no_redirect,
-        expected_authorization_authority=ISSUER_REPLICA,
+        expected_authorization_authority=f"{ISSUER_REPLICA}/connect/authorize",
     )
     primary_status, _, _, primary_body = request(browser, f"{BFF}{BFF_SESSION_PATH}")
     if primary_status != 200:
