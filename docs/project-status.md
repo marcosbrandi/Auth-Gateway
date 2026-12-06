@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-06
 
 ## Current state
 
@@ -83,3 +83,15 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - Source SHA: 1c9864a8555d97b2a3554209488b93a0e1a94b25
 - Source PR: [#15](https://github.com/marcosbrandi/AI-Gateway/pull/15), open and Draft at extraction time.
 - See [AI-Gateway Extraction](research/ai-gateway-extraction.md) for exact reuse boundaries and test scenarios.
+
+
+## Isolated .NET 11 POC — current verified state (2026-12-06)
+
+The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization Code + PKCE, a consumer-owned server-side BFF, durable session/ticket storage, refresh coordination, RP-Initiated Logout and issuer/BFF Back-Channel Logout. BCL includes OP `sid` and client/session associations, discovery metadata, RS256 Logout Tokens, durable outbox/retry/fencing, a validated BFF receiver and replay/client/session isolation.
+
+- Full POC CI #167 and #168 passed.
+- CI #169 failed because a newly added test asserted against all replay rows in a shared test database; it counted unrelated rows. The test was scoped to its own JTI/session.
+- Full POC CI #170 passed all jobs, including build, protocol/security tests and Aspire smoke: [workflow #170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747), commit `7d3136274e8b4dba9fc23efd554a8816c247c3e4`.
+- This remains POC-only. Networked multi-process delivery, process-crash recovery, multi-instance validation, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open.
+
+See the root [Persistent Project Memory](../PROJECT_MEMORY.md) for branch policy, detailed evidence and handoff requirements.
