@@ -9,7 +9,8 @@
 
 - Baseline commit: `9d898a7d248db6136f0fd2e7afb8fcf6a31e9c6b`, validated by [workflow #167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427) — all jobs passed.
 - Follow-up hardening commit: `51437453ddcb3991a34d1c3d2f6101f864778d7b`, validated by [workflow #168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672) — all jobs passed, including the no-redirect delivery client and retryable unknown-signing-key behavior.
-- The first attempt to add the unknown-key/no-state-mutation test, commit `9df8a79bdcc3dbef22790981d8840676e9b4858b` / workflow [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024), exposed an overly broad test assertion against shared test data. The test was scoped to its own JTI and session in commit `7d3136274e8b4dba9fc23efd554a8816c247c3e4`; workflow [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) passed all jobs, including the full Aspire smoke.
+- The first attempt to add the unknown-key/no-state-mutation test, commit `9df8a79bdcc3dbef22790981d8840676e9b4858b` / workflow [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024), exposed an overly broad test assertion against shared test data. The test was scoped to its own JTI and session in commit `7d3136274e8b4dba9fc23efd554a8816c247c3e4`; workflow [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) passed all jobs, including the original Aspire smoke.
+- Networked multi-container validation was added in commit `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab`; workflow [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) passed all jobs, including a full OIDC login followed by direct OP logout and HTTP Logout Token delivery to the separate BFF container. The smoke confirmed that the still-present browser cookie no longer represented an authenticated persisted BFF session.
 - Earlier full POC validations: [#166](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648237053) and [#161](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47646830323).
 
 This evidence is specific to the isolated POC branch. No package extraction, production migration, deployment or ADR acceptance is implied.
@@ -51,22 +52,22 @@ The PostgreSQL-backed integration suite includes:
 - Expired outbox token handling.
 - Lease fencing: a stale worker cannot acknowledge a lease claimed by another worker.
 - Full AppHost/API/BFF build and Aspire health/login smoke test.
+- Networked OP-to-BFF Back-Channel Logout smoke: browser login through the real issuer/BFF containers; direct OP logout; issuer outbox dispatch over the Docker network; BFF token validation and persisted session revocation while the browser cookie remains present.
 
-The RP logout integration test extracts the persisted outbox token and posts it to the in-memory BFF test host. Outbox dispatch is separately tested with a controlled HTTP handler. This is compositional integration evidence, not a real networked multi-process OP-to-RP deployment test.
+The RP logout integration test still provides compositional coverage by extracting the persisted outbox token and posting it to the in-memory BFF test host; outbox dispatch is separately tested with a controlled HTTP handler. In addition, workflow #175 now verifies the actual outbox dispatcher-to-BFF HTTP delivery across separate API and BFF Docker containers. This proves the networked multi-container happy path and persisted session revocation, but does not prove OS-process crash recovery, multi-replica operation, or every delivery/acknowledgement failure boundary.
 
 ## Outstanding gates before production consideration
 
-1. Add an end-to-end test in which the actual outbox dispatcher delivers to a separate BFF process/container over the network.
-2. Exercise process termination at each boundary: before delivery, during HTTP delivery, after RP commit but before response, and after response but before issuer acknowledgement.
-3. Validate recovery with multiple independently running issuer and BFF processes sharing their respective durable databases.
-4. Test signing-key rollover with overlapping JWKS keys and unknown `kid`, including metadata refresh timing versus Logout Token expiry.
-5. Define governed client registration for `backchannel_logout_uri`: HTTPS requirements, redirect prohibition, DNS/IP/SSRF protections, private-network policy and endpoint-change audit.
-6. Define production outbox/replay retention, deletion, dead-letter inspection, metrics, alerting and operational replay procedures. The POC currently retains outbox metadata; production retention must be explicit.
-7. Protect issuer signing keys and consumer Data Protection keys with approved production storage, rotation, backup and restore procedures.
-8. Design and review production EF schemas/migrations; do not copy POC EnsureCreated/schema behavior into production.
-9. Add rate limiting/resource controls and operational limits for the public BCL receiver.
-10. Validate all relevant OIDC BCL conformance cases, including `sid`-only and `sub`-only tokens, malformed claims, wrong keys/algorithms, and subject-wide logout.
-11. Complete a security review of the full issuer/consumer boundary and approve the public package/API contract.
+1. Exercise OS-process termination at each boundary: before delivery, during HTTP delivery, after RP commit but before response, and after response but before issuer acknowledgement.
+2. Validate recovery with multiple independently running issuer and BFF processes sharing their respective durable databases.
+3. Test signing-key rollover with overlapping JWKS keys and unknown `kid`, including metadata refresh timing versus Logout Token expiry.
+4. Define governed client registration for `backchannel_logout_uri`: HTTPS requirements, redirect prohibition, DNS/IP/SSRF protections, private-network policy and endpoint-change audit.
+5. Define production outbox/replay retention, deletion, dead-letter inspection, metrics, alerting and operational replay procedures. The POC currently retains outbox metadata; production retention must be explicit.
+6. Protect issuer signing keys and consumer Data Protection keys with approved production storage, rotation, backup and restore procedures.
+7. Design and review production EF schemas/migrations; do not copy POC EnsureCreated/schema behavior into production.
+8. Add rate limiting/resource controls and operational limits for the public BCL receiver.
+9. Validate all relevant OIDC BCL conformance cases, including `sid`-only and `sub`-only tokens, malformed claims, wrong keys/algorithms, and subject-wide logout.
+10. Complete a security review of the full issuer/consumer boundary and approve the public package/API contract.
 
 ## Non-goals and explicit exclusions
 
