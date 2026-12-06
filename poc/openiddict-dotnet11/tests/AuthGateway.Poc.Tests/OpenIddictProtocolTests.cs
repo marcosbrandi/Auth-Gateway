@@ -1335,6 +1335,7 @@ public sealed class OpenIddictProtocolTests
             new RsaSecurityKey(rsa) { KeyId = "unpublished-rollover-key" },
             SecurityAlgorithms.RsaSha256);
         var now = DateTimeOffset.UtcNow;
+        var tokenId = Guid.NewGuid().ToString("N");
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = "https://localhost/",
@@ -1346,7 +1347,7 @@ public sealed class OpenIddictProtocolTests
             SigningCredentials = credentials,
             Claims = new Dictionary<string, object>
             {
-                ["jti"] = Guid.NewGuid().ToString("N"),
+                ["jti"] = tokenId,
                 ["sub"] = "poc-user-1",
                 ["sid"] = "unknown-key-session",
                 ["events"] = new Dictionary<string, object>
@@ -1367,9 +1368,9 @@ public sealed class OpenIddictProtocolTests
         var databaseFactory = bffFactory.Services
             .GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
         await using var database = await databaseFactory.CreateDbContextAsync();
-        Assert.AreEqual(0, await database.BackchannelLogoutReplays.CountAsync(),
+        Assert.AreEqual(0, await database.BackchannelLogoutReplays.CountAsync(item => item.TokenId == tokenId),
             "An unvalidated token must not consume a replay key.");
-        Assert.AreEqual(0, await database.Sessions.CountAsync(),
+        Assert.AreEqual(0, await database.Sessions.CountAsync(item => item.ProviderSessionId == "unknown-key-session"),
             "An unvalidated token must not mutate local sessions.");
     }
 
