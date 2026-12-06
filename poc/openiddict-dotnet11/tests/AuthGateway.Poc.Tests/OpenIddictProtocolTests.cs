@@ -1,4 +1,5 @@
 using AuthGateway.Poc.Bff;
+using AuthGateway.Poc.Api.Data;
 using AuthGateway.Poc.Bff.Data;
 using AuthGateway.Poc.Bff.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -990,6 +991,17 @@ public sealed class OpenIddictProtocolTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(session.ProviderSessionId),
             "The BFF must persist the issuer's stable OP session identifier from the validated ID Token.");
 
+        await using (var issuerDatabase = _factory.Services.GetRequiredService<PocDbContext>())
+        {
+            var opSession = await issuerDatabase.OpSessions.AsNoTracking()
+                .SingleAsync(item => item.SessionId == session.ProviderSessionId);
+            Assert.IsNull(opSession.RevokedAt);
+            Assert.IsTrue(await issuerDatabase.OpClientSessions.AnyAsync(item =>
+                item.SessionId == session.ProviderSessionId &&
+                item.ClientId == "rockpedia-bff-poc" &&
+                item.Subject == "poc-user-1"));
+        }
+
         using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
         Assert.AreEqual(HttpStatusCode.OK, csrfResponse.StatusCode);
         using var csrfDocument = JsonDocument.Parse(await csrfResponse.Content.ReadAsStringAsync());
@@ -1040,6 +1052,14 @@ public sealed class OpenIddictProtocolTests
         issuerLogoutRequest.Headers.Add("Cookie", string.Join("; ", issuerSessionCookies));
         using var issuerLogoutResponse = await _client.SendAsync(issuerLogoutRequest);
         Assert.AreEqual(HttpStatusCode.Redirect, issuerLogoutResponse.StatusCode);
+
+        await using (var issuerDatabase = _factory.Services.GetRequiredService<PocDbContext>())
+        {
+            var revokedOpSession = await issuerDatabase.OpSessions.AsNoTracking()
+                .SingleAsync(item => item.SessionId == session.ProviderSessionId);
+            Assert.IsNotNull(revokedOpSession.RevokedAt,
+                "RP-Initiated Logout must revoke the OP session record.");
+        }
         Assert.IsNotNull(issuerLogoutResponse.Headers.Location);
 
         var postLogoutCallback = issuerLogoutResponse.Headers.Location.IsAbsoluteUri
