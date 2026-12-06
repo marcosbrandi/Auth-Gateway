@@ -1,6 +1,6 @@
 # OpenIddict .NET 11 Proof of Concept
 
-**Status:** Isolated technical spike; non-production; no architectural decision accepted.
+**Status:** Isolated technical spike; RP-Initiated Logout and Back-Channel Logout implemented and CI-validated; non-production; no architectural decision accepted.
 **Base:** `foundation/identity-architecture`
 **Branch:** `poc/openiddict-dotnet11`
 **Cost policy:** production-usable free/open-source dependencies only. No paid service, commercial license, or external identity provider account is required for the baseline spike.
@@ -103,11 +103,11 @@ The initial executable scaffold has been committed:
 - The BFF session database is initialized with `EnsureCreated` only inside this disposable POC. This is not a production schema, migration strategy or key-management recommendation. Production Data Protection keys require durable, separately protected storage and a tested backup/restore plan.
 - Detailed design, state transitions, automated scenarios and known limitations: [BFF durable session and refresh coordination](docs/bff-persistence-and-refresh.md). The latest code review and remaining blockers are recorded in [BFF POC implementation review](docs/bff-poc-code-review.md).
 
-**Validation status (2026-12-05):** Latest full CI run [#112](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47574234074) passed all three jobs after the cross-client session-isolation test and test-backchannel correction. Run #113, triggered by documentation-only changes, also passed all three jobs. It passed the .NET 11 AppHost build, API and BFF Docker image builds, **15 PostgreSQL-backed protocol/security tests (15 passed, 0 failed, 0 skipped)**, and the Aspire runtime smoke test. The smoke test started PostgreSQL, API and BFF containers, verified API/BFF liveness, and confirmed that `/bff/login` issues an Authorization Code + PKCE S256 challenge against the public issuer rather than the internal Docker hostname.
+**Validation status (2026-12-06):** Latest full CI run [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) passed all three jobs: .NET 11 AppHost build, API and BFF Docker image builds, **24 PostgreSQL-backed protocol/security tests (24 passed, 0 failed, 0 skipped)**, and Aspire runtime smoke. Earlier BCL implementation and hardening validations also passed in [#167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427) and [#168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672). The smoke test started PostgreSQL, API and BFF containers, verified API/BFF liveness, and confirmed that `/bff/login` issues an Authorization Code + PKCE S256 challenge against the public issuer rather than the internal Docker hostname.
 
-The 15 test methods (including the expanded cross-client scenario) cover discovery and signing-key metadata; exact and cross-client redirect isolation; PKCE and authorization-code replay; login antiforgery and return-URL validation; ID Token issuer/audience/subject/nonce/expiry and RS256/JWKS validation; BFF confidential-client login; durable protected ticket storage; opaque host-only HttpOnly/Secure/SameSite=Lax cookies; session continuity across two independent BFF host instances sharing PostgreSQL and the Data Protection key ring; antiforgery-protected logout; refresh-token rotation through the BFF; zero-leeway replay rejection and successor-family revocation at the issuer; distributed lease single-flight; pre-dispatch lease recovery; post-dispatch ambiguous outcome requiring reauthentication; stale fencing rejection; logout racing refresh completion; and idle sliding without extending absolute session lifetime.
+The 24 test methods cover discovery/JWKS and BCL metadata; stable OP `sid` and client/session association; exact and cross-client redirect isolation; PKCE and authorization-code replay; login antiforgery and return-URL validation; ID Token issuer/audience/subject/nonce/expiry and RS256/JWKS validation; BFF confidential-client login; durable protected ticket storage; opaque host-only HttpOnly/Secure/SameSite=Lax cookies; session continuity across two independent BFF host instances sharing PostgreSQL and the Data Protection key ring; antiforgery-protected RP logout; refresh-token rotation through the BFF; zero-leeway replay rejection and successor-family revocation at the issuer; distributed lease single-flight; pre-dispatch lease recovery; post-dispatch ambiguous outcome requiring reauthentication; stale fencing rejection; logout racing refresh completion; idle sliding without extending absolute session lifetime; signed BCL Logout Token creation and delivery outbox; BFF token validation, replay/idempotency, session/client isolation and replay retention; excessive token-lifetime rejection; unknown signing-key retry behavior without state mutation; transient/permanent outbox response handling, token expiry and stale-lease fencing.
 
-The POC's BFF persistence/refresh scope and RP-Initiated Logout flow are implemented and CI-validated. This does **not** mean the entire Auth-Gateway POC or production architecture is complete: Blazor WebAssembly integration, Back-Channel Logout, production schema/migrations, production Data Protection key encryption and backup/restore, issuer grant-family isolation testing, real-browser Blazor integration, and an OS-process crash/failover exercise remain open. Cross-client BFF session lookup isolation is now covered by the passing #112 test. The independent-host tests use separate `WebApplicationFactory` host instances in one test process; they are not a substitute for a real process-kill test. Gate A and the broader POC gates remain open.
+The POC's BFF persistence/refresh, RP-Initiated Logout and Back-Channel Logout flows are implemented and CI-validated. This does **not** mean the entire Auth-Gateway POC or production architecture is complete: Blazor WebAssembly integration, production schema/migrations, production Data Protection and signing-key protection/rotation/backup/restore, issuer grant-family isolation testing, real-browser Blazor integration, real networked multi-process OP-to-RP delivery, and OS-process crash/failover exercises remain open. Cross-client BFF session lookup isolation is covered by the tests. Independent-host tests use separate `WebApplicationFactory` host instances in one test process; they are not a substitute for real process-kill or multi-container tests. Gate A and the broader POC gates remain open.
 
 **Disposable test credentials:** `poc-user` / `poc-password`. These are hard-coded only in the isolated POC login handler; they are not production credentials and must never be reused or copied into the product.
 
@@ -155,7 +155,7 @@ The fallback connection strings are intended only for isolated CI PostgreSQL dat
 
 **Current evidence:** run #99 passed the 15-test PostgreSQL-backed protocol/security suite. It covers discovery/JWKS, exact and cross-client redirect isolation, mandatory PKCE, authorization-code replay, ID Token signature and claim validation, wrong-audience/expired-token rejection, BFF login and server-side token custody, refresh rotation/replay, and the durable session/refresh lifecycle.
 
-**Gate A:** not yet passed. Blazor WebAssembly browser integration and Back-Channel Logout remain open; RP-Initiated Logout is now covered by the POC flow and CI run #125. No implicit/hybrid flow or browser-held client secret/token is introduced.
+**Gate A:** not yet passed. Blazor WebAssembly browser integration remains open. RP-Initiated Logout is covered by CI #125; Back-Channel Logout is implemented and validated in CI #167/#168/#170 but its real networked multi-process and operational gates remain open. No implicit/hybrid flow or browser-held client secret/token is introduced.
 
 ### Stage B — BFF and Blazor WebAssembly
 
@@ -197,7 +197,7 @@ The fallback connection strings are intended only for isolated CI PostgreSQL dat
 
 ### Stage E — Back-Channel Logout
 
-**Current evidence:** none yet. RP-Initiated Logout is implemented and CI-validated in run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381); this is a separate relying-party initiated flow and does not implement OP-to-client Back-Channel Logout.
+**Current evidence:** OP-to-client Back-Channel Logout is implemented in the isolated POC and CI-validated in [#167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427), [#168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672) and [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747). RP-Initiated Logout is a separate flow, validated in #125.
 
 - Verify whether OpenIddict exposes supported extension points sufficient for OP-side BCL.
 - Implement only standards-based Logout Token generation and delivery in the spike if extension points are viable.
@@ -208,7 +208,7 @@ The fallback connection strings are intended only for isolated CI PostgreSQL dat
 - Test unavailable consumer, duplicate delivery, expired/invalid token and cross-client audience rejection.
 - Do not confuse browser RP-Initiated Logout with server-to-server BCL.
 
-**Gate E:** no unsupported library internals or brittle reflection/patching. If clean BCL implementation is not feasible, mark OpenIddict as failing this gate and assess free alternatives before proposing paid software.
+**Gate E remains open for production consideration:** the POC uses application-owned BCL behavior around OpenIddict without unsupported internals or brittle reflection. The passing CI evidence does not yet cover networked multi-process delivery, process-kill recovery, multiple issuer/BFF replicas, governed callback registration/SSRF protection, production key rotation, retention/observability or production persistence. Complete those gates before treating BCL as production-supported.
 
 ### Stage F — Rockpedia consumer contract
 
@@ -268,4 +268,44 @@ The isolated POC now exercises RP-Initiated Logout end to end:
 
 **Validation:** workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) passed on commit `a3e37700d02ba263ed91840b5d8f81c63b8bb997`: AppHost build, API and BFF Docker builds, PostgreSQL-backed protocol/security tests, and Aspire runtime smoke all succeeded.
 
-**Scope limits:** this proves the RP-Initiated Logout path in the disposable POC only. It does not implement Back-Channel Logout delivery, global OP session management, refresh-token revocation on logout, production callback/state persistence policy, or production key management. It does not complete Gate A or authorize package extraction, ADR acceptance, merge or deployment.
+**Scope limits:** this proves the RP-Initiated Logout path in the disposable POC only. Back-Channel Logout is implemented separately in the POC (see the next section), but this RP flow does not prove production-grade global OP session management, refresh-token revocation on logout, production callback/state persistence policy or production key management. It does not complete Gate A or authorize package extraction, ADR acceptance, merge or deployment.
+
+
+## 9. Back-Channel Logout POC (2026-12-06)
+
+OpenIddict 7.10.1 does not provide a complete Back-Channel Logout implementation. The POC therefore owns the issuer and consumer behavior using documented application-level integration around OpenIddict; no OpenIddict internals, reflection or package fork are used.
+
+### Issuer
+
+- Stable OP `sid` is created for the authenticated session and included in ID Tokens.
+- OP session and per-client session associations are persisted, including the configured Back-Channel Logout URI.
+- Discovery advertises `backchannel_logout_supported` and `backchannel_logout_session_supported`.
+- The issuer creates signed Logout Tokens with `iss`, client-specific `aud`, `iat`, `exp`, `jti`, `sub`, `sid` and the required event; `typ=logout+jwt` and RS256 are enforced.
+- Logout Token delivery is persisted in an outbox before dispatch. Delivery uses a bounded retry schedule, a stable token/JTI, expiry handling, lease IDs/fencing and terminal handling for non-transient responses.
+- The named HTTP client disables automatic redirects so the token is never forwarded to a redirect destination.
+
+### Consumer BFF
+
+- `POST /bff/backchannel-logout` accepts the server-to-server `logout_token` form parameter.
+- Validation checks trusted issuer metadata/JWKS, RS256, token type, issuer, exact client audience, `iat`, `exp`, bounded token lifetime, required event, absence of `nonce`, and presence of `sid` or `sub`.
+- An unknown signing key returns retryable `503` and requests discovery refresh; the token does not consume a replay key or mutate sessions.
+- Replay protection is durable and keyed by issuer/client/JTI. Valid duplicate tokens return idempotent success.
+- Session revocation is scoped to the receiving issuer/client and matching OP `sid`/subject. Protected tickets are cleared and refresh-coordination state is invalidated atomically.
+
+### Validation
+
+Workflow [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) passed all three jobs on commit `7d3136274e8b4dba9fc23efd554a8816c247c3e4`: AppHost/API/BFF build, PostgreSQL-backed protocol/security suite (24 passed, 0 failed), and Aspire runtime smoke. The tests include discovery flags, issuer token creation, BFF validation, cross-client/session isolation, replay/retention, excessive lifetime rejection, unknown signing key retry without state mutation, outbox retry/permanent failure/expiry and lease fencing.
+
+The OP logout integration test reads the persisted outbox token and posts it to the in-memory BFF test host. Outbox delivery itself is separately tested with a controlled HTTP handler. This is compositional integration coverage, not a real networked multi-process OP-to-RP deployment test.
+
+### Remaining production gates
+
+- Real outbox delivery over HTTP to a separate BFF process/container.
+- OS-process termination and restart at each delivery/commit/acknowledgement boundary.
+- Multiple issuer and BFF replicas sharing their own durable stores.
+- Client registration governance and HTTPS/DNS/IP/SSRF restrictions for callback URLs.
+- Signing-key rollover with overlapping JWKS keys; production key protection, rotation, backup and restore.
+- Production schema/migrations, outbox/replay retention and deletion, dead-letter operations, metrics and alerting.
+- Rate limits/resource controls and full OIDC BCL conformance including `sid`-only and `sub`-only cases.
+
+**Gate E is not marked passed for production.** This evidence does not authorize package publication, production migration, merge, deployment or ADR acceptance.
