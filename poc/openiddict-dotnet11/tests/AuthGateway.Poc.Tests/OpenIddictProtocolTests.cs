@@ -1840,6 +1840,92 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_ClaimsOutboxItemOnlyOnceAcrossConcurrentWorkers()
+    {
+        var outboxId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "concurrent-dispatcher-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = "same-token-for-concurrent-claim-test",
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = now,
+                ExpiresAt = now.AddMinutes(5),
+                CreatedAt = now
+            });
+            await database.SaveChangesAsync();
+        }
+
+        var handler = new ConcurrentDeliveryHandler();
+        using var httpClient = new HttpClient(handler);
+        var httpClientFactory = new FixedHttpClientFactory(httpClient);
+        var firstDispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            httpClientFactory,
+            TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+        var secondDispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            httpClientFactory,
+            TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+
+        await firstDispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            await handler.RequestReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await secondDispatcher.StartAsync(CancellationToken.None);
+
+            // Give the second worker more than one polling interval to attempt
+            // the same claim while the first worker still owns its lease.
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            Assert.AreEqual(1, handler.RequestCount,
+                "Only one dispatcher may send a given outbox record while its lease is active.");
+
+            handler.Complete();
+            PocBackchannelLogoutOutboxRecord? delivered = null;
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                await using var verifyScope = _factory.Services.CreateAsyncScope();
+                var database = verifyScope.ServiceProvider.GetRequiredService<PocDbContext>();
+                delivered = await database.BackchannelLogoutOutbox.AsNoTracking()
+                    .SingleAsync(record => record.Id == outboxId);
+                if (delivered.Status == PocBackchannelLogoutOutboxStates.Delivered)
+                {
+                    break;
+                }
+
+                await Task.Delay(100);
+            }
+
+            Assert.IsNotNull(delivered);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Delivered, delivered.Status);
+            Assert.AreEqual(1, delivered.Attempts);
+            Assert.IsNull(delivered.LeaseId);
+            Assert.IsNotNull(delivered.DeliveredAt);
+            Assert.AreEqual(1, handler.RequestCount);
+        }
+        finally
+        {
+            await secondDispatcher.StopAsync(CancellationToken.None);
+            await firstDispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
     public async Task Issuer_BackchannelLogoutDispatcher_StaleLeaseCannotAcknowledgeAfterAnotherWorkerClaims()
     {
         var outboxId = Guid.NewGuid();
@@ -1900,6 +1986,30 @@ public sealed class OpenIddictProtocolTests
         finally
         {
             await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class ConcurrentDeliveryHandler : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource<HttpResponseMessage> _response =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _requestCount;
+
+        public TaskCompletionSource RequestReceived { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int RequestCount => Volatile.Read(ref _requestCount);
+
+        public void Complete() =>
+            _response.TrySetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _requestCount);
+            RequestReceived.TrySetResult();
+            return await _response.Task.WaitAsync(cancellationToken);
         }
     }
 
