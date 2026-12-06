@@ -100,12 +100,11 @@ Implemented in the POC:
 | [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024) | `9df8a79bdcc3dbef22790981d8840676e9b4858b` | Failed protocol test | Test assertion counted unrelated replay rows in a shared database; not evidence of a product regression |
 | [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) | `7d3136274e8b4dba9fc23efd554a8816c247c3e4` | Passed all jobs, including Aspire smoke | Test assertion scoped to its own JTI/session; unknown-key retry behavior verified without unrelated shared test data |
 
-The latest verified successful full run recorded here is **#170**. Its passing result applies to the POC commit above. Always re-check the current branch head and later runs before relying on this statement.
+The latest verified successful full run recorded here is **#175** on `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests, and the Aspire Docker smoke including real networked OP-to-BFF Back-Channel Logout. The current branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
 
 ### Explicit production gates still open
 
-- Networked end-to-end issuer dispatcher to a separate BFF process/container.
-- Process-crash recovery at every delivery/acknowledgement boundary.
+- Process-crash recovery at every delivery/acknowledgement boundary (not yet tested).
 - Multiple independently running issuer and BFF instances sharing their own durable databases.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
