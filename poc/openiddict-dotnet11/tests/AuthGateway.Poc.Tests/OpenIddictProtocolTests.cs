@@ -991,8 +991,9 @@ public sealed class OpenIddictProtocolTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(session.ProviderSessionId),
             "The BFF must persist the issuer's stable OP session identifier from the validated ID Token.");
 
-        await using (var issuerDatabase = _factory.Services.GetRequiredService<PocDbContext>())
+        await using (var issuerScope = _factory.Services.CreateAsyncScope())
         {
+            var issuerDatabase = issuerScope.ServiceProvider.GetRequiredService<PocDbContext>();
             var opSession = await issuerDatabase.OpSessions.AsNoTracking()
                 .SingleAsync(item => item.SessionId == session.ProviderSessionId);
             Assert.IsNull(opSession.RevokedAt);
