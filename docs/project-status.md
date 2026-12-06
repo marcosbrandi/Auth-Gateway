@@ -70,7 +70,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
-| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium validation pending in CI #211; hosting topology and public protocol contract remain proposed |
+| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium validation pending in CI #212; hosting topology and public protocol contract remain proposed |
 | PostgreSQL persistence | Implemented in disposable POC databases using `EnsureCreated`; no production schema/migrations |
 | BFF session/ticket persistence | Implemented and multi-container continuity/revocation CI-validated |
 | Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF primary-kill and replica failover CI-validated |
