@@ -167,3 +167,16 @@ At handoff:
 2. Verify the relevant CI outcome for that exact commit.
 3. Update `PROJECT_MEMORY.md` and `docs/project-status.md` where appropriate.
 4. State what passed, what failed or remains unverified, and what is still prohibited/pending.
+
+
+## RockPedia consumer decision — BFF selected from project start (2026-12-06)
+
+RockPedia's owner has explicitly selected a RockPedia-owned confidential BFF as the required browser integration from the beginning of that application. This is a consumer-side architecture decision, not a change to Auth-Gateway's generic public package/API contract.
+
+- RockPedia Blazor WebAssembly is not to be registered as a public OIDC client and must not receive OAuth tokens.
+- RockPedia owns its BFF, local browser session, session persistence, cookies, local user profile, roles, permissions and business authorization. Auth-Gateway remains the central identity/OIDC authority and owns central Accounts, issuer sessions, grants, refresh and central revocation.
+- The consumer maps validated `(iss, sub)` to its local user; email is not an identity key.
+- RockPedia will expose Sign in/Register entry actions through the BFF and Auth-Gateway hosted login. Its per-client public-registration versus invitation/approval policy remains undecided.
+- The existing `AuthGateway.Bff` package/public API contract remains Proposed and is not frozen or published. Real-browser Blazor integration, cookie/CSRF behavior, consumer client registration, exact token/session settings and production security gates remain open.
+
+This decision does not accept Auth-Gateway ADRs, change its generic contracts, authorize package extraction/publication or change the isolated POC's status. The consumer selection is recorded in RockPedia's `docs/architecture/auth-gateway-integration-contract.md`; no Auth-Gateway implementation change is implied.
