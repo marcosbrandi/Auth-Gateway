@@ -34,6 +34,7 @@ public sealed class OpenIddictProtocolTests
     private HttpClient _client = null!;
     private string? _previousConnectionString;
     private string? _previousIssuer;
+    private string? _previousBackchannelLogoutUri;
 
     [TestInitialize]
     public void Initialize()
@@ -43,11 +44,16 @@ public sealed class OpenIddictProtocolTests
 
         _previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__authgateway-poc");
         _previousIssuer = Environment.GetEnvironmentVariable("OpenIddict__Issuer");
+        _previousBackchannelLogoutUri = Environment.GetEnvironmentVariable(
+            "BackchannelLogout__Clients__rockpedia-bff-poc");
 
         // Minimal hosting reads configuration while Program.cs is executing.
         // Set the standard environment keys before WebApplicationFactory starts the host.
         Environment.SetEnvironmentVariable("ConnectionStrings__authgateway-poc", connectionString);
         Environment.SetEnvironmentVariable("OpenIddict__Issuer", "https://localhost/");
+        Environment.SetEnvironmentVariable(
+            "BackchannelLogout__Clients__rockpedia-bff-poc",
+            "https://rockpedia-bff.local/bff/backchannel-logout");
 
         _factory = new WebApplicationFactory<ApiProgram>()
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
@@ -67,6 +73,9 @@ public sealed class OpenIddictProtocolTests
 
         Environment.SetEnvironmentVariable("ConnectionStrings__authgateway-poc", _previousConnectionString);
         Environment.SetEnvironmentVariable("OpenIddict__Issuer", _previousIssuer);
+        Environment.SetEnvironmentVariable(
+            "BackchannelLogout__Clients__rockpedia-bff-poc",
+            _previousBackchannelLogoutUri);
     }
 
     [TestMethod]
@@ -1063,6 +1072,31 @@ public sealed class OpenIddictProtocolTests
             Assert.IsNotNull(revokedOpSession.RevokedAt,
                 "RP-Initiated Logout must revoke the OP session record.");
         }
+
+        string issuerLogoutToken;
+        await using (var outboxScope = _factory.Services.CreateAsyncScope())
+        {
+            var issuerDatabase = outboxScope.ServiceProvider.GetRequiredService<PocDbContext>();
+            var delivery = await issuerDatabase.BackchannelLogoutOutbox.AsNoTracking()
+                .SingleAsync(item =>
+                    item.SessionId == session.ProviderSessionId &&
+                    item.ClientId == "rockpedia-bff-poc");
+            Assert.AreEqual("pending", delivery.Status,
+                "The issuer must persist the Logout Token before attempting delivery.");
+            Assert.AreEqual(
+                "https://rockpedia-bff.local/bff/backchannel-logout",
+                delivery.Endpoint);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(delivery.TokenId));
+            issuerLogoutToken = delivery.LogoutToken;
+        }
+
+        using var backchannelDelivery = new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["logout_token"] = issuerLogoutToken });
+        using var backchannelResponse = await bffClient.PostAsync(
+            "/bff/backchannel-logout",
+            backchannelDelivery);
+        Assert.AreEqual(HttpStatusCode.NoContent, backchannelResponse.StatusCode,
+            "The consumer must accept the issuer-signed Logout Token using discovery JWKS.");
 
         using var revokedSessionRequest = new HttpRequestMessage(
             HttpMethod.Get,
