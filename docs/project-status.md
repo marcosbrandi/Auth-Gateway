@@ -73,11 +73,11 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Browser client pattern | BFF recommended; POC demonstrates a server-side BFF; hosting topology and public protocol contract remain proposed |
 | PostgreSQL persistence | Implemented in disposable POC databases using `EnsureCreated`; no production schema/migrations |
 | BFF session/ticket persistence | Implemented and multi-container continuity/revocation CI-validated |
-| Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF process-kill recovery CI-validated |
+| Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF primary-kill and replica failover CI-validated |
 | RP-Initiated Logout | Implemented and CI-validated in the POC |
 | Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
 | Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #192, including concurrent outbox single-claim validation |
-| Aspire + Docker DEV runtime | Isolated API, two BFF instances and PostgreSQL runtime passed Aspire smoke in CI #192 |
+| Aspire + Docker DEV runtime | Isolated API, two BFF instances and PostgreSQL runtime passed Aspire smoke in CI #200 |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
@@ -97,7 +97,7 @@ The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization 
 - The protocol suite verifies that concurrent dispatchers cannot claim or deliver the same outbox record twice; the first worker holds the lease while the second polls, and the record completes with one HTTP request and one attempt.
 - The smoke validates networked OIDC login, two-BFF-container session continuity, direct OP logout and Back-Channel Logout revocation across both BFF instances.
 - The smoke runs two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection key ring. It verifies both can decrypt the same issuer session cookie, then issues an authorization code at the replica and redeems it at the primary; the replica also redeems/rotates the primary-issued refresh token. It kills the primary after the BFF accepts the Logout Token but before the primary persists the outbox acknowledgement. After lease expiry, the replica retries the same token ID; the BFF accepts the duplicate idempotently and the shared outbox is marked Delivered on attempt 2. The primary restarts and both instances observe the same state.
-- The same smoke kills/restarts the primary BFF container during an ambiguous refresh-token response. The restarted BFF requires reauthentication and does not replay the consumed refresh token.
+- The #200 smoke kills the primary BFF during an ambiguous refresh-token response, leaves it down until the shared session lease expires, and has the surviving BFF replica attempt refresh. The replica does not replay the consumed token; it invalidates the shared session and requires reauthentication. After restart, the primary observes that same invalidation.
 - The #200 smoke validates cross-instance OIDC token interoperability, issuer-replica BCL failover and BFF process-kill recovery. Earlier full validations include [#188](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47661738499) for BFF process-kill recovery, [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) for deterministic outbox ambiguous-ack recovery, [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) for multi-BFF continuity/revocation and [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) for networked OP-to-BFF delivery.
 - This remains POC-only. Normal interactive BFF login on a replica, reverse-direction refresh-token interoperability, other crash points, real-browser Blazor integration, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open. The POC's AppHost-generated PFX files and PostgreSQL Data Protection key ring are Development-only and do not define production key management.
 
