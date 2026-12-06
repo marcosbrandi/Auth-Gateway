@@ -117,6 +117,12 @@ jobs:
       - name: Restore local tools
         run: dotnet tool restore
 
+      - name: Restore browser integration tests
+        run: dotnet restore tests/AuthGateway.Poc.BrowserTests/AuthGateway.Poc.BrowserTests.csproj
+
+      - name: Install Playwright Chromium
+        run: pwsh tests/AuthGateway.Poc.BrowserTests/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+
       - name: Start Aspire resources
         shell: bash
         run: |
@@ -181,3 +187,10 @@ jobs:
 
           echo "Running networked OP-to-BFF Back-Channel Logout verification..."
           python3 scripts/validate-networked-backchannel-logout.py
+
+          echo "Running real Chromium Blazor WebAssembly/BFF integration..."
+          AUTHGATEWAY_BFF_BROWSER_BASE_URL="http://localhost:7004" \
+            dotnet test tests/AuthGateway.Poc.BrowserTests/AuthGateway.Poc.BrowserTests.csproj \
+              --configuration Release \
+              --no-restore \
+              --logger "console;verbosity=normal"

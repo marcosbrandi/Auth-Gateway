@@ -2,6 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 COPY AuthGateway.Poc.Bff.csproj ./
+COPY Client/AuthGateway.Poc.Blazor.csproj ./Client/
 RUN dotnet restore AuthGateway.Poc.Bff.csproj
 
 COPY . ./

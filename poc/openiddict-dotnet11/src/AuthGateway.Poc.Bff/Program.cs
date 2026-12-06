@@ -60,9 +60,7 @@ builder.Services
     {
         options.Cookie.Name = "rockpedia-bff.session";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.Path = "/";
         options.Cookie.IsEssential = true;
@@ -182,6 +180,9 @@ await using (var scope = app.Services.CreateAsyncScope())
     await database.Database.EnsureCreatedAsync();
 }
 
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -189,6 +190,7 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "Healthy" }));
 app.MapPocBffEndpoints();
 app.MapPocBackchannelLogoutEndpoint();
 app.MapBffRefreshEndpoints();
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

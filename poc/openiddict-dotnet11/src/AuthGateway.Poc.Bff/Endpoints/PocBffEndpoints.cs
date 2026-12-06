@@ -9,10 +9,26 @@ public static class PocBffEndpoints
 {
     public static IEndpointRouteBuilder MapPocBffEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/bff/login", () =>
+        endpoints.MapGet("/bff/login", (string? returnUrl) =>
             Results.Challenge(
-                new AuthenticationProperties { RedirectUri = "/bff/session" },
+                new AuthenticationProperties
+                {
+                    RedirectUri = IsLocalReturnUrl(returnUrl) ? returnUrl! : "/bff/session"
+                },
                 [OpenIdConnectDefaults.AuthenticationScheme]));
+
+        endpoints.MapGet("/bff/browser/session", (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var authenticated = context.User.Identity?.IsAuthenticated == true;
+            return Results.Json(new
+            {
+                authenticated,
+                displayName = authenticated
+                    ? context.User.FindFirst("name")?.Value ?? "Authenticated user"
+                    : null
+            });
+        });
 
         endpoints.MapGet("/bff/session", async (HttpContext context) =>
         {
@@ -89,4 +105,10 @@ public static class PocBffEndpoints
 
         return endpoints;
     }
+
+    private static bool IsLocalReturnUrl(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.StartsWith('/', StringComparison.Ordinal) &&
+        !value.StartsWith("//", StringComparison.Ordinal) &&
+        !value.StartsWith("/\\", StringComparison.Ordinal);
 }

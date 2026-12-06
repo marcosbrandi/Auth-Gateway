@@ -1,0 +1,121 @@
+@using System.Net
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.WebAssembly.Http
+@inject HttpClient Http
+
+<main>
+    <h1>Auth-Gateway Blazor WebAssembly BFF proof</h1>
+    <p>This disposable client uses same-origin BFF endpoints. OAuth tokens remain on the server.</p>
+
+    @if (_loading)
+    {
+        <p>Loading session...</p>
+    }
+    else if (_session?.Authenticated == true)
+    {
+        <p id="session-state">Authenticated as @_session.DisplayName</p>
+        <p>The browser is authenticated with an opaque HttpOnly session cookie.</p>
+        <button type="button" @onclick="RefreshAsync">Refresh session</button>
+        <button type="button" @onclick="TryLogoutWithoutCsrfAsync">Test missing-CSRF rejection</button>
+        <button type="button" @onclick="LogoutAsync">Sign out</button>
+    }
+    else
+    {
+        <p id="session-state">Not signed in</p>
+        <a href="/bff/login?returnUrl=%2F">Sign in</a>
+    }
+
+    <p class="status" role="status" aria-live="polite">@_status</p>
+</main>
+
+@code {
+    private BrowserSession? _session;
+    private bool _loading = true;
+    private string _status = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadSessionAsync();
+
+    private async Task LoadSessionAsync()
+    {
+        _loading = true;
+        try
+        {
+            using var request = CreateRequest(HttpMethod.Get, "/bff/browser/session");
+            using var response = await Http.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            _session = await response.Content.ReadFromJsonAsync<BrowserSession>()
+                ?? throw new InvalidOperationException("The BFF session response was empty.");
+        }
+        catch (Exception exception)
+        {
+            _status = $"Unable to load the BFF session: {exception.Message}";
+            _session = new BrowserSession(false, null);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        var requestToken = await GetRequestTokenAsync();
+        using var request = CreateRequest(HttpMethod.Post, "/bff/refresh");
+        request.Headers.TryAddWithoutValidation("X-CSRF-TOKEN", requestToken);
+        using var response = await Http.SendAsync(request);
+        _status = response.StatusCode == HttpStatusCode.NoContent
+            ? "Refresh completed successfully."
+            : $"Refresh failed: HTTP {(int)response.StatusCode}.";
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            await LoadSessionAsync();
+        }
+    }
+
+    private async Task TryLogoutWithoutCsrfAsync()
+    {
+        using var request = CreateRequest(HttpMethod.Post, "/bff/logout");
+        using var response = await Http.SendAsync(request);
+        _status = response.StatusCode == HttpStatusCode.BadRequest
+            ? "Missing-CSRF logout rejected: HTTP 400."
+            : $"Missing-CSRF logout returned HTTP {(int)response.StatusCode}.";
+    }
+
+    private async Task LogoutAsync()
+    {
+        var requestToken = await GetRequestTokenAsync();
+        using var request = CreateRequest(HttpMethod.Post, "/bff/logout");
+        request.Headers.TryAddWithoutValidation("X-CSRF-TOKEN", requestToken);
+        using var response = await Http.SendAsync(request);
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            _session = new BrowserSession(false, null);
+            _status = "Local BFF session revoked.";
+            return;
+        }
+
+        _status = $"Logout failed: HTTP {(int)response.StatusCode}.";
+    }
+
+    private async Task<string> GetRequestTokenAsync()
+    {
+        using var request = CreateRequest(HttpMethod.Get, "/bff/csrf");
+        using var response = await Http.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var payload = await response.Content.ReadFromJsonAsync<CsrfResponse>();
+        return !string.IsNullOrWhiteSpace(payload?.RequestToken)
+            ? payload.RequestToken
+            : throw new InvalidOperationException("The BFF did not return an antiforgery request token.");
+    }
+
+    private static HttpRequestMessage CreateRequest(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
+        request.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        return request;
+    }
+
+    private sealed record CsrfResponse(string RequestToken);
+    private sealed record BrowserSession(bool Authenticated, string? DisplayName);
+}
