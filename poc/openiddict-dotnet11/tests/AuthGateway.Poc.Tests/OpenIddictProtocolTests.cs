@@ -101,6 +101,9 @@ public sealed class OpenIddictProtocolTests
             "https://localhost/connect/logout",
             root.GetProperty("end_session_endpoint").GetString());
 
+        Assert.IsTrue(root.GetProperty("backchannel_logout_supported").GetBoolean());
+        Assert.IsTrue(root.GetProperty("backchannel_logout_session_supported").GetBoolean());
+
         var methods = root.GetProperty("code_challenge_methods_supported")
             .EnumerateArray()
             .Select(value => value.GetString())

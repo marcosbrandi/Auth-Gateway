@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using AuthGateway.Poc.Api.Persistence;
+using OpenIddict.Server;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -44,6 +45,16 @@ builder.Services.AddOpenIddict()
             .SetAuthorizationEndpointUris("/connect/authorize")
             .SetTokenEndpointUris("/connect/token")
             .SetEndSessionEndpointUris("/connect/logout");
+
+        // The POC has a registered BFF logout endpoint and implements session-scoped
+        // Logout Tokens. Publish the standard OIDC discovery capability metadata.
+        options.AddEventHandler<OpenIddictServerEvents.HandleConfigurationRequestContext>(builder =>
+            builder.UseInlineHandler(context =>
+            {
+                context.Metadata["backchannel_logout_supported"] = true;
+                context.Metadata["backchannel_logout_session_supported"] = true;
+                return default;
+            }));
 
         options.AllowAuthorizationCodeFlow()
             .AllowRefreshTokenFlow()
