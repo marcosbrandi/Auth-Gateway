@@ -17,7 +17,7 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
 | `foundation/identity-architecture` | `ea3e6c80eeb9a011cbe852404667917de5b9d030` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `1d302509c5e69659e1092ddd7f514bb27d3dec29` | Active executable POC; #189 full workflow passed, including BFF process-kill refresh recovery and BCL outbox ambiguous-ack retry test. |
+| `poc/openiddict-dotnet11` | `8136f495028910b860d0d4860de643e1e58fc1c0` | Active executable POC; #191 full workflow passed, including real issuer and BFF container-kill recovery scenarios. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
@@ -117,11 +117,11 @@ Implemented in the POC:
 | [#186](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654941325) | `fcf60440753756c8e33d32144e7fe5da269d60ae` | Failed | Container selection/parser issue in smoke harness; corrected afterward |
 | [#187](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/4765) | `1f69aa4522d607a77e6a461d2145371b3e743dfc` | Failed | Transient Docker port-proxy reset during restart health polling; fixed by retrying OSError
 
-The latest verified successful full run is **#189** on exact commit `1d302509c5e69659e1092ddd7f514bb27d3dec29`. Build, all 25 PostgreSQL-backed protocol/security tests and Aspire smoke all passed. #189 includes deterministic BCL outbox ambiguous-ack recovery coverage and revalidates the real BFF container kill/restart refresh scenario from #188. This is POC evidence, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
+The latest verified successful full run is **#191** on exact commit `8136f495028910b860d0d4860de643e1e58fc1c0`. Build, all 25 PostgreSQL-backed protocol/security tests and Aspire smoke passed. The smoke killed/restarted the issuer API container after the BFF had processed a Logout Token but before the issuer persisted its acknowledgement; after lease expiry, the issuer retried the same token and marked the outbox Delivered. It also reran the BFF kill/restart refresh-recovery scenario. These are specific POC crash-boundary proofs, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
 
 ### Explicit production gates still open
 
-- Process-crash recovery at every delivery/acknowledgement boundary; the BFF kill/restart during an ambiguous refresh response passed in #188 and #189. The BCL outbox ambiguous-ack test passes in #189 but currently simulates dispatcher cancellation/lease expiry, not an OS-level issuer process kill.
+- Broader process-crash/failover coverage beyond the two proven boundaries: BFF kill/restart during ambiguous refresh response and issuer API kill/restart after consumer BCL acceptance but before outbox acknowledgement both passed in #191. Other crash points, multiple issuer replicas and active-request failover remain untested.
 - Multiple independently running issuer replicas sharing the issuer database; BFF process-kill recovery during active requests. Two BFF containers have passed shared session/ticket continuity and revocation validation in CI #179.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
