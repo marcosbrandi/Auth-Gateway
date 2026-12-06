@@ -144,6 +144,7 @@ jobs:
           ready=false
           for attempt in $(seq 1 90); do
             if curl -fsS http://localhost:7001/health/live >/dev/null 2>&1 &&
+               curl -fsS http://localhost:7005/health/live >/dev/null 2>&1 &&
                curl -fsS http://localhost:7002/health/live >/dev/null 2>&1 &&
                curl -fsS http://localhost:7004/health/live >/dev/null 2>&1; then
               ready=true
@@ -151,7 +152,7 @@ jobs:
             fi
 
             if ! kill -0 "$APPHOST_PID" 2>/dev/null; then
-              echo "Aspire exited before the API and BFF became healthy."
+              echo "Aspire exited before both issuer instances and both BFF instances became healthy."
               exit 1
             fi
 
@@ -159,7 +160,7 @@ jobs:
           done
 
           if [ "$ready" != true ]; then
-            echo "API/BFF containers did not become healthy within 180 seconds."
+            echo "Issuer and BFF containers did not become healthy within 180 seconds."
             exit 1
           fi
 
