@@ -88,6 +88,7 @@ Implemented in the POC:
 - Signed Back-Channel Logout Tokens with required event, issuer, single-client audience, `iat`, `exp`, `jti`, `sub`, `sid`, `typ=logout+jwt` and RS256.
 - Durable issuer outbox with leases/fencing, bounded retry, token/JTI stability across retries and expiry handling.
 - BFF Back-Channel Logout receiver with issuer/audience/signature/algorithm/type/time/event/nonce validation, replay protection, client/session isolation and idempotent revocation.
+- Networked Aspire smoke proving a separate issuer/API container delivers its persisted Logout Token over the Docker network to the BFF container, which revokes the still-present browser session.
 - HTTP delivery does not automatically follow redirects. Unknown signing key is treated as potentially transient: the BFF requests discovery refresh and returns 503 so the issuer can retry.
 
 ### CI evidence
@@ -98,12 +99,12 @@ Implemented in the POC:
 | [#168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672) | `51437453ddcb3991a34d1c3d2f6101f864778d7b` | Passed all jobs | RS256 alignment, no-redirect delivery and retryable unknown-key handling |
 | [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024) | `9df8a79bdcc3dbef22790981d8840676e9b4858b` | Failed protocol test | Test assertion counted unrelated replay rows in a shared database; not evidence of a product regression |
 | [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) | `7d3136274e8b4dba9fc23efd554a8816c247c3e4` | Passed all jobs, including Aspire smoke | Test assertion scoped to its own JTI/session; unknown-key retry behavior verified without unrelated shared test data |
+| [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) | `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab` | Passed all jobs, including networked Aspire BCL smoke | Separate API/BFF containers completed OIDC login, direct OP logout, HTTP Logout Token delivery and persisted BFF session revocation |
 
-The latest verified successful full run recorded here is **#170**. Its passing result applies to the POC commit above. Always re-check the current branch head and later runs before relying on this statement.
+The latest verified successful full run recorded here is **#175** on `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests, and the Aspire Docker smoke including real networked OP-to-BFF Back-Channel Logout. This is POC evidence, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
 
 ### Explicit production gates still open
 
-- Networked end-to-end issuer dispatcher to a separate BFF process/container.
 - Process-crash recovery at every delivery/acknowledgement boundary.
 - Multiple independently running issuer and BFF instances sharing their own durable databases.
 - Real-browser integration and broader issuer grant-family isolation.
