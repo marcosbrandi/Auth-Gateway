@@ -16,7 +16,7 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `73276b9dbd1bd2a84406438690e5decf7c46ad95` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `foundation/identity-architecture` | `969aae64150bc41f8e2065507092936061a35bd7` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
 | `poc/openiddict-dotnet11` | `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
@@ -110,7 +110,7 @@ The latest verified successful full run recorded here is **#175** on `73f2ed60ed
 ### Explicit production gates still open
 
 - Process-crash recovery at every delivery/acknowledgement boundary.
-- Multiple independently running issuer and BFF instances sharing their own durable databases.
+- Multiple independently running issuer replicas sharing the issuer database; BFF process-kill recovery during active requests. Two BFF containers have passed shared session/ticket continuity and revocation validation in CI #179.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
 - Governed client registration for `backchannel_logout_uri`, including HTTPS, redirect, DNS/IP and SSRF/private-network protections.
