@@ -1386,6 +1386,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         var sessionId = Guid.NewGuid().ToString("N");
@@ -1468,6 +1469,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var outboxId = Guid.NewGuid();
 
@@ -1534,6 +1536,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var outboxId = Guid.NewGuid();
         const string logoutToken = "same-logout-token-for-every-retry";
@@ -1604,6 +1607,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var outboxId = Guid.NewGuid();
 
@@ -1695,6 +1699,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await firstDispatcher.StartAsync(CancellationToken.None);
@@ -1738,6 +1743,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await retryDispatcher.StartAsync(CancellationToken.None);
@@ -1873,6 +1879,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var secondDispatcher = new PocBackchannelLogoutDispatcher(
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
@@ -1880,6 +1887,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await firstDispatcher.StartAsync(CancellationToken.None);
@@ -1969,6 +1977,7 @@ public sealed class OpenIddictProtocolTests
             TimeProvider.System,
             _factory.Services.GetRequiredService<IConfiguration>(),
             _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutDispatchState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await dispatcher.StartAsync(CancellationToken.None);
