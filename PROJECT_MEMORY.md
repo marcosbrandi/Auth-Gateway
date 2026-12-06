@@ -5,6 +5,10 @@
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
 
+## Cross-repository working rule
+
+Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
+
 ## Live cross-branch snapshot — 2026-12-06
 
 This snapshot was reconciled against live GitHub refs immediately before this memory synchronization. The SHAs below are the branch heads before the documentation-only commits that refresh this snapshot; re-fetch refs before a later handoff.
