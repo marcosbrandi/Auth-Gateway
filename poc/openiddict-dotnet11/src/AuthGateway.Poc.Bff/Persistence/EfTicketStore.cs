@@ -79,6 +79,7 @@ public sealed class EfTicketStore(
             Subject = ticket.Principal.FindFirst("sub")?.Value
                 ?? ticket.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
                 ?? throw new InvalidOperationException("A BFF session requires a stable subject."),
+            ProviderSessionId = ticket.Principal.FindFirst("sid")?.Value,
             ProtectedTicket = protectedTicket,
             CreatedAt = now,
             LastSeenAt = now,
@@ -203,7 +204,8 @@ public sealed class EfTicketStore(
 
         if (!string.Equals(session.ClientId, _clientId, StringComparison.Ordinal) ||
             !string.Equals(session.Issuer, _issuer, StringComparison.Ordinal) ||
-            !string.Equals(session.Subject, subject, StringComparison.Ordinal))
+            !string.Equals(session.Subject, subject, StringComparison.Ordinal) ||
+            !string.Equals(session.ProviderSessionId, ticket.Principal.FindFirst("sid")?.Value, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The BFF ticket does not match its persisted session binding.");
         }
