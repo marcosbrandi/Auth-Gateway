@@ -7,9 +7,9 @@
 
 ## Validated revision
 
-- Commit: `9d898a7d248db6136f0fd2e7afb8fcf6a31e9c6b`
-- GitHub Actions: [workflow #167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427)
-- Result: all jobs passed — AppHost build, API/BFF container builds, PostgreSQL-backed protocol/security tests and Aspire smoke.
+- Baseline commit: `9d898a7d248db6136f0fd2e7afb8fcf6a31e9c6b`, validated by [workflow #167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427) — all jobs passed.
+- Follow-up hardening commit: `51437453ddcb3991a34d1c3d2f6101f864778d7b`, validated by [workflow #168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672) — all jobs passed, including the no-redirect delivery client and retryable unknown-signing-key behavior.
+- Latest test-only commit: `9df8a79bdcc3dbef22790981d8840676e9b4858b`; [workflow #169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024) is validating the explicit unknown-key/no-state-mutation test.
 - Earlier full POC validations: [#166](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648237053) and [#161](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47646830323).
 
 This evidence is specific to the isolated POC branch. No package extraction, production migration, deployment or ADR acceptance is implied.
