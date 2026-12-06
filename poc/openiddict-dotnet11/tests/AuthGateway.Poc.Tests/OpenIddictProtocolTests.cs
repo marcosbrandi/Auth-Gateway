@@ -1054,8 +1054,9 @@ public sealed class OpenIddictProtocolTests
         using var issuerLogoutResponse = await _client.SendAsync(issuerLogoutRequest);
         Assert.AreEqual(HttpStatusCode.Redirect, issuerLogoutResponse.StatusCode);
 
-        await using (var issuerDatabase = _factory.Services.GetRequiredService<PocDbContext>())
+        await using (var issuerScope = _factory.Services.CreateAsyncScope())
         {
+            var issuerDatabase = issuerScope.ServiceProvider.GetRequiredService<PocDbContext>();
             var revokedOpSession = await issuerDatabase.OpSessions.AsNoTracking()
                 .SingleAsync(item => item.SessionId == session.ProviderSessionId);
             Assert.IsNotNull(revokedOpSession.RevokedAt,
