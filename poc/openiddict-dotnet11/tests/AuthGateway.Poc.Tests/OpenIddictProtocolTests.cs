@@ -1070,9 +1070,15 @@ public sealed class OpenIddictProtocolTests
         using var revokedSessionResponse = await _client.SendAsync(revokedSessionRequest);
         Assert.AreEqual(HttpStatusCode.Redirect, revokedSessionResponse.StatusCode,
             "A revoked OP session cookie must no longer authorize a new protocol request.");
-        Assert.IsTrue(
-            revokedSessionResponse.Headers.Location?.OriginalString.StartsWith(
-                "/test/login", StringComparison.Ordinal) == true,
+        var reauthenticationLocation = revokedSessionResponse.Headers.Location;
+        var reauthenticationPath = reauthenticationLocation is null
+            ? null
+            : reauthenticationLocation.IsAbsoluteUri
+                ? reauthenticationLocation.AbsolutePath
+                : reauthenticationLocation.OriginalString.Split('?', 2)[0];
+        Assert.AreEqual(
+            "/test/login",
+            reauthenticationPath,
             "A revoked OP session must be forced back through authentication.");
 
         Assert.IsNotNull(issuerLogoutResponse.Headers.Location);
