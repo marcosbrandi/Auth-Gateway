@@ -67,7 +67,7 @@ The RP logout integration test still provides compositional coverage by extracti
 ## Outstanding gates before production consideration
 
 1. Extend OS-process termination coverage to the remaining boundaries: before delivery, during HTTP delivery and around issuer database claim/commit. The after-consumer-response/before-issuer-acknowledgement boundary is now covered by CI #191.
-2. Validate recovery with multiple independently running issuer processes sharing the issuer database; separately test BFF process termination and restart while requests/refresh operations are active. CI #179 proves two BFF containers can share sessions and observe revocation, not crash recovery.
+2. Validate recovery with multiple independently running issuer processes sharing the issuer database. Before this test, configure the same signing and encryption credentials on every instance: OpenIddict development certificates are persisted across restarts but are not shared across instances ([OpenIddict documentation](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials)). Separately test BFF process termination and restart while requests/refresh operations are active. CI #179 proves two BFF containers can share sessions and observe revocation, not crash recovery.
 3. Test signing-key rollover with overlapping JWKS keys and unknown `kid`, including metadata refresh timing versus Logout Token expiry.
 4. Define governed client registration for `backchannel_logout_uri`: HTTPS requirements, redirect prohibition, DNS/IP/SSRF protections, private-network policy and endpoint-change audit.
 5. Define production outbox/replay retention, deletion, dead-letter inspection, metrics, alerting and operational replay procedures. The POC currently retains outbox metadata; production retention must be explicit.
@@ -81,6 +81,6 @@ The RP logout integration test still provides compositional coverage by extracti
 
 - This POC does not implement a production client-registration UI or governance workflow.
 - It does not provide a production multi-tenant SSRF defense for administrator-configured callback URLs.
-- It proves only the specific issuer and BFF process-kill scenarios described above; it does not prove multiple issuer replicas, every crash point or BFF process-kill recovery during arbitrary active requests. BFF session continuity/revocation across two containers is covered by CI #179/#191.
+- It proves only the specific issuer and BFF process-kill scenarios described above; it does not prove multiple issuer replicas, every crash point or BFF process-kill recovery during arbitrary active requests. Multi-issuer validation also requires shared signing/encryption credentials; the POC's development certificates are not shared between instances. BFF session continuity/revocation across two containers is covered by CI #179/#191.
 - It does not establish production database schema, migration ownership, key management, observability or retention policy.
 - It does not authorize package publication, production deployment, merge to the architecture branch or acceptance of proposed ADRs.
