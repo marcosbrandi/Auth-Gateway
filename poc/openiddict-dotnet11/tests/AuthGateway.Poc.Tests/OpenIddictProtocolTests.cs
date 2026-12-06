@@ -1353,6 +1353,7 @@ public sealed class OpenIddictProtocolTests
             Assert.AreEqual(1, persisted.Attempts);
             Assert.IsNotNull(persisted.DeliveredAt);
             Assert.IsNull(persisted.LeaseExpiresAt);
+            Assert.IsNull(persisted.LeaseId);
         }
         finally
         {
@@ -1415,6 +1416,7 @@ public sealed class OpenIddictProtocolTests
             Assert.AreEqual(PocBackchannelLogoutOutboxStates.Failed, persisted.Status);
             Assert.AreEqual("http-400", persisted.LastError);
             Assert.AreEqual(1, persisted.Attempts);
+            Assert.IsNull(persisted.LeaseId);
             Assert.AreEqual(1, handler.RequestCount);
         }
         finally
@@ -1480,6 +1482,7 @@ public sealed class OpenIddictProtocolTests
             Assert.AreEqual(PocBackchannelLogoutOutboxStates.Pending, persisted.Status);
             Assert.AreEqual("http-503", persisted.LastError);
             Assert.AreEqual(1, persisted.Attempts);
+            Assert.IsNull(persisted.LeaseId);
             Assert.IsTrue(persisted.NextAttemptAt > DateTimeOffset.UtcNow);
             Assert.AreEqual(1, handler.RequestCount);
             Assert.AreEqual(logoutToken, handler.LastLogoutToken);
@@ -1545,6 +1548,7 @@ public sealed class OpenIddictProtocolTests
             Assert.AreEqual(PocBackchannelLogoutOutboxStates.Expired, persisted.Status);
             Assert.AreEqual("logout-token-expired", persisted.LastError);
             Assert.AreEqual(0, persisted.Attempts);
+            Assert.IsNull(persisted.LeaseId);
             Assert.AreEqual(0, handler.RequestCount);
         }
         finally
