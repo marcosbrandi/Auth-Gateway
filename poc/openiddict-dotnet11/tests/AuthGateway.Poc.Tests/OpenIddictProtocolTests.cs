@@ -21,6 +21,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using OpenIddict.Server;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace AuthGateway.Poc.Tests;
@@ -1096,6 +1097,144 @@ public sealed class OpenIddictProtocolTests
         using var afterLogout = await bffClient.GetAsync("/bff/session");
         Assert.AreEqual(HttpStatusCode.Redirect, afterLogout.StatusCode,
             "The browser must remain signed out after the RP-Initiated Logout callback.");
+    }
+
+    [TestMethod]
+    public async Task Bff_BackchannelLogout_ValidatesTokenRevokesOnlyMatchingSessionAndIsIdempotent()
+    {
+        using var bffFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.ConfigureServices(services =>
+                    services.Configure<OpenIdConnectOptions>(
+                        OpenIdConnectDefaults.AuthenticationScheme,
+                        options => options.Backchannel = new HttpClient(_factory.Server.CreateHandler())));
+            });
+
+        using var bffClient = bffFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://rockpedia-bff.local")
+        });
+
+        var databaseFactory = bffFactory.Services
+            .GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
+        const string targetHash = "bcl-target-session-hash";
+        const string otherSessionHash = "bcl-other-session-hash";
+        const string otherClientHash = "bcl-other-client-session-hash";
+        await using (var database = await databaseFactory.CreateDbContextAsync())
+        {
+            database.Sessions.AddRange(
+                new BffSessionRecord
+                {
+                    SessionHandleHash = targetHash,
+                    ClientId = "rockpedia-bff-poc",
+                    Issuer = "https://localhost/",
+                    Subject = "poc-user-1",
+                    ProviderSessionId = "bcl-target-sid",
+                    ProtectedTicket = "protected-ticket",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    LastSeenAt = DateTimeOffset.UtcNow,
+                    IdleExpiresAt = DateTimeOffset.UtcNow.AddMinutes(20),
+                    AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
+                    ConcurrencyVersion = 1
+                },
+                new BffSessionRecord
+                {
+                    SessionHandleHash = otherSessionHash,
+                    ClientId = "rockpedia-bff-poc",
+                    Issuer = "https://localhost/",
+                    Subject = "poc-user-1",
+                    ProviderSessionId = "bcl-other-sid",
+                    ProtectedTicket = "other-protected-ticket",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    LastSeenAt = DateTimeOffset.UtcNow,
+                    IdleExpiresAt = DateTimeOffset.UtcNow.AddMinutes(20),
+                    AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
+                    ConcurrencyVersion = 1
+                },
+                new BffSessionRecord
+                {
+                    SessionHandleHash = otherClientHash,
+                    ClientId = "another-client",
+                    Issuer = "https://localhost/",
+                    Subject = "poc-user-1",
+                    ProviderSessionId = "bcl-target-sid",
+                    ProtectedTicket = "another-client-ticket",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    LastSeenAt = DateTimeOffset.UtcNow,
+                    IdleExpiresAt = DateTimeOffset.UtcNow.AddMinutes(20),
+                    AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
+                    ConcurrencyVersion = 1
+                });
+            await database.SaveChangesAsync();
+        }
+
+        var signingCredentials = _factory.Services
+            .GetRequiredService<IOptionsMonitor<OpenIddictServerOptions>>()
+            .CurrentValue.SigningCredentials
+            .First();
+
+        var now = DateTimeOffset.UtcNow;
+        var logoutToken = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "https://localhost/",
+            Audience = "rockpedia-bff-poc",
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.AddSeconds(-1).UtcDateTime,
+            Expires = now.AddMinutes(1).UtcDateTime,
+            TokenType = "logout+jwt",
+            SigningCredentials = signingCredentials,
+            Claims = new Dictionary<string, object>
+            {
+                ["jti"] = Guid.NewGuid().ToString("N"),
+                ["sub"] = "poc-user-1",
+                ["sid"] = "bcl-target-sid",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object>()
+                }
+            }
+        });
+
+        using var delivery = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = logoutToken
+        });
+        using var response = await bffClient.PostAsync("/bff/backchannel-logout", delivery);
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+
+        await using (var database = await databaseFactory.CreateDbContextAsync())
+        {
+            var target = await database.Sessions.AsNoTracking()
+                .SingleAsync(session => session.SessionHandleHash == targetHash);
+            var otherSession = await database.Sessions.AsNoTracking()
+                .SingleAsync(session => session.SessionHandleHash == otherSessionHash);
+            var otherClient = await database.Sessions.AsNoTracking()
+                .SingleAsync(session => session.SessionHandleHash == otherClientHash);
+
+            Assert.IsNotNull(target.RevokedAt);
+            Assert.AreEqual("backchannel-logout", target.RevocationReason);
+            Assert.AreEqual(string.Empty, target.ProtectedTicket);
+            Assert.IsNull(otherSession.RevokedAt,
+                "A sid-specific logout must not revoke another OP session for the same subject.");
+            Assert.IsNull(otherClient.RevokedAt,
+                "A BCL request must never revoke a session belonging to another client.");
+            Assert.AreEqual(1, await database.BackchannelLogoutReplays.CountAsync());
+        }
+
+        using var replay = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = logoutToken
+        });
+        using var replayResponse = await bffClient.PostAsync("/bff/backchannel-logout", replay);
+        Assert.AreEqual(HttpStatusCode.NoContent, replayResponse.StatusCode);
+
+        await using var replayDatabase = await databaseFactory.CreateDbContextAsync();
+        Assert.AreEqual(1, await replayDatabase.BackchannelLogoutReplays.CountAsync(),
+            "A duplicate valid Logout Token must be acknowledged without a second mutation.");
     }
 
     [TestMethod]
