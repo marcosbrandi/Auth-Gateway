@@ -91,7 +91,7 @@ The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization 
 
 - Full POC CI #167 and #168 passed.
 - CI #169 failed because a newly added test asserted against all replay rows in a shared test database; it counted unrelated rows. The test was scoped to its own JTI/session.
-- Full POC CI #175 passed all jobs: [workflow #175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951), tested commit `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and the Aspire Docker smoke. The networked smoke completed OIDC login, independent OP logout, Logout Token delivery across the Docker network and revocation of the persisted session in the separate BFF container.
+- Full POC CI #178 passed all jobs: [workflow #178](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651871512), tested commit `c4fec457bf45e18cd4eee56bdc341a82642ce893`. It passed the .NET 11 AppHost/API/BFF builds, PostgreSQL-backed protocol/security tests and the Aspire Docker smoke. The networked OP-to-BFF smoke was explicitly proven in #175 and rerun successfully in #178: OIDC login, independent OP logout, Logout Token delivery across the Docker network and revocation of the persisted session in the separate BFF container.
 - This remains POC-only. Networked multi-process delivery, process-crash recovery, multi-instance validation, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open.
 
 See the root [Persistent Project Memory](../PROJECT_MEMORY.md) for branch policy, detailed evidence and handoff requirements.
