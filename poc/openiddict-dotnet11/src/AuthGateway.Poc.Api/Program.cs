@@ -17,8 +17,18 @@ var connectionString = builder.Configuration.GetConnectionString("authgateway-po
 
 var issuer = builder.Configuration["OpenIddict:Issuer"]
     ?? "http://localhost:7001/";
+var refreshResponseDelayMilliseconds =
+    builder.Configuration.GetValue<int>("Poc:RefreshResponseDelayMilliseconds");
+
+if (refreshResponseDelayMilliseconds < 0 ||
+    (refreshResponseDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()))
+{
+    throw new InvalidOperationException(
+        "Refresh response fault injection is restricted to a non-negative Development-only delay.");
+}
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PocRefreshResponseDelayState>();
 builder.Services.AddSingleton<PocLogoutTokenFactory>();
 builder.Services.AddHttpClient("backchannel-logout", client =>
     client.Timeout = TimeSpan.FromSeconds(10))
@@ -140,6 +150,75 @@ builder.Services.AddAntiforgery(options =>
 
 var app = builder.Build();
 
+// Smoke-only fault injection: OpenIddict processes and rotates the refresh token,
+// but its successful HTTP response is held back before it reaches the BFF. This
+// creates the ambiguous outcome needed to exercise BFF process-kill recovery.
+if (refreshResponseDelayMilliseconds > 0)
+{
+    app.Use(async (context, next) =>
+    {
+        if (!HttpMethods.IsPost(context.Request.Method) ||
+            !string.Equals(context.Request.Path, "/connect/token", StringComparison.Ordinal))
+        {
+            await next();
+            return;
+        }
+
+        context.Request.EnableBuffering();
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        context.Request.Body.Position = 0;
+        if (!string.Equals(form["grant_type"], "refresh_token", StringComparison.Ordinal))
+        {
+            await next();
+            return;
+        }
+
+        var originalBody = context.Response.Body;
+        await using var responseBuffer = new MemoryStream();
+        context.Response.Body = responseBuffer;
+        try
+        {
+            await next();
+
+            if (context.Response.StatusCode is >= 200 and < 300)
+            {
+                var state = context.RequestServices.GetRequiredService<PocRefreshResponseDelayState>();
+                state.MarkResponsePending();
+                try
+                {
+                    // Ignore RequestAborted during the delay: the issuer has already
+                    // rotated the token and must retain that state after BFF termination.
+                    await Task.Delay(
+                        TimeSpan.FromMilliseconds(refreshResponseDelayMilliseconds),
+                        CancellationToken.None);
+                }
+                finally
+                {
+                    state.MarkResponseCompleted();
+                }
+            }
+
+            responseBuffer.Position = 0;
+            try
+            {
+                await responseBuffer.CopyToAsync(originalBody, context.RequestAborted);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                // Expected when the BFF is killed while the issuer holds the response.
+            }
+            catch (IOException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                // The client socket may already be gone after the simulated process crash.
+            }
+        }
+        finally
+        {
+            context.Response.Body = originalBody;
+        }
+    });
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -216,6 +295,16 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapPocHealthEndpoints();
 app.MapPocAuthorizationEndpoints();
+
+if (refreshResponseDelayMilliseconds > 0)
+{
+    app.MapGet("/test/refresh-response-state", (PocRefreshResponseDelayState state) =>
+        Results.Json(new
+        {
+            refreshResponses = state.RefreshResponses,
+            pendingResponses = state.PendingResponses
+        }));
+}
 
 app.Run();
 

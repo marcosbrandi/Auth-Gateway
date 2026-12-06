@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError, URLError
@@ -47,16 +49,20 @@ class NoRedirectHandler(HTTPRedirectHandler):
         return None
 
 
-def request(opener, url: str, data: dict[str, str] | None = None):
+def request(
+    opener,
+    url: str,
+    data: dict[str, str] | None = None,
+    extra_headers: dict[str, str] | None = None,
+):
     body = urlencode(data).encode("utf-8") if data is not None else None
-    message = Request(
-        url,
-        data=body,
-        headers={
-            "Accept": "text/html,application/json",
-            "Content-Type": "application/x-www-form-urlencoded",
-        },
-    )
+    headers = {
+        "Accept": "text/html,application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    message = Request(url, data=body, headers=headers)
     try:
         with opener.open(message, timeout=TIMEOUT_SECONDS) as response:
             return response.status, response.geturl(), response.headers, response.read()
@@ -69,12 +75,8 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
-def main() -> None:
-    cookies = CookieJar()
-    browser = build_opener(HTTPCookieProcessor(cookies))
-    no_redirect = build_opener(HTTPCookieProcessor(cookies), NoRedirectHandler())
 
-    # Follow the real BFF -> issuer -> test login challenge chain.
+def login(browser) -> dict[str, object]:
     status, final_url, _, body = request(browser, f"{BFF}/bff/login")
     if status != 200 or urlparse(final_url).path != "/test/login":
         fail(f"BFF login did not reach the issuer's POC sign-in form (HTTP {status}, {final_url}).")
@@ -103,10 +105,121 @@ def main() -> None:
         session = json.loads(body)
     except json.JSONDecodeError:
         fail("The BFF session endpoint did not return its diagnostic JSON.")
-
     if session.get("authenticated") is not True or session.get("hasServerSideAccessToken") is not True:
         fail("The BFF session is not authenticated with a server-side access token.")
+    return session
 
+
+def get_csrf_token(opener) -> str:
+    status, _, _, body = request(opener, f"{BFF}/bff/csrf")
+    if status != 200:
+        fail(f"Could not obtain the BFF antiforgery token (HTTP {status}).")
+    try:
+        token = json.loads(body).get("requestToken")
+    except json.JSONDecodeError:
+        fail("The BFF antiforgery endpoint did not return JSON.")
+    if not token:
+        fail("The BFF antiforgery endpoint did not return a request token.")
+    return token
+
+
+def verify_bff_process_crash(browser, no_redirect) -> None:
+    print("Running BFF process-kill recovery during an in-flight refresh...")
+    login(browser)
+    csrf_token = get_csrf_token(browser)
+    executor = ThreadPoolExecutor(max_workers=1)
+    refresh_future = executor.submit(
+        request,
+        no_redirect,
+        f"{BFF}/bff/refresh",
+        {},
+        {"X-CSRF-TOKEN": csrf_token},
+    )
+    try:
+        # Pending means OpenIddict has rotated the refresh token, but the
+        # successful HTTP response is still buffered at the issuer.
+        state_opener = build_opener()
+        deadline = time.monotonic() + 25
+        state = {}
+        while time.monotonic() < deadline:
+            status, _, _, body = request(state_opener, f"{ISSUER}/test/refresh-response-state")
+            if status == 200:
+                state = json.loads(body)
+                if state.get("pendingResponses", 0) > 0:
+                    break
+            time.sleep(1)
+        else:
+            fail("The issuer never reached the post-rotation/pre-response delay window.")
+
+        if state.get("refreshResponses") != 1:
+            fail(f"Expected exactly one processed refresh response before killing the BFF; got {state}.")
+
+        containers = subprocess.run(
+            ["docker", "ps", "--filter", "publish=7002", "--format", "{{.ID}}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.splitlines()
+        if len(containers) != 1:
+            fail(f"Expected one primary BFF container publishing port 7002; found {len(containers)}.")
+        container_id = containers[0]
+        subprocess.run(["docker", "kill", container_id], check=True, capture_output=True, text=True)
+        try:
+            refresh_future.result(timeout=5)
+        except Exception:
+            # A reset/closed client connection is expected after killing the host.
+            pass
+
+        subprocess.run(["docker", "start", container_id], check=True, capture_output=True, text=True)
+        healthy = False
+        health_deadline = time.monotonic() + 45
+        while time.monotonic() < health_deadline:
+            try:
+                status, _, _, _ = request(no_redirect, f"{BFF}/health/live")
+                if status == 200:
+                    healthy = True
+                    break
+            except (URLError, TimeoutError):
+                pass
+            time.sleep(1)
+        if not healthy:
+            fail("The primary BFF container did not recover after being killed and restarted.")
+
+        # The lease is 45 seconds. Once it expires, a dispatched refresh with no
+        # persisted successor must require reauthentication, never become Ready.
+        time.sleep(46)
+        retry_csrf = get_csrf_token(browser)
+        retry_status, _, _, _ = request(
+            no_redirect,
+            f"{BFF}/bff/refresh",
+            {},
+            {"X-CSRF-TOKEN": retry_csrf},
+        )
+        if retry_status != 401:
+            fail(f"Expected reauthentication after ambiguous dispatched refresh recovery; got HTTP {retry_status}.")
+
+        status, _, _, state_body = request(build_opener(), f"{ISSUER}/test/refresh-response-state")
+        final_state = json.loads(state_body) if status == 200 else {}
+        if final_state.get("refreshResponses") != 1:
+            fail(f"The restarted BFF appears to have retried the consumed refresh token: {final_state}.")
+
+        session_status, _, session_headers, _ = request(
+            no_redirect,
+            f"{BFF}{BFF_SESSION_PATH}",
+        )
+        if session_status != 302 or "/connect/authorize" not in session_headers.get("Location", ""):
+            fail("The ambiguous refresh session was not invalidated after recovery.")
+
+        print("PASS: a killed BFF did not replay the consumed refresh token; the restarted instance required reauthentication.")
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+def main() -> None:
+    cookies = CookieJar()
+    browser = build_opener(HTTPCookieProcessor(cookies))
+    no_redirect = build_opener(HTTPCookieProcessor(cookies), NoRedirectHandler())
+
+    session = login(browser)
     print("PASS: networked OIDC login created a server-side BFF session.")
 
     # The browser cookie is host-only, not port-scoped. A separate BFF process
@@ -159,7 +272,7 @@ def main() -> None:
         )
         if primary_revoked and replica_revoked:
             print("PASS: networked Back-Channel Logout revoked the persisted session across both BFF containers.")
-            return
+            break
         if primary_status not in (200, 302) or replica_status not in (200, 302):
             fail(
                 "Unexpected BFF session responses while waiting for Back-Channel Logout: "
@@ -167,10 +280,13 @@ def main() -> None:
             )
         time.sleep(1)
 
-    fail(
-        "The BFF session remained authenticated after the issuer's Back-Channel Logout delivery window. "
-        "The issuer outbox dispatcher may not have delivered the token or the BFF did not revoke the session."
-    )
+    else:
+        fail(
+            "The BFF session remained authenticated after the issuer's Back-Channel Logout delivery window. "
+            "The issuer outbox dispatcher may not have delivered the token or the BFF did not revoke the session."
+        )
+
+    verify_bff_process_crash(browser, no_redirect)
 
 
 if __name__ == "__main__":

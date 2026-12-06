@@ -12,6 +12,7 @@ var api = builder.AddDockerfile("authgateway-poc-api", "../AuthGateway.Poc.Api")
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithEnvironment("OpenIddict__Issuer", "http://localhost:7001/")
     .WithEnvironment("BackchannelLogout__DispatchEnabled", "true")
+    .WithEnvironment("Poc__RefreshResponseDelayMilliseconds", "50000")
     .WithEnvironment("BackchannelLogout__Clients__rockpedia-bff-poc",
         "http://authgateway-poc-bff:8080/bff/backchannel-logout")
     .WithReference(database)
