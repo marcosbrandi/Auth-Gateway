@@ -291,8 +291,13 @@ def verify_oidc_token_flow_across_replicas(no_redirect) -> None:
     )
 
 
-def verify_issuer_outbox_ack_crash(no_redirect) -> None:
-    print("Running issuer replica failover after BFF accepts Back-Channel Logout...")
+def verify_issuer_outbox_crash(
+    no_redirect,
+    pending_state_field: str,
+    phase: str,
+    pending_timeout_seconds: int = 20,
+) -> None:
+    print(f"Running issuer replica failover {phase}...")
     state_path = "/test/backchannel-logout-outbox-state"
     issuer_nodes = {
         "primary": ISSUER,
@@ -301,7 +306,7 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
 
     owner = None
     original_token_id = None
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + pending_timeout_seconds
     while time.monotonic() < deadline and owner is None:
         for node_name, base_url in issuer_nodes.items():
             try:
@@ -311,7 +316,7 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
                 state = json.loads(body)
                 record = state.get("latest")
                 if (
-                    state.get("pendingAcknowledgements", 0) > 0
+                    state.get(pending_state_field, 0) > 0
                     and record
                     and record.get("status") == "processing"
                     and record.get("attempts") == 1
@@ -327,7 +332,7 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
             time.sleep(0.5)
 
     if owner is None or original_token_id is None:
-        fail("Neither issuer instance entered the expected post-consumer/pre-acknowledgement window.")
+        fail(f"Neither issuer instance entered the expected {phase} window.")
 
     running_containers = subprocess.run(
         ["docker", "ps", "--format", "{{.ID}} {{.Names}}"],
@@ -412,7 +417,7 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
             fail(f"Issuer instance {node_name} observes a different Logout Token ID.")
 
     print(
-        f"PASS: {owner} issuer was killed; {survivor} claimed the expired lease, "
+        f"PASS: {owner} issuer was killed {phase}; {survivor} claimed the expired lease, "
         "retried the same Logout Token and persisted Delivered; both instances observe the shared state."
     )
 
@@ -535,8 +540,8 @@ def main() -> None:
     no_redirect = build_opener(HTTPCookieProcessor(cookies), NoRedirectHandler())
 
     # Start the browser OIDC flow on the BFF replica. The browser is redirected
-    # to the primary issuer, while the replica redeems the code through its own
-    # Docker backchannel. The primary BFF must then read the shared session.
+    # to the issuer replica, which serves the sign-in form and receives credentials;
+    # the BFF replica redeems the code through the issuer-replica Docker backchannel.
     session = login(
         browser,
         base_url=BFF_REPLICA,
@@ -620,7 +625,47 @@ def main() -> None:
             "The issuer outbox dispatcher may not have delivered the token or the BFF did not revoke the session."
         )
 
-    verify_issuer_outbox_ack_crash(no_redirect)
+    verify_issuer_outbox_crash(
+        no_redirect,
+        pending_state_field="pendingAcknowledgements",
+        phase="after BFF acceptance but before acknowledgement persistence",
+        pending_timeout_seconds=75,
+    )
+
+    # Create a second OP/BFF session and outbox item to exercise process death
+    # after the durable lease is claimed but before the first HTTP delivery.
+    login(
+        browser,
+        base_url=BFF_REPLICA,
+        no_redirect=no_redirect,
+        expected_authorization_authority=f"{ISSUER_REPLICA}/connect/authorize",
+    )
+    dispatch_logout_query = urlencode(
+        {
+            "client_id": CLIENT_ID,
+            "post_logout_redirect_uri": f"{BFF}/signout-callback-oidc",
+            "state": "pre-delivery-crash-smoke",
+        }
+    )
+    dispatch_logout_status, _, _, _ = request(
+        no_redirect,
+        f"{ISSUER_REPLICA}/connect/logout?{dispatch_logout_query}",
+    )
+    if dispatch_logout_status != 302:
+        fail(
+            "The second direct OP logout did not create a pre-delivery outbox record "
+            f"(HTTP {dispatch_logout_status})."
+        )
+    verify_issuer_outbox_crash(
+        no_redirect,
+        pending_state_field="pendingDispatches",
+        phase="after durable claim but before HTTP delivery",
+    )
+    for bff_url in (BFF, BFF_REPLICA):
+        status, _, headers, _ = request(no_redirect, f"{bff_url}{BFF_SESSION_PATH}")
+        if status != 302 or "/connect/authorize" not in headers.get("Location", ""):
+            fail(f"Pre-delivery recovery did not revoke the shared BFF session at {bff_url}.")
+
     verify_bff_process_crash(browser, no_redirect)
 
 
