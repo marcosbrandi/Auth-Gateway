@@ -160,8 +160,21 @@ public sealed class BlazorBffBrowserTests
             "The BFF client must not persist tokens or session state in browser storage.");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Refresh session" }).ClickAsync();
-        await page.GetByText("Refresh completed successfully.", new() { Exact = true })
-            .WaitForAsync(new() { Timeout = 30_000 });
+        try
+        {
+            await page.GetByText("Refresh completed successfully.", new() { Exact = true })
+                .WaitForAsync(new() { Timeout = 30_000 });
+        }
+        catch (TimeoutException)
+        {
+            Console.WriteLine($"Browser refresh diagnostic: URL={DescribeUrl(page.Url)}");
+            Console.WriteLine($"Browser refresh diagnostic: body={await page.Locator("body").InnerTextAsync()}");
+            Console.WriteLine($"Browser refresh diagnostic: requests={string.Join(" | ", browserRequests)}");
+            Console.WriteLine($"Browser refresh diagnostic: responses={string.Join(" | ", browserResponses)}");
+            Console.WriteLine($"Browser refresh diagnostic: failures={string.Join(" | ", browserFailures)}");
+            Console.WriteLine($"Browser refresh diagnostic: bffResponses={string.Join(" | ", bffResponseBodies)}");
+            throw;
+        }
 
         var renewedCookies = await context.CookiesAsync([baseUrl]);
         var renewedCookie = renewedCookies.Single(cookie => cookie.Name == "rockpedia-bff.session");
