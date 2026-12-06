@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 
 namespace AuthGateway.Poc.Api.Data;
 
 public sealed class PocDbContext(DbContextOptions<PocDbContext> options)
-    : DbContext(options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<PocOpSessionRecord> OpSessions => Set<PocOpSessionRecord>();
 
@@ -11,6 +12,8 @@ public sealed class PocDbContext(DbContextOptions<PocDbContext> options)
 
     public DbSet<PocBackchannelLogoutOutboxRecord> BackchannelLogoutOutbox =>
         Set<PocBackchannelLogoutOutboxRecord>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +37,11 @@ public sealed class PocDbContext(DbContextOptions<PocDbContext> options)
             entity.Property(session => session.BackchannelLogoutUri).HasMaxLength(1000);
             entity.Property(session => session.Subject).HasMaxLength(500).IsRequired();
             entity.HasIndex(session => new { session.ClientId, session.Subject });
+        });
+
+        modelBuilder.Entity<DataProtectionKey>(entity =>
+        {
+            entity.ToTable("poc_data_protection_keys");
         });
 
         modelBuilder.Entity<PocBackchannelLogoutOutboxRecord>(entity =>

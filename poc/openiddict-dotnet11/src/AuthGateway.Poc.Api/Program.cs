@@ -8,6 +8,7 @@ using AuthGateway.Poc.Api.Persistence;
 using OpenIddict.Server;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
+using System.Security.Cryptography.X509Certificates;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,15 @@ var refreshResponseDelayMilliseconds =
     builder.Configuration.GetValue<int>("Poc:RefreshResponseDelayMilliseconds");
 var backchannelLogoutAckDelayMilliseconds =
     builder.Configuration.GetValue<int>("BackchannelLogout:AckDelayMilliseconds");
+var signingCertificatePath = builder.Configuration["Poc:SigningCertificatePath"];
+var encryptionCertificatePath = builder.Configuration["Poc:EncryptionCertificatePath"];
+if (string.IsNullOrWhiteSpace(signingCertificatePath) != string.IsNullOrWhiteSpace(encryptionCertificatePath) ||
+    ((!string.IsNullOrWhiteSpace(signingCertificatePath) || !string.IsNullOrWhiteSpace(encryptionCertificatePath)) &&
+     !builder.Environment.IsDevelopment()))
+{
+    throw new InvalidOperationException(
+        "Shared issuer signing/encryption certificates are supported only as a complete Development-only pair.");
+}
 
 if (refreshResponseDelayMilliseconds < 0 ||
     (refreshResponseDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()) ||
@@ -51,6 +61,9 @@ builder.Services.AddDbContext<PocDbContext>(options =>
     options.UseNpgsql(connectionString);
     options.UseOpenIddict();
 });
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<PocDbContext>()
+    .SetApplicationName("AuthGateway.Poc.Issuer");
 
 builder.Services.AddOpenIddict()
     .AddCore(options =>
@@ -86,8 +99,23 @@ builder.Services.AddOpenIddict()
         options.SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2));
         options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));
 
-        options.AddDevelopmentEncryptionCertificate()
-            .AddDevelopmentSigningCertificate();
+        if (!string.IsNullOrWhiteSpace(signingCertificatePath) &&
+            !string.IsNullOrWhiteSpace(encryptionCertificatePath))
+        {
+            options.AddEncryptionCertificate(X509CertificateLoader.LoadPkcs12FromFile(
+                    encryptionCertificatePath,
+                    password: null,
+                    keyStorageFlags: X509KeyStorageFlags.EphemeralKeySet))
+                .AddSigningCertificate(X509CertificateLoader.LoadPkcs12FromFile(
+                    signingCertificatePath,
+                    password: null,
+                    keyStorageFlags: X509KeyStorageFlags.EphemeralKeySet));
+        }
+        else
+        {
+            options.AddDevelopmentEncryptionCertificate()
+                .AddDevelopmentSigningCertificate();
+        }
 
         var aspNetCore = options.UseAspNetCore()
             .EnableAuthorizationEndpointPassthrough()
@@ -237,6 +265,10 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapPocHealthEndpoints();
 app.MapPocAuthorizationEndpoints();
+if (builder.Environment.IsDevelopment())
+{
+    app.MapPocSessionDiagnostics();
+}
 
 if (refreshResponseDelayMilliseconds > 0)
 {

@@ -21,6 +21,7 @@ from urllib.request import (
 
 
 ISSUER = "http://localhost:7001"
+ISSUER_REPLICA = "http://localhost:7005"
 BFF = "http://localhost:7002"
 BFF_REPLICA = "http://localhost:7004"
 CLIENT_ID = "rockpedia-bff-poc"
@@ -123,20 +124,58 @@ def get_csrf_token(opener) -> str:
     return token
 
 
+def verify_issuer_session_cookie_replica(browser) -> None:
+    primary_status, _, _, primary_body = request(browser, f"{ISSUER}/test/session")
+    replica_status, _, _, replica_body = request(browser, f"{ISSUER_REPLICA}/test/session")
+    if primary_status != 200 or replica_status != 200:
+        fail(
+            "The issuer session cookie was not accepted by both issuer instances; "
+            f"primary HTTP {primary_status}, replica HTTP {replica_status}."
+        )
+    primary = json.loads(primary_body)
+    replica = json.loads(replica_body)
+    if primary.get("sessionId") != replica.get("sessionId"):
+        fail("Issuer instances did not decrypt the same authenticated session cookie.")
+    print("PASS: both issuer instances decrypted the same persisted issuer session cookie.")
+
+
 def verify_issuer_outbox_ack_crash(no_redirect) -> None:
-    print("Running issuer process-kill recovery after BFF accepts Back-Channel Logout...")
-    state_url = f"{ISSUER}/test/backchannel-logout-outbox-state"
-    status, _, _, body = request(no_redirect, state_url)
-    if status != 200:
-        fail(f"Could not inspect the development-only outbox acknowledgement state (HTTP {status}).")
-    initial = json.loads(body)
-    pending = initial.get("pendingAcknowledgements", 0)
-    record = initial.get("latest")
-    if pending < 1 or not record or record.get("status") != "processing" or record.get("attempts") != 1:
-        fail(f"The issuer did not enter the expected post-consumer/pre-acknowledgement window: {initial}.")
-    if record.get("deliveredAt") is not None or not record.get("tokenId"):
-        fail(f"The outbox record was not in an unacknowledged state: {record}.")
-    original_token_id = record["tokenId"]
+    print("Running issuer replica failover after BFF accepts Back-Channel Logout...")
+    state_path = "/test/backchannel-logout-outbox-state"
+    issuer_nodes = {
+        "primary": ISSUER,
+        "replica": ISSUER_REPLICA,
+    }
+
+    owner = None
+    original_token_id = None
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and owner is None:
+        for node_name, base_url in issuer_nodes.items():
+            try:
+                status, _, _, body = request(no_redirect, f"{base_url}{state_path}")
+                if status != 200:
+                    continue
+                state = json.loads(body)
+                record = state.get("latest")
+                if (
+                    state.get("pendingAcknowledgements", 0) > 0
+                    and record
+                    and record.get("status") == "processing"
+                    and record.get("attempts") == 1
+                    and record.get("deliveredAt") is None
+                    and record.get("tokenId")
+                ):
+                    owner = node_name
+                    original_token_id = record["tokenId"]
+                    break
+            except (URLError, TimeoutError, OSError):
+                pass
+        if owner is None:
+            time.sleep(0.5)
+
+    if owner is None or original_token_id is None:
+        fail("Neither issuer instance entered the expected post-consumer/pre-acknowledgement window.")
 
     running_containers = subprocess.run(
         ["docker", "ps", "--format", "{{.ID}} {{.Names}}"],
@@ -144,39 +183,35 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
         capture_output=True,
         text=True,
     ).stdout.splitlines()
-    issuer_containers = [
+    if owner == "replica":
+        expected_prefix = "authgateway-poc-api-replica-"
+    else:
+        expected_prefix = "authgateway-poc-api-"
+    owner_containers = [
         parts[0]
         for line in running_containers
         if len(parts := line.split(maxsplit=1)) == 2
-        and parts[1].startswith("authgateway-poc-api-")
+        and parts[1].startswith(expected_prefix)
+        and (owner == "replica" or not parts[1].startswith("authgateway-poc-api-replica-"))
     ]
-    if len(issuer_containers) != 1:
-        fail(f"Expected exactly one issuer API container; found {len(issuer_containers)}.")
-    container_id = issuer_containers[0]
+    if len(owner_containers) != 1:
+        fail(f"Expected exactly one {owner} issuer API container; found {len(owner_containers)}.")
+
+    container_id = owner_containers[0]
     subprocess.run(["docker", "kill", container_id], check=True, capture_output=True, text=True)
-    subprocess.run(["docker", "start", container_id], check=True, capture_output=True, text=True)
-
-    healthy = False
-    health_deadline = time.monotonic() + 45
-    while time.monotonic() < health_deadline:
-        try:
-            health_status, _, _, _ = request(no_redirect, f"{ISSUER}/health/live")
-            if health_status == 200:
-                healthy = True
-                break
-        except (URLError, TimeoutError, OSError):
-            pass
-        time.sleep(1)
-    if not healthy:
-        fail("The issuer API container did not recover after being killed and restarted.")
-
-    # The first delivery owns a 60-second lease. After process death, the new
-    # dispatcher must wait for that lease to expire before retrying the same JTI.
-    deadline = time.monotonic() + 90
+    survivor = "replica" if owner == "primary" else "primary"
+    survivor_url = issuer_nodes[survivor]
     delivered = None
+
+    # The surviving issuer dispatcher must wait for the dead process's one-minute
+    # lease to expire, then redeliver the exact same Logout Token to the BFF.
+    deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
         try:
-            state_status, _, _, state_body = request(no_redirect, state_url)
+            state_status, _, _, state_body = request(
+                no_redirect,
+                f"{survivor_url}{state_path}",
+            )
             if state_status == 200:
                 state = json.loads(state_body)
                 candidate = state.get("latest")
@@ -193,12 +228,41 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
         time.sleep(2)
 
     if delivered is None:
-        fail("The restarted issuer did not redeliver and acknowledge the expired outbox lease.")
+        fail(f"The surviving {survivor} issuer did not redeliver after the failed {owner} instance lease expired.")
     if delivered.get("tokenId") != original_token_id:
-        fail("The issuer generated a different Logout Token instead of retrying the original token.")
+        fail("The surviving issuer generated a different Logout Token instead of retrying the original token.")
 
-    print("PASS: after issuer process kill, the outbox retried the same Logout Token and persisted Delivered.")
+    subprocess.run(["docker", "start", container_id], check=True, capture_output=True, text=True)
+    owner_url = issuer_nodes[owner]
+    healthy = False
+    health_deadline = time.monotonic() + 45
+    while time.monotonic() < health_deadline:
+        try:
+            health_status, _, _, _ = request(no_redirect, f"{owner_url}/health/live")
+            if health_status == 200:
+                healthy = True
+                break
+        except (URLError, TimeoutError, OSError):
+            pass
+        time.sleep(1)
+    if not healthy:
+        fail(f"The killed {owner} issuer instance did not recover after restart.")
 
+    for node_name, base_url in issuer_nodes.items():
+        state_status, _, _, state_body = request(no_redirect, f"{base_url}{state_path}")
+        if state_status != 200:
+            fail(f"The restarted {owner} issuer did not expose diagnostics on {node_name} (HTTP {state_status}).")
+        state = json.loads(state_body)
+        record = state.get("latest")
+        if not record or record.get("status") != "delivered" or record.get("attempts") != 2:
+            fail(f"Issuer instance {node_name} does not observe the shared Delivered outbox state: {state}.")
+        if record.get("tokenId") != original_token_id:
+            fail(f"Issuer instance {node_name} observes a different Logout Token ID.")
+
+    print(
+        f"PASS: {owner} issuer was killed; {survivor} claimed the expired lease, "
+        "retried the same Logout Token and persisted Delivered; both instances observe the shared state."
+    )
 
 def verify_bff_process_crash(browser, no_redirect) -> None:
     print("Running BFF process-kill recovery during an in-flight refresh...")

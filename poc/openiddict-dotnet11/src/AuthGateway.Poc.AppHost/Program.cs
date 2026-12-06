@@ -1,5 +1,8 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
+var issuerCertificateDirectory = PocIssuerCertificates.Ensure(
+    Path.Combine(Directory.GetCurrentDirectory(), ".aspire", "issuer-certificates"));
+
 var postgres = builder.AddPostgres("postgres")
     .WithDataVolume();
 
@@ -13,11 +16,34 @@ var api = builder.AddDockerfile("authgateway-poc-api", "../AuthGateway.Poc.Api")
     .WithEnvironment("OpenIddict__Issuer", "http://localhost:7001/")
     .WithEnvironment("BackchannelLogout__DispatchEnabled", "true")
     .WithEnvironment("BackchannelLogout__AckDelayMilliseconds", "50000")
+    .WithEnvironment("Poc__SigningCertificatePath", "/app/issuer-certificates/signing.pfx")
+    .WithEnvironment("Poc__EncryptionCertificatePath", "/app/issuer-certificates/encryption.pfx")
+    .WithBindMount(issuerCertificateDirectory, "/app/issuer-certificates", isReadOnly: true)
     .WithEnvironment("Poc__RefreshResponseDelayMilliseconds", "50000")
     .WithEnvironment("BackchannelLogout__Clients__rockpedia-bff-poc",
         "http://authgateway-poc-bff:8080/bff/backchannel-logout")
     .WithReference(database)
     .WaitFor(database);
+
+
+// A second issuer process shares the issuer database, Data Protection key ring and
+// signing/encryption credentials. Both dispatchers compete for the same durable
+// outbox; lease fencing must ensure only one sends a given delivery at a time.
+var apiReplica = builder.AddDockerfile("authgateway-poc-api-replica", "../AuthGateway.Poc.Api")
+    .WithHttpEndpoint(port: 7005, targetPort: 8080, name: "http")
+    .WithHttpHealthCheck("/health/live")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+    .WithEnvironment("OpenIddict__Issuer", "http://localhost:7001/")
+    .WithEnvironment("BackchannelLogout__DispatchEnabled", "true")
+    .WithEnvironment("BackchannelLogout__AckDelayMilliseconds", "50000")
+    .WithEnvironment("BackchannelLogout__Clients__rockpedia-bff-poc",
+        "http://authgateway-poc-bff:8080/bff/backchannel-logout")
+    .WithEnvironment("Poc__SigningCertificatePath", "/app/issuer-certificates/signing.pfx")
+    .WithEnvironment("Poc__EncryptionCertificatePath", "/app/issuer-certificates/encryption.pfx")
+    .WithBindMount(issuerCertificateDirectory, "/app/issuer-certificates", isReadOnly: true)
+    .WithReference(database)
+    .WaitFor(database)
+    .WaitFor(api);
 
 // The public issuer remains localhost:7001 for browser redirects. The BFF uses
 // the Docker DNS name only for server-to-server discovery, JWKS and token calls.
