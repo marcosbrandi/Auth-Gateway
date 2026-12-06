@@ -1,5 +1,6 @@
 using AuthGateway.Poc.Bff;
 using AuthGateway.Poc.Api.Data;
+using AuthGateway.Poc.Api.Persistence;
 using AuthGateway.Poc.Bff.Data;
 using AuthGateway.Poc.Bff.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Server;
@@ -1272,6 +1274,67 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_DeliversPersistedOutboxTokenAndAcknowledgesOnlyAfterSuccess()
+    {
+        var completion = new TaskCompletionSource<(Uri? Uri, string? Body)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var httpClient = new HttpClient(new BackchannelDeliveryHandler(completion));
+        var dispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(httpClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+
+        var sessionId = Guid.NewGuid().ToString("N");
+        var clientId = "dispatcher-test-client";
+        var outboxId = Guid.NewGuid();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = sessionId,
+                ClientId = clientId,
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = "opaque-test-logout-token",
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = "pending",
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
+        }
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            var deliveredRequest = await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.AreEqual(
+                new Uri("https://consumer.example/bff/backchannel-logout"),
+                deliveredRequest.Uri);
+            Assert.AreEqual(
+                "logout_token=opaque-test-logout-token",
+                deliveredRequest.Body);
+
+            await using var verificationScope = _factory.Services.CreateAsyncScope();
+            var verificationDatabase = verificationScope.ServiceProvider.GetRequiredService<PocDbContext>();
+            var persisted = await verificationDatabase.BackchannelLogoutOutbox
+                .AsNoTracking()
+                .SingleAsync(record => record.Id == outboxId);
+            Assert.AreEqual("delivered", persisted.Status);
+            Assert.AreEqual(1, persisted.Attempts);
+            Assert.IsNotNull(persisted.DeliveredAt);
+            Assert.IsNull(persisted.LeaseExpiresAt);
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
     public async Task AspireBackchannelRewrite_ChangesOnlyThePublicIssuerAuthority()
     {
         var innerHandler = new RecordingHandler();
@@ -1329,6 +1392,26 @@ public sealed class OpenIddictProtocolTests
             }
 
             return response;
+        }
+    }
+
+    private sealed class FixedHttpClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
+    }
+
+    private sealed class BackchannelDeliveryHandler(
+        TaskCompletionSource<(Uri? Uri, string? Body)> completion) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var body = request.Content is null
+                ? null
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            completion.TrySetResult((request.RequestUri, body));
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
     }
 
