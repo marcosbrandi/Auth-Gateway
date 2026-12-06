@@ -11,22 +11,26 @@ Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEM
 
 ## Live cross-branch snapshot — 2026-12-06
 
-This snapshot was reconciled against live GitHub refs on 2026-12-06 after the cross-repository memory rule was added. Branch heads below are current at the time of this update.
+Reconciled against live GitHub refs before this memory update. The branch heads below are pre-update snapshots; re-fetch refs before the next handoff.
 
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
-| `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `7f04d94cb357be1873061e304f40faace82092bb` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `b12221ab4e11659469481d43df7e169db8ad8fe6` | Active executable POC; #201 validates interactive login through BFF replica, cross-instance token redemption, issuer BCL failover and BFF failover during ambiguous refresh. |
-| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
+| `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default legacy baseline; no root memory or AGENTS yet. |
+| `foundation/identity-architecture` | `456e5721beac5f957a59f3b10212b3302be10cc5` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against master. Contracts and ADRs remain proposals. |
+| `poc/openiddict-dotnet11` | `b12221ab4e11659469481d43df7e169db8ad8fe6` | Active .NET 11 POC; CI #202 validates two issuer/two BFF processes, bidirectional refresh-token rotation, BFF-replica initiated login, issuer BCL failover and BFF failover. |
+| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical reference; not active target. |
 
 ### Latest verified POC evidence
 
-Workflow [#192](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47666653426) passed all jobs on exact implementation commit `bdd9dad28a0b69a31085c9e2511c9de8c319c6d2`: .NET 11 build, all 26 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The new concurrency test proves two dispatchers cannot claim/send the same pending outbox record concurrently; only one HTTP delivery occurs and the row is marked Delivered with one attempt. The smoke validates networked OP-to-BFF logout and two-BFF session continuity/revocation, kills the issuer API container after the BFF has processed the Logout Token but before the issuer persists the acknowledgement, then verifies same-token retry after lease expiry and idempotent BFF acceptance. It also kills/restarts the primary BFF container during an ambiguous refresh response and verifies reauthentication without replay of the consumed refresh token.
+Workflow [#202](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47679101680) passed all jobs on exact commit `db9d666edae6a0c8700bc519cdd0449fbc6bd623`: .NET 11 build, 26 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The smoke runs two issuer API processes and two BFF containers with shared PostgreSQL-backed stores and Development-only signing/encryption PFX and Data Protection arrangements.
 
-Earlier evidence: #175 proved networked issuer-to-BFF delivery; #179/#183 proved multi-BFF session continuity/revocation; #188 proved BFF crash recovery; #189 added deterministic dispatcher-stop/ambiguous-ack retry. #191 is the latest full CI validation. The fault-injection delay and diagnostics are Development-only and enabled only in the disposable Aspire smoke. These are specific POC crash-boundary validations, not proof of all crash points, issuer replica failover or production readiness.
+It validates networked OIDC login and Back-Channel Logout revocation across BFF containers. Login starts through the BFF replica; browser-facing authorization remains on the primary issuer, while the BFF replica redeems the code through its issuer-replica backchannel. The primary BFF reads the replica-created session. Both issuer instances redeem and rotate refresh tokens issued by the other. The smoke kills the primary issuer after BFF acceptance of a Logout Token but before outbox acknowledgement persistence; after lease expiry, the replica retries the same token and marks the shared outbox Delivered. It also kills the primary BFF during ambiguous refresh; the surviving replica waits for lease expiry, avoids replaying the consumed token, invalidates the shared session and requires reauthentication. The restarted primary observes that invalidation.
 
-RockPedia's current memory was consulted for cross-project contract impact; this work does not change a shared consumer contract. Reconcile the cross-repository snapshot before the next RockPedia integration task.
+Earlier validations: #175 networked issuer-to-BFF delivery; #179/#183 multi-BFF continuity/revocation; #188/#200 BFF process-kill recovery; #189 deterministic ambiguous-ack retry; #192 concurrent outbox single-claim; #199 first cross-instance issuer token direction. #202 supersedes earlier statements that reverse-direction refresh or BFF-replica failover were untested.
+
+Boundaries: browser-facing issuer authorization on a replica is not yet tested. The process-kill scenarios prove the specific BCL acknowledgement and BFF ambiguous-refresh windows, not every crash point or arbitrary active-request failover. PFX and PostgreSQL Data Protection setup is Development-only. Real-browser Blazor integration, issuer authorization on a replica, broader grant-family isolation, remaining crash boundaries, signing-key rollover, callback governance/SSRF, production key protection, retention/operations and full security review remain open. These are POC validations, not production-readiness evidence.
+
+RockPedia memory was consulted earlier; this POC work does not change a shared consumer contract. Reconcile cross-repository snapshots before the next RockPedia integration task.
 
 ### Cross-branch synchronization rule
 
