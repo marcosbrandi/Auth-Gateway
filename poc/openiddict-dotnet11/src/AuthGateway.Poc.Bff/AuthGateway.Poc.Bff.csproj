@@ -15,4 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="Client/AuthGateway.Poc.Blazor.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Client/**/*.cs" />
+    <RazorComponent Remove="Client/**/*.razor" />
+  </ItemGroup>
 </Project>

@@ -120,6 +120,9 @@ jobs:
       - name: Restore browser integration tests
         run: dotnet restore tests/AuthGateway.Poc.BrowserTests/AuthGateway.Poc.BrowserTests.csproj
 
+      - name: Build browser integration tests
+        run: dotnet build tests/AuthGateway.Poc.BrowserTests/AuthGateway.Poc.BrowserTests.csproj --configuration Release --no-restore
+
       - name: Install Playwright Chromium
         run: pwsh tests/AuthGateway.Poc.BrowserTests/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
 
