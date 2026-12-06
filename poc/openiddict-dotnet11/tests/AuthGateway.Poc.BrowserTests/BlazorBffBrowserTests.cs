@@ -92,7 +92,7 @@ public sealed class BlazorBffBrowserTests
         var sessionCookie = cookies.Single(cookie => cookie.Name == "rockpedia-bff.session");
         Assert.IsTrue(sessionCookie.HttpOnly, "The BFF session cookie must be HttpOnly.");
         Assert.IsTrue(sessionCookie.Secure, "The BFF session cookie must be Secure.");
-        Assert.AreEqual("Lax", sessionCookie.SameSite);
+        Assert.AreEqual(SameSiteAttribute.Lax, sessionCookie.SameSite);
         Assert.IsFalse(sessionCookie.Value.Contains("eyJ", StringComparison.Ordinal),
             "The browser cookie must be an opaque session handle, not a JWT.");
 
