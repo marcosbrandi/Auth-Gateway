@@ -24,6 +24,8 @@ public sealed class BffSessionDbContext(DbContextOptions<BffSessionDbContext> op
             entity.Property(session => session.ClientId).HasMaxLength(200).IsRequired();
             entity.Property(session => session.Issuer).HasMaxLength(500).IsRequired();
             entity.Property(session => session.Subject).HasMaxLength(500).IsRequired();
+            entity.Property(session => session.ProviderSessionId).HasMaxLength(200);
+            entity.HasIndex(session => new { session.Issuer, session.ClientId, session.ProviderSessionId });
             entity.Property(session => session.ProtectedTicket).IsRequired();
             entity.Property(session => session.RevocationReason).HasMaxLength(200);
             entity.Property(session => session.ConcurrencyVersion).IsConcurrencyToken();
