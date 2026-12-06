@@ -1652,6 +1652,116 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_RedeliversAfterProcessStopsBeforeAcknowledgement()
+    {
+        const string logoutToken = "same-logout-token-after-ambiguous-delivery";
+        var outboxId = Guid.NewGuid();
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "crash-recovery-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = logoutToken,
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(3),
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
+        }
+
+        // The consumer accepts/processes the Logout Token, but the issuer never
+        // receives its HTTP acknowledgement before this worker is stopped.
+        var firstHandler = new DeliveryAcceptedButAckWithheldHandler();
+        using var firstClient = new HttpClient(firstHandler);
+        var firstDispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(firstClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+
+        await firstDispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            Assert.AreEqual(
+                logoutToken,
+                await firstHandler.AcceptedToken.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        }
+        finally
+        {
+            await firstDispatcher.StopAsync(CancellationToken.None);
+        }
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            var interrupted = await database.BackchannelLogoutOutbox.AsNoTracking()
+                .SingleAsync(record => record.Id == outboxId);
+
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Processing, interrupted.Status);
+            Assert.AreEqual(1, interrupted.Attempts);
+            Assert.IsNotNull(interrupted.LeaseId);
+            Assert.IsNull(interrupted.DeliveredAt);
+
+            // Move the persisted lease past its expiry to deterministically model
+            // recovery by a new process without waiting the production one-minute lease.
+            await database.BackchannelLogoutOutbox
+                .Where(record => record.Id == outboxId)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(record => record.LeaseExpiresAt, DateTimeOffset.UtcNow.AddSeconds(-1)));
+        }
+
+        // The consumer's existing replay protection treats the same Logout Token
+        // as an idempotent success, so the issuer can safely acknowledge the retry.
+        var retryHandler = new StatusCodeDeliveryHandler(HttpStatusCode.NoContent);
+        using var retryClient = new HttpClient(retryHandler);
+        var retryDispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(retryClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+
+        await retryDispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            PocBackchannelLogoutOutboxRecord? delivered = null;
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                await using var scope = _factory.Services.CreateAsyncScope();
+                var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+                delivered = await database.BackchannelLogoutOutbox.AsNoTracking()
+                    .SingleAsync(record => record.Id == outboxId);
+                if (delivered.Status == PocBackchannelLogoutOutboxStates.Delivered)
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(50));
+            }
+
+            Assert.IsNotNull(delivered);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Delivered, delivered.Status);
+            Assert.AreEqual(2, delivered.Attempts);
+            Assert.IsNotNull(delivered.DeliveredAt);
+            Assert.IsNull(delivered.LeaseId);
+            Assert.AreEqual(1, retryHandler.RequestCount);
+            Assert.AreEqual(logoutToken, retryHandler.LastLogoutToken);
+        }
+        finally
+        {
+            await retryDispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
     public async Task AspireBackchannelRewrite_ChangesOnlyThePublicIssuerAuthority()
     {
         var innerHandler = new RecordingHandler();
@@ -1776,6 +1886,29 @@ public sealed class OpenIddictProtocolTests
         finally
         {
             await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class DeliveryAcceptedButAckWithheldHandler : HttpMessageHandler
+    {
+        public TaskCompletionSource<string> AcceptedToken { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var body = request.Content is null
+                ? string.Empty
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            var token = QueryHelpers.ParseQuery("?" + body)["logout_token"].ToString();
+            AcceptedToken.TrySetResult(token);
+
+            // Simulate a lost response after the consumer has already committed
+            // the logout. Stopping the issuer cancels this wait and leaves its
+            // durable outbox row in Processing until the lease expires.
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
     }
 
