@@ -166,3 +166,6 @@ jobs:
           grep -qiE '^Location: http://localhost:7001/connect/authorize\?' "$RUNNER_TEMP/bff-login.headers"
           grep -qi 'client_id=rockpedia-bff-poc' "$RUNNER_TEMP/bff-login.headers"
           grep -qi 'code_challenge_method=S256' "$RUNNER_TEMP/bff-login.headers"
+
+          echo "Running networked OP-to-BFF Back-Channel Logout verification..."
+          python3 scripts/validate-networked-backchannel-logout.py
