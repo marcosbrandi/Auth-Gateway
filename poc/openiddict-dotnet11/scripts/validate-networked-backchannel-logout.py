@@ -80,8 +80,8 @@ def fail(message: str) -> None:
 
 
 
-def login(browser) -> dict[str, object]:
-    status, final_url, _, body = request(browser, f"{BFF}/bff/login")
+def login(browser, base_url: str = BFF) -> dict[str, object]:
+    status, final_url, _, body = request(browser, f"{base_url}/bff/login")
     if status != 200 or urlparse(final_url).path != "/test/login":
         fail(f"BFF login did not reach the issuer's POC sign-in form (HTTP {status}, {final_url}).")
 
@@ -467,10 +467,20 @@ def main() -> None:
     browser = build_opener(HTTPCookieProcessor(cookies))
     no_redirect = build_opener(HTTPCookieProcessor(cookies), NoRedirectHandler())
 
-    session = login(browser)
+    # Start the browser OIDC flow on the BFF replica. The browser is redirected
+    # to the primary issuer, while the replica redeems the code through its own
+    # Docker backchannel. The primary BFF must then read the shared session.
+    session = login(browser, BFF_REPLICA)
+    primary_status, _, _, primary_body = request(browser, f"{BFF}{BFF_SESSION_PATH}")
+    if primary_status != 200:
+        fail(f"The primary BFF could not read the session created by the replica (HTTP {primary_status}).")
+    primary_session = json.loads(primary_body)
+    if primary_session.get("authenticated") is not True or primary_session.get("hasServerSideAccessToken") is not True:
+        fail("The primary BFF could not recover the replica-created authenticated server-side session.")
+    print("PASS: BFF replica completed interactive OIDC login; primary BFF loaded the shared session.")
     verify_issuer_session_cookie_replica(browser)
     verify_oidc_token_flow_across_replicas(no_redirect)
-    print("PASS: networked OIDC login created a server-side BFF session.")
+    print("PASS: networked OIDC login through the BFF replica created a shared server-side BFF session.")
 
     # The browser cookie is host-only, not port-scoped. A separate BFF process
     # must be able to load the same opaque handle and unprotect the persisted ticket

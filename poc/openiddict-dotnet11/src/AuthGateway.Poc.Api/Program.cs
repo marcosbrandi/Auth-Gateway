@@ -240,7 +240,8 @@ await using (var scope = app.Services.CreateAsyncScope())
             RedirectUris =
             {
                 new Uri("https://rockpedia-bff.local/signin-oidc"),
-                new Uri("http://localhost:7002/signin-oidc")
+                new Uri("http://localhost:7002/signin-oidc"),
+                new Uri("http://localhost:7004/signin-oidc")
             },
             PostLogoutRedirectUris =
             {
