@@ -7,22 +7,23 @@
 
 ## Live cross-branch snapshot — 2026-12-06
 
-This snapshot is based on live GitHub refs checked at handoff. Re-fetch refs and CI before relying on it in a later session.
+This snapshot was reconciled against live GitHub refs after the latest CI and documentation updates. Re-fetch refs and CI before relying on it in a later session.
 
 | Branch | Head (short SHA) | Scope / status |
 |---|---|---|
 | `master` | `9c024a3` | Default branch; legacy baseline. It does not yet contain this project-memory file. |
-| `foundation/identity-architecture` | `dd7922c` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open. Proposed contracts and ADRs are not production acceptance. |
-| `poc/openiddict-dotnet11` | `73f2ed6` | Active executable POC. Current workflow [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) is **in progress** for this exact SHA; do not report it as passed. |
+| `foundation/identity-architecture` | `1ddb34b` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open. Proposed contracts and ADRs are not production acceptance. |
+| `poc/openiddict-dotnet11` | `12c45df` | Active executable POC; current branch includes repository-memory synchronization after the validated implementation commit. |
 | `poc/openiddict-dotnet10` | `fa1a2dd` | Historical POC retained as reference; not the active implementation target. |
 
-The last fully successful POC run currently recorded is [#171](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649943196), commit `4170932`. Runs #172–#174 were cancelled while the networked issuer-to-BFF logout smoke work was being revised. The new workflow #175 is the current exact-SHA validation for the latest documentation/validation state. Earlier run #170 passed the prior test set, but does not validate changes introduced after its commit.
+### Latest verified POC evidence
 
-### Current POC delta since the last successful full run
+Workflow [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) **passed all jobs** on exact implementation commit `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab` (before subsequent documentation-only memory commits). It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests, and the Aspire Docker smoke. The networked smoke verified that:
+- OIDC login created a server-side BFF session;
+- OP logout was initiated independently of the BFF session;
+- the separate BFF container received the Logout Token over the Docker network and revoked the persisted session.
 
-- Added a real networked OP-to-BFF Back-Channel Logout smoke scenario across the separate API and BFF containers.
-- Updated the BFF review to distinguish the existing in-process multi-host tests from the new container-networked validation.
-- Exact result of workflow #175 is pending. If it fails, record the failing job and root cause; if it passes, state precisely which networked path it proves.
+Runs #172–#174 were cancelled while this smoke was being developed. The successful #175 supersedes those cancelled attempts for the exact tested commit. It does not prove process-crash recovery, multi-instance failover, real-browser behavior or production operations.
 
 ### Cross-branch synchronization rule
 
