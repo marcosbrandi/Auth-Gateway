@@ -100,14 +100,25 @@ Implemented in the POC:
 |---|---|---|---|
 | [#167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427) | `9d898a7d248db6136f0fd2e7afb8fcf6a31e9c6b` | Passed all jobs | Baseline BCL implementation and tests |
 | [#168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672) | `51437453ddcb3991a34d1c3d2f6101f864778d7b` | Passed all jobs | RS256 alignment, no-redirect delivery and retryable unknown-key handling |
-| [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024) | `9df8a79bdcc3dbef22790981d8840676e9b4858b` | Failed protocol test | Test assertion counted unrelated replay rows in a shared database; not evidence of a product regression |
-| [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) | `7d3136274e8b4dba9fc23efd554a8816c247c3e4` | Passed all jobs, including Aspire smoke | Test assertion scoped to its own JTI/session; unknown-key retry behavior verified without unrelated shared test data |
+| [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024) | `9df8a79bdcc3dbef22790981d8840676e9b4858b` | Failed protocol test | Test assertion counted unrelated replay rows in a shared test database |
+| [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) | `7d3136274e8b4dba9fc23efd554a8816c247c3e4` | Passed all jobs | Corrected assertion; BCL protocol tests and Aspire smoke passed |
+| [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) | `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab` | Passed all jobs | Networked issuer-to-BFF BCL delivery |
+| [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) | `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372` | Passed all jobs | Two-BFF-container session continuity and revocation |
+| [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) | `3d4aab053a5dc5a2d215947dec5e33bae9360614` | Passed all jobs | Full workflow rerun on documentation revision |
+| [#183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47653469520) | `3347932c0f9ccc20a4db003d22fc644da5dcd15e` | Passed all jobs | Revalidated multi-BFF session/logout smoke |
+| [#185](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654317222) | `ef83dc39324d25f1d77f387c658d552a4ebfc5b0` | Failed | Initial smoke harness assumed a fixed Docker published port |
+| [#186](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654941325) | `fcf60440753756c8e33d32144e7fe5da269d60ae` | Failed | Container selection/parser issue in smoke harness |
+| [#187](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47659303628) | `afadfebea70f7608460eb0abcafdecbc0148c450` | Failed | Transient Docker port-proxy reset during restart health polling |
+| [#188](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47661738499) | `1f69aa4522d607a77e6a461d2145371b3e743dfc` | Passed all jobs | BFF container kill/restart during ambiguous refresh response |
+| [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) | `1d302509c5e69659e1092ddd7f514bb27d3dec29` | Passed all jobs | 25 protocol/security tests and deterministic BCL outbox ambiguous-ack retry |
+| [#190](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665441570) | `e86f9c1ae6de3b795b7ba282453f5b4d53664832` | Cancelled | Superseded by test-harness constructor update |
+| [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) | `8136f495028910b860d0d4860de643e1e58fc1c0` | Passed all jobs | 25 protocol/security tests; issuer kill after BCL consumer acceptance and same-token retry; BFF kill during ambiguous refresh |
 
-Workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) is the latest verified successful full run: all jobs passed on exact implementation commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The smoke verified networked OP-to-BFF Back-Channel Logout and shared session continuity/revocation across two independent BFF containers using the consumer-owned database and Data Protection key ring. Later documentation/memory commits advanced the branch head; #179 validates the implementation at its exact SHA, not newer documentation-only commits. Process-crash recovery, multiple issuer replicas, active-request BFF process-kill recovery and production gates remain open.
+Workflow #191 is the latest verified successful full run on exact commit `8136f495028910b860d0d4860de643e1e58fc1c0`. It passed .NET 11 build, all 25 PostgreSQL-backed protocol/security tests and Aspire smoke. The smoke killed/restarted the issuer API container after the BFF had processed the Logout Token but before the issuer persisted its acknowledgement; after lease expiry the issuer retried the same token and marked the outbox Delivered. It also reran the BFF kill/restart refresh-recovery scenario. The fault-injection delay and diagnostics are Development-only. These are POC validations, not production-readiness evidence.
 
 ### Explicit production gates still open
 
-- Process-crash recovery at every delivery/acknowledgement boundary (not yet tested).
+- Additional crash points beyond the two now validated: BFF kill/restart during ambiguous refresh response and issuer kill/restart after BCL consumer acceptance but before outbox acknowledgement both passed in #191. Other delivery/commit boundaries, multiple issuer replicas and active-request failover remain untested.
 - Multiple independently running issuer and BFF instances sharing their own durable databases.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
