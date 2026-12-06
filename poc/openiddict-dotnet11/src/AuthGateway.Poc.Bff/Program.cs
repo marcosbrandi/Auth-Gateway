@@ -172,6 +172,7 @@ app.UseAuthorization();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "Healthy" }));
 app.MapPocBffEndpoints();
+app.MapPocBackchannelLogoutEndpoint();
 app.MapBffRefreshEndpoints();
 
 app.Run();

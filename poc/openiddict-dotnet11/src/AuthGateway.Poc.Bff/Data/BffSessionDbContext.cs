@@ -10,6 +10,9 @@ public sealed class BffSessionDbContext(DbContextOptions<BffSessionDbContext> op
 
     public DbSet<BffRefreshAttempt> RefreshAttempts => Set<BffRefreshAttempt>();
 
+    public DbSet<BffBackchannelLogoutReplayRecord> BackchannelLogoutReplays =>
+        Set<BffBackchannelLogoutReplayRecord>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -47,6 +50,16 @@ public sealed class BffSessionDbContext(DbContextOptions<BffSessionDbContext> op
             entity.Property(attempt => attempt.UpdatedAt).HasColumnName("updated_at");
             entity.Property(attempt => attempt.FailureCode).HasColumnName("failure_code").HasMaxLength(100);
             entity.HasIndex(attempt => attempt.LeaseExpiresAt);
+        });
+
+        modelBuilder.Entity<BffBackchannelLogoutReplayRecord>(entity =>
+        {
+            entity.ToTable("bff_backchannel_logout_replays");
+            entity.HasKey(record => new { record.Issuer, record.ClientId, record.TokenId });
+            entity.Property(record => record.Issuer).HasMaxLength(500);
+            entity.Property(record => record.ClientId).HasMaxLength(200);
+            entity.Property(record => record.TokenId).HasMaxLength(200);
+            entity.HasIndex(record => record.ReceivedAt);
         });
 
         modelBuilder.Entity<DataProtectionKey>(entity =>
