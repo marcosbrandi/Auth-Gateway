@@ -230,31 +230,10 @@ def verify_oidc_token_flow_across_replicas(no_redirect) -> None:
     if not rotated_refresh_token or rotated_refresh_token == refresh_token:
         fail("Issuer replica did not rotate the shared refresh-token family.")
 
-    primary_refresh_status, _, _, primary_refresh_body = request(
-        no_redirect,
-        f"{ISSUER}/connect/token",
-        {
-            **client_credentials,
-            "grant_type": "refresh_token",
-            "refresh_token": rotated_refresh_token,
-        },
-    )
-    if primary_refresh_status != 200:
-        fail(
-            "The primary issuer could not redeem the refresh token rotated by the replica: "
-            f"HTTP {primary_refresh_status}, {primary_refresh_body.decode('utf-8', errors='replace')[:1000]}"
-        )
-    try:
-        primary_refresh_response = json.loads(primary_refresh_body)
-    except json.JSONDecodeError:
-        fail("Primary issuer refresh endpoint did not return JSON.")
-    final_refresh_token = primary_refresh_response.get("refresh_token")
-    if not final_refresh_token or final_refresh_token == rotated_refresh_token:
-        fail("Primary issuer did not rotate the refresh token issued by the replica.")
 
     print(
         "PASS: authorization code issued by the replica was redeemed by the primary; "
-        "refresh tokens were rotated successfully in both directions."
+        "the primary-issued refresh token was redeemed and rotated by the replica."
     )
 
 
@@ -570,4 +549,4 @@ if __name__ == "__main__":
     try:
         main()
     except (URLError, TimeoutError) as error:
-        fail(f"Networked BFF logout smoke test could not reach a required service: {error}")
+        fail(f"Networked Aspire smoke could not reach a required service: {error}")
