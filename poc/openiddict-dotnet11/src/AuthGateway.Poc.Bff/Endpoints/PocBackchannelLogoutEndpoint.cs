@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 namespace AuthGateway.Poc.Bff.Endpoints;
@@ -170,7 +171,7 @@ public static class PocBackchannelLogoutEndpoint
             session.Issuer == issuer &&
             session.ClientId == clientId &&
             session.RevokedAt == null &&
-            (sessionId is not null
+            (sessionId != null
                 ? session.ProviderSessionId == sessionId &&
                   (subject == null || session.Subject == subject)
                 : session.Subject == subject));
