@@ -60,6 +60,7 @@
     private async Task RefreshAsync()
     {
         _status = "Refreshing session...";
+        await InvokeAsync(StateHasChanged);
         try
         {
             var requestToken = await GetRequestTokenAsync();
@@ -83,6 +84,7 @@
     private async Task TryLogoutWithoutCsrfAsync()
     {
         _status = "Sending missing-CSRF logout request...";
+        await InvokeAsync(StateHasChanged);
         try
         {
             using var request = CreateRequest(HttpMethod.Post, "/bff/logout");
