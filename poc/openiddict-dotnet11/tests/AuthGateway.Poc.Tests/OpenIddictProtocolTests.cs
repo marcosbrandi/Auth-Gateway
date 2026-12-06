@@ -1384,6 +1384,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(httpClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         var sessionId = Guid.NewGuid().ToString("N");
@@ -1464,6 +1466,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(httpClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var outboxId = Guid.NewGuid();
 
@@ -1528,6 +1532,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(httpClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var outboxId = Guid.NewGuid();
         const string logoutToken = "same-logout-token-for-every-retry";
@@ -1596,6 +1602,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(httpClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
         var outboxId = Guid.NewGuid();
 
@@ -1685,6 +1693,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(firstClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await firstDispatcher.StartAsync(CancellationToken.None);
@@ -1726,6 +1736,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(retryClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await retryDispatcher.StartAsync(CancellationToken.None);
@@ -1869,6 +1881,8 @@ public sealed class OpenIddictProtocolTests
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
             new FixedHttpClientFactory(httpClient),
             TimeProvider.System,
+            _factory.Services.GetRequiredService<IConfiguration>(),
+            _factory.Services.GetRequiredService<PocBackchannelLogoutAckState>(),
             NullLogger<PocBackchannelLogoutDispatcher>.Instance);
 
         await dispatcher.StartAsync(CancellationToken.None);
