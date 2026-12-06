@@ -6,6 +6,7 @@ public sealed class BffSessionRecord
     public required string ClientId { get; set; }
     public required string Issuer { get; set; }
     public required string Subject { get; set; }
+    public string? ProviderSessionId { get; set; }
     public required string ProtectedTicket { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset LastSeenAt { get; set; }
