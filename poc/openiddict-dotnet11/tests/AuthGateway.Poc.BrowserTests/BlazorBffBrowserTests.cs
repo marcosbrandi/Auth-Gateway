@@ -105,12 +105,15 @@ public sealed class BlazorBffBrowserTests
         {
             var currentPath = DescribeUrl(page.Url);
             var bodyText = await page.Locator("body").InnerTextAsync(new() { Timeout = 5_000 });
+            var documentOrigin = await page.EvaluateAsync<string>("() => JSON.stringify({ origin: location.origin, url: location.href, referrer: document.referrer, topOrigin: window.top?.location.origin })");
             Console.WriteLine($"Browser login diagnostic: URL={currentPath}");
+            Console.WriteLine($"Browser login diagnostic: document={documentOrigin}");
             Console.WriteLine($"Browser login diagnostic: body={bodyText}");
             Console.WriteLine($"Browser login diagnostic: requests={string.Join(" | ", browserRequests)}");
             Console.WriteLine($"Browser login diagnostic: callbackUris={string.Join(" | ", browserCallbackUris)}");
             Console.WriteLine($"Browser login diagnostic: responses={string.Join(" | ", browserResponses)}");
             Console.WriteLine($"Browser login diagnostic: failures={string.Join(" | ", browserFailures)}");
+            Console.WriteLine($"Browser login diagnostic: mainFrame={DescribeUrl(page.MainFrame.Url)}");
             throw;
         }
 
