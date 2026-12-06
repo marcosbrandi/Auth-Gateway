@@ -17,7 +17,7 @@ This snapshot was reconciled against live GitHub refs on 2026-12-06 after the cr
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
 | `foundation/identity-architecture` | `98f2c09959b77767beb26cc964e148dd42ce3a9e` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `3d4aab053a5dc5a2d215947dec5e33bae9360614` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
+| `poc/openiddict-dotnet11` | `d054914bb1fbb1b247f67232d2e40f8a5dc9e4cb` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
@@ -101,7 +101,7 @@ Implemented in the POC:
 | [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024) | `9df8a79bdcc3dbef22790981d8840676e9b4858b` | Failed protocol test | Test assertion counted unrelated replay rows in a shared database; not evidence of a product regression |
 | [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) | `7d3136274e8b4dba9fc23efd554a8816c247c3e4` | Passed all jobs, including Aspire smoke | Test assertion scoped to its own JTI/session; unknown-key retry behavior verified without unrelated shared test data |
 
-Workflow [#178](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651871512) is the latest verified successful full run: all jobs passed on exact commit `c4fec457bf45e18cd4eee56bdc341a82642ce893`. It passed the .NET 11 AppHost/API/BFF builds, PostgreSQL-backed protocol/security tests and Aspire Docker smoke. Workflow #175 on `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab` remains the explicit evidence for networked OP-to-BFF Back-Channel Logout delivery and persisted session revocation. Later documentation-only commits advanced the branch head; #178 validates the POC implementation at its exact SHA, not the newer documentation-only head. Always re-check exact SHA and later runs.
+Workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) is the latest verified successful full run: all jobs passed on exact implementation commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The smoke verified networked OP-to-BFF Back-Channel Logout and shared session continuity/revocation across two independent BFF containers using the consumer-owned database and Data Protection key ring. Later documentation/memory commits advanced the branch head; #179 validates the implementation at its exact SHA, not newer documentation-only commits. Process-crash recovery, multiple issuer replicas, active-request BFF process-kill recovery and production gates remain open.
 
 ### Explicit production gates still open
 
