@@ -82,11 +82,19 @@
 
     private async Task TryLogoutWithoutCsrfAsync()
     {
-        using var request = CreateRequest(HttpMethod.Post, "/bff/logout");
-        using var response = await Http.SendAsync(request);
-        _status = response.StatusCode == HttpStatusCode.BadRequest
-            ? "Missing-CSRF logout rejected: HTTP 400."
-            : $"Missing-CSRF logout returned HTTP {(int)response.StatusCode}.";
+        _status = "Sending missing-CSRF logout request...";
+        try
+        {
+            using var request = CreateRequest(HttpMethod.Post, "/bff/logout");
+            using var response = await Http.SendAsync(request);
+            _status = response.StatusCode == HttpStatusCode.BadRequest
+                ? "Missing-CSRF logout rejected: HTTP 400."
+                : $"Missing-CSRF logout returned HTTP {(int)response.StatusCode}.";
+        }
+        catch (Exception exception)
+        {
+            _status = $"Missing-CSRF logout failed: {exception.Message}";
+        }
     }
 
     private async Task LogoutAsync()
