@@ -16,15 +16,15 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `430cade1d0251c49aa9b823edb97192046f64863` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `c4fec457bf45e18cd4eee56bdc341a82642ce893` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
+| `foundation/identity-architecture` | `98f2c09959b77767beb26cc964e148dd42ce3a9e` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `poc/openiddict-dotnet11` | `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
 
-Workflow [#178](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651871512) **passed all jobs** on exact commit `c4fec457bf45e18cd4eee56bdc341a82642ce893`: .NET 11 AppHost/API/BFF builds, PostgreSQL-backed protocol/security tests and Aspire Docker smoke. This commit clarifies the distinction between RP-Initiated Logout and the separately implemented Back-Channel Logout; the tested implementation includes the networked OP-to-BFF scenario verified in workflow [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951).
+Workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) **passed all jobs** on exact implementation commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`: .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. In addition to the networked issuer-to-BFF logout path, the smoke started two independent BFF containers sharing the consumer-owned session database and Data Protection key ring. A session created by BFF instance 1 was successfully read by instance 2 using the same opaque browser cookie; after OP Back-Channel Logout, both BFF instances rejected the session.
 
-Workflow #175 explicitly verified that OIDC login created a server-side BFF session, OP logout was initiated independently, and the separate BFF container received the Logout Token over the Docker network and revoked the persisted session. Runs #176–#177 were cancelled as newer documentation commits superseded them; #178 is the latest successful exact-SHA run. These are POC validations, not production readiness.
+Workflow #175 established the real networked OP-to-BFF delivery path; #179 adds cross-container BFF session continuity and revocation. These are POC validations, not process-crash/failover or production-readiness evidence. The current branch head may advance with documentation/memory commits; always re-check exact SHA and latest CI.
 
 Production gates remain: process-crash recovery, multi-instance failover, real-browser integration, broader issuer grant-family isolation, signing-key rollover, client endpoint/SSRF governance, production key protection, retention/operations and full security review.
 
