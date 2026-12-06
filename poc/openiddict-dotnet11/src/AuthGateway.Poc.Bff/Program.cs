@@ -25,6 +25,12 @@ var clientSecret = builder.Configuration["Oidc:ClientSecret"]
         ? "poc-bff-secret"
         : throw new InvalidOperationException("The confidential OIDC client secret is required."));
 var backchannelAuthority = builder.Configuration["Oidc:BackchannelAuthority"];
+var authorizationEndpointOverride = builder.Configuration["Oidc:AuthorizationEndpointOverride"];
+if (!string.IsNullOrWhiteSpace(authorizationEndpointOverride) && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "The OIDC authorization endpoint override is restricted to the Development environment.");
+}
 var sessionConnectionString = builder.Configuration.GetConnectionString("bff-poc")
     ?? Environment.GetEnvironmentVariable("AUTHGATEWAY_BFF_TEST_CONNECTION")
     ?? (builder.Environment.IsDevelopment()
@@ -124,6 +130,15 @@ builder.Services
         options.NonceCookie.SecurePolicy = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
+        options.Events.OnRedirectToIdentityProvider = context =>
+        {
+            if (!string.IsNullOrWhiteSpace(authorizationEndpointOverride))
+            {
+                context.ProtocolMessage.IssuerAddress = authorizationEndpointOverride;
+            }
+
+            return Task.CompletedTask;
+        };
         options.Events.OnTokenValidated = context =>
         {
             if (string.IsNullOrWhiteSpace(context.Principal?.FindFirst("sub")?.Value))

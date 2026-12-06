@@ -81,8 +81,33 @@ def fail(message: str) -> None:
 
 
 
-def login(browser, base_url: str = BFF) -> dict[str, object]:
-    status, final_url, _, body = request(browser, f"{base_url}/bff/login")
+def login(
+    browser,
+    base_url: str = BFF,
+    no_redirect=None,
+    expected_authorization_authority: str | None = None,
+) -> dict[str, object]:
+    challenge_opener = no_redirect or browser
+    status, _, challenge_headers, _ = request(challenge_opener, f"{base_url}/bff/login")
+    if status not in (302, 303):
+        fail(f"BFF login did not issue an OIDC challenge (HTTP {status}).")
+    authorization_location = challenge_headers.get("Location")
+    if not authorization_location:
+        fail("BFF OIDC challenge did not contain an authorization redirect.")
+    if expected_authorization_authority:
+        authorization_uri = urlparse(authorization_location)
+        expected_uri = urlparse(expected_authorization_authority)
+        if (
+            authorization_uri.scheme != expected_uri.scheme
+            or authorization_uri.netloc != expected_uri.netloc
+            or authorization_uri.path != expected_uri.path
+        ):
+            fail(
+                "BFF replica did not direct the browser to the expected issuer replica authorization endpoint: "
+                f"{authorization_location}"
+            )
+
+    status, final_url, _, body = request(browser, authorization_location)
     if status != 200 or urlparse(final_url).path != "/test/login":
         fail(f"BFF login did not reach the issuer's POC sign-in form (HTTP {status}, {final_url}).")
 
@@ -389,7 +414,7 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
 
 def verify_bff_process_crash(browser, no_redirect) -> None:
     print("Running BFF replica failover during an in-flight refresh...")
-    login(browser)
+    login(browser, no_redirect=no_redirect)
     csrf_token = get_csrf_token(browser)
     baseline_status, _, _, baseline_body = request(
         build_opener(),
@@ -508,14 +533,19 @@ def main() -> None:
     # Start the browser OIDC flow on the BFF replica. The browser is redirected
     # to the primary issuer, while the replica redeems the code through its own
     # Docker backchannel. The primary BFF must then read the shared session.
-    session = login(browser, BFF_REPLICA)
+    session = login(
+        browser,
+        base_url=BFF_REPLICA,
+        no_redirect=no_redirect,
+        expected_authorization_authority=ISSUER_REPLICA,
+    )
     primary_status, _, _, primary_body = request(browser, f"{BFF}{BFF_SESSION_PATH}")
     if primary_status != 200:
         fail(f"The primary BFF could not read the session created by the replica (HTTP {primary_status}).")
     primary_session = json.loads(primary_body)
     if primary_session.get("authenticated") is not True or primary_session.get("hasServerSideAccessToken") is not True:
         fail("The primary BFF could not recover the replica-created authenticated server-side session.")
-    print("PASS: BFF replica completed interactive OIDC login; primary BFF loaded the shared session.")
+    print("PASS: browser authorization reached the issuer replica; BFF replica completed login and primary BFF loaded the shared session.")
     verify_issuer_session_cookie_replica(browser)
     verify_oidc_token_flow_across_replicas(no_redirect)
     print("PASS: networked OIDC login through the BFF replica created a shared server-side BFF session.")
