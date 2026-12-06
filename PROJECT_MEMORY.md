@@ -16,8 +16,8 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `7f04d94cb357be1873061e304f40faace82092bb` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `77ba983bbe73696a39c2b292ca67428122359788` | Active executable .NET 11 POC; #202 validates two issuer/two BFF processes, bidirectional issuer refresh-token rotation, interactive login initiated by the BFF replica, issuer BCL failover and BFF failover during ambiguous refresh. |
+| `foundation/identity-architecture` | `c9740ce0ef733aed434aa4662fcac63c577013eb` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `poc/openiddict-dotnet11` | `b12221ab4e11659469481d43df7e169db8ad8fe6` | Active executable .NET 11 POC; #202 validates two issuer/two BFF processes, bidirectional issuer refresh-token rotation, interactive login initiated by the BFF replica, issuer BCL failover and BFF failover during ambiguous refresh. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
