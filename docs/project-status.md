@@ -91,7 +91,7 @@ The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization 
 
 - Full POC CI #167 and #168 passed.
 - CI #169 failed because a newly added test asserted against all replay rows in a shared test database; it counted unrelated rows. The test was scoped to its own JTI/session.
-- Full POC CI #170 passed all jobs, including build, protocol/security tests and Aspire smoke: [workflow #170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747), commit `7d3136274e8b4dba9fc23efd554a8816c247c3e4`.
+- Full POC CI #175 passed all jobs: [workflow #175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951), tested commit `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and the Aspire Docker smoke. The networked smoke completed OIDC login, independent OP logout, Logout Token delivery across the Docker network and revocation of the persisted session in the separate BFF container.
 - This remains POC-only. Networked multi-process delivery, process-crash recovery, multi-instance validation, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open.
 
 See the root [Persistent Project Memory](../PROJECT_MEMORY.md) for branch policy, detailed evidence and handoff requirements.
