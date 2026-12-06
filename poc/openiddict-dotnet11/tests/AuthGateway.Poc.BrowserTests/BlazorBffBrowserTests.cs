@@ -177,4 +177,9 @@ public sealed class BlazorBffBrowserTests
 
         await context.CloseAsync();
     }
+    private static string DescribeUrl(string value)
+    {
+        var uri = new Uri(value);
+        return $"{uri.GetLeftPart(UriPartial.Authority)}{uri.AbsolutePath}";
+    }
 }
