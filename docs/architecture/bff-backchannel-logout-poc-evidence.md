@@ -11,6 +11,7 @@
 - Follow-up hardening commit: `51437453ddcb3991a34d1c3d2f6101f864778d7b`, validated by [workflow #168](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648960672) — all jobs passed, including the no-redirect delivery client and retryable unknown-signing-key behavior.
 - The first attempt to add the unknown-key/no-state-mutation test, commit `9df8a79bdcc3dbef22790981d8840676e9b4858b` / workflow [#169](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649388024), exposed an overly broad test assertion against shared test data. The test was scoped to its own JTI and session in commit `7d3136274e8b4dba9fc23efd554a8816c247c3e4`; workflow [#170](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47649548747) passed all jobs, including the original Aspire smoke.
 - Networked multi-container validation was added in commit `73f2ed60ed5ffe6b347ad0adc23cf6c7493d04ab`; workflow [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) passed all jobs, including a full OIDC login followed by direct OP logout and HTTP Logout Token delivery to the separate BFF container. The smoke confirmed that the still-present browser cookie no longer represented an authenticated persisted BFF session.
+- BFF replica continuity was added in commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`; workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) passed all jobs. Aspire started two separate BFF Docker containers sharing the consumer-owned PostgreSQL session database and Data Protection key ring. The second container loaded the same opaque browser cookie and protected ticket created by the first; after OP logout, both instances rejected the persisted session.
 - Earlier full POC validations: [#166](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648237053) and [#161](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47646830323).
 
 This evidence is specific to the isolated POC branch. No package extraction, production migration, deployment or ADR acceptance is implied.
@@ -53,13 +54,14 @@ The PostgreSQL-backed integration suite includes:
 - Lease fencing: a stale worker cannot acknowledge a lease claimed by another worker.
 - Full AppHost/API/BFF build and Aspire health/login smoke test.
 - Networked OP-to-BFF Back-Channel Logout smoke: browser login through the real issuer/BFF containers; direct OP logout; issuer outbox dispatch over the Docker network; BFF token validation and persisted session revocation while the browser cookie remains present.
+- Two-container BFF continuity: a second independent BFF container shares the consumer-owned database and Data Protection key ring, reads the first instance's opaque cookie/ticket, and observes the same session revocation after Back-Channel Logout.
 
-The RP logout integration test still provides compositional coverage by extracting the persisted outbox token and posting it to the in-memory BFF test host; outbox dispatch is separately tested with a controlled HTTP handler. In addition, workflow #175 now verifies the actual outbox dispatcher-to-BFF HTTP delivery across separate API and BFF Docker containers. This proves the networked multi-container happy path and persisted session revocation, but does not prove OS-process crash recovery, multi-replica operation, or every delivery/acknowledgement failure boundary.
+The RP logout integration test still provides compositional coverage by extracting the persisted outbox token and posting it to the in-memory BFF test host; outbox dispatch is separately tested with a controlled HTTP handler. Workflow #175 verifies the actual outbox dispatcher-to-BFF HTTP delivery across separate API and BFF Docker containers. Workflow #179 additionally verifies that two separate BFF containers sharing their consumer-owned database and Data Protection key ring can read the same session and both observe its revocation. This proves the networked happy path and cross-container BFF session continuity, but not OS-process crash recovery, multiple issuer replicas, BFF process-kill recovery during active requests, or every delivery/acknowledgement failure boundary.
 
 ## Outstanding gates before production consideration
 
 1. Exercise OS-process termination at each boundary: before delivery, during HTTP delivery, after RP commit but before response, and after response but before issuer acknowledgement.
-2. Validate recovery with multiple independently running issuer and BFF processes sharing their respective durable databases.
+2. Validate recovery with multiple independently running issuer processes sharing the issuer database; separately test BFF process termination and restart while requests/refresh operations are active. CI #179 proves two BFF containers can share sessions and observe revocation, not crash recovery.
 3. Test signing-key rollover with overlapping JWKS keys and unknown `kid`, including metadata refresh timing versus Logout Token expiry.
 4. Define governed client registration for `backchannel_logout_uri`: HTTPS requirements, redirect prohibition, DNS/IP/SSRF protections, private-network policy and endpoint-change audit.
 5. Define production outbox/replay retention, deletion, dead-letter inspection, metrics, alerting and operational replay procedures. The POC currently retains outbox metadata; production retention must be explicit.
@@ -73,6 +75,6 @@ The RP logout integration test still provides compositional coverage by extracti
 
 - This POC does not implement a production client-registration UI or governance workflow.
 - It does not provide a production multi-tenant SSRF defense for administrator-configured callback URLs.
-- It does not prove OS-process crash recovery or multi-replica operation.
+- It does not prove OS-process crash recovery, multiple issuer replicas, or BFF process-kill recovery during active requests. BFF session continuity/revocation across two containers is covered by CI #179.
 - It does not establish production database schema, migration ownership, key management, observability or retention policy.
 - It does not authorize package publication, production deployment, merge to the architecture branch or acceptance of proposed ADRs.
