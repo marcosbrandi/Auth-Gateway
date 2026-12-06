@@ -18,7 +18,8 @@ public static class PocAuthorizationEndpoints
         this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapMethods("/connect/authorize", ["GET", "POST"], async (
-            HttpContext context) =>
+            HttpContext context,
+            PocDbContext database) =>
         {
             var request = context.GetOpenIddictServerRequest()
                 ?? throw new InvalidOperationException("The OpenID Connect request is unavailable.");
@@ -53,15 +54,40 @@ public static class PocAuthorizationEndpoints
                 .SetDestinations(Destinations.IdentityToken));
             identity.SetScopes(request.GetScopes());
 
+            var existingAssociation = await database.OpClientSessions.FindAsync(sessionId, request.ClientId!);
+            if (existingAssociation is null)
+            {
+                database.OpClientSessions.Add(new PocOpClientSessionRecord
+                {
+                    SessionId = sessionId,
+                    ClientId = request.ClientId!,
+                    Subject = subject,
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+                await database.SaveChangesAsync();
+            }
+
             return Results.SignIn(
                 new ClaimsPrincipal(identity),
                 authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         });
 
-        endpoints.MapMethods("/connect/logout", ["GET", "POST"], async (HttpContext context) =>
+        endpoints.MapMethods("/connect/logout", ["GET", "POST"], async (HttpContext context, PocDbContext database) =>
         {
             // OpenIddict has already validated the end-session request, including
             // client ownership and the registered post-logout redirect URI.
+            var authentication = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            var sessionId = authentication.Principal?.FindFirstValue("sid");
+            if (!string.IsNullOrWhiteSpace(sessionId))
+            {
+                var session = await database.OpSessions.SingleOrDefaultAsync(item => item.SessionId == sessionId);
+                if (session is not null && session.RevokedAt is null)
+                {
+                    session.RevokedAt = DateTimeOffset.UtcNow;
+                    await database.SaveChangesAsync();
+                }
+            }
+
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.SignOut(
                 new AuthenticationProperties(),
@@ -99,7 +125,7 @@ public static class PocAuthorizationEndpoints
             return Results.Content(html, "text/html", Encoding.UTF8);
         });
 
-        endpoints.MapPost("/test/login", async (HttpContext context, IAntiforgery antiforgery) =>
+        endpoints.MapPost("/test/login", async (HttpContext context, IAntiforgery antiforgery, PocDbContext database) =>
         {
             try
             {
@@ -132,7 +158,15 @@ public static class PocAuthorizationEndpoints
                 CookieAuthenticationDefaults.AuthenticationScheme);
             identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, "poc-user-1"));
             identity.AddClaim(new Claim(ClaimTypes.Name, "POC User"));
-            identity.AddClaim(new Claim("sid", Guid.NewGuid().ToString("N")));
+            var sessionId = Guid.NewGuid().ToString("N");
+            identity.AddClaim(new Claim("sid", sessionId));
+            database.OpSessions.Add(new PocOpSessionRecord
+            {
+                SessionId = sessionId,
+                Subject = "poc-user-1",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
 
             await context.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
