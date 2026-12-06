@@ -9,6 +9,9 @@ public sealed class PocDbContext(DbContextOptions<PocDbContext> options)
 
     public DbSet<PocOpClientSessionRecord> OpClientSessions => Set<PocOpClientSessionRecord>();
 
+    public DbSet<PocBackchannelLogoutOutboxRecord> BackchannelLogoutOutbox =>
+        Set<PocBackchannelLogoutOutboxRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -28,8 +31,24 @@ public sealed class PocDbContext(DbContextOptions<PocDbContext> options)
             entity.HasKey(session => new { session.SessionId, session.ClientId });
             entity.Property(session => session.SessionId).HasMaxLength(64);
             entity.Property(session => session.ClientId).HasMaxLength(200);
+            entity.Property(session => session.BackchannelLogoutUri).HasMaxLength(1000);
             entity.Property(session => session.Subject).HasMaxLength(500).IsRequired();
             entity.HasIndex(session => new { session.ClientId, session.Subject });
+        });
+
+        modelBuilder.Entity<PocBackchannelLogoutOutboxRecord>(entity =>
+        {
+            entity.ToTable("poc_backchannel_logout_outbox");
+            entity.HasKey(record => record.Id);
+            entity.Property(record => record.ClientId).HasMaxLength(200).IsRequired();
+            entity.Property(record => record.SessionId).HasMaxLength(64).IsRequired();
+            entity.Property(record => record.Endpoint).HasMaxLength(1000).IsRequired();
+            entity.Property(record => record.LogoutToken).IsRequired();
+            entity.Property(record => record.TokenId).HasMaxLength(200).IsRequired();
+            entity.Property(record => record.Status).HasMaxLength(40).IsRequired();
+            entity.Property(record => record.LastError).HasMaxLength(200);
+            entity.HasIndex(record => new { record.Status, record.NextAttemptAt });
+            entity.HasIndex(record => new { record.SessionId, record.ClientId }).IsUnique();
         });
     }
 }

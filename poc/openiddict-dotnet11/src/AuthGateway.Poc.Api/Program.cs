@@ -4,6 +4,7 @@ using AuthGateway.Poc.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
+using AuthGateway.Poc.Api.Persistence;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -15,6 +16,15 @@ var connectionString = builder.Configuration.GetConnectionString("authgateway-po
 
 var issuer = builder.Configuration["OpenIddict:Issuer"]
     ?? "http://localhost:7001/";
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PocLogoutTokenFactory>();
+builder.Services.AddHttpClient("backchannel-logout", client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
+if (builder.Configuration.GetValue<bool>("BackchannelLogout:DispatchEnabled"))
+{
+    builder.Services.AddHostedService<PocBackchannelLogoutDispatcher>();
+}
 
 builder.Services.AddDbContext<PocDbContext>(options =>
 {

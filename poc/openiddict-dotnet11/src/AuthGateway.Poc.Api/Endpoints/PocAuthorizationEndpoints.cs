@@ -21,7 +21,8 @@ public static class PocAuthorizationEndpoints
     {
         endpoints.MapMethods("/connect/authorize", ["GET", "POST"], async (
             HttpContext context,
-            PocDbContext database) =>
+            PocDbContext database,
+            IConfiguration configuration) =>
         {
             var request = context.GetOpenIddictServerRequest()
                 ?? throw new InvalidOperationException("The OpenID Connect request is unavailable.");
@@ -56,6 +57,16 @@ public static class PocAuthorizationEndpoints
                 .SetDestinations(Destinations.IdentityToken));
             identity.SetScopes(request.GetScopes());
 
+            var backchannelLogoutUri = configuration[$"BackchannelLogout:Clients:{request.ClientId}"];
+            if (!string.IsNullOrWhiteSpace(backchannelLogoutUri) &&
+                (!Uri.TryCreate(backchannelLogoutUri, UriKind.Absolute, out var parsedUri) ||
+                 (parsedUri.Scheme != Uri.UriSchemeHttps && parsedUri.Scheme != Uri.UriSchemeHttp) ||
+                 !string.IsNullOrEmpty(parsedUri.UserInfo)))
+            {
+                throw new InvalidOperationException(
+                    "The configured back-channel logout URI must be an absolute HTTP(S) URI without user information.");
+            }
+
             var existingAssociation = await database.OpClientSessions.FindAsync(sessionId, request.ClientId!);
             if (existingAssociation is null)
             {
@@ -64,8 +75,14 @@ public static class PocAuthorizationEndpoints
                     SessionId = sessionId,
                     ClientId = request.ClientId!,
                     Subject = subject,
+                    BackchannelLogoutUri = backchannelLogoutUri,
                     CreatedAt = DateTimeOffset.UtcNow
                 });
+                await database.SaveChangesAsync();
+            }
+            else if (!string.Equals(existingAssociation.BackchannelLogoutUri, backchannelLogoutUri, StringComparison.Ordinal))
+            {
+                existingAssociation.BackchannelLogoutUri = backchannelLogoutUri;
                 await database.SaveChangesAsync();
             }
 
@@ -74,7 +91,10 @@ public static class PocAuthorizationEndpoints
                 authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         });
 
-        endpoints.MapMethods("/connect/logout", ["GET", "POST"], async (HttpContext context, PocDbContext database) =>
+        endpoints.MapMethods("/connect/logout", ["GET", "POST"], async (
+            HttpContext context,
+            PocDbContext database,
+            PocLogoutTokenFactory logoutTokenFactory) =>
         {
             // OpenIddict has already validated the end-session request, including
             // client ownership and the registered post-logout redirect URI.
@@ -85,7 +105,33 @@ public static class PocAuthorizationEndpoints
                 var session = await database.OpSessions.SingleOrDefaultAsync(item => item.SessionId == sessionId);
                 if (session is not null && session.RevokedAt is null)
                 {
-                    session.RevokedAt = DateTimeOffset.UtcNow;
+                    var now = DateTimeOffset.UtcNow;
+                    var associations = await database.OpClientSessions
+                        .Where(item => item.SessionId == sessionId)
+                        .ToListAsync();
+                    foreach (var association in associations.Where(item =>
+                        !string.IsNullOrWhiteSpace(item.BackchannelLogoutUri)))
+                    {
+                        var generated = logoutTokenFactory.Create(
+                            association.ClientId,
+                            association.Subject,
+                            sessionId);
+                        database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+                        {
+                            Id = Guid.NewGuid(),
+                            SessionId = sessionId,
+                            ClientId = association.ClientId,
+                            Endpoint = association.BackchannelLogoutUri!,
+                            LogoutToken = generated.Token,
+                            TokenId = generated.TokenId,
+                            Status = PocBackchannelLogoutOutboxStates.Pending,
+                            Attempts = 0,
+                            NextAttemptAt = now,
+                            CreatedAt = now
+                        });
+                    }
+
+                    session.RevokedAt = now;
                     await database.SaveChangesAsync();
                 }
             }
