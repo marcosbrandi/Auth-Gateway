@@ -94,3 +94,12 @@ The POC advertises the OpenIddict end-session endpoint, validates registered pos
 The end-to-end test verifies missing-CSRF rejection, invalid post-logout URI rejection, local revocation before OP redirect, presence of the ID Token hint/registered callback/state, and that the callback leaves the browser signed out. Workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) passed all build, protocol/security and Aspire smoke jobs on 2026-12-05.
 
 The RP-Initiated Logout endpoint itself is a separate flow and does not perform Back-Channel Logout or issuer refresh-token revocation. The POC implements Back-Channel Logout separately (see the issuer/BFF implementation review and CI #175/#179 evidence). Production state/key persistence remains out of scope; the implementation is disposable POC code.
+
+
+## Blazor WebAssembly browser proof
+
+The BFF now serves a disposable same-origin Blazor WebAssembly client from the BFF host. The client uses the .NET browser HTTP API `SetBrowserRequestCredentials(BrowserRequestCredentials.Include)` and keeps the antiforgery request token in component memory. The BFF session cookie is configured as Secure, HttpOnly, SameSite=Lax and host-only. An anonymous-safe `GET /bff/browser/session` returns only authentication state and display name; the protected diagnostic `/bff/session` remains unchanged.
+
+A real Chromium scenario was added in `tests/AuthGateway.Poc.BrowserTests` using Playwright for .NET. It exercises browser navigation through the BFF replica and issuer replica, cookie inspection, absence of browser token-endpoint requests and token fields in BFF responses, browser storage, refresh, reload, CSRF rejection and local logout. It is a disposable proof, not a reusable package or production hosting decision.
+
+Workflow [#211](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47685867315) is running on exact commit `2c28bb62e2977534cfa48ec11cb3d723484957d7`. **No browser integration pass is claimed until the Chromium test and full workflow complete successfully.**
