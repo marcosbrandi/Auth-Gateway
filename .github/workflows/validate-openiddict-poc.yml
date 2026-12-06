@@ -164,6 +164,7 @@ jobs:
           fi
 
           curl -fsS http://localhost:7001/health/live
+          curl -fsS http://localhost:7005/health/live
           curl -fsS http://localhost:7002/health/live
           curl -fsS http://localhost:7004/health/live
           LOGIN_STATUS=$(curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o "$RUNNER_TEMP/bff-login.body" -w '%{http_code}' http://localhost:7002/bff/login)

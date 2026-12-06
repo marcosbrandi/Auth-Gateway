@@ -373,6 +373,7 @@ def main() -> None:
     no_redirect = build_opener(HTTPCookieProcessor(cookies), NoRedirectHandler())
 
     session = login(browser)
+    verify_issuer_session_cookie_replica(browser)
     print("PASS: networked OIDC login created a server-side BFF session.")
 
     # The browser cookie is host-only, not port-scoped. A separate BFF process

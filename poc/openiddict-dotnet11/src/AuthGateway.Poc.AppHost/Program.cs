@@ -29,7 +29,7 @@ var api = builder.AddDockerfile("authgateway-poc-api", "../AuthGateway.Poc.Api")
 // A second issuer process shares the issuer database, Data Protection key ring and
 // signing/encryption credentials. Both dispatchers compete for the same durable
 // outbox; lease fencing must ensure only one sends a given delivery at a time.
-var apiReplica = builder.AddDockerfile("authgateway-poc-api-replica", "../AuthGateway.Poc.Api")
+builder.AddDockerfile("authgateway-poc-api-replica", "../AuthGateway.Poc.Api")
     .WithHttpEndpoint(port: 7005, targetPort: 8080, name: "http")
     .WithHttpHealthCheck("/health/live")
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
