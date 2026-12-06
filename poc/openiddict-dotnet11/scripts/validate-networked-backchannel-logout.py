@@ -114,8 +114,8 @@ def login(browser) -> dict[str, object]:
     return session
 
 
-def get_csrf_token(opener) -> str:
-    status, _, _, body = request(opener, f"{BFF}/bff/csrf")
+def get_csrf_token(opener, base_url: str = BFF) -> str:
+    status, _, _, body = request(opener, f"{base_url}/bff/csrf")
     if status != 200:
         fail(f"Could not obtain the BFF antiforgery token (HTTP {status}).")
     try:
@@ -363,7 +363,7 @@ def verify_issuer_outbox_ack_crash(no_redirect) -> None:
     )
 
 def verify_bff_process_crash(browser, no_redirect) -> None:
-    print("Running BFF process-kill recovery during an in-flight refresh...")
+    print("Running BFF replica failover during an in-flight refresh...")
     login(browser)
     csrf_token = get_csrf_token(browser)
     executor = ThreadPoolExecutor(max_workers=1)
@@ -375,8 +375,6 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
         {"X-CSRF-TOKEN": csrf_token},
     )
     try:
-        # Pending means OpenIddict has rotated the refresh token, but the
-        # successful HTTP response is still buffered at the issuer.
         state_opener = build_opener()
         deadline = time.monotonic() + 25
         state = {}
@@ -389,35 +387,51 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
             time.sleep(1)
         else:
             fail("The issuer never reached the post-rotation/pre-response delay window.")
-
         if state.get("refreshResponses") != 1:
-            fail(f"Expected exactly one processed refresh response before killing the BFF; got {state}.")
+            fail(f"Expected exactly one processed refresh response before stopping the BFF; got {state}.")
 
         running_containers = subprocess.run(
             ["docker", "ps", "--format", "{{.ID}} {{.Names}}"],
-            check=True,
-            capture_output=True,
-            text=True,
+            check=True, capture_output=True, text=True,
         ).stdout.splitlines()
         primary_bff_containers = [
-            parts[0]
-            for line in running_containers
+            parts[0] for line in running_containers
             if len(parts := line.split(maxsplit=1)) == 2
             and parts[1].startswith("authgateway-poc-bff-")
             and not parts[1].startswith("authgateway-poc-bff-replica-")
         ]
         if len(primary_bff_containers) != 1:
-            fail(
-                "Expected exactly one primary Aspire BFF container by resource name; "
-                f"found {len(primary_bff_containers)}."
-            )
+            fail(f"Expected exactly one primary Aspire BFF container; found {len(primary_bff_containers)}.")
         container_id = primary_bff_containers[0]
-        subprocess.run(["docker", "kill", container_id], check=True, capture_output=True, text=True)
+        subprocess.run(
+            ["docker", "stop", "--time", "1", container_id],
+            check=True, capture_output=True, text=True,
+        )
         try:
             refresh_future.result(timeout=5)
         except Exception:
-            # A reset/closed client connection is expected after killing the host.
             pass
+
+        # Keep the primary stopped while the surviving replica takes over the
+        # shared session after the 45-second lease expires.
+        time.sleep(46)
+        retry_csrf = get_csrf_token(browser, BFF_REPLICA)
+        retry_status, _, _, _ = request(
+            no_redirect, f"{BFF_REPLICA}/bff/refresh", {}, {"X-CSRF-TOKEN": retry_csrf},
+        )
+        if retry_status != 401:
+            fail(f"Expected the surviving BFF replica to require reauthentication; got HTTP {retry_status}.")
+
+        status, _, _, state_body = request(build_opener(), f"{ISSUER}/test/refresh-response-state")
+        final_state = json.loads(state_body) if status == 200 else {}
+        if final_state.get("refreshResponses") != 1:
+            fail(f"The BFF replica appears to have replayed the consumed refresh token: {final_state}.")
+
+        replica_session_status, _, replica_session_headers, _ = request(
+            no_redirect, f"{BFF_REPLICA}{BFF_SESSION_PATH}",
+        )
+        if replica_session_status != 302 or "/connect/authorize" not in replica_session_headers.get("Location", ""):
+            fail("The BFF replica did not invalidate the ambiguous refresh session.")
 
         subprocess.run(["docker", "start", container_id], check=True, capture_output=True, text=True)
         healthy = False
@@ -429,39 +443,22 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
                     healthy = True
                     break
             except (URLError, TimeoutError, OSError):
-                # The Docker port proxy can briefly reset connections while the
-                # restarted container is still accepting requests.
                 pass
             time.sleep(1)
         if not healthy:
-            fail("The primary BFF container did not recover after being killed and restarted.")
+            fail("The primary BFF container did not recover after restart.")
 
-        # The lease is 45 seconds. Once it expires, a dispatched refresh with no
-        # persisted successor must require reauthentication, never become Ready.
-        time.sleep(46)
-        retry_csrf = get_csrf_token(browser)
-        retry_status, _, _, _ = request(
-            no_redirect,
-            f"{BFF}/bff/refresh",
-            {},
-            {"X-CSRF-TOKEN": retry_csrf},
+        primary_session_status, _, primary_session_headers, _ = request(
+            no_redirect, f"{BFF}{BFF_SESSION_PATH}",
         )
-        if retry_status != 401:
-            fail(f"Expected reauthentication after ambiguous dispatched refresh recovery; got HTTP {retry_status}.")
+        if primary_session_status != 302 or "/connect/authorize" not in primary_session_headers.get("Location", ""):
+            fail("The restarted primary BFF did not observe the replica's shared session invalidation.")
 
-        status, _, _, state_body = request(build_opener(), f"{ISSUER}/test/refresh-response-state")
-        final_state = json.loads(state_body) if status == 200 else {}
-        if final_state.get("refreshResponses") != 1:
-            fail(f"The restarted BFF appears to have retried the consumed refresh token: {final_state}.")
-
-        session_status, _, session_headers, _ = request(
-            no_redirect,
-            f"{BFF}{BFF_SESSION_PATH}",
+        print(
+            "PASS: after primary BFF termination, the replica took over the expired session lease, "
+            "did not replay the consumed refresh token, invalidated the shared session, and the primary "
+            "observed that state after restart."
         )
-        if session_status != 302 or "/connect/authorize" not in session_headers.get("Location", ""):
-            fail("The ambiguous refresh session was not invalidated after recovery.")
-
-        print("PASS: a killed BFF did not replay the consumed refresh token; the restarted instance required reauthentication.")
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
 
