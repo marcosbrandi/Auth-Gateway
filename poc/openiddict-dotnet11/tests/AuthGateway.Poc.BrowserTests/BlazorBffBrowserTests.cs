@@ -160,8 +160,20 @@ public sealed class BlazorBffBrowserTests
             "The BFF client must not persist tokens or session state in browser storage.");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Test missing-CSRF rejection" }).ClickAsync();
-        await page.GetByText("Missing-CSRF logout rejected: HTTP 400.", new() { Exact = true })
-            .WaitForAsync(new() { Timeout = 10_000 });
+        try
+        {
+            await page.GetByText("Missing-CSRF logout rejected: HTTP 400.", new() { Exact = true })
+                .WaitForAsync(new() { Timeout = 10_000 });
+        }
+        catch (TimeoutException)
+        {
+            Console.WriteLine($"Browser CSRF diagnostic: URL={DescribeUrl(page.Url)}");
+            Console.WriteLine($"Browser CSRF diagnostic: body={await page.Locator("body").InnerTextAsync()}");
+            Console.WriteLine($"Browser CSRF diagnostic: requests={string.Join(" | ", browserRequests)}");
+            Console.WriteLine($"Browser CSRF diagnostic: responses={string.Join(" | ", browserResponses)}");
+            Console.WriteLine($"Browser CSRF diagnostic: failures={string.Join(" | ", browserFailures)}");
+            throw;
+        }
         Assert.IsTrue(await page.GetByText("Authenticated as POC User", new() { Exact = true }).IsVisibleAsync(),
             "A rejected unsafe request must not mutate the authenticated session.");
 
