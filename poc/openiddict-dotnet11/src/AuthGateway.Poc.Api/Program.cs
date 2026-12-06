@@ -74,6 +74,30 @@ builder.Services
         options.ReturnUrlParameter = "returnUrl";
         options.SlidingExpiration = false;
         options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var sessionId = context.Principal?.FindFirst("sid")?.Value;
+            if (string.IsNullOrWhiteSpace(sessionId))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            var database = context.HttpContext.RequestServices
+                .GetRequiredService<PocDbContext>();
+            var session = await database.OpSessions
+                .AsNoTracking()
+                .SingleOrDefaultAsync(item => item.SessionId == sessionId);
+
+            if (session is null || session.RevokedAt is not null)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
