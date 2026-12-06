@@ -159,6 +159,12 @@ public sealed class BlazorBffBrowserTests
         Assert.AreEqual(0, browserStorageEntries,
             "The BFF client must not persist tokens or session state in browser storage.");
 
+        await page.GetByRole(AriaRole.Button, new() { Name = "Test missing-CSRF rejection" }).ClickAsync();
+        await page.GetByText("Missing-CSRF logout rejected: HTTP 400.", new() { Exact = true })
+            .WaitForAsync(new() { Timeout = 10_000 });
+        Assert.IsTrue(await page.GetByText("Authenticated as POC User", new() { Exact = true }).IsVisibleAsync(),
+            "A rejected unsafe request must not mutate the authenticated session.");
+
         await page.GetByRole(AriaRole.Button, new() { Name = "Refresh session" }).ClickAsync();
         try
         {
@@ -184,12 +190,6 @@ public sealed class BlazorBffBrowserTests
         await page.ReloadAsync();
         await page.GetByText("Authenticated as POC User", new() { Exact = true })
             .WaitForAsync(new() { Timeout = 15_000 });
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "Test missing-CSRF rejection" }).ClickAsync();
-        await page.GetByText("Missing-CSRF logout rejected: HTTP 400.", new() { Exact = true })
-            .WaitForAsync();
-        Assert.IsTrue(await page.GetByText("Authenticated as POC User", new() { Exact = true }).IsVisibleAsync(),
-            "A rejected unsafe request must not mutate the authenticated session.");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
         await page.GetByText("Not signed in", new() { Exact = true })
