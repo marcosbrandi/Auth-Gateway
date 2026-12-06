@@ -71,7 +71,7 @@ The multi-host tests create independent `WebApplicationFactory` host instances t
 
 - This is a POC, not the reusable `AuthGateway.Bff` package or `AuthGateway.Templates` template.
 - `EnsureCreated` is used only for disposable local/CI databases. No production migration or schema is defined.
-- RP-Initiated Logout is now implemented as a separate OIDC flow in the POC and passed end-to-end CI validation in run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381). Local session revocation occurs before the OP redirect. Back-Channel Logout remains unimplemented. The POC does not implement refresh-token revocation at the issuer on local logout.
+- RP-Initiated Logout is implemented as a separate OIDC flow and passed end-to-end CI validation in run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381). Local session revocation occurs before the OP redirect. Back-Channel Logout is also implemented in the POC: the issuer persists and dispatches signed Logout Tokens through a durable outbox, and the BFF validates replay-safe tokens and revokes only matching consumer sessions. The networked Aspire smoke now exercises this issuer-to-BFF HTTP path. The POC does not implement refresh-token revocation at the issuer on local logout.
 - No custom idempotency extension, generic retry window or automatic retry after an ambiguous refresh outcome is implemented.
 - The Data Protection key ring is persisted but not encrypted with a production key-encryption mechanism.
 - No production key rotation, retention cleanup, distributed database failover or disaster-recovery exercise has been performed.
