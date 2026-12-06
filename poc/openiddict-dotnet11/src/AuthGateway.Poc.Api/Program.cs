@@ -1,4 +1,5 @@
 using AuthGateway.Poc.Api.Data;
+using Microsoft.AspNetCore.Authentication;
 using AuthGateway.Poc.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
