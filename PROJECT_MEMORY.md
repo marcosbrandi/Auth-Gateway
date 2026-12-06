@@ -16,8 +16,8 @@ This snapshot was reconciled against live GitHub refs on 2026-12-06 after the cr
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `c2c9fdeb66aaacb373ae611e224855bc1cad4686` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `738cbffe2bb6325a0f2142cd516dfcdeccd6df4b` | Active executable POC; #201 validates interactive login through BFF replica, cross-instance token redemption, issuer BCL failover and BFF failover during ambiguous refresh. |
+| `foundation/identity-architecture` | `7f04d94cb357be1873061e304f40faace82092bb` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `poc/openiddict-dotnet11` | `b12221ab4e11659469481d43df7e169db8ad8fe6` | Active executable POC; #201 validates interactive login through BFF replica, cross-instance token redemption, issuer BCL failover and BFF failover during ambiguous refresh. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
