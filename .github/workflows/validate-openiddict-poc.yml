@@ -198,4 +198,4 @@ jobs:
             dotnet test tests/AuthGateway.Poc.BrowserTests/AuthGateway.Poc.BrowserTests.csproj \
               --configuration Release \
               --no-restore \
-              --logger "console;verbosity=normal"
+              --output normal
