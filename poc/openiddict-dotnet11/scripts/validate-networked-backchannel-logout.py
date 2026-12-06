@@ -189,7 +189,9 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
                 if status == 200:
                     healthy = True
                     break
-            except (URLError, TimeoutError):
+            except (URLError, TimeoutError, OSError):
+                # The Docker port proxy can briefly reset connections while the
+                # restarted container is still accepting requests.
                 pass
             time.sleep(1)
         if not healthy:
