@@ -6,7 +6,7 @@ Auth-Gateway is intended to provide one trusted authentication authority for app
 
 Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** production OIDC issuer, consumer packages, public registration and Google/GitHub federation are not yet delivered. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest recorded full CI validation is #170. This POC is isolated evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
+> **Current state:** production OIDC issuer, consumer packages, public registration and Google/GitHub federation are not yet delivered. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest recorded full CI validation is #175, including a networked issuer-to-BFF Back-Channel Logout smoke test. This POC is isolated evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
 ## What Auth-Gateway provides
 
