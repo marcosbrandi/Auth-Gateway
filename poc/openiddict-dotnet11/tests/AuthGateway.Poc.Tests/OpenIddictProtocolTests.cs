@@ -1320,7 +1320,7 @@ public sealed class OpenIddictProtocolTests
         {
             var deliveredRequest = await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
             var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
-            BffBackchannelLogoutOutboxRecord? persisted = null;
+            PocBackchannelLogoutOutboxRecord? persisted = null;
             while (DateTimeOffset.UtcNow < deadline)
             {
                 await using var pollScope = _factory.Services.CreateAsyncScope();
