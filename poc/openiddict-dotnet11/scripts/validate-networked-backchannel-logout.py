@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
+import secrets
 import subprocess
 import sys
 import time
@@ -11,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import (
     HTTPRedirectHandler,
     HTTPCookieProcessor,
@@ -137,6 +140,122 @@ def verify_issuer_session_cookie_replica(browser) -> None:
     if primary.get("sessionId") != replica.get("sessionId"):
         fail("Issuer instances did not decrypt the same authenticated session cookie.")
     print("PASS: both issuer instances decrypted the same persisted issuer session cookie.")
+
+
+def verify_oidc_token_flow_across_replicas(browser, no_redirect) -> None:
+    print("Running authorization-code and refresh-token flow across issuer replicas...")
+    redirect_uri = "http://localhost:7002/signin-oidc"
+    code_verifier = secrets.token_urlsafe(32)
+    code_challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(code_verifier.encode("utf-8")).digest()
+    ).rstrip(b"=").decode("ascii")
+    expected_state = secrets.token_urlsafe(24)
+    parameters = {
+        "client_id": CLIENT_ID,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "response_mode": "query",
+        "scope": "openid profile offline_access",
+        "state": expected_state,
+        "nonce": secrets.token_urlsafe(24),
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256",
+    }
+    authorization_status, _, authorization_headers, _ = request(
+        no_redirect,
+        f"{ISSUER_REPLICA}/connect/authorize?{urlencode(parameters)}",
+    )
+    if authorization_status not in (302, 303):
+        fail(f"Issuer replica authorization endpoint returned HTTP {authorization_status}.")
+    location = authorization_headers.get("Location")
+    if not location:
+        fail("Issuer replica authorization response did not contain a redirect.")
+    callback = urlparse(location)
+    callback_parameters = parse_qs(callback.query)
+    code_values = callback_parameters.get("code")
+    state_values = callback_parameters.get("state")
+    if callback.path != "/signin-oidc" or not code_values:
+        fail(f"Issuer replica did not return an authorization code to the registered callback: {location}")
+    if not state_values or state_values[0] != expected_state:
+        fail("Issuer replica authorization response did not preserve the client state.")
+    authorization_code = code_values[0]
+
+    client_credentials = {
+        "client_id": CLIENT_ID,
+        "client_secret": "poc-bff-secret",
+    }
+    code_status, _, _, code_body = request(
+        no_redirect,
+        f"{ISSUER}/connect/token",
+        {
+            **client_credentials,
+            "grant_type": "authorization_code",
+            "code": authorization_code,
+            "redirect_uri": redirect_uri,
+            "code_verifier": code_verifier,
+        },
+    )
+    if code_status != 200:
+        fail(
+            "The primary issuer could not redeem the authorization code issued by the replica: "
+            f"HTTP {code_status}, {code_body.decode('utf-8', errors='replace')[:1000]}"
+        )
+    try:
+        token_response = json.loads(code_body)
+    except json.JSONDecodeError:
+        fail("Primary issuer token endpoint did not return JSON for the authorization-code exchange.")
+    refresh_token = token_response.get("refresh_token")
+    if not refresh_token:
+        fail("Cross-replica authorization-code exchange did not return a refresh token.")
+
+    replica_refresh_status, _, _, replica_refresh_body = request(
+        no_redirect,
+        f"{ISSUER_REPLICA}/connect/token",
+        {
+            **client_credentials,
+            "grant_type": "refresh_token",
+            "refresh_token": refresh_token,
+        },
+    )
+    if replica_refresh_status != 200:
+        fail(
+            "The issuer replica could not redeem the refresh token created by the primary: "
+            f"HTTP {replica_refresh_status}, {replica_refresh_body.decode('utf-8', errors='replace')[:1000]}"
+        )
+    try:
+        replica_refresh_response = json.loads(replica_refresh_body)
+    except json.JSONDecodeError:
+        fail("Issuer replica refresh endpoint did not return JSON.")
+    rotated_refresh_token = replica_refresh_response.get("refresh_token")
+    if not rotated_refresh_token or rotated_refresh_token == refresh_token:
+        fail("Issuer replica did not rotate the shared refresh-token family.")
+
+    primary_refresh_status, _, _, primary_refresh_body = request(
+        no_redirect,
+        f"{ISSUER}/connect/token",
+        {
+            **client_credentials,
+            "grant_type": "refresh_token",
+            "refresh_token": rotated_refresh_token,
+        },
+    )
+    if primary_refresh_status != 200:
+        fail(
+            "The primary issuer could not redeem the refresh token rotated by the replica: "
+            f"HTTP {primary_refresh_status}, {primary_refresh_body.decode('utf-8', errors='replace')[:1000]}"
+        )
+    try:
+        primary_refresh_response = json.loads(primary_refresh_body)
+    except json.JSONDecodeError:
+        fail("Primary issuer refresh endpoint did not return JSON.")
+    final_refresh_token = primary_refresh_response.get("refresh_token")
+    if not final_refresh_token or final_refresh_token == rotated_refresh_token:
+        fail("Primary issuer did not rotate the refresh token issued by the replica.")
+
+    print(
+        "PASS: authorization code issued by the replica was redeemed by the primary; "
+        "refresh tokens were rotated successfully in both directions."
+    )
 
 
 def verify_issuer_outbox_ack_crash(no_redirect) -> None:
@@ -374,6 +493,7 @@ def main() -> None:
 
     session = login(browser)
     verify_issuer_session_cookie_replica(browser)
+    verify_oidc_token_flow_across_replicas(browser, no_redirect)
     print("PASS: networked OIDC login created a server-side BFF session.")
 
     # The browser cookie is host-only, not port-scoped. A separate BFF process
