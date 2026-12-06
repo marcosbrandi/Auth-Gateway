@@ -1268,6 +1268,34 @@ public sealed class OpenIddictProtocolTests
                 "Replay protection must be retained until the signed Logout Token can no longer be accepted.");
         }
 
+        var longLivedToken = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "https://localhost/",
+            Audience = "rockpedia-bff-poc",
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.AddSeconds(-1).UtcDateTime,
+            Expires = now.AddMinutes(10).UtcDateTime,
+            TokenType = "logout+jwt",
+            SigningCredentials = signingCredentials,
+            Claims = new Dictionary<string, object>
+            {
+                ["jti"] = Guid.NewGuid().ToString("N"),
+                ["sub"] = "poc-user-1",
+                ["sid"] = "bcl-target-sid",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] = new Dictionary<string, object>()
+                }
+            }
+        });
+        using var longLivedDelivery = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = longLivedToken
+        });
+        using var longLivedResponse = await bffClient.PostAsync("/bff/backchannel-logout", longLivedDelivery);
+        Assert.AreEqual(HttpStatusCode.BadRequest, longLivedResponse.StatusCode,
+            "The consumer must reject Logout Tokens with an excessive lifetime.");
+
         using var replay = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["logout_token"] = logoutToken
@@ -1621,6 +1649,146 @@ public sealed class OpenIddictProtocolTests
     private sealed class FixedHttpClientFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;
+    }
+
+    [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_StaleLeaseCannotAcknowledgeAfterAnotherWorkerClaims()
+    {
+        var outboxId = Guid.NewGuid();
+        var replacementLeaseId = Guid.NewGuid();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "lease-fencing-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = "opaque-test-logout-token",
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2),
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
+        }
+
+        var handler = new LeaseReplacingDeliveryHandler(async cancellationToken =>
+        {
+            await using var scope = _factory.Services.CreateAsyncScope();
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            await database.BackchannelLogoutOutbox
+                .Where(record => record.Id == outboxId)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(record => record.Status, PocBackchannelLogoutOutboxStates.Processing)
+                    .SetProperty(record => record.LeaseId, (Guid?)replacementLeaseId)
+                    .SetProperty(record => record.LeaseExpiresAt, DateTimeOffset.UtcNow.AddMinutes(1)),
+                    cancellationToken);
+        });
+        using var httpClient = new HttpClient(handler);
+        var dispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(httpClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            await handler.RequestReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await using var verifyScope = _factory.Services.CreateAsyncScope();
+            var database = verifyScope.ServiceProvider.GetRequiredService<PocDbContext>();
+            var persisted = await database.BackchannelLogoutOutbox.AsNoTracking()
+                .SingleAsync(record => record.Id == outboxId);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Processing, persisted.Status);
+            Assert.AreEqual(replacementLeaseId, persisted.LeaseId,
+                "A worker whose lease was replaced must not acknowledge another worker's delivery.");
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class LeaseReplacingDeliveryHandler(
+        Func<CancellationToken, Task> replaceLease) : HttpMessageHandler
+    {
+        public TaskCompletionSource RequestReceived { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await replaceLease(cancellationToken);
+            RequestReceived.TrySetResult();
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+    }
+
+    [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_StaleLeaseCannotAcknowledgeAfterAnotherWorkerClaims()
+    {
+        var outboxId = Guid.NewGuid();
+        var replacementLeaseId = Guid.NewGuid();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "lease-fencing-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = "opaque-test-logout-token",
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2),
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
+        }
+
+        var handler = new LeaseReplacingDeliveryHandler(async cancellationToken =>
+        {
+            await using var scope = _factory.Services.CreateAsyncScope();
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            await database.BackchannelLogoutOutbox
+                .Where(record => record.Id == outboxId)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(record => record.Status, PocBackchannelLogoutOutboxStates.Processing)
+                    .SetProperty(record => record.LeaseId, (Guid?)replacementLeaseId)
+                    .SetProperty(record => record.LeaseExpiresAt, DateTimeOffset.UtcNow.AddMinutes(1)),
+                    cancellationToken);
+        });
+        using var httpClient = new HttpClient(handler);
+        var dispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(httpClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            await handler.RequestReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await using var verifyScope = _factory.Services.CreateAsyncScope();
+            var database = verifyScope.ServiceProvider.GetRequiredService<PocDbContext>();
+            var persisted = await database.BackchannelLogoutOutbox.AsNoTracking()
+                .SingleAsync(record => record.Id == outboxId);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Processing, persisted.Status);
+            Assert.AreEqual(replacementLeaseId, persisted.LeaseId,
+                "A worker whose lease was replaced must not acknowledge another worker's delivery.");
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
     }
 
     private sealed class StatusCodeDeliveryHandler(HttpStatusCode statusCode) : HttpMessageHandler
