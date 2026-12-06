@@ -76,8 +76,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF primary-kill and replica failover CI-validated |
 | RP-Initiated Logout | Implemented and CI-validated in the POC |
 | Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
-| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #192, including concurrent outbox single-claim validation |
-| Aspire + Docker DEV runtime | Isolated API, two BFF instances and PostgreSQL runtime passed Aspire smoke in CI #200 |
+| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #201, including concurrent outbox single-claim validation |
+| Aspire + Docker DEV runtime | Isolated two-issuer/two-BFF AppHost and PostgreSQL runtime passed Aspire smoke in CI #201 |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
