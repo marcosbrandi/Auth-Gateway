@@ -14,6 +14,8 @@
 - BFF replica continuity was added in commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`; workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) passed all jobs. Aspire started two separate BFF Docker containers sharing the consumer-owned PostgreSQL session database and Data Protection key ring. The second container loaded the same opaque browser cookie and protected ticket created by the first; after OP logout, both instances rejected the persisted session.
 - Earlier full POC validations: [#166](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648237053) and [#161](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47646830323).
 
+Latest full CI: workflow [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) passed all jobs on exact commit `8136f495028910b860d0d4860de643e1e58fc1c0`: .NET 11 build, 25 PostgreSQL-backed protocol/security tests and Aspire smoke. It includes the issuer API container kill/restart after the BFF accepted a Logout Token but before the issuer persisted the outbox acknowledgement; after lease expiry, the dispatcher retried the same token ID, the BFF acknowledged the replay idempotently, and the outbox became Delivered on attempt 2. The same run also reran BFF process-kill recovery during ambiguous refresh and the multi-BFF session continuity/revocation flow.
+
 This evidence is specific to the isolated POC branch. No package extraction, production migration, deployment or ADR acceptance is implied.
 
 ## Implemented issuer behavior
@@ -55,12 +57,15 @@ The PostgreSQL-backed integration suite includes:
 - Full AppHost/API/BFF build and Aspire health/login smoke test.
 - Networked OP-to-BFF Back-Channel Logout smoke: browser login through the real issuer/BFF containers; direct OP logout; issuer outbox dispatch over the Docker network; BFF token validation and persisted session revocation while the browser cookie remains present.
 - Two-container BFF continuity: a second independent BFF container shares the consumer-owned database and Data Protection key ring, reads the first instance's opaque cookie/ticket, and observes the same session revocation after Back-Channel Logout.
+- Deterministic ambiguous-ack recovery: a controlled handler represents consumer acceptance while withholding the HTTP response; dispatcher cancellation and lease expiry cause a second dispatcher to retry the same token.
+- Issuer process-kill recovery: Aspire smoke holds the issuer after the successful BFF response but before persisting `delivered`, kills/restarts the issuer API container, waits for lease expiry and verifies same-token retry, idempotent BFF acknowledgement and final Delivered state.
+- BFF process-kill recovery: Aspire smoke kills/restarts the primary BFF after the issuer rotates a refresh token but before the response reaches the BFF; the restarted BFF requires reauthentication and does not replay the consumed token.
 
-The RP logout integration test still provides compositional coverage by extracting the persisted outbox token and posting it to the in-memory BFF test host; outbox dispatch is separately tested with a controlled HTTP handler. Workflow #175 verifies the actual outbox dispatcher-to-BFF HTTP delivery across separate API and BFF Docker containers. Workflow #179 additionally verifies that two separate BFF containers sharing their consumer-owned database and Data Protection key ring can read the same session and both observe its revocation. This proves the networked happy path and cross-container BFF session continuity, but not OS-process crash recovery, multiple issuer replicas, BFF process-kill recovery during active requests, or every delivery/acknowledgement failure boundary.
+The RP logout integration test still provides compositional coverage by extracting the persisted outbox token and posting it to the in-memory BFF test host; outbox dispatch is separately tested with a controlled HTTP handler. Workflow #175 verifies the actual outbox dispatcher-to-BFF HTTP delivery across separate API and BFF Docker containers. Workflow #179 additionally verifies that two separate BFF containers sharing their consumer-owned database and Data Protection key ring can read the same session and both observe its revocation. Workflow #191 adds an OS-level issuer API container kill after the consumer has accepted the Logout Token but before the issuer persists the acknowledgement, then verifies same-token retry after lease expiry. It also reruns BFF process-kill recovery during an ambiguous refresh response. These are specific crash-boundary proofs, not exhaustive crash/failover coverage.
 
 ## Outstanding gates before production consideration
 
-1. Exercise OS-process termination at each boundary: before delivery, during HTTP delivery, after RP commit but before response, and after response but before issuer acknowledgement.
+1. Extend OS-process termination coverage to the remaining boundaries: before delivery, during HTTP delivery and around issuer database claim/commit. The after-consumer-response/before-issuer-acknowledgement boundary is now covered by CI #191.
 2. Validate recovery with multiple independently running issuer processes sharing the issuer database; separately test BFF process termination and restart while requests/refresh operations are active. CI #179 proves two BFF containers can share sessions and observe revocation, not crash recovery.
 3. Test signing-key rollover with overlapping JWKS keys and unknown `kid`, including metadata refresh timing versus Logout Token expiry.
 4. Define governed client registration for `backchannel_logout_uri`: HTTPS requirements, redirect prohibition, DNS/IP/SSRF protections, private-network policy and endpoint-change audit.
@@ -75,6 +80,6 @@ The RP logout integration test still provides compositional coverage by extracti
 
 - This POC does not implement a production client-registration UI or governance workflow.
 - It does not provide a production multi-tenant SSRF defense for administrator-configured callback URLs.
-- It does not prove OS-process crash recovery, multiple issuer replicas, or BFF process-kill recovery during active requests. BFF session continuity/revocation across two containers is covered by CI #179.
+- It proves only the specific issuer and BFF process-kill scenarios described above; it does not prove multiple issuer replicas, every crash point or BFF process-kill recovery during arbitrary active requests. BFF session continuity/revocation across two containers is covered by CI #179/#191.
 - It does not establish production database schema, migration ownership, key management, observability or retention policy.
 - It does not authorize package publication, production deployment, merge to the architecture branch or acceptance of proposed ADRs.

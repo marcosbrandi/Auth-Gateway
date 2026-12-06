@@ -16,15 +16,17 @@ This snapshot was reconciled against live GitHub refs on 2026-12-06 after the cr
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `98f2c09959b77767beb26cc964e148dd42ce3a9e` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `d054914bb1fbb1b247f67232d2e40f8a5dc9e4cb` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
+| `foundation/identity-architecture` | `ea3e6c80eeb9a011cbe852404667917de5b9d030` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `poc/openiddict-dotnet11` | `d0ffa0842652a6da74bfa8955c5ae196db7e5703` | Active executable POC; latest full CI #191 passed issuer and BFF process-kill recovery scenarios; documentation and global memory synchronized after the tested SHA. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
 
-Workflow [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) **passed all jobs** on exact commit `3d4aab053a5dc5a2d215947dec5e33bae9360614`, including .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The smoke completed OIDC login, loaded the same opaque cookie/protected ticket through a second independent BFF container sharing the consumer-owned database/Data Protection key ring, initiated direct OP logout and confirmed that both BFF instances rejected the persisted session. The underlying two-container implementation was introduced and first validated in #179 on `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`; #182 reran all jobs on the later documentation revision.
+Workflow [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) passed all jobs on exact implementation commit `8136f495028910b860d0d4860de643e1e58fc1c0`: .NET 11 build, all 25 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The smoke validates networked OP-to-BFF logout and two-BFF session continuity/revocation, kills the issuer API container after the BFF has processed the Logout Token but before the issuer persists the acknowledgement, then verifies same-token retry after lease expiry and idempotent BFF acceptance. It also kills/restarts the primary BFF container during an ambiguous refresh response and verifies reauthentication without replay of the consumed refresh token.
 
-Workflow #175 established the real networked OP-to-BFF delivery path; #179 adds cross-container BFF session continuity and revocation; #182 confirms the full workflow remains green on the later revision. These are POC validations, not process-crash/failover or production-readiness evidence. Production gates remain process-crash recovery, multiple issuer replica recovery, active-request BFF process-kill recovery, real-browser integration, broader issuer grant-family isolation, signing-key rollover, client endpoint/SSRF governance, production key protection, retention/operations and full security review.
+Earlier evidence: #175 proved networked issuer-to-BFF delivery; #179/#183 proved multi-BFF session continuity/revocation; #188 proved BFF crash recovery; #189 added deterministic dispatcher-stop/ambiguous-ack retry. #191 is the latest full CI validation. The fault-injection delay and diagnostics are Development-only and enabled only in the disposable Aspire smoke. These are specific POC crash-boundary validations, not proof of all crash points, issuer replica failover or production readiness.
+
+RockPedia's current memory was consulted for cross-project contract impact; this work does not change a shared consumer contract. Reconcile the cross-repository snapshot before the next RockPedia integration task.
 
 ### Cross-branch synchronization rule
 
