@@ -130,6 +130,10 @@ builder.Services
             {
                 context.Fail("The validated ID Token does not contain a stable subject.");
             }
+            else if (string.IsNullOrWhiteSpace(context.Principal.FindFirst("sid")?.Value))
+            {
+                context.Fail("The validated ID Token does not contain the OP session identifier required by this BCL POC.");
+            }
 
             return Task.CompletedTask;
         };
