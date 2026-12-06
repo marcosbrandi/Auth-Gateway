@@ -142,7 +142,7 @@ def verify_issuer_session_cookie_replica(browser) -> None:
     print("PASS: both issuer instances decrypted the same persisted issuer session cookie.")
 
 
-def verify_oidc_token_flow_across_replicas(browser, no_redirect) -> None:
+def verify_oidc_token_flow_across_replicas(no_redirect) -> None:
     print("Running authorization-code and refresh-token flow across issuer replicas...")
     redirect_uri = "http://localhost:7002/signin-oidc"
     code_verifier = secrets.token_urlsafe(32)
@@ -493,7 +493,7 @@ def main() -> None:
 
     session = login(browser)
     verify_issuer_session_cookie_replica(browser)
-    verify_oidc_token_flow_across_replicas(browser, no_redirect)
+    verify_oidc_token_flow_across_replicas(no_redirect)
     print("PASS: networked OIDC login created a server-side BFF session.")
 
     # The browser cookie is host-only, not port-scoped. A separate BFF process
