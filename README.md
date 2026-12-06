@@ -6,7 +6,7 @@ Auth-Gateway is intended to provide one trusted authentication authority for app
 
 Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** documentation and architecture foundation only. Auth-Gateway does not yet provide a production OIDC issuer, a published Blazor package, public registration, or validated Google/GitHub federation. The examples below describe the target integration contract; they are not claims that these endpoints, packages or flows are already implemented.
+> **Current state:** production OIDC issuer, consumer packages, public registration and Google/GitHub federation are not yet delivered. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest recorded full CI validation is #170. This POC is isolated evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
 ## What Auth-Gateway provides
 
@@ -425,3 +425,8 @@ The source workstream is not merged into the AI-Gateway consolidated branch. Its
 - Use lightweight CQRS and explicit handler invocation; do not add mandatory mediator/message-bus infrastructure.
 - Prefer focused classes over large startup files or generic abstractions without a demonstrated need.
 - Preserve source links and implementation evidence when extracting decisions from other repositories.
+
+
+## Persistent project memory — mandatory for every development branch
+
+The repository's durable working memory is [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md). It is **not a main/master-only document**. Every active development branch must update and carry this file whenever substantive code, architecture, test, CI, security or documentation work changes project state. Update it on the branch where the work occurs, record exact commits and verified CI outcomes, and keep branch-specific work distinct. When branches are consolidated, reconcile the memory from all participating branches instead of overwriting one branch's history. Before handoff, verify the branch head and latest relevant CI run, then update the memory and [Project Status](docs/project-status.md). Never record unverified success or secrets. See the memory file for the complete mandatory workflow.

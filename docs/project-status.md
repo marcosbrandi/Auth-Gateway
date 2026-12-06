@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ## Current state
 
@@ -53,7 +53,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 6. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
 7. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
 8. Define MFA/step-up and security-event audit scope.
-9. Continue the isolated OpenIddict/.NET 11 POC: the Authorization Code + PKCE issuer/BFF flow, durable BFF ticket persistence, refresh rotation/coordination and Aspire Docker smoke test are implemented in the separate POC branch. The current next gates are issuer grant-family isolation, OS-process crash/failover, browser integration, networked multi-process Back-Channel Logout delivery and production key protection; RP-Initiated Logout passed isolated POC CI #125; cross-client BFF session lookup isolation is covered by passing CI #112; do not confuse the spike with delivered product code.
+9. Continue the isolated OpenIddict/.NET 11 POC: the Authorization Code + PKCE issuer/BFF flow, durable BFF ticket persistence, refresh rotation/coordination and Aspire Docker smoke test are implemented in the separate POC branch. The current next gates are issuer grant-family isolation, OS-process crash/failover, browser integration, networked multi-process Back-Channel Logout delivery and production key protection; the isolated BCL POC passed full CI #170, but this is not production readiness. RP-Initiated Logout passed isolated POC CI #125; cross-client BFF session lookup isolation is covered by passing CI #112; do not confuse the spike with delivered product code.
 10. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
 11. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
 12. Validate Google/GitHub browser federation and a first consuming application.
@@ -79,7 +79,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | Blazor WASM to BFF | .NET 11 no-JavaScript integration contract documented; real-browser automation not yet implemented or validated |
-| BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; Back-Channel Logout issuer/outbox and BFF receiver/replay/revocation implementation validated in POC CI #167/#168; networked multi-process, crash/failover, registration governance and production key/retention gates remain open |
+| BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; Back-Channel Logout issuer/outbox and BFF receiver/replay/revocation implementation passed full POC CI #167, #168 and #170. Networked multi-process, crash/failover, registration governance and production key/retention gates remain open |
 | PostgreSQL persistence | Not implemented |
 | Automated security tests | Product tests not implemented; POC CI #125 passed AppHost/API/BFF builds, PostgreSQL-backed protocol/security tests (including RP-Initiated Logout and cross-client BFF session isolation) and Aspire smoke. OS-process crash/failover and issuer grant-family isolation remain open |
 | Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
