@@ -17,14 +17,14 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
 | `foundation/identity-architecture` | `969aae64150bc41f8e2065507092936061a35bd7` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
+| `poc/openiddict-dotnet11` | `d054914bb1fbb1b247f67232d2e40f8a5dc9e4cb` | Active executable POC; repository memory, agent instructions and current CI evidence are present. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
 
-Workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) **passed all jobs** on exact implementation commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`: .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. In addition to the networked issuer-to-BFF logout path, the smoke started two independent BFF containers sharing the consumer-owned session database and Data Protection key ring. A session created by BFF instance 1 was successfully read by instance 2 using the same opaque browser cookie; after OP Back-Channel Logout, both BFF instances rejected the session.
+Workflow [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) **passed all jobs** on exact commit `3d4aab053a5dc5a2d215947dec5e33bae9360614`, including .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. The smoke completed OIDC login, loaded the same opaque cookie/protected ticket through a second independent BFF container sharing the consumer-owned database/Data Protection key ring, initiated direct OP logout and confirmed that both BFF instances rejected the persisted session. The underlying two-container implementation was introduced and first validated in #179 on `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`; #182 reran all jobs on the later documentation revision.
 
-Workflow #175 established the real networked OP-to-BFF delivery path; #179 adds cross-container BFF session continuity and revocation. These are POC validations, not process-crash/failover or production-readiness evidence. The current branch head may advance with documentation/memory commits; always re-check exact SHA and latest CI.
+Workflow #175 established the real networked OP-to-BFF delivery path; #179 adds cross-container BFF session continuity and revocation; #182 confirms the full workflow remains green on the later revision. These are POC validations, not process-crash/failover or production-readiness evidence. The current branch head may advance with documentation/memory commits; always re-check exact SHA and latest CI.
 
 Production gates remain: process-crash recovery, multi-instance failover, real-browser integration, broader issuer grant-family isolation, signing-key rollover, client endpoint/SSRF governance, production key protection, retention/operations and full security review.
 
