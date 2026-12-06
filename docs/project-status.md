@@ -4,7 +4,7 @@
 
 ## Current state
 
-The repository is an initial documentation and architecture foundation. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
+The repository contains the architecture/documentation foundation and an isolated executable .NET 11/OpenIddict proof of concept on `poc/openiddict-dotnet11`. The POC includes an OIDC issuer, PostgreSQL persistence for disposable test environments, separate Dockerized BFF instances, refresh coordination, RP-Initiated Logout, Back-Channel Logout and automated protocol/security tests. This is not production application code: production schema/migrations, reusable consumer packages, federation, deployment and final architecture acceptance remain outstanding. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
 
 The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready.
 
@@ -47,9 +47,9 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 5. Approve the token/session contract: token format, audiences, scopes, claims, lifetimes, refresh rotation, client authentication and logout/revocation.
 6. Approve OIDC client registration fields, Client Manager permissions, redirect URI governance, scopes/audiences and credential rotation.
 7. Define MFA/step-up and security-event audit scope.
-8. Run an isolated OpenIddict proof of concept against required OIDC flows, provider federation, persistence and operational lifecycle.
+8. Review the isolated OpenIddict .NET 11 POC evidence, close remaining protocol/security gaps and decide which proposed architecture contracts can be accepted; provider federation and production operational lifecycle remain unimplemented.
 9. Define the integrated Aspire AppHost ownership and container-based DEV workflows across AI-Gateway, Auth-Gateway and Rockpedia; verify application workloads run inside Docker containers.
-10. Implement a minimal end-to-end vertical slice with automated protocol/security tests.
+10. After architecture review, implement the first production vertical slice with automated protocol/security tests; the existing executable POC is disposable and must not be treated as production code.
 11. Validate Google/GitHub browser federation and a first consuming application.
 12. Defer HML and PRD topology, hosting, domains and deployment decisions until the shared infrastructure architecture is reviewed across all three projects.
 
@@ -58,22 +58,26 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Area | Status |
 |---|---|
 | Documentation consistency | Initial review pending |
-| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
-| .NET solution/project structure | Not created |
-| OIDC library evaluation | Documentation review completed; proof of concept pending |
-| OIDC discovery/JWKS | Not implemented |
-| Authorization Code + PKCE | Not implemented |
+| Aspire + Docker DEV architecture | Documented and accepted; isolated POC AppHost/container runtime validated, integrated AppHost ownership across all three projects pending |
+| .NET solution/project structure | Isolated .NET 11 POC solution exists; production solution structure not finalized |
+| OIDC library evaluation | Documentation review completed; OpenIddict 7.10.1 implemented in the isolated POC; production library decision remains subject to architecture review |
+| OIDC discovery/JWKS | Implemented and CI-validated in the isolated POC |
+| Authorization Code + PKCE | Implemented and CI-validated in the isolated POC |
 | Google federation | Not implemented/validated in Auth-Gateway |
 | GitHub federation | Not implemented/validated in Auth-Gateway |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
-| Hosted login page | Proposed; not implemented |
-| Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
+| Hosted login page | POC has deterministic local test login only; federated hosted sign-in remains proposed |
+| Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
-| Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
-| PostgreSQL persistence | Not implemented |
-| Automated security tests | Not implemented |
-| Aspire + Docker DEV runtime | Architecture documented; AppHost/container implementation not implemented or validated |
+| Browser client pattern | BFF recommended; POC demonstrates a server-side BFF; hosting topology and public protocol contract remain proposed |
+| PostgreSQL persistence | Implemented in disposable POC databases using `EnsureCreated`; no production schema/migrations |
+| BFF session/ticket persistence | Implemented and multi-container continuity/revocation CI-validated |
+| Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF process-kill recovery CI-validated |
+| RP-Initiated Logout | Implemented and CI-validated in the POC |
+| Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
+| Automated security tests | 25 PostgreSQL-backed protocol/security tests passed in CI #191 |
+| Aspire + Docker DEV runtime | Isolated API, two BFF instances and PostgreSQL runtime passed Aspire smoke in CI #191 |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
@@ -89,9 +93,11 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization Code + PKCE, a consumer-owned server-side BFF, durable session/ticket storage, refresh coordination, RP-Initiated Logout and issuer/BFF Back-Channel Logout. BCL includes OP `sid` and client/session associations, discovery metadata, RS256 Logout Tokens, durable outbox/retry/fencing, a validated BFF receiver and replay/client/session isolation.
 
-- Full POC CI #167 and #168 passed.
-- CI #169 failed because a newly added test asserted against all replay rows in a shared test database; it counted unrelated rows. The test was scoped to its own JTI/session.
-- Full POC CI #178 passed all jobs: [workflow #178](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651871512), tested commit `c4fec457bf45e18cd4eee56bdc341a82642ce893`. It passed the .NET 11 AppHost/API/BFF builds, PostgreSQL-backed protocol/security tests and the Aspire Docker smoke. The networked OP-to-BFF smoke was explicitly proven in #175 and rerun successfully in #178: OIDC login, independent OP logout, Logout Token delivery across the Docker network and revocation of the persisted session in the separate BFF container.
-- This remains POC-only. Networked multi-process delivery, process-crash recovery, multi-instance validation, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open.
+- Workflow [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) passed all jobs on exact commit `8136f495028910b860d0d4860de643e1e58fc1c0`: .NET 11 build, all 25 PostgreSQL-backed protocol/security tests and Aspire Docker smoke.
+- The smoke validates networked OIDC login, two-BFF-container session continuity, direct OP logout and Back-Channel Logout revocation across both BFF instances.
+- The smoke kills/restarts the issuer API container after the BFF has accepted the Logout Token but before the issuer persists the outbox acknowledgement. After lease expiry, the restarted dispatcher retries the same token ID; the BFF accepts the duplicate idempotently and the outbox is marked Delivered on attempt 2.
+- The same smoke kills/restarts the primary BFF container during an ambiguous refresh-token response. The restarted BFF requires reauthentication and does not replay the consumed refresh token.
+- Earlier full validations include [#188](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47661738499) for BFF process-kill recovery, [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) for deterministic outbox ambiguous-ack recovery, [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) for multi-BFF continuity/revocation and [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) for networked OP-to-BFF delivery.
+- This remains POC-only. Multiple issuer replicas, other crash points, real-browser Blazor integration, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open.
 
 See the root [Persistent Project Memory](../PROJECT_MEMORY.md) for branch policy, detailed evidence and handoff requirements.
