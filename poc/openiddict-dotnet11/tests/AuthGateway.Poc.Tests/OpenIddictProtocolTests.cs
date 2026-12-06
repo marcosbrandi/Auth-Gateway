@@ -1615,7 +1615,9 @@ public sealed class OpenIddictProtocolTests
 
     private sealed class StatusCodeDeliveryHandler(HttpStatusCode statusCode) : HttpMessageHandler
     {
-        public int RequestCount { get; private set; }
+        private int _requestCount;
+
+        public int RequestCount => Volatile.Read(ref _requestCount);
 
         public string? LastLogoutToken { get; private set; }
 
@@ -1623,7 +1625,7 @@ public sealed class OpenIddictProtocolTests
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            Interlocked.Increment(ref RequestCount);
+            Interlocked.Increment(ref _requestCount);
             if (request.Content is not null)
             {
                 var form = await request.Content.ReadAsStringAsync(cancellationToken);
