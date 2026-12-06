@@ -17,7 +17,7 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
 | `foundation/identity-architecture` | `ff7d631ecda62a409a45498a1c0ffe30d77f7ef9` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `d0ffa0842652a6da74bfa8955c5ae196db7e5703` | Active executable POC; #191 full workflow passed, including real issuer and BFF container-kill recovery scenarios. |
+| `poc/openiddict-dotnet11` | `bdd9dad28a0b69a31085c9e2511c9de8c319c6d2` | Active executable POC; #191 full workflow passed, including real issuer and BFF container-kill recovery scenarios. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
@@ -120,8 +120,9 @@ Implemented in the POC:
 | [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) | `1d302509c5e69659e1092ddd7f514bb27d3dec29` | Passed all jobs | 25 protocol/security tests; deterministic BCL outbox ambiguous-ack retry and Aspire smoke |
 | [#190](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665441570) | `e86f9c1ae6de3b795b7ba282453f5b4d53664832` | Cancelled | Superseded by the follow-up commit wiring the new dispatcher constructor into the test harness |
 | [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) | `8136f495028910b860d0d4860de643e1e58fc1c0` | Passed all jobs | 25 protocol/security tests; real issuer kill after BFF BCL acceptance and same-token retry; real BFF kill during ambiguous refresh |
+| [#192](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47666653426) | `bdd9dad28a0b69a31085c9e2511c9de8c319c6d2` | Passed all jobs | 26 protocol/security tests; concurrent dispatchers cannot claim/deliver the same outbox record twice; issuer and BFF crash-recovery smoke rerun |
 
-The latest verified successful full run is **#191** on exact commit `8136f495028910b860d0d4860de643e1e58fc1c0`. Build, all 25 PostgreSQL-backed protocol/security tests and Aspire smoke passed. The smoke killed/restarted the issuer API container after the BFF had processed a Logout Token but before the issuer persisted its acknowledgement; after lease expiry, the issuer retried the same token and marked the outbox Delivered. It also reran the BFF kill/restart refresh-recovery scenario. These are specific POC crash-boundary proofs, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
+The latest verified successful full run is **#192** on exact commit `bdd9dad28a0b69a31085c9e2511c9de8c319c6d2`. Build, all 26 PostgreSQL-backed protocol/security tests and Aspire smoke passed. The new concurrency test starts two dispatchers against the same pending outbox record and proves only one acquires the lease and sends HTTP; the record completes Delivered with one attempt. The smoke reran the issuer kill/restart after BCL consumer acceptance but before outbox acknowledgement, same-token retry after lease expiry, and BFF kill/restart during ambiguous refresh. These are specific POC validations, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
 
 ### Explicit production gates still open
 

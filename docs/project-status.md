@@ -76,8 +76,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF process-kill recovery CI-validated |
 | RP-Initiated Logout | Implemented and CI-validated in the POC |
 | Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
-| Automated security tests | 25 PostgreSQL-backed protocol/security tests passed in CI #191 |
-| Aspire + Docker DEV runtime | Isolated API, two BFF instances and PostgreSQL runtime passed Aspire smoke in CI #191 |
+| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #192, including concurrent outbox single-claim validation |
+| Aspire + Docker DEV runtime | Isolated API, two BFF instances and PostgreSQL runtime passed Aspire smoke in CI #192 |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
@@ -93,11 +93,12 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization Code + PKCE, a consumer-owned server-side BFF, durable session/ticket storage, refresh coordination, RP-Initiated Logout and issuer/BFF Back-Channel Logout. BCL includes OP `sid` and client/session associations, discovery metadata, RS256 Logout Tokens, durable outbox/retry/fencing, a validated BFF receiver and replay/client/session isolation.
 
-- Workflow [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) passed all jobs on exact commit `8136f495028910b860d0d4860de643e1e58fc1c0`: .NET 11 build, all 25 PostgreSQL-backed protocol/security tests and Aspire Docker smoke.
+- Workflow [#192](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47666653426) passed all jobs on exact commit `bdd9dad28a0b69a31085c9e2511c9de8c319c6d2`: .NET 11 build, all 26 PostgreSQL-backed protocol/security tests and Aspire Docker smoke.
+- The protocol suite verifies that concurrent dispatchers cannot claim or deliver the same outbox record twice; the first worker holds the lease while the second polls, and the record completes with one HTTP request and one attempt.
 - The smoke validates networked OIDC login, two-BFF-container session continuity, direct OP logout and Back-Channel Logout revocation across both BFF instances.
 - The smoke kills/restarts the issuer API container after the BFF has accepted the Logout Token but before the issuer persists the outbox acknowledgement. After lease expiry, the restarted dispatcher retries the same token ID; the BFF accepts the duplicate idempotently and the outbox is marked Delivered on attempt 2.
 - The same smoke kills/restarts the primary BFF container during an ambiguous refresh-token response. The restarted BFF requires reauthentication and does not replay the consumed refresh token.
-- Earlier full validations include [#188](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47661738499) for BFF process-kill recovery, [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) for deterministic outbox ambiguous-ack recovery, [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) for multi-BFF continuity/revocation and [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) for networked OP-to-BFF delivery.
+- The #192 smoke reruns the issuer and BFF process-kill scenarios described above. Earlier full validations include [#188](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47661738499) for BFF process-kill recovery, [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) for deterministic outbox ambiguous-ack recovery, [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) for multi-BFF continuity/revocation and [#175](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47651259951) for networked OP-to-BFF delivery.
 - This remains POC-only. Multiple issuer replicas, other crash points, real-browser Blazor integration, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open.
 
 See the root [Persistent Project Memory](../PROJECT_MEMORY.md) for branch policy, detailed evidence and handoff requirements.
