@@ -23,10 +23,25 @@ public sealed class BlazorBffBrowserTests
         var bffResponseBodies = new ConcurrentBag<string>();
         var sessionCookieHeaders = new ConcurrentBag<string>();
         var browserRequests = new ConcurrentBag<string>();
+        var browserCallbackUris = new ConcurrentBag<string>();
         var browserResponses = new ConcurrentBag<string>();
         var browserFailures = new ConcurrentBag<string>();
 
-        page.Request += (_, request) => browserRequests.Add(DescribeUrl(request.Url));
+        page.Request += (_, request) =>
+        {
+            browserRequests.Add(DescribeUrl(request.Url));
+            var requestUri = new Uri(request.Url);
+            if (requestUri.AbsolutePath == "/connect/authorize" &&
+                requestUri.Query.Length > 1)
+            {
+                var query = System.Web.HttpUtility.ParseQueryString(requestUri.Query);
+                var callbackUri = query["redirect_uri"];
+                if (!string.IsNullOrWhiteSpace(callbackUri))
+                {
+                    browserCallbackUris.Add(callbackUri);
+                }
+            }
+        };
         page.Response += (_, response) =>
             browserResponses.Add($"{(int)response.Status} {DescribeUrl(response.Url)}");
         page.RequestFailed += (_, request) =>
@@ -93,6 +108,7 @@ public sealed class BlazorBffBrowserTests
             Console.WriteLine($"Browser login diagnostic: URL={currentPath}");
             Console.WriteLine($"Browser login diagnostic: body={bodyText}");
             Console.WriteLine($"Browser login diagnostic: requests={string.Join(" | ", browserRequests)}");
+            Console.WriteLine($"Browser login diagnostic: callbackUris={string.Join(" | ", browserCallbackUris)}");
             Console.WriteLine($"Browser login diagnostic: responses={string.Join(" | ", browserResponses)}");
             Console.WriteLine($"Browser login diagnostic: failures={string.Join(" | ", browserFailures)}");
             throw;
@@ -104,6 +120,9 @@ public sealed class BlazorBffBrowserTests
             "After the OIDC callback the browser must return to the same-origin Blazor application.");
         Assert.AreEqual("/", finalUri.AbsolutePath);
         Assert.AreEqual(string.Empty, finalUri.Query);
+
+        Assert.IsTrue(browserCallbackUris.Contains("http://localhost:7006/signin-oidc"),
+            "The authorization request must return to the same browser BFF instance that initiated login.");
 
         Assert.IsTrue(browserRequests.Any(url =>
         {
