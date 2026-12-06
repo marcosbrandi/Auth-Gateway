@@ -1,17 +1,17 @@
 # BFF logout protocol integration
 
-**Status:** Proposed implementation contract; RP-Initiated Logout has isolated POC evidence, while Back-Channel Logout remains unimplemented  
+**Status:** Proposed implementation contract; RP-Initiated Logout and Back-Channel Logout have isolated POC evidence, with no production approval  
 **Target:** `AuthGateway.Bff` and the isolated consumer BFF persistence model  
 **Runtime baseline:** .NET 11 stable  
 **Scope:** RP-Initiated Logout, OIDC Back-Channel Logout, local session invalidation and optional refresh-token revocation.
 
-This document defines the protocol boundary. The isolated `poc/openiddict-dotnet11` branch now contains an end-to-end RP-Initiated Logout implementation validated by CI run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381). This is evidence for the disposable relying-party POC only; it is not a production implementation or an accepted architecture decision. Back-Channel Logout remains unimplemented.
+This document defines the protocol boundary. The isolated `poc/openiddict-dotnet11` branch contains end-to-end RP-Initiated Logout and Back-Channel Logout POC implementations. They are evidence for a disposable .NET 11/OpenIddict spike only; they are not production implementations, accepted API contracts or accepted architecture decisions. See [Back-Channel Logout POC Evidence](bff-backchannel-logout-poc-evidence.md) for implementation scope, CI evidence and outstanding gates.
 
-## 0. Current POC evidence (2026-12-05)
+## 0. Current POC evidence (2026-12-06)
 
 The RP-Initiated Logout flow passed workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) on commit `a3e37700d02ba263ed91840b5d8f81c63b8bb997`. The POC advertises the OpenIddict end-session endpoint, validates registered post-logout redirect URIs, and exposes an authenticated/antiforgery-protected BFF logout endpoint. It uses the previously validated ID Token as `id_token_hint`, revokes the local BFF session before redirecting, and uses the OIDC middleware's state/callback handling. The end-to-end test verifies CSRF rejection, invalid post-logout URI rejection, local-first revocation and a signed-out callback.
 
-This evidence does **not** establish a production-grade durable logout transaction/state store, Back-Channel Logout delivery, OP-wide session tracking, refresh-token revocation on logout, or production key protection. The BCL requirements below remain a design contract and have not been implemented or validated.
+Back-Channel Logout implementation evidence is recorded separately in [Back-Channel Logout POC Evidence](bff-backchannel-logout-poc-evidence.md). The latest fully successful BCL validation at this documentation revision is workflow [#167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427), commit `9d898a7d248db6136f0fd2e7afb8fcf6a31e9c6b`. This remains POC-only evidence. It does **not** establish production-grade schema/migration ownership, OS-process crash recovery, real multi-instance deployment, endpoint registration/SSRF governance, production key protection/rotation, operational retention or production readiness.
 
 ## 0.1 OpenIddict 7.10.1 capability boundary
 
@@ -21,11 +21,11 @@ A source review of the exact stable POC dependency, OpenIddict 7.10.1, found its
 - [OpenIddictServerEvents.Session.cs (7.10.1)](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerEvents.Session.cs)
 - [OpenIddictServerHandlers.Discovery.cs (7.10.1)](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.Discovery.cs)
 
-Therefore, do not assume that enabling OpenIddict's end-session endpoint also enables Back-Channel Logout. Auth-Gateway must own the missing OP behavior: stable OP session identifiers (`sid`) in ID Tokens, active client/session association, registered BCL endpoint metadata, signed Logout Token creation, and reliable delivery/retry to each affected client. The consumer BFF must independently validate tokens and apply idempotent client-scoped revocation. This is custom application integration around the library, not a built-in OpenIddict feature in the pinned version.
+Therefore, do not assume that enabling OpenIddict's end-session endpoint also enables Back-Channel Logout. The isolated POC implements the missing behavior outside OpenIddict; a reusable production implementation must still own: stable OP session identifiers (`sid`) in ID Tokens, active client/session association, registered BCL endpoint metadata, signed Logout Token creation, and reliable delivery/retry to each affected client. The consumer BFF must independently validate tokens and apply idempotent client-scoped revocation. This is custom application integration around the library, not a built-in OpenIddict feature in the pinned version.
 
 The protocol requirements are defined by [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html): a Logout Token carries the logout event, issuer/audience, `iat`, `jti`, and either `sid` or `sub`, must not contain `nonce`, and is delivered to a registered RP back-channel URI. If the OP advertises session-specific BCL support, `sid` must also be present in ID Tokens. The OP must retain enough session/client association to know which RPs to notify; discovery support flags must reflect actual implementation, not merely configuration.
 
-**Implementation sequence:** (1) add issuer session IDs and persist active OP-session/client associations; (2) register and advertise BCL endpoints only for clients that configure them; (3) create a durable logout outbox with per-client signed Logout Tokens and retry/idempotency semantics; (4) implement the consumer BFF receiver, replay store and atomic session revocation; (5) test process crashes, duplicate delivery, client isolation and session-wide logout across multiple BFF instances. Do not advertise BCL support before these capabilities pass integration tests.
+**Production implementation sequence:** (1) formalize issuer session IDs and active OP-session/client associations; (2) integrate governed client registration and advertise BCL only for eligible clients; (3) harden the durable outbox, retry/idempotency and operational cleanup; (4) package the consumer BFF receiver, replay store and atomic session revocation behind the approved public API; (5) test OS-process crashes, duplicate delivery, client isolation, key rotation and session-wide logout across multiple BFF instances. The POC has not passed all these production gates. Do not advertise production BCL support until they do.
 
 ## 1. Ownership and invariants
 

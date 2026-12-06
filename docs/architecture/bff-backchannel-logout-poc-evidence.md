@@ -1,0 +1,77 @@
+# Back-Channel Logout POC evidence
+
+**Status:** Implemented and CI-validated in the isolated POC; not production-ready  
+**Repository:** `marcosbrandi/Auth-Gateway`  
+**Branch:** `poc/openiddict-dotnet11`  
+**Runtime:** .NET 11, OpenIddict 7.10.1, PostgreSQL, Aspire and Docker
+
+## Validated revision
+
+- Commit: `9d898a7d248db6136f0fd2e7afb8fcf6a31e9c6b`
+- GitHub Actions: [workflow #167](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648556427)
+- Result: all jobs passed — AppHost build, API/BFF container builds, PostgreSQL-backed protocol/security tests and Aspire smoke.
+- Earlier full POC validations: [#166](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47648237053) and [#161](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47646830323).
+
+This evidence is specific to the isolated POC branch. No package extraction, production migration, deployment or ADR acceptance is implied.
+
+## Implemented issuer behavior
+
+- Generates a stable OP `sid` for the authenticated OP session and includes it in the ID Token.
+- Persists OP session records and client/session associations, including the configured client Back-Channel Logout URI.
+- Publishes `backchannel_logout_supported` and `backchannel_logout_session_supported` in discovery.
+- Creates signed Logout Tokens with `iss`, single-client `aud`, `iat`, `exp`, `jti`, `sub`, `sid` and the required Back-Channel Logout event.
+- Uses `typ=logout+jwt` and RSA-SHA256; the BFF validation allow-list is aligned with that algorithm.
+- Persists one outbox item per affected client/session before delivery.
+- Dispatches asynchronously with a lease ID/fencing check, bounded retry schedule, stable token/JTI across retries, expiry handling and terminal failure for non-transient HTTP responses.
+- Disables automatic HTTP redirects for the delivery client; 3xx responses are not followed and are treated as terminal client responses.
+
+## Implemented consumer behavior
+
+- Exposes a server-to-server `POST /bff/backchannel-logout` endpoint accepting the `logout_token` form field.
+- Validates signature, RSA-SHA256, token type, issuer, client audience, `iat`, `exp`, bounded token lifetime, logout event and absence of `nonce`.
+- Requires at least one of `sid` or `sub`; when both are present, it checks subject consistency for the matching session.
+- Returns a retryable 503 and requests discovery refresh when the signing key ID is unknown, rather than marking a possible key-rollover delivery as a permanent invalid-token failure.
+- Stores replay markers keyed by issuer/client/JTI; retention extends through token expiry plus accepted clock skew.
+- Atomically records replay protection, revokes only sessions for the receiving issuer/client, clears protected tickets and invalidates corresponding refresh coordination state.
+- A duplicate valid token is acknowledged idempotently.
+
+## Automated test coverage
+
+The PostgreSQL-backed integration suite includes:
+
+- OP session and client association persistence.
+- Discovery BCL metadata.
+- RP-Initiated Logout producing a persisted BCL outbox token.
+- BFF validation of an issuer-signed token using discovery JWKS.
+- Session-specific revocation and cross-client/session isolation.
+- Replay/idempotency and replay-retention assertions.
+- Excessive Logout Token lifetime rejection.
+- Outbox successful delivery acknowledgement.
+- Permanent HTTP response handling and transient retry without changing the token.
+- Expired outbox token handling.
+- Lease fencing: a stale worker cannot acknowledge a lease claimed by another worker.
+- Full AppHost/API/BFF build and Aspire health/login smoke test.
+
+The RP logout integration test extracts the persisted outbox token and posts it to the in-memory BFF test host. Outbox dispatch is separately tested with a controlled HTTP handler. This is compositional integration evidence, not a real networked multi-process OP-to-RP deployment test.
+
+## Outstanding gates before production consideration
+
+1. Add an end-to-end test in which the actual outbox dispatcher delivers to a separate BFF process/container over the network.
+2. Exercise process termination at each boundary: before delivery, during HTTP delivery, after RP commit but before response, and after response but before issuer acknowledgement.
+3. Validate recovery with multiple independently running issuer and BFF processes sharing their respective durable databases.
+4. Test signing-key rollover with overlapping JWKS keys and unknown `kid`, including metadata refresh timing versus Logout Token expiry.
+5. Define governed client registration for `backchannel_logout_uri`: HTTPS requirements, redirect prohibition, DNS/IP/SSRF protections, private-network policy and endpoint-change audit.
+6. Define production outbox/replay retention, deletion, dead-letter inspection, metrics, alerting and operational replay procedures. The POC currently retains outbox metadata; production retention must be explicit.
+7. Protect issuer signing keys and consumer Data Protection keys with approved production storage, rotation, backup and restore procedures.
+8. Design and review production EF schemas/migrations; do not copy POC EnsureCreated/schema behavior into production.
+9. Add rate limiting/resource controls and operational limits for the public BCL receiver.
+10. Validate all relevant OIDC BCL conformance cases, including `sid`-only and `sub`-only tokens, malformed claims, wrong keys/algorithms, and subject-wide logout.
+11. Complete a security review of the full issuer/consumer boundary and approve the public package/API contract.
+
+## Non-goals and explicit exclusions
+
+- This POC does not implement a production client-registration UI or governance workflow.
+- It does not provide a production multi-tenant SSRF defense for administrator-configured callback URLs.
+- It does not prove OS-process crash recovery or multi-replica operation.
+- It does not establish production database schema, migration ownership, key management, observability or retention policy.
+- It does not authorize package publication, production deployment, merge to the architecture branch or acceptance of proposed ADRs.
