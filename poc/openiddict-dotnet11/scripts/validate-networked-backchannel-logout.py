@@ -58,6 +58,7 @@ def request(
     url: str,
     data: dict[str, str] | None = None,
     extra_headers: dict[str, str] | None = None,
+    timeout: int = TIMEOUT_SECONDS,
 ):
     body = urlencode(data).encode("utf-8") if data is not None else None
     headers = {
@@ -68,7 +69,7 @@ def request(
         headers.update(extra_headers)
     message = Request(url, data=body, headers=headers)
     try:
-        with opener.open(message, timeout=TIMEOUT_SECONDS) as response:
+        with opener.open(message, timeout=timeout) as response:
             return response.status, response.geturl(), response.headers, response.read()
     except HTTPError as error:
         return error.code, error.geturl(), error.headers, error.read()
@@ -230,10 +231,34 @@ def verify_oidc_token_flow_across_replicas(no_redirect) -> None:
     if not rotated_refresh_token or rotated_refresh_token == refresh_token:
         fail("Issuer replica did not rotate the shared refresh-token family.")
 
+    # The primary has a Development-only 50-second response hold for the BFF
+    # crash scenario. Give this successful control request enough time to finish.
+    primary_refresh_status, _, _, primary_refresh_body = request(
+        no_redirect,
+        f"{ISSUER}/connect/token",
+        {
+            **client_credentials,
+            "grant_type": "refresh_token",
+            "refresh_token": rotated_refresh_token,
+        },
+        timeout=65,
+    )
+    if primary_refresh_status != 200:
+        fail(
+            "The primary issuer could not redeem the refresh token created by the replica: "
+            f"HTTP {primary_refresh_status}, {primary_refresh_body.decode('utf-8', errors='replace')[:1000]}"
+        )
+    try:
+        primary_refresh_response = json.loads(primary_refresh_body)
+    except json.JSONDecodeError:
+        fail("Primary issuer refresh endpoint did not return JSON.")
+    final_refresh_token = primary_refresh_response.get("refresh_token")
+    if not final_refresh_token or final_refresh_token == rotated_refresh_token:
+        fail("Primary issuer did not rotate the replica-issued refresh token.")
 
     print(
-        "PASS: authorization code issued by the replica was redeemed by the primary; "
-        "the primary-issued refresh token was redeemed and rotated by the replica."
+        "PASS: authorization codes and refresh-token families were redeemed across issuer replicas; "
+        "both issuer instances successfully rotated refresh tokens issued by the other."
     )
 
 
@@ -366,6 +391,13 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
     print("Running BFF replica failover during an in-flight refresh...")
     login(browser)
     csrf_token = get_csrf_token(browser)
+    baseline_status, _, _, baseline_body = request(
+        build_opener(),
+        f"{ISSUER}/test/refresh-response-state",
+    )
+    if baseline_status != 200:
+        fail("Could not read the issuer refresh-response baseline before BFF crash injection.")
+    baseline_refresh_responses = json.loads(baseline_body).get("refreshResponses", 0)
     executor = ThreadPoolExecutor(max_workers=1)
     refresh_future = executor.submit(
         request,
@@ -387,8 +419,11 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
             time.sleep(1)
         else:
             fail("The issuer never reached the post-rotation/pre-response delay window.")
-        if state.get("refreshResponses") != 1:
-            fail(f"Expected exactly one processed refresh response before stopping the BFF; got {state}.")
+        if state.get("refreshResponses") != baseline_refresh_responses + 1:
+            fail(
+                "Expected exactly one additional processed refresh response before stopping the BFF; "
+                f"baseline={baseline_refresh_responses}, current={state}."
+            )
 
         running_containers = subprocess.run(
             ["docker", "ps", "--format", "{{.ID}} {{.Names}}"],
@@ -424,8 +459,11 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
 
         status, _, _, state_body = request(build_opener(), f"{ISSUER}/test/refresh-response-state")
         final_state = json.loads(state_body) if status == 200 else {}
-        if final_state.get("refreshResponses") != 1:
-            fail(f"The BFF replica appears to have replayed the consumed refresh token: {final_state}.")
+        if final_state.get("refreshResponses") != baseline_refresh_responses + 1:
+            fail(
+                "The BFF replica appears to have replayed the consumed refresh token: "
+                f"baseline={baseline_refresh_responses}, final={final_state}."
+            )
 
         replica_session_status, _, replica_session_headers, _ = request(
             no_redirect, f"{BFF_REPLICA}{BFF_SESSION_PATH}",
