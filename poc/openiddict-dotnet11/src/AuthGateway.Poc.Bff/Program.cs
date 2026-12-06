@@ -25,6 +25,20 @@ var clientSecret = builder.Configuration["Oidc:ClientSecret"]
         ? "poc-bff-secret"
         : throw new InvalidOperationException("The confidential OIDC client secret is required."));
 var backchannelAuthority = builder.Configuration["Oidc:BackchannelAuthority"];
+var publicOrigin = builder.Configuration["Oidc:PublicOrigin"];
+Uri? publicOriginUri = null;
+if (!string.IsNullOrWhiteSpace(publicOrigin))
+{
+    if (!Uri.TryCreate(publicOrigin, UriKind.Absolute, out publicOriginUri) ||
+        (publicOriginUri.Scheme != Uri.UriSchemeHttp && publicOriginUri.Scheme != Uri.UriSchemeHttps) ||
+        publicOriginUri.AbsolutePath != "/" ||
+        !string.IsNullOrEmpty(publicOriginUri.Query) ||
+        !string.IsNullOrEmpty(publicOriginUri.Fragment))
+    {
+        throw new InvalidOperationException(
+            "Oidc:PublicOrigin must be an absolute HTTP(S) origin without a path, query or fragment.");
+    }
+}
 var forceSecureCookies = builder.Configuration.GetValue<bool>("Bff:ForceSecureCookies");
 var cookieSecurePolicy = !builder.Environment.IsDevelopment() || forceSecureCookies
     ? CookieSecurePolicy.Always
@@ -133,6 +147,22 @@ builder.Services
             if (!string.IsNullOrWhiteSpace(authorizationEndpointOverride))
             {
                 context.ProtocolMessage.IssuerAddress = authorizationEndpointOverride;
+            }
+
+            if (publicOriginUri is not null)
+            {
+                context.ProtocolMessage.RedirectUri =
+                    new Uri(publicOriginUri, options.CallbackPath.ToUriComponent()).AbsoluteUri;
+            }
+
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToIdentityProviderForSignOut = context =>
+        {
+            if (publicOriginUri is not null)
+            {
+                context.ProtocolMessage.PostLogoutRedirectUri =
+                    new Uri(publicOriginUri, options.SignedOutCallbackPath.ToUriComponent()).AbsoluteUri;
             }
 
             return Task.CompletedTask;
