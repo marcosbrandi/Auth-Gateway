@@ -87,4 +87,4 @@ The POC advertises the OpenIddict end-session endpoint, validates registered pos
 
 The end-to-end test verifies missing-CSRF rejection, invalid post-logout URI rejection, local revocation before OP redirect, presence of the ID Token hint/registered callback/state, and that the callback leaves the browser signed out. Workflow [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381) passed all build, protocol/security and Aspire smoke jobs on 2026-12-05.
 
-This does not implement Back-Channel Logout, issuer-wide session tracking, refresh-token revocation on logout, or production state/key persistence. The implementation remains disposable POC code.
+The RP-Initiated Logout endpoint itself is a separate flow and does not perform Back-Channel Logout or issuer refresh-token revocation. The POC implements Back-Channel Logout separately (see the issuer/BFF implementation review and CI #175 evidence). Production state/key persistence remains out of scope; the implementation is disposable POC code.
