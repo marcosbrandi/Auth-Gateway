@@ -20,6 +20,7 @@ from urllib.request import (
 
 ISSUER = "http://localhost:7001"
 BFF = "http://localhost:7002"
+BFF_REPLICA = "http://localhost:7004"
 CLIENT_ID = "rockpedia-bff-poc"
 BFF_SESSION_PATH = "/bff/session"
 TIMEOUT_SECONDS = 10
@@ -108,6 +109,23 @@ def main() -> None:
 
     print("PASS: networked OIDC login created a server-side BFF session.")
 
+    # The browser cookie is host-only, not port-scoped. A separate BFF process
+    # must be able to load the same opaque handle and unprotect the persisted ticket
+    # using the consumer-owned shared PostgreSQL Data Protection key ring.
+    status, final_url, _, replica_body = request(
+        browser,
+        f"{BFF_REPLICA}{BFF_SESSION_PATH}",
+    )
+    if status != 200 or urlparse(final_url).path != BFF_SESSION_PATH:
+        fail(f"The BFF replica could not load the browser session (HTTP {status}, {final_url}).")
+    try:
+        replica_session = json.loads(replica_body)
+    except json.JSONDecodeError:
+        fail("The BFF replica session endpoint did not return diagnostic JSON.")
+    if replica_session.get("authenticated") is not True or replica_session.get("hasServerSideAccessToken") is not True:
+        fail("The BFF replica did not recover the authenticated server-side session.")
+    print("PASS: a second BFF container loaded the same opaque cookie and protected server-side ticket.")
+
     # Sign out directly at the OP, not through the RP's local logout endpoint.
     # The issuer must persist an outbox item and deliver the Logout Token to the
     # separate BFF container; the browser's BFF cookie is intentionally retained.
@@ -129,14 +147,24 @@ def main() -> None:
 
     deadline = time.monotonic() + LOGOUT_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
-        status, _, headers, _ = request(no_redirect, f"{BFF}{BFF_SESSION_PATH}")
-        if status == 302:
-            location = headers.get("Location", "")
-            if "/connect/authorize" in location:
-                print("PASS: the separate BFF container revoked the persisted session after networked Back-Channel Logout.")
-                return
-        elif status != 200:
-            fail(f"Unexpected BFF session response while waiting for Back-Channel Logout: HTTP {status}.")
+        primary_status, _, primary_headers, _ = request(no_redirect, f"{BFF}{BFF_SESSION_PATH}")
+        replica_status, _, replica_headers, _ = request(no_redirect, f"{BFF_REPLICA}{BFF_SESSION_PATH}")
+        primary_revoked = (
+            primary_status == 302 and
+            "/connect/authorize" in primary_headers.get("Location", "")
+        )
+        replica_revoked = (
+            replica_status == 302 and
+            "/connect/authorize" in replica_headers.get("Location", "")
+        )
+        if primary_revoked and replica_revoked:
+            print("PASS: networked Back-Channel Logout revoked the persisted session across both BFF containers.")
+            return
+        if primary_status not in (200, 302) or replica_status not in (200, 302):
+            fail(
+                "Unexpected BFF session responses while waiting for Back-Channel Logout: "
+                f"primary HTTP {primary_status}, replica HTTP {replica_status}."
+            )
         time.sleep(1)
 
     fail(

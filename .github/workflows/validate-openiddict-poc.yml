@@ -136,7 +136,8 @@ jobs:
           ready=false
           for attempt in $(seq 1 90); do
             if curl -fsS http://localhost:7001/health/live >/dev/null 2>&1 &&
-               curl -fsS http://localhost:7002/health/live >/dev/null 2>&1; then
+               curl -fsS http://localhost:7002/health/live >/dev/null 2>&1 &&
+               curl -fsS http://localhost:7004/health/live >/dev/null 2>&1; then
               ready=true
               break
             fi
@@ -156,6 +157,7 @@ jobs:
 
           curl -fsS http://localhost:7001/health/live
           curl -fsS http://localhost:7002/health/live
+          curl -fsS http://localhost:7004/health/live
           LOGIN_STATUS=$(curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o "$RUNNER_TEMP/bff-login.body" -w '%{http_code}' http://localhost:7002/bff/login)
           echo "BFF login challenge HTTP status: $LOGIN_STATUS"
           cat "$RUNNER_TEMP/bff-login.headers"
