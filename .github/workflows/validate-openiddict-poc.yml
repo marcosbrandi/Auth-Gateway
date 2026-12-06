@@ -5,7 +5,15 @@ on:
     branches:
       - poc/openiddict-dotnet11
     paths:
-      - "poc/openiddict-dotnet11/**"
+      - "poc/openiddict-dotnet11/src/**"
+      - "poc/openiddict-dotnet11/tests/**"
+      - "poc/openiddict-dotnet11/scripts/**"
+      - "poc/openiddict-dotnet11/.config/**"
+      - "poc/openiddict-dotnet11/*.json"
+      - "poc/openiddict-dotnet11/*.props"
+      - "poc/openiddict-dotnet11/*.targets"
+      - "poc/openiddict-dotnet11/*.sln"
+      - "poc/openiddict-dotnet11/*.slnx"
       - ".github/workflows/validate-openiddict-poc.yml"
   workflow_dispatch:
 
