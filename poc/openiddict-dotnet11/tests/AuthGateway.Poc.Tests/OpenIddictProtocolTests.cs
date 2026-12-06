@@ -1355,6 +1355,199 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_MarksPermanentClientErrorsAsFailed()
+    {
+        var handler = new StatusCodeDeliveryHandler(HttpStatusCode.BadRequest);
+        using var httpClient = new HttpClient(handler);
+        var dispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(httpClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+        var outboxId = Guid.NewGuid();
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "permanent-error-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = "opaque-test-logout-token",
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2),
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
+        }
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            PocBackchannelLogoutOutboxRecord? persisted = null;
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                await using var pollScope = _factory.Services.CreateAsyncScope();
+                var database = pollScope.ServiceProvider.GetRequiredService<PocDbContext>();
+                persisted = await database.BackchannelLogoutOutbox.AsNoTracking()
+                    .SingleAsync(record => record.Id == outboxId);
+                if (persisted.Status == PocBackchannelLogoutOutboxStates.Failed)
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(50));
+            }
+
+            Assert.IsNotNull(persisted);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Failed, persisted.Status);
+            Assert.AreEqual("http-400", persisted.LastError);
+            Assert.AreEqual(1, persisted.Attempts);
+            Assert.AreEqual(1, handler.RequestCount);
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_RetriesTransientErrorsWithoutChangingLogoutToken()
+    {
+        var handler = new StatusCodeDeliveryHandler(HttpStatusCode.ServiceUnavailable);
+        using var httpClient = new HttpClient(handler);
+        var dispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(httpClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+        var outboxId = Guid.NewGuid();
+        const string logoutToken = "same-logout-token-for-every-retry";
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "transient-error-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = logoutToken,
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2),
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await database.SaveChangesAsync();
+        }
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            PocBackchannelLogoutOutboxRecord? persisted = null;
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                await using var pollScope = _factory.Services.CreateAsyncScope();
+                var database = pollScope.ServiceProvider.GetRequiredService<PocDbContext>();
+                persisted = await database.BackchannelLogoutOutbox.AsNoTracking()
+                    .SingleAsync(record => record.Id == outboxId);
+                if (persisted.Status == PocBackchannelLogoutOutboxStates.Pending &&
+                    persisted.Attempts == 1)
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(50));
+            }
+
+            Assert.IsNotNull(persisted);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Pending, persisted.Status);
+            Assert.AreEqual("http-503", persisted.LastError);
+            Assert.AreEqual(1, persisted.Attempts);
+            Assert.IsTrue(persisted.NextAttemptAt > DateTimeOffset.UtcNow);
+            Assert.AreEqual(1, handler.RequestCount);
+            Assert.AreEqual(logoutToken, handler.LastLogoutToken);
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
+    public async Task Issuer_BackchannelLogoutDispatcher_ExpiresPendingTokensWithoutAttemptingDelivery()
+    {
+        var handler = new StatusCodeDeliveryHandler(HttpStatusCode.NoContent);
+        using var httpClient = new HttpClient(handler);
+        var dispatcher = new PocBackchannelLogoutDispatcher(
+            _factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new FixedHttpClientFactory(httpClient),
+            TimeProvider.System,
+            NullLogger<PocBackchannelLogoutDispatcher>.Instance);
+        var outboxId = Guid.NewGuid();
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
+            {
+                Id = outboxId,
+                SessionId = Guid.NewGuid().ToString("N"),
+                ClientId = "expired-token-test-client",
+                Endpoint = "https://consumer.example/bff/backchannel-logout",
+                LogoutToken = "expired-test-logout-token",
+                TokenId = Guid.NewGuid().ToString("N"),
+                Status = PocBackchannelLogoutOutboxStates.Pending,
+                Attempts = 0,
+                NextAttemptAt = DateTimeOffset.UtcNow.AddMinutes(-3),
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1),
+                CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-3)
+            });
+            await database.SaveChangesAsync();
+        }
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            PocBackchannelLogoutOutboxRecord? persisted = null;
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                await using var pollScope = _factory.Services.CreateAsyncScope();
+                var database = pollScope.ServiceProvider.GetRequiredService<PocDbContext>();
+                persisted = await database.BackchannelLogoutOutbox.AsNoTracking()
+                    .SingleAsync(record => record.Id == outboxId);
+                if (persisted.Status == PocBackchannelLogoutOutboxStates.Expired)
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(50));
+            }
+
+            Assert.IsNotNull(persisted);
+            Assert.AreEqual(PocBackchannelLogoutOutboxStates.Expired, persisted.Status);
+            Assert.AreEqual("logout-token-expired", persisted.LastError);
+            Assert.AreEqual(0, persisted.Attempts);
+            Assert.AreEqual(0, handler.RequestCount);
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
     public async Task AspireBackchannelRewrite_ChangesOnlyThePublicIssuerAuthority()
     {
         var innerHandler = new RecordingHandler();
@@ -1418,6 +1611,27 @@ public sealed class OpenIddictProtocolTests
     private sealed class FixedHttpClientFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;
+    }
+
+    private sealed class StatusCodeDeliveryHandler(HttpStatusCode statusCode) : HttpMessageHandler
+    {
+        public int RequestCount { get; private set; }
+
+        public string? LastLogoutToken { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref RequestCount);
+            if (request.Content is not null)
+            {
+                var form = await request.Content.ReadAsStringAsync(cancellationToken);
+                LastLogoutToken = QueryHelpers.ParseQuery("?" + form)["logout_token"].ToString();
+            }
+
+            return new HttpResponseMessage(statusCode);
+        }
     }
 
     private sealed class BackchannelDeliveryHandler(
