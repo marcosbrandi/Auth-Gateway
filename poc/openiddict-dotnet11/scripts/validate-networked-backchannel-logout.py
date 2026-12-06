@@ -155,17 +155,17 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
             fail(f"Expected exactly one processed refresh response before killing the BFF; got {state}.")
 
         running_containers = subprocess.run(
-            ["docker", "ps", "--format", "{{.ID}}\\t{{.Names}}"],
+            ["docker", "ps", "--format", "{{.ID}} {{.Names}}"],
             check=True,
             capture_output=True,
             text=True,
         ).stdout.splitlines()
         primary_bff_containers = [
-            line.split("\\t", 1)[0]
+            parts[0]
             for line in running_containers
-            if len(line.split("\\t", 1)) == 2
-            and line.split("\\t", 1)[1].startswith("authgateway-poc-bff-")
-            and not line.split("\\t", 1)[1].startswith("authgateway-poc-bff-replica-")
+            if len(parts := line.split(maxsplit=1)) == 2
+            and parts[1].startswith("authgateway-poc-bff-")
+            and not parts[1].startswith("authgateway-poc-bff-replica-")
         ]
         if len(primary_bff_containers) != 1:
             fail(
