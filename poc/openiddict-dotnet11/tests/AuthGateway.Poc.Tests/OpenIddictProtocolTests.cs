@@ -1062,6 +1062,19 @@ public sealed class OpenIddictProtocolTests
             Assert.IsNotNull(revokedOpSession.RevokedAt,
                 "RP-Initiated Logout must revoke the OP session record.");
         }
+
+        using var revokedSessionRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            authorizationUri.PathAndQuery);
+        revokedSessionRequest.Headers.Add("Cookie", string.Join("; ", issuerSessionCookies));
+        using var revokedSessionResponse = await _client.SendAsync(revokedSessionRequest);
+        Assert.AreEqual(HttpStatusCode.Redirect, revokedSessionResponse.StatusCode,
+            "A revoked OP session cookie must no longer authorize a new protocol request.");
+        Assert.IsTrue(
+            revokedSessionResponse.Headers.Location?.OriginalString.StartsWith(
+                "/test/login", StringComparison.Ordinal) == true,
+            "A revoked OP session must be forced back through authentication.");
+
         Assert.IsNotNull(issuerLogoutResponse.Headers.Location);
 
         var postLogoutCallback = issuerLogoutResponse.Headers.Location.IsAbsoluteUri
