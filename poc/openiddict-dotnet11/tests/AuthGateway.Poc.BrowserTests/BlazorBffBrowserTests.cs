@@ -23,8 +23,22 @@ public sealed class BlazorBffBrowserTests
         var bffResponseBodies = new ConcurrentBag<string>();
         var sessionCookieHeaders = new ConcurrentBag<string>();
         var browserRequests = new ConcurrentBag<string>();
+        var browserResponses = new ConcurrentBag<string>();
+        var browserFailures = new ConcurrentBag<string>();
 
-        page.Request += (_, request) => browserRequests.Add(request.Url);
+        page.Request += (_, request) => browserRequests.Add(DescribeUrl(request.Url));
+        page.Response += (_, response) =>
+            browserResponses.Add($"{(int)response.Status} {DescribeUrl(response.Url)}");
+        page.RequestFailed += (_, request) =>
+            browserFailures.Add($"{DescribeUrl(request.Url)}: {request.Failure}");
+        page.PageError += (_, error) => browserFailures.Add($"Page error: {error}");
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error")
+            {
+                browserFailures.Add($"Console error: {message.Text}");
+            }
+        };
         page.Response += async (_, response) =>
         {
             if (!response.Url.StartsWith(baseUrl, StringComparison.Ordinal))
@@ -67,8 +81,22 @@ public sealed class BlazorBffBrowserTests
         await page.GetByLabel("Password").FillAsync("poc-password");
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
 
-        await page.GetByText("Authenticated as POC User", new() { Exact = true })
-            .WaitForAsync(new() { Timeout = 30_000 });
+        try
+        {
+            await page.GetByText("Authenticated as POC User", new() { Exact = true })
+                .WaitForAsync(new() { Timeout = 30_000 });
+        }
+        catch (TimeoutException)
+        {
+            var currentPath = DescribeUrl(page.Url);
+            var bodyText = await page.Locator("body").InnerTextAsync(new() { Timeout = 5_000 });
+            Console.WriteLine($"Browser login diagnostic: URL={currentPath}");
+            Console.WriteLine($"Browser login diagnostic: body={bodyText}");
+            Console.WriteLine($"Browser login diagnostic: requests={string.Join(" | ", browserRequests)}");
+            Console.WriteLine($"Browser login diagnostic: responses={string.Join(" | ", browserResponses)}");
+            Console.WriteLine($"Browser login diagnostic: failures={string.Join(" | ", browserFailures)}");
+            throw;
+        }
 
         var finalUri = new Uri(page.Url);
         Assert.AreEqual(new Uri(baseUrl).GetLeftPart(UriPartial.Authority),
