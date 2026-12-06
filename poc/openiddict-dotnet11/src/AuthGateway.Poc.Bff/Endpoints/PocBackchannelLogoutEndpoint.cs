@@ -14,6 +14,8 @@ public static class PocBackchannelLogoutEndpoint
     private const string BackchannelLogoutEvent =
         "http://schemas.openid.net/event/backchannel-logout";
     private const int MaximumTokenLength = 16 * 1024;
+    private static readonly TimeSpan MaximumTokenLifetime = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan TokenClockSkew = TimeSpan.FromSeconds(30);
 
     public static IEndpointRouteBuilder MapPocBackchannelLogoutEndpoint(
         this IEndpointRouteBuilder endpoints)
@@ -93,7 +95,7 @@ public static class PocBackchannelLogoutEndpoint
                 IssuerSigningKeys = metadata.SigningKeys,
                 ValidTypes = ["logout+jwt"],
                 ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-                ClockSkew = TimeSpan.FromSeconds(30)
+                ClockSkew = TokenClockSkew
             });
 
         if (!validation.IsValid)
@@ -109,6 +111,7 @@ public static class PocBackchannelLogoutEndpoint
             !string.Equals(issuer, authority, StringComparison.Ordinal) ||
             !TryGetString(payload, "jti", out var tokenId) ||
             !TryGetInt64(payload, "iat", out var issuedAt) ||
+            !TryGetInt64(payload, "exp", out var expiresAt) ||
             !TryGetLogoutEvent(payload) ||
             payload.TryGetProperty("nonce", out _))
         {
@@ -117,17 +120,21 @@ public static class PocBackchannelLogoutEndpoint
 
         var now = timeProvider.GetUtcNow();
         DateTimeOffset issuedAtUtc;
+        DateTimeOffset expiresAtUtc;
         try
         {
             issuedAtUtc = DateTimeOffset.FromUnixTimeSeconds(issuedAt);
+            expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(expiresAt);
         }
         catch (ArgumentOutOfRangeException)
         {
             return Results.BadRequest();
         }
 
-        if (issuedAtUtc > now.AddSeconds(30) ||
-            issuedAtUtc < now.AddMinutes(-2))
+        if (issuedAtUtc > now.Add(TokenClockSkew) ||
+            issuedAtUtc < now.AddMinutes(-2) ||
+            expiresAtUtc <= issuedAtUtc ||
+            expiresAtUtc - issuedAtUtc > MaximumTokenLifetime)
         {
             return Results.BadRequest();
         }
@@ -149,6 +156,10 @@ public static class PocBackchannelLogoutEndpoint
         await using var transaction = await database.Database.BeginTransactionAsync(
             context.RequestAborted);
 
+        await database.BackchannelLogoutReplays
+            .Where(item => item.ExpiresAt <= now)
+            .ExecuteDeleteAsync(context.RequestAborted);
+
         if (await database.BackchannelLogoutReplays.AnyAsync(
                 item => item.Issuer == issuer &&
                         item.ClientId == clientId &&
@@ -164,7 +175,8 @@ public static class PocBackchannelLogoutEndpoint
             Issuer = issuer,
             ClientId = clientId,
             TokenId = tokenId,
-            ReceivedAt = now
+            ReceivedAt = now,
+            ExpiresAt = expiresAtUtc.Add(TokenClockSkew)
         });
 
         var matchingSessions = database.Sessions.Where(session =>

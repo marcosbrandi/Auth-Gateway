@@ -59,7 +59,7 @@ public sealed class BffSessionDbContext(DbContextOptions<BffSessionDbContext> op
             entity.Property(record => record.Issuer).HasMaxLength(500);
             entity.Property(record => record.ClientId).HasMaxLength(200);
             entity.Property(record => record.TokenId).HasMaxLength(200);
-            entity.HasIndex(record => record.ReceivedAt);
+            entity.HasIndex(record => record.ExpiresAt);
         });
 
         modelBuilder.Entity<DataProtectionKey>(entity =>

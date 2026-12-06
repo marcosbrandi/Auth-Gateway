@@ -1262,7 +1262,9 @@ public sealed class OpenIddictProtocolTests
                 "A sid-specific logout must not revoke another OP session for the same subject.");
             Assert.IsNull(otherClient.RevokedAt,
                 "A BCL request must never revoke a session belonging to another client.");
+            var replayRecord = await database.BackchannelLogoutReplays.SingleAsync(item => item.TokenId == tokenId);
             Assert.AreEqual(1, await database.BackchannelLogoutReplays.CountAsync(item => item.TokenId == tokenId));
+            Assert.IsTrue(replayRecord.ExpiresAt > DateTimeOffset.UtcNow,\n                "Replay protection must be retained until the signed Logout Token can no longer be accepted.");
         }
 
         using var replay = new FormUrlEncodedContent(new Dictionary<string, string>
