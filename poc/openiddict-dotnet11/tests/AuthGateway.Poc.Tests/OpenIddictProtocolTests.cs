@@ -1312,6 +1312,68 @@ public sealed class OpenIddictProtocolTests
     }
 
     [TestMethod]
+    public async Task Bff_BackchannelLogout_UnknownSigningKeyReturnsRetryableUnavailable()
+    {
+        using var bffFactory = new WebApplicationFactory<BffProgram>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.ConfigureServices(services =>
+                    services.Configure<OpenIdConnectOptions>(
+                        OpenIdConnectDefaults.AuthenticationScheme,
+                        options => options.Backchannel = new HttpClient(_factory.Server.CreateHandler())));
+            });
+
+        using var bffClient = bffFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://rockpedia-bff.local")
+        });
+
+        using var rsa = RSA.Create(2048);
+        var credentials = new SigningCredentials(
+            new RsaSecurityKey(rsa) { KeyId = "unpublished-rollover-key" },
+            SecurityAlgorithms.RsaSha256);
+        var now = DateTimeOffset.UtcNow;
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "https://localhost/",
+            Audience = "rockpedia-bff-poc",
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.AddSeconds(-1).UtcDateTime,
+            Expires = now.AddMinutes(1).UtcDateTime,
+            TokenType = "logout+jwt",
+            SigningCredentials = credentials,
+            Claims = new Dictionary<string, object>
+            {
+                ["jti"] = Guid.NewGuid().ToString("N"),
+                ["sub"] = "poc-user-1",
+                ["sid"] = "unknown-key-session",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] = new Dictionary<string, object>()
+                }
+            }
+        });
+
+        using var delivery = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["logout_token"] = token
+        });
+        using var response = await bffClient.PostAsync("/bff/backchannel-logout", delivery);
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode,
+            "An unknown signing key may indicate JWKS rollover and must remain retryable.");
+
+        var databaseFactory = bffFactory.Services
+            .GetRequiredService<IDbContextFactory<BffSessionDbContext>>();
+        await using var database = await databaseFactory.CreateDbContextAsync();
+        Assert.AreEqual(0, await database.BackchannelLogoutReplays.CountAsync(),
+            "An unvalidated token must not consume a replay key.");
+        Assert.AreEqual(0, await database.Sessions.CountAsync(),
+            "An unvalidated token must not mutate local sessions.");
+    }
+
+    [TestMethod]
     public async Task Issuer_BackchannelLogoutDispatcher_DeliversPersistedOutboxTokenAndAcknowledgesOnlyAfterSuccess()
     {
         var completion = new TaskCompletionSource<(Uri? Uri, string? Body)>(
