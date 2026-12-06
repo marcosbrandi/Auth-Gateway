@@ -309,3 +309,14 @@ The OP logout integration test reads the persisted outbox token and posts it to 
 - Rate limits/resource controls and full OIDC BCL conformance including `sid`-only and `sub`-only cases.
 
 **Gate E is not marked passed for production.** This evidence does not authorize package publication, production migration, merge, deployment or ADR acceptance.
+
+
+## 10. Blazor WebAssembly browser proof — Gate B in progress
+
+A disposable Blazor WebAssembly client is now hosted by the same BFF origin under `src/AuthGateway.Poc.Bff/Client/`. It uses relative same-origin requests with the supported `BrowserRequestCredentials.Include` API. The application is C#/.NET only; it does not introduce custom JavaScript. The BFF exposes `GET /bff/browser/session`, a minimal anonymous-safe session DTO with `Cache-Control: no-store`; the existing diagnostic `/bff/session` remains protected.
+
+The BFF login endpoint accepts only a local return path. Existing callers retain the default `/bff/session`; the Blazor client returns to `/`. The BFF session cookie is always marked Secure, HttpOnly and SameSite=Lax, with no Domain attribute.
+
+The separate `tests/AuthGateway.Poc.BrowserTests` project uses MSTest and Playwright .NET 1.65.2. Workflow [#211](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47685867315) runs Chromium against the BFF replica on `http://localhost:7004` and issuer replica on `http://localhost:7005`. It checks the real browser login/callback, cookie flags and opacity, no browser token-endpoint call or token material in BFF responses, empty local/session storage, server-side refresh and same opaque session handle, reload continuity, CSRF rejection and local logout.
+
+**Validation is pending.** Workflow #211 is tied to exact implementation commit `2c28bb62e2977534cfa48ec11cb3d723484957d7`. Gate B must remain open until the complete build, protocol/security tests, Aspire smoke and real Chromium test pass and the browser logs are reviewed. This disposable proof does not approve a production domain topology, reusable package, merge, deployment or ADR.
