@@ -70,13 +70,13 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
-| Browser client pattern | BFF recommended; POC demonstrates a server-side BFF; hosting topology and public protocol contract remain proposed |
+| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium validation pending in CI #211; hosting topology and public protocol contract remain proposed |
 | PostgreSQL persistence | Implemented in disposable POC databases using `EnsureCreated`; no production schema/migrations |
 | BFF session/ticket persistence | Implemented and multi-container continuity/revocation CI-validated |
 | Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF primary-kill and replica failover CI-validated |
 | RP-Initiated Logout | Implemented and CI-validated in the POC |
 | Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
-| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #202, including concurrent outbox single-claim validation |
+| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #202; new real Chromium Blazor/BFF test is pending in CI #211 |
 | Aspire + Docker DEV runtime | Isolated two-issuer/two-BFF AppHost and PostgreSQL runtime passed Aspire smoke in CI #202 |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
@@ -102,3 +102,12 @@ The executable spike on `poc/openiddict-dotnet11` implements OIDC Authorization 
 - This remains POC-only. Real-browser Blazor integration and other crash points, real-browser Blazor integration, production client endpoint governance/SSRF controls, key protection/rotation, retention/operations, production migrations and full security review remain open. The POC's AppHost-generated PFX files and PostgreSQL Data Protection key ring are Development-only and do not define production key management.
 
 See the root [Persistent Project Memory](../PROJECT_MEMORY.md) for branch policy, detailed evidence and handoff requirements.
+
+
+## Blazor WebAssembly browser proof — current state (2026-12-06)
+
+Implementation commit [`2c28bb62e2977534cfa48ec11cb3d723484957d7`](https://github.com/marcosbrandi/Auth-Gateway/commit/2c28bb62e2977534cfa48ec11cb3d723484957d7) adds a disposable same-origin Blazor WebAssembly client hosted by the BFF, the anonymous-safe `GET /bff/browser/session` DTO, local-only login return-path handling, and a Playwright .NET Chromium test. The client uses supported .NET browser credential options and C# event handlers; no custom application JavaScript was introduced.
+
+The browser test targets BFF replica `localhost:7004` and issuer replica `localhost:7005`. It checks OIDC login/callback, Secure/HttpOnly/SameSite=Lax host-only cookie semantics, opaque cookie value, no browser call to `/connect/token`, no token fields/JWTs in BFF responses, no local/session storage, server-side refresh, reload continuity, missing-CSRF rejection and local logout.
+
+Workflow [#211](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47685867315) is in progress on the exact implementation SHA. **Gate B is not passed yet.** The implementation is a POC browser harness only; it does not settle production origin/domain topology, reusable BFF packaging or architecture approval.
