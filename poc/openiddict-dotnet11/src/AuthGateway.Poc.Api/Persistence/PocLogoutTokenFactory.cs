@@ -25,9 +25,10 @@ public sealed class PocLogoutTokenFactory(
         var issuer = options.Issuer?.AbsoluteUri
             ?? throw new InvalidOperationException("The OpenIddict issuer is not configured.");
         var credentials = options.SigningCredentials.FirstOrDefault(item =>
+            item.Algorithm == SecurityAlgorithms.RsaSha256 &&
             item.Key is AsymmetricSecurityKey)
             ?? throw new InvalidOperationException(
-                "A public-key signing credential is required to issue Back-Channel Logout Tokens.");
+                "An RSA-SHA256 public-key signing credential is required to issue Back-Channel Logout Tokens.");
 
         var now = timeProvider.GetUtcNow();
         var tokenId = Guid.NewGuid().ToString("N");

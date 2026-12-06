@@ -1093,6 +1093,9 @@ public sealed class OpenIddictProtocolTests
                 delivery.Endpoint);
             Assert.IsFalse(string.IsNullOrWhiteSpace(delivery.TokenId));
             issuerLogoutToken = delivery.LogoutToken;
+            var issuedLogoutToken = new JsonWebTokenHandler().ReadJsonWebToken(issuerLogoutToken);
+            Assert.AreEqual(SecurityAlgorithms.RsaSha256, issuedLogoutToken.Alg);
+            Assert.AreEqual("logout+jwt", issuedLogoutToken.Typ);
         }
 
         using var backchannelDelivery = new FormUrlEncodedContent(
