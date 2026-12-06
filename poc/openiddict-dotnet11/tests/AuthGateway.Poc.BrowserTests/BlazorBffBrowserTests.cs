@@ -81,7 +81,7 @@ public sealed class BlazorBffBrowserTests
         {
             var uri = new Uri(url);
             return uri.Host == "localhost" && uri.Port == 7001 && uri.AbsolutePath == "/connect/authorize";
-        }), "The browser authorization redirect must reach the issuer replica.");
+        }), "The browser authorization redirect must reach the primary issuer.");
         Assert.IsFalse(browserRequests.Any(url =>
         {
             var uri = new Uri(url);

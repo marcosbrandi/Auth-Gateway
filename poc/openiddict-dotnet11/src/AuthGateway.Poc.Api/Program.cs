@@ -246,12 +246,14 @@ await using (var scope = app.Services.CreateAsyncScope())
             {
                 new Uri("https://rockpedia-bff.local/signin-oidc"),
                 new Uri("http://localhost:7002/signin-oidc"),
-                new Uri("http://localhost:7004/signin-oidc")
+                new Uri("http://localhost:7004/signin-oidc"),
+                new Uri("http://localhost:7006/signin-oidc")
             },
             PostLogoutRedirectUris =
             {
                 new Uri("https://rockpedia-bff.local/signout-callback-oidc"),
-                new Uri("http://localhost:7002/signout-callback-oidc")
+                new Uri("http://localhost:7002/signout-callback-oidc"),
+                new Uri("http://localhost:7006/signout-callback-oidc")
             },
             Permissions =
             {
