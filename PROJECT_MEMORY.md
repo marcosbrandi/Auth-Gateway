@@ -16,7 +16,7 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `23a6116266b490c7581726a3a32174149ff6bc22` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `foundation/identity-architecture` | `79c64c89a89e6373f78a5bc1dbc21fbbfb667d2b` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
 | `poc/openiddict-dotnet11` | `a55e6e2dc465629d292246b1026803dfe432a930` | Active executable POC; #191 full workflow passed, including real issuer and BFF container-kill recovery scenarios. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
