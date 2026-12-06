@@ -169,6 +169,9 @@ public sealed class BlazorBffBrowserTests
         {
             Console.WriteLine($"Browser CSRF diagnostic: URL={DescribeUrl(page.Url)}");
             Console.WriteLine($"Browser CSRF diagnostic: body={await page.Locator("body").InnerTextAsync()}");
+            Console.WriteLine($"Browser CSRF diagnostic: button={await page.GetByRole(AriaRole.Button, new() { Name = "Test missing-CSRF rejection" }).EvaluateAsync<string>("element => element.outerHTML")}");
+            Console.WriteLine($"Browser CSRF diagnostic: app={await page.Locator("#app").EvaluateAsync<string>("element => element.innerHTML")}");
+            Console.WriteLine($"Browser CSRF diagnostic: blazor={await page.EvaluateAsync<string>("() => JSON.stringify({ blazor: typeof Blazor, dotnet: typeof DotNet, wasm: typeof WebAssembly, ready: document.readyState })")}");
             Console.WriteLine($"Browser CSRF diagnostic: requests={string.Join(" | ", browserRequests)}");
             Console.WriteLine($"Browser CSRF diagnostic: responses={string.Join(" | ", browserResponses)}");
             Console.WriteLine($"Browser CSRF diagnostic: failures={string.Join(" | ", browserFailures)}");
