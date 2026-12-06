@@ -11,24 +11,26 @@ Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEM
 
 ## Live cross-branch snapshot — 2026-12-06
 
-This snapshot was reconciled against live GitHub refs immediately before this memory synchronization. The SHAs below are the branch heads before the documentation-only commits that refresh this snapshot; re-fetch refs before a later handoff.
+This snapshot was reconciled against live GitHub refs immediately before this memory synchronization. The SHAs below are the branch heads before the documentation-only memory synchronization commit; re-fetch refs before a later handoff.
 
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
-| `foundation/identity-architecture` | `969aae64150bc41f8e2065507092936061a35bd7` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `ef83dc39324d25f1d77f387c658d552a4ebfc5b0` | Active executable POC; #179 multi-BFF continuity/logout passed, #183 full rerun passed; process-kill/ambiguous-refresh recovery smoke added and #185 pending. |
+| `foundation/identity-architecture` | `ea3e6c80eeb9a011cbe852404667917de5b9d030` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
+| `poc/openiddict-dotnet11` | `1d302509c5e69659e1092ddd7f514bb27d3dec29` | Active executable POC; #189 full workflow passed, including BFF process-kill refresh recovery and BCL outbox ambiguous-ack retry test. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
 
-Workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) **passed all jobs** on exact implementation commit `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`: .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke. In addition to networked issuer-to-BFF logout, two independent BFF containers shared the consumer-owned session database and Data Protection key ring. A session created by BFF instance 1 was read by instance 2 using the same opaque browser cookie; after OP Back-Channel Logout, both BFF instances rejected the session.
+Workflow [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) passed all jobs on `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372`, validating two independent BFF containers sharing the consumer-owned session database and Data Protection key ring, including session continuity and Back-Channel Logout revocation. Workflows [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) and [#183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47653469520) also passed all jobs on their exact SHAs.
 
-Workflow [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) and [#183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47653469520) also passed all jobs on their exact documentation-revision SHAs. #183 revalidated the same multi-container implementation. The current implementation commit `ef83dc39324d25f1d77f387c658d552a4ebfc5b0` adds a real BFF container kill/restart during the post-rotation/pre-response refresh window; workflow [#185](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654317222) is pending. It is not yet evidence of process-crash recovery.
+Workflow [#188](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47661738499) passed all jobs on `1f69aa4522d607a77e6a461d2145371b3e743dfc`, including the Aspire scenario that kills and restarts the primary BFF container after the issuer rotates a refresh token but before the response reaches the BFF. The restarted BFF required reauthentication and did not replay the consumed refresh token.
 
-RockPedia's `foundation/architecture` `PROJECT_MEMORY.md` at `d96cfda48e06de3837684ebb0934d583dce471e8` was consulted. Its Auth-Gateway dependency snapshot references older branch SHAs; this POC work does not change a shared consumer contract or make integration assumptions. Reconcile the cross-repository snapshot before the next RockPedia integration task.
+Workflow [#189](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47662455456) passed all jobs on `1d302509c5e69659e1092ddd7f514bb27d3dec29`: .NET 11 build, PostgreSQL-backed protocol/security tests and Aspire smoke. The new protocol test `Issuer_BackchannelLogoutDispatcher_RedeliversAfterProcessStopsBeforeAcknowledgement` simulates a consumer processing a Logout Token while the HTTP acknowledgement is withheld, stops the dispatcher, expires its lease, then verifies a second dispatcher retries the same token and persists Delivered after an idempotent success. The Aspire smoke also reran the real BFF container kill/restart refresh scenario and the networked issuer-to-BFF logout/session continuity checks.
 
-Workflow #175 established the real networked OP-to-BFF delivery path; #179 adds cross-container BFF session continuity and revocation; #182 confirms the full workflow remains green on the later revision. These are POC validations, not process-crash/failover or production-readiness evidence. The current branch head may advance with documentation/memory commits; always re-check exact SHA and latest CI.
+Important boundary: the outbox ambiguous-ack scenario is a deterministic dispatcher-stop/cancellation test, not an OS-level kill of the issuer process. The real container-kill smoke currently covers the BFF refresh-response boundary. No issuer-process crash at the BCL delivery/acknowledgement boundary has yet been proven. RockPedia's `foundation/architecture` memory was consulted earlier; this POC work does not change a shared consumer contract. Reconcile cross-repository snapshots before the next RockPedia integration task.
+
+These are POC validations, not production-readiness evidence. The current branch may advance with documentation-only commits; always re-check exact SHA and latest CI.
 
 Production gates remain: process-crash recovery, multi-instance failover, real-browser integration, broader issuer grant-family isolation, signing-key rollover, client endpoint/SSRF governance, production key protection, retention/operations and full security review.
 
@@ -111,13 +113,15 @@ Implemented in the POC:
 | [#179](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652267159) | `877e75f3ed9f79c3f07d788e3d6e3d0f3ab91372` | Passed all jobs | Two BFF containers shared opaque-cookie/ticket continuity and observed Back-Channel Logout revocation |
 | [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) | `3d4aab053a5dc5a2d215947dec5e33bae9360614` | Passed all jobs | Full workflow rerun on a documentation revision |
 | [#183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47653469520) | `3347932c0f9ccc20a4db003d22fc644da5dcd15e` | Passed all jobs | Full workflow rerun; revalidated two-BFF-container session/logout smoke |
-| [#185](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654317222) | `ef83dc39324d25f1d77f387c658d552a4ebfc5b0` | Pending | New process-kill/ambiguous-refresh recovery smoke; no result claimed yet |
+| [#185](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654317222) | `ef83dc39324d25f1d77f387c658d552a4ebfc5b0` | Failed | Smoke harness used a fixed Docker published-port assumption; corrected in follow-up commits |
+| [#186](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654800000) | `afadfebea70f7608460eb0abcafdecbc0148c450` | Failed | Container selection/parser issue in smoke harness; corrected afterward |
+| [#187](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/4765) | `1f69aa4522d607a77e6a461d2145371b3e743dfc` | Failed | Transient Docker port-proxy reset during restart health polling; fixed by retrying OSError
 
-The latest verified successful full run recorded here is **#183** on exact commit `3347932c0f9ccc20a4db003d22fc644da5dcd15e`. It passed the .NET 11 AppHost/API/BFF builds, all 24 PostgreSQL-backed protocol/security tests and Aspire Docker smoke, revalidating the two-BFF-container shared-session and Back-Channel Logout scenario first introduced in #179. The new process-kill/ambiguous-refresh smoke is in commit `ef83dc39324d25f1d77f387c658d552a4ebfc5b0`; workflow #185 is pending. This is POC evidence, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
+The latest verified successful full run is **#189** on exact commit `1d302509c5e69659e1092ddd7f514bb27d3dec29**. Build, protocol/security tests and Aspire smoke all passed. #189 includes deterministic BCL outbox ambiguous-ack recovery coverage and revalidates the real BFF container kill/restart refresh scenario from #188. This is POC evidence, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
 
 ### Explicit production gates still open
 
-- Process-crash recovery at every delivery/acknowledgement boundary; the first issuer-rotated/BFF-killed refresh-response scenario is implemented in the Aspire smoke and awaits workflow #185.
+- Process-crash recovery at every delivery/acknowledgement boundary; the BFF kill/restart during an ambiguous refresh response passed in #188 and #189. The BCL outbox ambiguous-ack test passes in #189 but currently simulates dispatcher cancellation/lease expiry, not an OS-level issuer process kill.
 - Multiple independently running issuer replicas sharing the issuer database; BFF process-kill recovery during active requests. Two BFF containers have passed shared session/ticket continuity and revocation validation in CI #179.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
