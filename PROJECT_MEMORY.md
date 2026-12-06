@@ -127,7 +127,7 @@ The latest verified successful full run is **#192** on exact commit `bdd9dad28a0
 ### Explicit production gates still open
 
 - Broader process-crash/failover coverage beyond the two proven boundaries: BFF kill/restart during ambiguous refresh response and issuer API kill/restart after consumer BCL acceptance but before outbox acknowledgement both passed in #191. Other crash points, multiple issuer replicas and active-request failover remain untested.
-- Multiple independently running issuer replicas sharing the issuer database; BFF process-kill recovery during active requests. Two BFF containers have passed shared session/ticket continuity and revocation validation in CI #179.
+- Multiple independently running issuer replicas sharing the issuer database, after providing identical signing and encryption credentials to every instance. The current POC uses OpenIddict development certificates, which are persisted across restarts but are not shared across instances; replica testing must first replace this with shared Development-only credentials. BFF process-kill recovery during arbitrary active requests also remains open. Two BFF containers have passed shared session/ticket continuity and revocation validation in CI #179/#192.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
 - Governed client registration for `backchannel_logout_uri`, including HTTPS, redirect, DNS/IP and SSRF/private-network protections.

@@ -73,6 +73,8 @@ The Aspire smoke now exercises the same boundary over the real Docker network. A
 
 ## Known limitations and non-goals
 
+- Multiple issuer API instances have not yet been tested. Before scaling the issuer, all instances must share the same OpenIddict signing and encryption credentials. The current `AddDevelopmentSigningCertificate()` / `AddDevelopmentEncryptionCertificate()` approach persists certificates for restarts but does not share them across instances; see [OpenIddict signing and encryption credentials](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials).
+
 - This is a POC, not the reusable `AuthGateway.Bff` package or `AuthGateway.Templates` template.
 - `EnsureCreated` is used only for disposable local/CI databases. No production migration or schema is defined.
 - RP-Initiated Logout is implemented as a separate OIDC flow and passed end-to-end CI validation in run [#125](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47575150381). Local session revocation occurs before the OP redirect. Back-Channel Logout is also implemented in the POC: the issuer persists and dispatches signed Logout Tokens through a durable outbox, and the BFF validates replay-safe tokens and revokes only matching consumer sessions. The networked Aspire smoke #175 exercises this issuer-to-BFF HTTP path, and #179 additionally verifies shared session continuity/revocation across two BFF containers. The POC does not implement refresh-token revocation at the issuer on local logout.
