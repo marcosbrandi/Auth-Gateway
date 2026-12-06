@@ -2,6 +2,16 @@
 
 The canonical repository-wide working memory is `PROJECT_MEMORY.md`. It describes the project as a whole and must reflect the state of all relevant branches, not only `master` or the current branch.
 
+## Mandatory cross-repository memory consultation
+
+Auth-Gateway and RockPedia are coupled projects. Before **every task or continuation** in either repository, consult the latest repository-wide `PROJECT_MEMORY.md` in the other repository as well as the current repository's memory. Do not rely only on a prior conversation summary or an old copy.
+
+- When working in **RockPedia**, read the latest Auth-Gateway `PROJECT_MEMORY.md` first, then RockPedia's. Verify live branch heads, relevant implementation branches, open PRs and exact-SHA CI evidence before making assumptions about identity, OIDC, client registration, BFF, sessions, refresh, cookies or logout.
+- When working in **Auth-Gateway** on any consumer-facing contract or behavior, read the latest RockPedia `PROJECT_MEMORY.md` too; verify its current integration needs and implementation state.
+- Treat each repository's memory as the authoritative evolving handoff for that repository, but verify material claims against live GitHub branches, files, PRs and CI. Distinguish proposed/design-only, implemented, tested, integrated and production-ready states.
+- If a change affects a shared contract or integration decision, update the relevant memory and documentation in **both repositories**, on their owning development branches, with explicit branch targets and current SHAs. Do not merge or consolidate branches without authorization.
+- At closeout, reconcile both memories with the cross-project impact, exact branch heads, CI evidence and remaining work. If the other repository's memory or live state cannot be consulted, stop short of making integration assumptions and report the blocker.
+
 ## Mandatory preflight
 
 1. Confirm the repository and task-owning branch from live GitHub refs; never assume the default branch is the implementation branch.
