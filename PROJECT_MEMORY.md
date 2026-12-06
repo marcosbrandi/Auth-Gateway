@@ -17,7 +17,7 @@ This snapshot was reconciled against live GitHub refs on 2026-12-06 after the cr
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
 | `foundation/identity-architecture` | `ea3e6c80eeb9a011cbe852404667917de5b9d030` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `f4a337ee3940384b2d3c141fe30ff9a232d34567` | Active executable POC; latest full CI #191 passed issuer and BFF process-kill recovery scenarios; documentation and global memory synchronized after the tested SHA. |
+| `poc/openiddict-dotnet11` | `a0e8dbccb2ed22952b99cc24f1fb028439f936e9` | Active executable POC; latest full CI #191 passed issuer and BFF process-kill recovery scenarios; documentation and global memory synchronized after the tested SHA. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
@@ -114,17 +114,17 @@ Implemented in the POC:
 | [#190](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665441570) | `e86f9c1ae6de3b795b7ba282453f5b4d53664832` | Cancelled | Superseded by test-harness constructor update |
 | [#191](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47665517265) | `8136f495028910b860d0d4860de643e1e58fc1c0` | Passed all jobs | 25 protocol/security tests; issuer kill after BCL consumer acceptance and same-token retry; BFF kill during ambiguous refresh |
 
-Workflow #192 is the latest verified successful full run on exact commit `bdd9dad28a0b69a31085c9e2511c9de8c319c6d2`. It passed .NET 11 build, all 26 PostgreSQL-backed protocol/security tests and Aspire smoke, including concurrent dispatcher single-claim coverage. The smoke killed/restarted the issuer API container after the BFF had processed the Logout Token but before the issuer persisted its acknowledgement; after lease expiry the issuer retried the same token and marked the outbox Delivered. It also reran the BFF kill/restart refresh-recovery scenario. The fault-injection delay and diagnostics are Development-only. These are POC validations, not production-readiness evidence.
+Workflow #196 is the latest verified successful full run on exact commit `dfded4cccd6a48c7fd2a47cee12d62b94ec34bc1`. It passed .NET 11 build, all 26 PostgreSQL-backed protocol/security tests and Aspire smoke. Two issuer API processes share the issuer database, AppHost-generated signing/encryption PFX files and a Data Protection key ring persisted in PostgreSQL with the same application name. Both decrypt the same issuer session cookie. The smoke killed the primary after the BFF accepted a Logout Token but before the primary persisted the acknowledgement; the replica claimed the expired lease, retried the same token and marked the shared outbox Delivered. The primary restarted and both instances observed the Delivered record. The BFF kill/restart refresh-recovery scenario also passed. This proves BCL dispatcher failover across two issuer processes, not load-balanced authorization/refresh across replicas or production key management.
 
 ### Explicit production gates still open
 
-- Additional crash points beyond the two now validated: BFF kill/restart during ambiguous refresh response and issuer kill/restart after BCL consumer acceptance but before outbox acknowledgement both passed in #191. Other delivery/commit boundaries, multiple issuer replicas and active-request failover remain untested.
-- Multiple independently running issuer and BFF instances sharing their own durable databases.
+- Additional crash points beyond those validated: BFF kill/restart during ambiguous refresh and issuer primary killover to a second API process after BCL consumer acceptance passed in #196. Other delivery/commit boundaries and BFF process-kill recovery during arbitrary active requests remain untested.
+- BCL dispatcher failover across two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection key ring passed in #196. Full load-balanced OIDC authorization, login and refresh endpoint behavior across issuer replicas remains untested. Two BFF instances sharing their own durable session database and Data Protection key ring are validated by #179/#196.
 - Real-browser integration and broader issuer grant-family isolation.
 - Signing-key rollover with overlapping JWKS keys, refresh timing and token expiry.
 - Governed client registration for `backchannel_logout_uri`, including HTTPS, redirect, DNS/IP and SSRF/private-network protections.
 - Production schema/migration ownership, outbox/replay retention, dead-letter operations, metrics, alerts and replay procedures.
-- Production signing-key and Data Protection key storage, rotation, backup and restore.
+- Production signing-key and Data Protection key storage, rotation, encryption at rest, backup and restore. POC PFX files are unencrypted Development credentials; issuer Data Protection keys are persisted in PostgreSQL without production key encryption.
 - Rate limiting/resource controls and full OIDC BCL conformance/security review.
 
 No package extraction, production migration, deployment or production-readiness claim is authorized by these POC results.
