@@ -25,6 +25,10 @@ var clientSecret = builder.Configuration["Oidc:ClientSecret"]
         ? "poc-bff-secret"
         : throw new InvalidOperationException("The confidential OIDC client secret is required."));
 var backchannelAuthority = builder.Configuration["Oidc:BackchannelAuthority"];
+var forceSecureCookies = builder.Configuration.GetValue<bool>("Bff:ForceSecureCookies");
+var cookieSecurePolicy = !builder.Environment.IsDevelopment() || forceSecureCookies
+    ? CookieSecurePolicy.Always
+    : CookieSecurePolicy.SameAsRequest;
 var authorizationEndpointOverride = builder.Configuration["Oidc:AuthorizationEndpointOverride"];
 if (!string.IsNullOrWhiteSpace(authorizationEndpointOverride) && !builder.Environment.IsDevelopment())
 {
@@ -60,7 +64,7 @@ builder.Services
     {
         options.Cookie.Name = "rockpedia-bff.session";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.Path = "/";
         options.Cookie.IsEssential = true;
@@ -120,14 +124,10 @@ builder.Services
         };
         options.CorrelationCookie.HttpOnly = true;
         options.CorrelationCookie.SameSite = SameSiteMode.Lax;
-        options.CorrelationCookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        options.CorrelationCookie.SecurePolicy = cookieSecurePolicy;
         options.NonceCookie.HttpOnly = true;
         options.NonceCookie.SameSite = SameSiteMode.Lax;
-        options.NonceCookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        options.NonceCookie.SecurePolicy = cookieSecurePolicy;
         options.Events.OnRedirectToIdentityProvider = context =>
         {
             if (!string.IsNullOrWhiteSpace(authorizationEndpointOverride))
@@ -166,9 +166,7 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Name = "rockpedia-bff.antiforgery";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-        ? CookieSecurePolicy.SameAsRequest
-        : CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
 });
 
 var app = builder.Build();

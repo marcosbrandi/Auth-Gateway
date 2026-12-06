@@ -79,4 +79,21 @@ builder.AddDockerfile("authgateway-poc-bff-replica", "../AuthGateway.Poc.Bff")
     .WaitFor(api)
     .WaitFor(bff);
 
+// A dedicated browser-test BFF uses the same server-side session store, but forces
+// Secure cookies while the existing HTTP smoke clients keep Development/SameAsRequest.
+// Its distinct resource name keeps the Python crash test's primary-BFF container filter stable.
+builder.AddDockerfile("authgateway-browser-bff", "../AuthGateway.Poc.Bff")
+    .WithHttpEndpoint(port: 7006, targetPort: 8080, name: "http")
+    .WithHttpHealthCheck("/health/live")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+    .WithEnvironment("Bff__ForceSecureCookies", "true")
+    .WithEnvironment("Oidc__Authority", "http://localhost:7001/")
+    .WithEnvironment("Oidc__BackchannelAuthority", "http://authgateway-poc-api:8080/")
+    .WithEnvironment("Oidc__ClientSecret", "poc-bff-secret")
+    .WithEnvironment("Oidc__EnableRefreshTokens", "true")
+    .WithReference(bffDatabase)
+    .WaitFor(bffDatabase)
+    .WaitFor(api)
+    .WaitFor(bff);
+
 builder.Build().Run();

@@ -155,7 +155,8 @@ jobs:
             if curl -fsS http://localhost:7001/health/live >/dev/null 2>&1 &&
                curl -fsS http://localhost:7005/health/live >/dev/null 2>&1 &&
                curl -fsS http://localhost:7002/health/live >/dev/null 2>&1 &&
-               curl -fsS http://localhost:7004/health/live >/dev/null 2>&1; then
+               curl -fsS http://localhost:7004/health/live >/dev/null 2>&1 && \
+               curl -fsS http://localhost:7006/health/live >/dev/null 2>&1; then
               ready=true
               break
             fi
@@ -177,6 +178,7 @@ jobs:
           curl -fsS http://localhost:7005/health/live
           curl -fsS http://localhost:7002/health/live
           curl -fsS http://localhost:7004/health/live
+          curl -fsS http://localhost:7006/health/live
           LOGIN_STATUS=$(curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o "$RUNNER_TEMP/bff-login.body" -w '%{http_code}' http://localhost:7002/bff/login)
           echo "BFF login challenge HTTP status: $LOGIN_STATUS"
           cat "$RUNNER_TEMP/bff-login.headers"
@@ -192,7 +194,7 @@ jobs:
           python3 scripts/validate-networked-backchannel-logout.py
 
           echo "Running real Chromium Blazor WebAssembly/BFF integration..."
-          AUTHGATEWAY_BFF_BROWSER_BASE_URL="http://localhost:7004" \
+          AUTHGATEWAY_BFF_BROWSER_BASE_URL="http://localhost:7006" \
             dotnet test tests/AuthGateway.Poc.BrowserTests/AuthGateway.Poc.BrowserTests.csproj \
               --configuration Release \
               --no-restore \

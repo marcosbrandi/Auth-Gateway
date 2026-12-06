@@ -12,7 +12,7 @@ public sealed class BlazorBffBrowserTests
     public async Task Chromium_BlazorWasmUsesHttpOnlyCookieAndAntiforgeryWithoutCustomJavaScript()
     {
         var baseUrl = Environment.GetEnvironmentVariable("AUTHGATEWAY_BFF_BROWSER_BASE_URL")
-            ?? "http://localhost:7004";
+            ?? "http://localhost:7006";
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
@@ -80,13 +80,13 @@ public sealed class BlazorBffBrowserTests
         Assert.IsTrue(browserRequests.Any(url =>
         {
             var uri = new Uri(url);
-            return uri.Host == "localhost" && uri.Port == 7005 && uri.AbsolutePath == "/connect/authorize";
+            return uri.Host == "localhost" && uri.Port == 7001 && uri.AbsolutePath == "/connect/authorize";
         }), "The browser authorization redirect must reach the issuer replica.");
         Assert.IsFalse(browserRequests.Any(url =>
         {
             var uri = new Uri(url);
-            return uri.Host == "localhost" && uri.Port == 7001 && uri.AbsolutePath == "/connect/authorize";
-        }), "The browser authorization redirect must not reach the primary issuer.");
+            return uri.Host == "localhost" && uri.Port == 7005 && uri.AbsolutePath == "/connect/authorize";
+        }), "The browser authorization redirect must not reach the issuer replica.");
 
         var cookies = await context.CookiesAsync([baseUrl]);
         var sessionCookie = cookies.Single(cookie => cookie.Name == "rockpedia-bff.session");
