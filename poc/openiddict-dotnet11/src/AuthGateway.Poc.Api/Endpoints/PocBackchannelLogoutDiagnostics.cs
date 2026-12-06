@@ -11,7 +11,8 @@ public static class PocBackchannelLogoutDiagnostics
     {
         endpoints.MapGet("/test/backchannel-logout-outbox-state", async (
             PocDbContext database,
-            PocBackchannelLogoutAckState acknowledgementState) =>
+            PocBackchannelLogoutAckState acknowledgementState,
+            PocBackchannelLogoutDispatchState dispatchState) =>
         {
             var latest = await database.BackchannelLogoutOutbox
                 .AsNoTracking()
@@ -29,6 +30,7 @@ public static class PocBackchannelLogoutDiagnostics
             return Results.Ok(new
             {
                 pendingAcknowledgements = acknowledgementState.PendingAcknowledgements,
+                pendingDispatches = dispatchState.PendingDispatches,
                 latest
             });
         });

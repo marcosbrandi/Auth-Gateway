@@ -24,6 +24,8 @@ var refreshResponseDelayMilliseconds =
     builder.Configuration.GetValue<int>("Poc:RefreshResponseDelayMilliseconds");
 var backchannelLogoutAckDelayMilliseconds =
     builder.Configuration.GetValue<int>("BackchannelLogout:AckDelayMilliseconds");
+var backchannelLogoutDispatchDelayMilliseconds =
+    builder.Configuration.GetValue<int>("BackchannelLogout:DispatchDelayMilliseconds");
 var signingCertificatePath = builder.Configuration["Poc:SigningCertificatePath"];
 var encryptionCertificatePath = builder.Configuration["Poc:EncryptionCertificatePath"];
 if (string.IsNullOrWhiteSpace(signingCertificatePath) != string.IsNullOrWhiteSpace(encryptionCertificatePath) ||
@@ -37,7 +39,9 @@ if (string.IsNullOrWhiteSpace(signingCertificatePath) != string.IsNullOrWhiteSpa
 if (refreshResponseDelayMilliseconds < 0 ||
     (refreshResponseDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()) ||
     backchannelLogoutAckDelayMilliseconds < 0 ||
-    (backchannelLogoutAckDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()))
+    (backchannelLogoutAckDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()) ||
+    backchannelLogoutDispatchDelayMilliseconds < 0 ||
+    (backchannelLogoutDispatchDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()))
 {
     throw new InvalidOperationException(
         "POC fault injection is restricted to non-negative Development-only delays.");
@@ -46,6 +50,7 @@ if (refreshResponseDelayMilliseconds < 0 ||
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PocRefreshResponseDelayState>();
 builder.Services.AddSingleton<PocBackchannelLogoutAckState>();
+builder.Services.AddSingleton<PocBackchannelLogoutDispatchState>();
 builder.Services.AddSingleton<PocLogoutTokenFactory>();
 builder.Services.AddHttpClient("backchannel-logout", client =>
     client.Timeout = TimeSpan.FromSeconds(10))

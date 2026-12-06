@@ -19,6 +19,7 @@ public sealed class PocBackchannelLogoutDispatcher(
     TimeProvider timeProvider,
     IConfiguration configuration,
     PocBackchannelLogoutAckState acknowledgementState,
+    PocBackchannelLogoutDispatchState dispatchState,
     ILogger<PocBackchannelLogoutDispatcher> logger) : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
@@ -98,6 +99,26 @@ public sealed class PocBackchannelLogoutDispatcher(
 
         try
         {
+            if (delivery.Attempts == 1)
+            {
+                var dispatchDelayMilliseconds =
+                    configuration.GetValue<int>("BackchannelLogout:DispatchDelayMilliseconds");
+                if (dispatchDelayMilliseconds > 0)
+                {
+                    dispatchState.Begin();
+                    try
+                    {
+                        await Task.Delay(
+                            TimeSpan.FromMilliseconds(dispatchDelayMilliseconds),
+                            cancellationToken);
+                    }
+                    finally
+                    {
+                        dispatchState.End();
+                    }
+                }
+            }
+
             using var content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["logout_token"] = delivery.LogoutToken
