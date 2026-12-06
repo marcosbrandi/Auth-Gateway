@@ -65,7 +65,7 @@ The POC test suite includes:
 
 These tests use the two disposable PostgreSQL 18 databases configured in GitHub Actions. The baseline run [#102](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47569737229) passed all 15 protocol/security tests, both Docker builds, and the Aspire runtime smoke test. Follow-up run [#112](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47574234074) also passed all jobs with the additional cross-client session-isolation assertions. They do not touch production databases or secrets.
 
-The multi-host tests create independent `WebApplicationFactory` host instances that share PostgreSQL and the Data Protection key ring. They validate cross-host cookie/session continuity and database-backed concurrency, but do not kill an OS process during an in-flight token request; that remains a separate final resilience exercise.
+The multi-host tests create independent `WebApplicationFactory` host instances that share PostgreSQL and the Data Protection key ring. Aspire smoke also starts two separate BFF containers and verifies shared cookie/session continuity and revocation. A further smoke scenario buffers a successful issuer refresh response after token rotation, kills the primary BFF container before the response reaches it, restarts that same container, waits for the dispatched lease to expire and verifies that the restarted process requires reauthentication without dispatching the consumed refresh token again. The scenario is included in commit `ef83dc39324d25f1d77f387c658d552a4ebfc5b0`; workflow #185 is pending.
 
 ## Known limitations and non-goals
 
