@@ -1395,7 +1395,7 @@ public sealed class OpenIddictProtocolTests
     [TestMethod]
     public async Task Issuer_BackchannelLogoutDispatcher_MarksPermanentClientErrorsAsFailed()
     {
-        var handler = new StatusCodeDeliveryHandler(HttpStatusCode.BadRequest);
+        var handler = new StatusCodeDeliveryHandler(HttpStatusCode.TemporaryRedirect);
         using var httpClient = new HttpClient(handler);
         var dispatcher = new PocBackchannelLogoutDispatcher(
             _factory.Services.GetRequiredService<IServiceScopeFactory>(),
@@ -1445,7 +1445,7 @@ public sealed class OpenIddictProtocolTests
 
             Assert.IsNotNull(persisted);
             Assert.AreEqual(PocBackchannelLogoutOutboxStates.Failed, persisted.Status);
-            Assert.AreEqual("http-400", persisted.LastError);
+            Assert.AreEqual("http-307", persisted.LastError);
             Assert.AreEqual(1, persisted.Attempts);
             Assert.IsNull(persisted.LeaseId);
             Assert.AreEqual(1, handler.RequestCount);

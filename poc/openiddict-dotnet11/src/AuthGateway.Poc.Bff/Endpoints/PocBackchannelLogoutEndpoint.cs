@@ -100,6 +100,14 @@ public static class PocBackchannelLogoutEndpoint
 
         if (!validation.IsValid)
         {
+            if (validation.Exception is SecurityTokenSignatureKeyNotFoundException)
+            {
+                // Key rollover is a transient delivery failure, not a permanently
+                // invalid Logout Token. Ask discovery to refresh so the OP outbox retries.
+                manager.RequestRefresh();
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
             return Results.BadRequest();
         }
 

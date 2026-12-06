@@ -21,7 +21,11 @@ var issuer = builder.Configuration["OpenIddict:Issuer"]
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PocLogoutTokenFactory>();
 builder.Services.AddHttpClient("backchannel-logout", client =>
-    client.Timeout = TimeSpan.FromSeconds(10));
+    client.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false
+    });
 if (builder.Configuration.GetValue<bool>("BackchannelLogout:DispatchEnabled"))
 {
     builder.Services.AddHostedService<PocBackchannelLogoutDispatcher>();
