@@ -59,16 +59,24 @@
 
     private async Task RefreshAsync()
     {
-        var requestToken = await GetRequestTokenAsync();
-        using var request = CreateRequest(HttpMethod.Post, "/bff/refresh");
-        request.Headers.TryAddWithoutValidation("X-CSRF-TOKEN", requestToken);
-        using var response = await Http.SendAsync(request);
-        _status = response.StatusCode == HttpStatusCode.NoContent
-            ? "Refresh completed successfully."
-            : $"Refresh failed: HTTP {(int)response.StatusCode}.";
-        if (response.StatusCode == HttpStatusCode.NoContent)
+        _status = "Refreshing session...";
+        try
         {
-            await LoadSessionAsync();
+            var requestToken = await GetRequestTokenAsync();
+            using var request = CreateRequest(HttpMethod.Post, "/bff/refresh");
+            request.Headers.TryAddWithoutValidation("X-CSRF-TOKEN", requestToken);
+            using var response = await Http.SendAsync(request);
+            _status = response.StatusCode == HttpStatusCode.NoContent
+                ? "Refresh completed successfully."
+                : $"Refresh failed: HTTP {(int)response.StatusCode}.";
+            if (response.StatusCode == HttpStatusCode.NoContent)
+            {
+                await LoadSessionAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            _status = $"Refresh failed: {exception.Message}";
         }
     }
 
