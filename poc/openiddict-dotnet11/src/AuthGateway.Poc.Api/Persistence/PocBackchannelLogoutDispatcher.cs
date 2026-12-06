@@ -17,6 +17,8 @@ public sealed class PocBackchannelLogoutDispatcher(
     IServiceScopeFactory scopeFactory,
     IHttpClientFactory httpClientFactory,
     TimeProvider timeProvider,
+    IConfiguration configuration,
+    PocBackchannelLogoutAckState acknowledgementState,
     ILogger<PocBackchannelLogoutDispatcher> logger) : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
@@ -106,6 +108,23 @@ public sealed class PocBackchannelLogoutDispatcher(
 
             if (response.IsSuccessStatusCode)
             {
+                if (delivery.Attempts == 1)
+                {
+                    var delayMilliseconds = configuration.GetValue<int>("BackchannelLogout:AckDelayMilliseconds");
+                    if (delayMilliseconds > 0)
+                    {
+                        acknowledgementState.Begin();
+                        try
+                        {
+                            await Task.Delay(TimeSpan.FromMilliseconds(delayMilliseconds), cancellationToken);
+                        }
+                        finally
+                        {
+                            acknowledgementState.End();
+                        }
+                    }
+                }
+
                 await MarkDeliveredAsync(database, id, leaseId, timeProvider.GetUtcNow(), cancellationToken);
             }
             else if (response.StatusCode == HttpStatusCode.RequestTimeout ||

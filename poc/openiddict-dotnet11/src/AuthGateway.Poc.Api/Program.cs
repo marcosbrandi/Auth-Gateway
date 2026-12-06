@@ -19,16 +19,21 @@ var issuer = builder.Configuration["OpenIddict:Issuer"]
     ?? "http://localhost:7001/";
 var refreshResponseDelayMilliseconds =
     builder.Configuration.GetValue<int>("Poc:RefreshResponseDelayMilliseconds");
+var backchannelLogoutAckDelayMilliseconds =
+    builder.Configuration.GetValue<int>("BackchannelLogout:AckDelayMilliseconds");
 
 if (refreshResponseDelayMilliseconds < 0 ||
-    (refreshResponseDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()))
+    (refreshResponseDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()) ||
+    backchannelLogoutAckDelayMilliseconds < 0 ||
+    (backchannelLogoutAckDelayMilliseconds > 0 && !builder.Environment.IsDevelopment()))
 {
     throw new InvalidOperationException(
-        "Refresh response fault injection is restricted to a non-negative Development-only delay.");
+        "POC fault injection is restricted to non-negative Development-only delays.");
 }
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PocRefreshResponseDelayState>();
+builder.Services.AddSingleton<PocBackchannelLogoutAckState>();
 builder.Services.AddSingleton<PocLogoutTokenFactory>();
 builder.Services.AddHttpClient("backchannel-logout", client =>
     client.Timeout = TimeSpan.FromSeconds(10))
@@ -236,6 +241,11 @@ app.MapPocAuthorizationEndpoints();
 if (refreshResponseDelayMilliseconds > 0)
 {
     app.MapPocRefreshResponseDiagnostics();
+}
+
+if (backchannelLogoutAckDelayMilliseconds > 0)
+{
+    app.MapPocBackchannelLogoutDiagnostics();
 }
 
 app.Run();

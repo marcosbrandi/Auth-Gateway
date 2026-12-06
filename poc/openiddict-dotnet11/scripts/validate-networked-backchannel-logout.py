@@ -123,6 +123,83 @@ def get_csrf_token(opener) -> str:
     return token
 
 
+def verify_issuer_outbox_ack_crash(no_redirect) -> None:
+    print("Running issuer process-kill recovery after BFF accepts Back-Channel Logout...")
+    state_url = f"{ISSUER}/test/backchannel-logout-outbox-state"
+    status, _, _, body = request(no_redirect, state_url)
+    if status != 200:
+        fail(f"Could not inspect the development-only outbox acknowledgement state (HTTP {status}).")
+    initial = json.loads(body)
+    pending = initial.get("pendingAcknowledgements", 0)
+    record = initial.get("latest")
+    if pending < 1 or not record or record.get("status") != "processing" or record.get("attempts") != 1:
+        fail(f"The issuer did not enter the expected post-consumer/pre-acknowledgement window: {initial}.")
+    if record.get("deliveredAt") is not None or not record.get("tokenId"):
+        fail(f"The outbox record was not in an unacknowledged state: {record}.")
+    original_token_id = record["tokenId"]
+
+    running_containers = subprocess.run(
+        ["docker", "ps", "--format", "{{.ID}} {{.Names}}"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.splitlines()
+    issuer_containers = [
+        parts[0]
+        for line in running_containers
+        if len(parts := line.split(maxsplit=1)) == 2
+        and parts[1].startswith("authgateway-poc-api-")
+    ]
+    if len(issuer_containers) != 1:
+        fail(f"Expected exactly one issuer API container; found {len(issuer_containers)}.")
+    container_id = issuer_containers[0]
+    subprocess.run(["docker", "kill", container_id], check=True, capture_output=True, text=True)
+    subprocess.run(["docker", "start", container_id], check=True, capture_output=True, text=True)
+
+    healthy = False
+    health_deadline = time.monotonic() + 45
+    while time.monotonic() < health_deadline:
+        try:
+            health_status, _, _, _ = request(no_redirect, f"{ISSUER}/health/live")
+            if health_status == 200:
+                healthy = True
+                break
+        except (URLError, TimeoutError, OSError):
+            pass
+        time.sleep(1)
+    if not healthy:
+        fail("The issuer API container did not recover after being killed and restarted.")
+
+    # The first delivery owns a 60-second lease. After process death, the new
+    # dispatcher must wait for that lease to expire before retrying the same JTI.
+    deadline = time.monotonic() + 90
+    delivered = None
+    while time.monotonic() < deadline:
+        try:
+            state_status, _, _, state_body = request(no_redirect, state_url)
+            if state_status == 200:
+                state = json.loads(state_body)
+                candidate = state.get("latest")
+                if (
+                    candidate
+                    and candidate.get("status") == "delivered"
+                    and candidate.get("attempts") == 2
+                    and candidate.get("deliveredAt") is not None
+                ):
+                    delivered = candidate
+                    break
+        except (URLError, TimeoutError, OSError):
+            pass
+        time.sleep(2)
+
+    if delivered is None:
+        fail("The restarted issuer did not redeliver and acknowledge the expired outbox lease.")
+    if delivered.get("tokenId") != original_token_id:
+        fail("The issuer generated a different Logout Token instead of retrying the original token.")
+
+    print("PASS: after issuer process kill, the outbox retried the same Logout Token and persisted Delivered.")
+
+
 def verify_bff_process_crash(browser, no_redirect) -> None:
     print("Running BFF process-kill recovery during an in-flight refresh...")
     login(browser)
@@ -271,6 +348,7 @@ def main() -> None:
     print("PASS: OP logout was initiated independently of the BFF session.")
 
     deadline = time.monotonic() + LOGOUT_TIMEOUT_SECONDS
+    revoked = False
     while time.monotonic() < deadline:
         primary_status, _, primary_headers, _ = request(no_redirect, f"{BFF}{BFF_SESSION_PATH}")
         replica_status, _, replica_headers, _ = request(no_redirect, f"{BFF_REPLICA}{BFF_SESSION_PATH}")
@@ -283,6 +361,7 @@ def main() -> None:
             "/connect/authorize" in replica_headers.get("Location", "")
         )
         if primary_revoked and replica_revoked:
+            revoked = True
             print("PASS: networked Back-Channel Logout revoked the persisted session across both BFF containers.")
             break
         if primary_status not in (200, 302) or replica_status not in (200, 302):
@@ -292,12 +371,13 @@ def main() -> None:
             )
         time.sleep(1)
 
-    else:
+    if not revoked:
         fail(
             "The BFF session remained authenticated after the issuer's Back-Channel Logout delivery window. "
             "The issuer outbox dispatcher may not have delivered the token or the BFF did not revoke the session."
         )
 
+    verify_issuer_outbox_ack_crash(no_redirect)
     verify_bff_process_crash(browser, no_redirect)
 
 
