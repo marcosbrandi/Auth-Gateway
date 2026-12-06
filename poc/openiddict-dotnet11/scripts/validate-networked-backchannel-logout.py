@@ -154,15 +154,25 @@ def verify_bff_process_crash(browser, no_redirect) -> None:
         if state.get("refreshResponses") != 1:
             fail(f"Expected exactly one processed refresh response before killing the BFF; got {state}.")
 
-        containers = subprocess.run(
-            ["docker", "ps", "--filter", "publish=7002", "--format", "{{.ID}}"],
+        running_containers = subprocess.run(
+            ["docker", "ps", "--format", "{{.ID}}\\t{{.Names}}"],
             check=True,
             capture_output=True,
             text=True,
         ).stdout.splitlines()
-        if len(containers) != 1:
-            fail(f"Expected one primary BFF container publishing port 7002; found {len(containers)}.")
-        container_id = containers[0]
+        primary_bff_containers = [
+            line.split("\\t", 1)[0]
+            for line in running_containers
+            if len(line.split("\\t", 1)) == 2
+            and line.split("\\t", 1)[1].startswith("authgateway-poc-bff-")
+            and not line.split("\\t", 1)[1].startswith("authgateway-poc-bff-replica-")
+        ]
+        if len(primary_bff_containers) != 1:
+            fail(
+                "Expected exactly one primary Aspire BFF container by resource name; "
+                f"found {len(primary_bff_containers)}."
+            )
+        container_id = primary_bff_containers[0]
         subprocess.run(["docker", "kill", container_id], check=True, capture_output=True, text=True)
         try:
             refresh_future.result(timeout=5)
