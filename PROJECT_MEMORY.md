@@ -9,6 +9,19 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## Latest active work — Blazor WebAssembly browser proof (2026-12-06)
+
+Implementation commit: [`2c28bb62e2977534cfa48ec11cb3d723484957d7`](https://github.com/marcosbrandi/Auth-Gateway/commit/2c28bb62e2977534cfa48ec11cb3d723484957d7) on `poc/openiddict-dotnet11`.
+
+- Added a disposable .NET 11 Blazor WebAssembly client under `poc/openiddict-dotnet11/src/AuthGateway.Poc.Bff/Client/`, served as static assets by the same BFF host/origin. The BFF Docker build context remains the BFF project directory; its Dockerfile now restores the referenced client project too.
+- The client uses the supported `BrowserRequestCredentials.Include` API for same-origin BFF calls. Application code is C#/.NET; the only JavaScript loaded is the framework-owned Blazor WebAssembly bootstrap, not custom application JavaScript.
+- Added anonymous-safe, cache-disabled `GET /bff/browser/session` returning only authentication state and display name. The existing diagnostic `GET /bff/session` remains protected and unchanged for protocol tests.
+- `GET /bff/login` now accepts only a local return path; the default remains `/bff/session` for existing tests, while the Blazor client returns to `/`.
+- The BFF session cookie is now always marked Secure, including the disposable Development host. The browser test runs against `http://localhost:7004`; Chromium's localhost secure-context exception must be verified by the real-browser test.
+- Added `AuthGateway.Poc.BrowserTests` using MSTest and Playwright .NET 1.65.2. The Chromium scenario checks the issuer-replica authorization redirect, opaque HttpOnly/Secure/SameSite=Lax host-only cookie, no token endpoint request or token material in BFF responses, empty local/session storage, server-side refresh with the same opaque session handle, reload continuity, missing-CSRF rejection and local logout.
+- Workflow [#211](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47685867315) is running against exact implementation commit `2c28bb62e2977534cfa48ec11cb3d723484957d7`. Until its browser job passes and its logs are reviewed, **Gate B remains open**. Do not mark the browser proof as validated based on code presence alone.
+- This is a disposable POC client, not `AuthGateway.Bff`, `AuthGateway.Templates`, a reusable Blazor package, or an approved production hosting/domain decision. No merge, deployment, package publication or ADR acceptance is implied.
+
 ## Live cross-branch snapshot — 2026-12-06
 
 This snapshot was reconciled against live GitHub refs immediately before this memory synchronization. The SHAs below are the branch heads before the documentation-only memory synchronization commit; re-fetch refs before a later handoff.
@@ -17,7 +30,7 @@ This snapshot was reconciled against live GitHub refs immediately before this me
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default branch; legacy baseline. It does not yet contain `PROJECT_MEMORY.md` or `AGENTS.md`. |
 | `foundation/identity-architecture` | `d64c3d0525a5d95e89d655f1d2da98c59784baee` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against `master`. Proposed contracts and ADRs remain proposals. |
-| `poc/openiddict-dotnet11` | `fd5ba08f6afb13059ff3cbd0206d175878c53153` | Active executable .NET 11 POC; #204 validates the full BFF-initiated login redirect through the issuer replica, bidirectional issuer refresh-token rotation, issuer BCL failover and BFF failover during ambiguous refresh. |
+| `poc/openiddict-dotnet11` | `2c28bb62e2977534cfa48ec11cb3d723484957d7` | Active executable .NET 11 POC; #204 validates the multi-replica protocol/failover baseline. Commit `2c28bb6` adds a same-origin Blazor WebAssembly client and a real Chromium/Playwright Gate B test; workflow #211 is pending. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical POC retained as reference; not the active implementation target. |
 
 ### Latest verified POC evidence
