@@ -45,6 +45,10 @@ public static class PocAuthorizationEndpoints
                 Claims.Role);
 
             identity.SetClaim(Claims.Subject, subject);
+            var sessionId = authentication.Principal.FindFirstValue("sid")
+                ?? throw new InvalidOperationException("The OP session has no stable session identifier.");
+            identity.AddClaim(new Claim("sid", sessionId)
+                .SetDestinations(Destinations.IdentityToken));
             identity.AddClaim(new Claim(Claims.Name, "POC User")
                 .SetDestinations(Destinations.IdentityToken));
             identity.SetScopes(request.GetScopes());
@@ -128,6 +132,7 @@ public static class PocAuthorizationEndpoints
                 CookieAuthenticationDefaults.AuthenticationScheme);
             identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, "poc-user-1"));
             identity.AddClaim(new Claim(ClaimTypes.Name, "POC User"));
+            identity.AddClaim(new Claim("sid", Guid.NewGuid().ToString("N")));
 
             await context.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
