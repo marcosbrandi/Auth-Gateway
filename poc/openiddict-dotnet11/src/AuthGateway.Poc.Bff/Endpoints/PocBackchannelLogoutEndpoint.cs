@@ -59,11 +59,11 @@ public static class PocBackchannelLogoutEndpoint
             return Results.BadRequest();
         }
 
-        var authority = configuration["Oidc:Authority"]
-            ?? throw new InvalidOperationException("The OIDC authority is required.");
-        var clientId = configuration["Oidc:ClientId"]
-            ?? throw new InvalidOperationException("The OIDC client ID is required.");
         var options = oidcOptions.Get(OpenIdConnectDefaults.AuthenticationScheme);
+        var authority = options.Authority
+            ?? throw new InvalidOperationException("The OIDC authority is required.");
+        var clientId = options.ClientId
+            ?? throw new InvalidOperationException("The OIDC client ID is required.");
         var manager = options.ConfigurationManager
             ?? throw new InvalidOperationException("OIDC discovery configuration is unavailable.");
 
