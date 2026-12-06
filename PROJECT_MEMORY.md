@@ -114,10 +114,10 @@ Implemented in the POC:
 | [#182](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47652939231) | `3d4aab053a5dc5a2d215947dec5e33bae9360614` | Passed all jobs | Full workflow rerun on a documentation revision |
 | [#183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47653469520) | `3347932c0f9ccc20a4db003d22fc644da5dcd15e` | Passed all jobs | Full workflow rerun; revalidated two-BFF-container session/logout smoke |
 | [#185](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654317222) | `ef83dc39324d25f1d77f387c658d552a4ebfc5b0` | Failed | Smoke harness used a fixed Docker published-port assumption; corrected in follow-up commits |
-| [#186](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654800000) | `afadfebea70f7608460eb0abcafdecbc0148c450` | Failed | Container selection/parser issue in smoke harness; corrected afterward |
+| [#186](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47654941325) | `fcf60440753756c8e33d32144e7fe5da269d60ae` | Failed | Container selection/parser issue in smoke harness; corrected afterward |
 | [#187](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/4765) | `1f69aa4522d607a77e6a461d2145371b3e743dfc` | Failed | Transient Docker port-proxy reset during restart health polling; fixed by retrying OSError
 
-The latest verified successful full run is **#189** on exact commit `1d302509c5e69659e1092ddd7f514bb27d3dec29**. Build, protocol/security tests and Aspire smoke all passed. #189 includes deterministic BCL outbox ambiguous-ack recovery coverage and revalidates the real BFF container kill/restart refresh scenario from #188. This is POC evidence, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
+The latest verified successful full run is **#189** on exact commit `1d302509c5e69659e1092ddd7f514bb27d3dec29`. Build, all 25 PostgreSQL-backed protocol/security tests and Aspire smoke all passed. #189 includes deterministic BCL outbox ambiguous-ack recovery coverage and revalidates the real BFF container kill/restart refresh scenario from #188. This is POC evidence, not production readiness. The branch head may advance with documentation-only commits; always re-check exact SHA and later runs.
 
 ### Explicit production gates still open
 
