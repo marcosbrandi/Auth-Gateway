@@ -1,7 +1,6 @@
 using System.Text.Json;
 using AuthGateway.Poc.Bff.Data;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -29,9 +28,10 @@ public static class PocBackchannelLogoutEndpoint
         HttpContext context,
         IDbContextFactory<BffSessionDbContext> databaseFactory,
         IOptionsMonitor<OpenIdConnectOptions> oidcOptions,
-        IConfiguration configuration,
         TimeProvider timeProvider)
     {
+        context.Response.Headers.CacheControl = "no-store";
+
         if (context.Request.ContentLength is null or > MaximumTokenLength ||
             !string.Equals(
                 context.Request.ContentType?.Split(';', 2)[0].Trim(),

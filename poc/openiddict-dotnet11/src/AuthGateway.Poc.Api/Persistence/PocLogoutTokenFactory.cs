@@ -12,7 +12,7 @@ public sealed class PocLogoutTokenFactory(
     private const string BackchannelLogoutEvent =
         "http://schemas.openid.net/event/backchannel-logout";
 
-    public (string Token, string TokenId) Create(
+    public (string Token, string TokenId, DateTimeOffset ExpiresAt) Create(
         string clientId,
         string subject,
         string sessionId)
@@ -31,13 +31,14 @@ public sealed class PocLogoutTokenFactory(
 
         var now = timeProvider.GetUtcNow();
         var tokenId = Guid.NewGuid().ToString("N");
+        var expiresAt = now.AddMinutes(2);
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = issuer,
             Audience = clientId,
             IssuedAt = now.UtcDateTime,
             NotBefore = now.AddSeconds(-1).UtcDateTime,
-            Expires = now.AddMinutes(2).UtcDateTime,
+            Expires = expiresAt.UtcDateTime,
             TokenType = "logout+jwt",
             SigningCredentials = credentials,
             Claims = new Dictionary<string, object>
@@ -52,6 +53,6 @@ public sealed class PocLogoutTokenFactory(
             }
         });
 
-        return (token, tokenId);
+        return (token, tokenId, expiresAt);
     }
 }

@@ -125,6 +125,7 @@ public static class PocAuthorizationEndpoints
                             Endpoint = association.BackchannelLogoutUri!,
                             LogoutToken = generated.Token,
                             TokenId = generated.TokenId,
+                            ExpiresAt = generated.ExpiresAt,
                             Status = PocBackchannelLogoutOutboxStates.Pending,
                             Attempts = 0,
                             NextAttemptAt = now,

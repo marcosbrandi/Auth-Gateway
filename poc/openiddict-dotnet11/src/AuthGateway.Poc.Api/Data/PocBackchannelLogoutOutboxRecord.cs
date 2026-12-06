@@ -11,6 +11,7 @@ public sealed class PocBackchannelLogoutOutboxRecord
     public required string Status { get; set; }
     public int Attempts { get; set; }
     public DateTimeOffset NextAttemptAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? LeaseExpiresAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? DeliveredAt { get; set; }

@@ -48,6 +48,7 @@ public sealed class PocDbContext(DbContextOptions<PocDbContext> options)
             entity.Property(record => record.Status).HasMaxLength(40).IsRequired();
             entity.Property(record => record.LastError).HasMaxLength(200);
             entity.HasIndex(record => new { record.Status, record.NextAttemptAt });
+            entity.HasIndex(record => record.ExpiresAt);
             entity.HasIndex(record => new { record.SessionId, record.ClientId }).IsUnique();
         });
     }

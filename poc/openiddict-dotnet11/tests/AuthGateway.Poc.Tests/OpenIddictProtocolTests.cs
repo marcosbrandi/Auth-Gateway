@@ -1213,6 +1213,7 @@ public sealed class OpenIddictProtocolTests
             .First();
 
         var now = DateTimeOffset.UtcNow;
+        var tokenId = Guid.NewGuid().ToString("N");
         var logoutToken = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = "https://localhost/",
@@ -1224,7 +1225,7 @@ public sealed class OpenIddictProtocolTests
             SigningCredentials = signingCredentials,
             Claims = new Dictionary<string, object>
             {
-                ["jti"] = Guid.NewGuid().ToString("N"),
+                ["jti"] = tokenId,
                 ["sub"] = "poc-user-1",
                 ["sid"] = "bcl-target-sid",
                 ["events"] = new Dictionary<string, object>
@@ -1258,7 +1259,7 @@ public sealed class OpenIddictProtocolTests
                 "A sid-specific logout must not revoke another OP session for the same subject.");
             Assert.IsNull(otherClient.RevokedAt,
                 "A BCL request must never revoke a session belonging to another client.");
-            Assert.AreEqual(1, await database.BackchannelLogoutReplays.CountAsync());
+            Assert.AreEqual(1, await database.BackchannelLogoutReplays.CountAsync(item => item.TokenId == tokenId));
         }
 
         using var replay = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -1269,7 +1270,7 @@ public sealed class OpenIddictProtocolTests
         Assert.AreEqual(HttpStatusCode.NoContent, replayResponse.StatusCode);
 
         await using var replayDatabase = await databaseFactory.CreateDbContextAsync();
-        Assert.AreEqual(1, await replayDatabase.BackchannelLogoutReplays.CountAsync(),
+        Assert.AreEqual(1, await replayDatabase.BackchannelLogoutReplays.CountAsync(item => item.TokenId == tokenId),
             "A duplicate valid Logout Token must be acknowledged without a second mutation.");
     }
 
@@ -1291,6 +1292,12 @@ public sealed class OpenIddictProtocolTests
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
+            await database.BackchannelLogoutOutbox
+                .Where(record => record.Status == "pending" || record.Status == "processing")
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(record => record.Status, "delivered")
+                    .SetProperty(record => record.DeliveredAt, DateTimeOffset.UtcNow)
+                    .SetProperty(record => record.LeaseExpiresAt, (DateTimeOffset?)null));
             database.BackchannelLogoutOutbox.Add(new PocBackchannelLogoutOutboxRecord
             {
                 Id = outboxId,
@@ -1302,6 +1309,7 @@ public sealed class OpenIddictProtocolTests
                 Status = "pending",
                 Attempts = 0,
                 NextAttemptAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2),
                 CreatedAt = DateTimeOffset.UtcNow
             });
             await database.SaveChangesAsync();
@@ -1311,6 +1319,22 @@ public sealed class OpenIddictProtocolTests
         try
         {
             var deliveredRequest = await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+            BffBackchannelLogoutOutboxRecord? persisted = null;
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                await using var pollScope = _factory.Services.CreateAsyncScope();
+                var pollDatabase = pollScope.ServiceProvider.GetRequiredService<PocDbContext>();
+                persisted = await pollDatabase.BackchannelLogoutOutbox.AsNoTracking()
+                    .SingleAsync(record => record.Id == outboxId);
+                if (persisted.Status == "delivered")
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(50));
+            }
+
             Assert.AreEqual(
                 new Uri("https://consumer.example/bff/backchannel-logout"),
                 deliveredRequest.Uri);
@@ -1318,11 +1342,7 @@ public sealed class OpenIddictProtocolTests
                 "logout_token=opaque-test-logout-token",
                 deliveredRequest.Body);
 
-            await using var verificationScope = _factory.Services.CreateAsyncScope();
-            var verificationDatabase = verificationScope.ServiceProvider.GetRequiredService<PocDbContext>();
-            var persisted = await verificationDatabase.BackchannelLogoutOutbox
-                .AsNoTracking()
-                .SingleAsync(record => record.Id == outboxId);
+            Assert.IsNotNull(persisted);
             Assert.AreEqual("delivered", persisted.Status);
             Assert.AreEqual(1, persisted.Attempts);
             Assert.IsNotNull(persisted.DeliveredAt);

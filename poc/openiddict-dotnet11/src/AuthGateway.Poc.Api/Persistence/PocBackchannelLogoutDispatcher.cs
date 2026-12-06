@@ -9,6 +9,8 @@ public static class PocBackchannelLogoutOutboxStates
     public const string Pending = "pending";
     public const string Processing = "processing";
     public const string Delivered = "delivered";
+    public const string Failed = "failed";
+    public const string Expired = "expired";
 }
 
 public sealed class PocBackchannelLogoutDispatcher(
@@ -50,11 +52,14 @@ public sealed class PocBackchannelLogoutDispatcher(
         var database = scope.ServiceProvider.GetRequiredService<PocDbContext>();
         var now = timeProvider.GetUtcNow();
 
+        await ExpireStaleDeliveriesAsync(database, now, cancellationToken);
+
         var eligible = database.BackchannelLogoutOutbox.Where(record =>
-            (record.Status == PocBackchannelLogoutOutboxStates.Pending &&
-             record.NextAttemptAt <= now) ||
-            (record.Status == PocBackchannelLogoutOutboxStates.Processing &&
-             record.LeaseExpiresAt <= now));
+            record.ExpiresAt > now &&
+            ((record.Status == PocBackchannelLogoutOutboxStates.Pending &&
+              record.NextAttemptAt <= now) ||
+             (record.Status == PocBackchannelLogoutOutboxStates.Processing &&
+              record.LeaseExpiresAt <= now)));
 
         var id = await eligible
             .OrderBy(record => record.NextAttemptAt)
@@ -67,6 +72,7 @@ public sealed class PocBackchannelLogoutDispatcher(
 
         var claimed = await database.BackchannelLogoutOutbox
             .Where(record => record.Id == id &&
+                record.ExpiresAt > now &&
                 ((record.Status == PocBackchannelLogoutOutboxStates.Pending &&
                   record.NextAttemptAt <= now) ||
                  (record.Status == PocBackchannelLogoutOutboxStates.Processing &&
@@ -100,25 +106,37 @@ public sealed class PocBackchannelLogoutDispatcher(
             {
                 await MarkDeliveredAsync(database, id, timeProvider.GetUtcNow(), cancellationToken);
             }
-            else
+            else if (response.StatusCode == HttpStatusCode.RequestTimeout ||
+                     response.StatusCode == HttpStatusCode.TooManyRequests ||
+                     (int)response.StatusCode >= 500)
             {
                 await ScheduleRetryAsync(
                     database,
                     id,
-                    delivery.Attempts + 1,
+                    delivery.Attempts,
+                    delivery.ExpiresAt,
                     $"http-{(int)response.StatusCode}",
                     timeProvider.GetUtcNow(),
                     cancellationToken);
             }
+            else
+            {
+                await MarkFailedAsync(
+                    database,
+                    id,
+                    $"http-{(int)response.StatusCode}",
+                    cancellationToken);
+            }
         }
         catch (Exception exception) when (
-            exception is HttpRequestException or TaskCanceledException &&
+            (exception is HttpRequestException or TaskCanceledException) &&
             !cancellationToken.IsCancellationRequested)
         {
             await ScheduleRetryAsync(
                 database,
                 id,
-                delivery.Attempts + 1,
+                delivery.Attempts,
+                delivery.ExpiresAt,
                 exception.GetType().Name,
                 timeProvider.GetUtcNow(),
                 cancellationToken);
@@ -147,18 +165,58 @@ public sealed class PocBackchannelLogoutDispatcher(
         PocDbContext database,
         Guid id,
         int attempts,
+        DateTimeOffset expiresAt,
         string failure,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var delaySeconds = Math.Min(3600d, 5d * Math.Pow(2d, Math.Min(attempts, 9)));
+        var delaySeconds = attempts switch
+        {
+            1 => 5,
+            2 => 10,
+            3 => 20,
+            _ => 30
+        };
+        var nextAttemptAt = now.AddSeconds(delaySeconds);
+        var expired = nextAttemptAt >= expiresAt;
+
         await database.BackchannelLogoutOutbox
             .Where(record => record.Id == id)
             .ExecuteUpdateAsync(update => update
-                .SetProperty(record => record.Status, PocBackchannelLogoutOutboxStates.Pending)
-                .SetProperty(record => record.NextAttemptAt, now.AddSeconds(delaySeconds))
+                .SetProperty(record => record.Status,
+                    expired ? PocBackchannelLogoutOutboxStates.Expired : PocBackchannelLogoutOutboxStates.Pending)
+                .SetProperty(record => record.NextAttemptAt, nextAttemptAt)
+                .SetProperty(record => record.LeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(record => record.LastError,
+                    expired ? "logout-token-expired" : failure),
+                cancellationToken);
+    }
+
+    private static Task<int> ExpireStaleDeliveriesAsync(
+        PocDbContext database,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        database.BackchannelLogoutOutbox
+            .Where(record =>
+                record.ExpiresAt <= now &&
+                (record.Status == PocBackchannelLogoutOutboxStates.Pending ||
+                 record.Status == PocBackchannelLogoutOutboxStates.Processing))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(record => record.Status, PocBackchannelLogoutOutboxStates.Expired)
+                .SetProperty(record => record.LeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(record => record.LastError, "logout-token-expired"),
+                cancellationToken);
+
+    private static Task<int> MarkFailedAsync(
+        PocDbContext database,
+        Guid id,
+        string failure,
+        CancellationToken cancellationToken) =>
+        database.BackchannelLogoutOutbox
+            .Where(record => record.Id == id)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(record => record.Status, PocBackchannelLogoutOutboxStates.Failed)
                 .SetProperty(record => record.LeaseExpiresAt, (DateTimeOffset?)null)
                 .SetProperty(record => record.LastError, failure),
                 cancellationToken);
-    }
 }
