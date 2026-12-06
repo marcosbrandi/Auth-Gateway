@@ -987,6 +987,8 @@ public sealed class OpenIddictProtocolTests
             .OrderByDescending(item => item.CreatedAt)
             .FirstAsync();
         Assert.IsNull(session.RevokedAt);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(session.ProviderSessionId),
+            "The BFF must persist the issuer's stable OP session identifier from the validated ID Token.");
 
         using var csrfResponse = await bffClient.GetAsync("/bff/csrf");
         Assert.AreEqual(HttpStatusCode.OK, csrfResponse.StatusCode);
