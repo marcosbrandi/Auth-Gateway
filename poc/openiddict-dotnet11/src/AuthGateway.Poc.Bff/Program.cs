@@ -196,7 +196,14 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Name = "rockpedia-bff.antiforgery";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = cookieSecurePolicy;
+    // The local browser POC runs on HTTP localhost. ASP.NET Core rejects
+    // SecurePolicy.Always for antiforgery cookies on non-HTTPS requests,
+    // even though Chromium treats localhost as a secure context.
+    // Production always uses Secure; the session/authentication cookie
+    // keeps the stricter cookieSecurePolicy above.
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
 });
 
 var app = builder.Build();
