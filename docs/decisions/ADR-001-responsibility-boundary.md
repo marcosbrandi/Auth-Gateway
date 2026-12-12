@@ -19,7 +19,7 @@ Auth-Gateway owns:
 - authentication and central sign-in lifecycle;
 - central authentication security controls and policies.
 
-A standard downstream federation protocol is required. OpenID Connect is the current proposed direction and is tracked separately in ADR-003; this responsibility ADR does not approve a specific protocol implementation.
+A standard downstream federation protocol is required. OpenID Connect is the accepted core direction in ADR-003 (accepted 2026-12-12); this responsibility ADR does not approve a specific protocol implementation or library.
 
 Each consuming application owns:
 - its local user/profile record;

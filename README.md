@@ -6,30 +6,30 @@ Auth-Gateway is intended to provide one trusted authentication authority for app
 
 Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** production OIDC issuer, consumer packages, public registration and Google/GitHub federation are not yet delivered. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest full CI validation is #236 (Gate B closed: real Chromium Blazor/BFF login, antiforgery, refresh renewing the same server-side session, reload and logout), following #204, which validated 26 protocol/security tests, two issuer API processes sharing credentials and Data Protection keys, the complete BFF-initiated login redirect and authorization flow through the issuer replica, bidirectional refresh-token redemption/rotation across issuer replicas, issuer BCL dispatcher failover after primary process kill, and BFF failover to the surviving replica during an ambiguous refresh with shared session invalidation. This is isolated POC evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
+> **Current state:** production OIDC issuer, consumer packages, public registration and upstream-provider federation are not yet delivered. The ADR-003 OIDC core was accepted on 2026-12-12; enabled providers are a usage decision, not fixed by the architecture. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest full CI validation is #237, following #236 (Gate B closed: real Chromium Blazor/BFF login, antiforgery, refresh renewing the same server-side session, reload and logout), following #204, which validated 26 protocol/security tests, two issuer API processes sharing credentials and Data Protection keys, the complete BFF-initiated login redirect and authorization flow through the issuer replica, bidirectional refresh-token redemption/rotation across issuer replicas, issuer BCL dispatcher failover after primary process kill, and BFF failover to the surviving replica during an ambiguous refresh with shared session invalidation. This is isolated POC evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
 ## What Auth-Gateway provides
 
 - One central account per person, with support for explicitly linking multiple external identities.
-- Initial upstream sign-in providers: Google and GitHub.
+- Upstream sign-in providers enabled per client allowlist; which providers are enabled is a usage decision.
 - A standard OpenID Connect (OIDC) issuer for registered client applications.
 - A hosted sign-in experience that can be used by applications regardless of their UI technology.
 - A planned reusable Blazor component package for applications that want to render the provider choices inside their own Blazor page.
 - A proposed reusable ASP.NET Core BFF integration and consumer-oriented .NET templates, so applications can reuse secure server-side OIDC/session handling without sharing a BFF or sessions.
 - Stable consumer identity based on the OIDC `iss` (issuer) and `sub` (subject) claims.
 
-Auth-Gateway is the identity provider **for consuming applications**. Google and GitHub are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
+Auth-Gateway is the identity provider **for consuming applications**. Upstream providers are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
 
 ## Ways to consume Auth-Gateway
 
 There are two complementary sign-in experiences, both using the same OIDC authorization flow:
 
 1. **Auth-Gateway-hosted sign-in:** the application redirects the user to Auth-Gateway. This is the technology-neutral option and works for web applications that do not use Blazor.
-2. **Reusable Blazor component:** a Blazor application places an Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against Google or GitHub.
+2. **Reusable Blazor component:** a Blazor application places an Auth-Gateway component on its own login page. The component initiates the standard OIDC flow; it does not authenticate directly against upstream providers.
 
 After authentication, the consuming application validates the OIDC result and establishes its own local application session or user context. Its API independently validates access tokens before authorizing protected requests.
 
-For browser applications, the proposed preferred integration is a consumer-owned BFF using the reusable packages described in [Reusable Consumer Integration — BFF Libraries and Templates](docs/architecture/reusable-consumer-integration.md). The packages share implementation only: every consumer runs its own BFF and owns its sessions, tokens, persistence and local authorization. The template package is named `AuthGateway.Templates`; consumers do not need to know the BFF implementation detail to start a project.
+For browser applications, the standard integration (ADR-003, accepted 2026-12-12) is a consumer-owned confidential BFF using the reusable packages described in [Reusable Consumer Integration — BFF Libraries and Templates](docs/architecture/reusable-consumer-integration.md). The packages share implementation only: every consumer runs its own BFF and owns its sessions, tokens, persistence and local authorization. The template package is named `AuthGateway.Templates`; consumers do not need to know the BFF implementation detail to start a project.
 
 ### Integration overview
 
@@ -352,13 +352,13 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | Area | Status |
 |---|---|
 | Project purpose and responsibility boundary | Accepted direction |
-| Google and GitHub as initial external providers | Accepted direction |
+| Enabled upstream external providers | Usage decision; not fixed by architecture (2026-12-12) |
 | Stable external identity key (`iss` + `sub`) | Accepted direction |
 | Multiple external identities per Auth-Gateway account | Cardinality and core linking invariants accepted |
 | Consumer-owned local profiles and authorization | Accepted direction |
-| OIDC issuer and Authorization Code + PKCE | Target architecture; not implemented |
+| OIDC issuer and Authorization Code + PKCE | ADR-003 core Accepted 2026-12-12; not implemented |
 | Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
-| Auth-Gateway-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
+| Auth-Gateway-hosted sign-in and per-client provider allowlist | ADR-003 core Accepted 2026-12-12; not implemented |
 | Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
 | OpenIddict selection | Exercised extensively in the isolated POC (7.10.1); final selection pending |
 | Token, session, refresh, logout and revocation policy | Open |
