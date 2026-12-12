@@ -2,6 +2,12 @@
 
 **Last updated:** 2026-12-12
 
+## POC browser gate — latest status 2026-12-12
+
+The POC fix commit [f934fe2](https://github.com/marcosbrandi/Auth-Gateway/commit/f934fe252198211d2f6a0844500e930f8fcc5336) routes the dedicated browser BFF's server-to-server OIDC backchannel to the no-delay issuer replica while retaining the primary public authority for browser redirects. It addresses the CI #233 topology conflict: the primary issuer intentionally delays refresh responses by 50 seconds, while the BFF backchannel timeout is 30 seconds. The HTTP 400 on `/bff/logout` was the expected missing-CSRF rejection.
+
+CI #234 on the fix commit failed before job steps were created; build and protocol jobs did not execute, Aspire smoke was skipped, and one failed-job rerun repeated the startup failure. No code or browser validation was obtained. The fix remains unvalidated and Gate B stays open. POC branch HEAD after its memory/status follow-up is `83206081c24fdb86a305521855d4d2b4b1638547`.
+
 ## Current handoff — 2026-12-12
 
 The public `AuthGateway.Bff` contract remains **Proposed**. Review against AI-Gateway PR #30 identified two mandatory generic extension capabilities now documented in [BFF Public API Contract](architecture/bff-public-api-contract.md): (1) consumer-owned local identity resolution/provisioning after OIDC validation but before the BFF persists a ticket or issues a session cookie; and (2) explicit one-time account linking, bound to the existing consumer-local user and session, with protected challenge/callback handling. The BFF must not own consumer-local accounts, roles, permissions or account-linking policy. Exact signatures are intentionally open pending a compiled consumer sample.

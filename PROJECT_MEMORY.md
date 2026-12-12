@@ -9,6 +9,17 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## POC validation follow-up — 2026-12-12
+
+The POC branch's browser-refresh fix is now recorded on its owning branch:
+- POC code commit: `f934fe252198211d2f6a0844500e930f8fcc5336`. The dedicated browser BFF keeps the public issuer at `localhost:7001` but uses the no-delay issuer replica for server-to-server discovery/token calls. This isolates the browser proof from the primary issuer's deliberate 50-second refresh-response delay.
+- POC branch HEAD after its memory/status update: `83206081c24fdb86a305521855d4d2b4b1638547`.
+- CI [#234](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49002301541) failed before any job steps were created; build and protocol jobs had no steps, Aspire smoke was skipped, and no validation executed. One failed-job rerun produced the same startup failure. The fix remains unvalidated; Gate B stays open.
+- CI #233 remains the last executed browser evidence: OIDC login/session succeeded, then refresh timed out because the browser BFF shared the primary issuer's 50-second injected delay against its 30-second backchannel timeout. The `/bff/logout` HTTP 400 was the expected missing-CSRF test response.
+- The architecture branch contract proposal still includes the consumer pre-session provisioning hook and explicit one-time linking transaction. The contract remains Proposed and no package API is frozen.
+
+Next: obtain a workflow run where jobs actually start, validate the browser backchannel change, then continue the compiled consumer contract sample and security review.
+
 ## Live reconciliation — 2026-12-12
 
 ### Current branch and review state
