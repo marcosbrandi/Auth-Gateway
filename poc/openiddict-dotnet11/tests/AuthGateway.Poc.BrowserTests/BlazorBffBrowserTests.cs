@@ -199,8 +199,33 @@ public sealed class BlazorBffBrowserTests
 
         var renewedCookies = await context.CookiesAsync([baseUrl]);
         var renewedCookie = renewedCookies.Single(cookie => cookie.Name == "rockpedia-bff.session");
-        Assert.AreEqual(sessionCookie.Value, renewedCookie.Value,
-            "Refresh must renew the same opaque server-side session handle.");
+        Assert.IsTrue(renewedCookie.HttpOnly, "The renewed BFF session cookie must remain HttpOnly.");
+        Assert.IsTrue(renewedCookie.Secure, "The renewed BFF session cookie must remain Secure.");
+        Assert.AreEqual(SameSiteAttribute.Lax, renewedCookie.SameSite);
+        Assert.IsFalse(renewedCookie.Value.Contains("eyJ", StringComparison.Ordinal),
+            "The renewed browser cookie must remain an opaque session handle, not a JWT.");
+
+        // The cookie bytes themselves are not comparable across re-issuance: the
+        // ASP.NET Core cookie handler Data-Protection-protects the server-side
+        // session key with a random IV on every issuance, so the same opaque
+        // handle produces different cookie values. Prove instead that the
+        // ORIGINAL cookie still authenticates after refresh, i.e. refresh
+        // renewed the same server-side session instead of replacing it.
+        using var httpClient = new HttpClient();
+        using var originalCookieRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            new Uri(new Uri(baseUrl), "/bff/browser/session"));
+        originalCookieRequest.Headers.Add(
+            "Cookie",
+            $"rockpedia-bff.session={sessionCookie.Value}");
+        using var originalCookieResponse = await httpClient.SendAsync(originalCookieRequest);
+        Assert.IsTrue(originalCookieResponse.IsSuccessStatusCode,
+            "The original session cookie must still be accepted after refresh.");
+        var originalCookieBody = await originalCookieResponse.Content.ReadAsStringAsync();
+        Assert.IsTrue(
+            originalCookieBody.Contains("\"authenticated\":true", StringComparison.Ordinal),
+            "Refresh must renew the same opaque server-side session handle: " +
+            "the original cookie must still resolve to the authenticated session.");
 
         await page.ReloadAsync();
         await page.GetByText("Authenticated as POC User", new() { Exact = true })

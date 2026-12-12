@@ -5,6 +5,13 @@
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
 
+## Gate B cookie assertion correction — 2026-12-12
+
+- Workflow [#235](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49013079812) attempt 1 never started jobs (account billing/spending limit while the repository was private). Attempt 2, rerun after the repository became public on exact head `62b449200d0f01593ca964dfae918e42972e1d12`, started normally: `build` passed, `protocol-tests` passed, and `aspire-smoke` passed its networked checks plus browser login, missing-CSRF rejection and refresh completion. It failed only the browser test assertion comparing the renewed session cookie value with the original.
+- Root cause: the assertion was invalid, not the refresh. `EfTicketStore` reuses the same server-side handle (`bff.session-handle`), but the ASP.NET Core cookie handler Data-Protection-protects the session key with a random IV per issuance, so cookie bytes differ even for the same session.
+- Correction in this commit: the browser test now asserts the renewed cookie remains HttpOnly/Secure/SameSite=Lax and opaque (not a JWT), and proves the ORIGINAL cookie still authenticates against `/bff/browser/session` after refresh — i.e. the same server-side session was renewed, not replaced. Authenticated state after reload remains asserted as before.
+- Gate B closes only if the full workflow passes on the exact head carrying this correction; record that run's number and per-job results here afterward. No ADR acceptance, merge, package or production claim follows from this POC test fix.
+
 ## Cross-repository working rule
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.

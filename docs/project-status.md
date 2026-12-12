@@ -2,6 +2,10 @@
 
 **Last updated:** 2026-12-12
 
+## Gate B cookie assertion correction — 2026-12-12
+
+Workflow [#235](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49013079812) attempt 2 (rerun after the repository became public, exact head `62b44920`) started normally: build and protocol-tests passed; aspire-smoke passed its networked checks and browser login/CSRF/refresh, failing only the assertion that the renewed session cookie value equals the original. That comparison is invalid: the ASP.NET Core cookie handler Data-Protection-protects the server-side session key with a random IV per issuance, so the same handle yields different cookie bytes. The browser test now asserts the renewed cookie's secure attributes/opacity and that the original cookie still authenticates after refresh. Gate B closes only on a full green workflow on the exact correction head.
+
 ## Browser refresh root cause and fix attempt — 2026-12-12
 
 CI #233's refresh timeout was traced to the test topology: the primary issuer deliberately delays successful refresh-token responses by 50 seconds for a crash-recovery scenario, while the BFF backchannel timeout is 30 seconds. The browser-test BFF was using that primary backchannel. The 400 from `/bff/logout` was the expected missing-CSRF rejection, not the refresh cause.
