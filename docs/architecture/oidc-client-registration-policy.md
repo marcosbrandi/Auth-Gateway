@@ -26,11 +26,15 @@ A client registration is not the same as:
 | Type | Example | Client authentication | Recommended flow | Status |
 |---|---|---|---|---|
 | Confidential web/BFF | Rockpedia BFF | Server-held credential or stronger approved method | Authorization Code + PKCE | Preferred browser pattern |
-| Public browser | Blazor WebAssembly direct client | None; client ID is public | Authorization Code + PKCE | Fallback, requires explicit approval |
+| Public browser | Blazor WebAssembly direct client | None; client ID is public | Authorization Code + PKCE | Only if credentialed via the Auth-Gateway UI; admin block (owner decision, 2026-12-12) |
 | Native | .NET MAUI app | None; client ID is public | System browser + Authorization Code + PKCE | Supported direction; details separate |
 | Service | Background integration | Client authentication | Client Credentials or another service flow | Deferred; separate decision |
 
 The client type determines which grants, response types and authentication methods can be enabled. A public client must never be issued or expected to protect a client secret.
+
+## 2.1 SPA credentialing and admin block (owner decision, 2026-12-12)
+
+Owner decision (item 3 of the Proposed-contracts review queue): a browser SPA (public) client must be registered and credentialed on the Auth-Gateway site, through a client registration/credentialing UI in Auth-Gateway itself, and an administrator must have a block option for a credentialed SPA client. The confidential BFF remains the standard browser pattern; an SPA without credentialing does not authenticate, and blocking revokes the client's access. Minimum derived requirements: an active/blocked client state, issuer-side enforcement on authorization and refresh, and an audit trail of credentialing and blocking actions. The detailed credentialing flow, who may request credentialing, approval steps, block/unblock semantics and the UI itself are part of this document's subject (queue item 5, client registration) and remain Proposed; building the UI is future implementation, not authorized by this decision. See [Browser Client Integration](browser-client-integration.md).
 
 ## 3. Registration lifecycle
 

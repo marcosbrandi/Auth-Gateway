@@ -2,9 +2,13 @@
 
 **Last updated:** 2026-12-12
 
+## SPA client credentialing decided — 2026-12-12
+
+Owner decision (2026-12-12, item 3 of the Proposed-contracts review queue): the confidential consumer-owned BFF remains the standard browser pattern; a browser SPA (public) client may exist only if registered and credentialed through the Auth-Gateway's own client registration/credentialing UI, an administrator can block a credentialed SPA client (revoking its access), and an SPA without credentialing does not authenticate ([browser client integration](architecture/browser-client-integration.md), [client registration policy](architecture/oidc-client-registration-policy.md)). Minimum derived requirements: active/blocked client state, issuer-side enforcement, audit trail of credentialing/blocking. Building the UI is future implementation, not authorized now; fine-grained SPA conditions remain Proposed/gated for following items (notably item 5). ~9 decision blocks remain, next token/session lifecycle (item 4).
+
 ## Issuer library selected: OpenIddict — 2026-12-12
 
-Owner decision (2026-12-12, item 2 of the Proposed-contracts review queue): **OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library** ([evaluation](architecture/dotnet-oidc-library-evaluation.md)). OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost. The selection authorizes no production package, schema, implementation or deployment; ~10 decision blocks remain, next BFF vs. SPA (item 3).
+Owner decision (2026-12-12, item 2 of the Proposed-contracts review queue): **OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library** ([evaluation](architecture/dotnet-oidc-library-evaluation.md)). OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost. The selection authorizes no production package, schema, implementation or deployment; ~10 decision blocks remained after item 2 (item 3 was decided on 2026-12-12: SPA credentialing, see above).
 
 ## ADR-003 core accepted — 2026-12-12
 

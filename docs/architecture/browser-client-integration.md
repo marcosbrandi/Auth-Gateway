@@ -1,10 +1,22 @@
 # Browser Client Integration — BFF vs SPA Decision Analysis
 
-**Status:** Proposed architecture analysis; no client flow approved  
+**Status:** Browser pattern decided by the owner on 2026-12-12 (see decision section below); fine-grained SPA conditions and implementation remain Proposed  
 **Date:** 2026-12-04  
 **Applies to:** Auth-Gateway and its browser-based consumers, initially Rockpedia.
 
-> **Environment boundary:** DEV always uses .NET Aspire + Docker. The GitHub Pages, custom-domain and VPS examples below are comparative topology scenarios only. They do not select HML or PRD. Those environments will be decided together across AI-Gateway, Auth-Gateway and Rockpedia as part of the shared infrastructure architecture.\n\n## 1. Why this decision matters
+> **Environment boundary:** DEV always uses .NET Aspire + Docker. The GitHub Pages, custom-domain and VPS examples below are comparative topology scenarios only. They do not select HML or PRD. Those environments will be decided together across AI-Gateway, Auth-Gateway and Rockpedia as part of the shared infrastructure architecture.\n\n## Owner decision — SPA client credentialing (2026-12-12)
+
+Owner decision (2026-12-12, item 3 of the Proposed-contracts review queue), in the owner's words: "O cliente spa deve ser credenciado no site do auth-gateway, criar uma ui para cadastro e credenciamento, com opção admin de block" (the SPA client must be credentialed on the Auth-Gateway site; create a UI for registration and credentialing, with an admin block option). Confirmed interpretation:
+
+- The confidential consumer-owned BFF remains the standard browser pattern (already Accepted in ADR-003).
+- A browser SPA (public) client may exist only if it is registered and credentialed through the Auth-Gateway's own client registration/credentialing UI. An SPA without credentialing does not authenticate.
+- An administrator can block a credentialed SPA client, revoking its access.
+- Minimum derived requirements (requirements only; no schema or UI design is approved by this decision): a client state distinguishing at least active from blocked; issuer-side enforcement so a blocked or uncredentialed client cannot authorize or refresh; and an audit trail of credentialing and blocking actions.
+- Building the registration/credentialing UI is future implementation and is not authorized by this decision.
+
+Still **not decided** (proposal/gate for the following queue items, notably item 5, client registration): fine-grained SPA conditions such as in-memory-only token handling, no persisted refresh token, strict scopes/audiences/lifetimes, same-site versus cross-site topology, and whether a token-mediating backend is allowed at all. Nothing in this decision approves those conditions.
+
+## 1. Why this decision matters
 
 Auth-Gateway is intended to issue OIDC tokens to consuming applications. Rockpedia's frontend is planned as Blazor WebAssembly, but its HML/PRD hosting topology is not currently being selected. This document compares browser OAuth/OIDC patterns and deployment scenarios without approving an environment.
 
@@ -146,7 +158,7 @@ The recommendation is to test Option B first if retaining GitHub Pages is import
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| OIDC-01 | Browser client pattern | BFF | Proposed |
+| OIDC-01 | Browser client pattern | Confidential BFF standard; SPA only if credentialed via the Auth-Gateway registration/credentialing UI, with admin block | Decided (owner, 2026-12-12) |
 | OIDC-02 | Static hosting compatibility | Evaluate custom domain and same-origin/same-site topology before implementation | Open |
 | OIDC-03 | BFF placement | Initially evaluate co-hosting with each consumer API rather than a shared generic BFF | Proposed |
 | OIDC-04 | Token storage if SPA selected | No localStorage refresh tokens; prefer in-memory access token and strict lifecycle | Proposed |
@@ -177,9 +189,10 @@ Rockpedia's accepted frontend technology is Blazor WebAssembly. That technology 
 
 The Rockpedia target architecture previously described the browser directly initiating Authorization Code + PKCE. This analysis recommends a confidential BFF as the stronger security direction. These are alternative client patterns, not interchangeable descriptions of the same flow.
 
-The current integration status is therefore **unresolved**:
-- BFF remains the preferred security direction to evaluate.
-- A token-mediating backend and a direct public Blazor WebAssembly client remain alternatives, each requiring explicit owner approval.
+The browser-pattern decision was closed by the owner on 2026-12-12 (see the decision section at the top); the remaining integration status is:
+- Confidential consumer-owned BFF is the standard browser pattern.
+- A direct public Blazor WebAssembly (SPA) client may exist only if registered and credentialed through the Auth-Gateway client registration/credentialing UI, and an administrator can block it; an uncredentialed SPA does not authenticate.
+- A token-mediating backend remains an undecided alternative (proposal/gate), not an approved pattern.
 - If BFF is selected, it belongs to Rockpedia and may be hosted as modules in its existing API host; Auth-Gateway must not become a shared consumer BFF.
 - No hosting domain, origin topology, cookie policy or HML/PRD target is selected by this analysis.
 
