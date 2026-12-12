@@ -27,17 +27,15 @@ OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library
 
 ## Not decided
 
-- JWT versus reference access tokens.
-- Access-token and ID-token lifetimes.
-- Refresh-token rotation, reuse detection and storage.
-- Static-hosting/SPA exceptions to the standard confidential-BFF browser pattern and browser token storage in that case.
-- Token format (JWT versus reference), audiences/scopes/claims, access-token lifetime and refresh-token policy.
-- Consumer-local sessions, issuer sessions, RP-Initiated/Back-Channel Logout and revocation propagation.
+Decided since acceptance (owner, 2026-12-12): issuer library (item 2, OpenIddict), SPA credentialing (item 3), and token/session lifecycle (item 4 — SSO reuse with independent checks, consent only for sensitive scopes, single grant per user+client, central session 8h idle / 7d absolute, local session up to the central ceiling, JWT access token of 5 minutes, code of 2 minutes single-use, atomic refresh rotation without grace window, `offline_access` off by default, local sign-out by default with explicit sign-out-everywhere). See [OIDC Authentication, Authorization and Session Lifecycle](../architecture/oidc-authentication-authorization-lifecycle.md) and [OIDC Token, Session and Logout Contract](../architecture/oidc-token-session-contract.md).
+
+Still open:
+
+- ID-token lifetime, audiences/scopes/claims and userinfo contract.
+- Fine-grained SPA conditions (token storage, topology) beyond credentialing.
 - Cookie attributes, CSRF and CORS for same-origin or same-site cross-origin deployments.
 - Hosted login branding, client display-name/logo policy and provider-selection UX.
-- Consent, scopes, claims and userinfo contract.
-- Single logout, back-channel logout and revocation propagation.
-- Client authentication method and public/confidential client registration policy.
+- Client authentication method and public/confidential client registration policy (queue item 5).
 
 ## Approval gate
 

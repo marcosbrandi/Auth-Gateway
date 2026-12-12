@@ -1,6 +1,6 @@
 # OIDC Authentication, Authorization and Session Lifecycle
 
-**Status:** Proposed end-to-end lifecycle; owner approval required before implementation.
+**Status:** FLOW-01..13 decided by the owner on 2026-12-12 (item 4 of the Proposed-contracts review queue; see Section 8). Remaining detail in this document (exact claims, assurance taxonomy, persistence shape) stays Proposed; implementation is not authorized.
 **Date:** 2026-12-05
 **Scope:** Auth-Gateway as OIDC Provider, initially interactive browser consumers such as Rockpedia.
 
@@ -51,13 +51,13 @@ After authentication (including when reusing an existing OP session), independen
 - the requested resource audiences and scopes are allowed;
 - any approved client-specific onboarding, terms or consent requirement is satisfied.
 
-A client allowlist is not merely a list of buttons. If an existing OP session was authenticated through a provider that is not allowed for the requesting client, the initial recommendation is to require a fresh authentication through a permitted provider. If interaction is not possible, deny the request. Whether the allowlist instead governs only new provider challenges is an owner decision and must not be left implicit.
+A client allowlist is not merely a list of buttons. If an existing OP session was authenticated through a provider that is not allowed for the requesting client, fresh authentication through a permitted provider is required (FLOW-02, owner decision 2026-12-12). If interaction is not possible, deny the request.
 
 An Account created through Rockpedia does not thereby gain access to another client. A user who already has an OP session but lacks access to a second client must be denied or complete the separately approved assignment/invitation process; do not create another Account and do not silently broaden access.
 
 ### 2.4 Issue and redeem the authorization code
 
-1. Complete any required consent or client-specific approval step. Consent requirements and persistence are still open; do not imply that authentication itself is consent to every scope.
+1. Complete any required consent or client-specific approval step. Explicit consent is required only for sensitive scopes (FLOW-03, owner decision 2026-12-12), is remembered and is revocable; authentication itself is not consent to every scope.
 2. Create a short-lived, single-use authorization code bound to the validated client, exact redirect URI, PKCE challenge, authorization transaction and authenticated subject/session context.
 3. Redirect only to the exact registered redirect URI with the code and original state.
 4. The client redeems the code at the token endpoint. Validate client authentication for confidential clients, code expiry/single-use, client and redirect binding, and the PKCE verifier.
@@ -153,7 +153,7 @@ RP-Initiated Logout (browser navigation), Back-Channel Logout (server-to-server 
 
 ## 7. Consent, grant cardinality, refresh concurrency and step-up
 
-These policies connect the protocol flow to the security objects above. They remain Proposed and require owner approval; they do not authorize a persistence schema or implementation.
+These policies connect the protocol flow to the security objects above. The FLOW decisions were approved by the owner on 2026-12-12 (Section 8); they do not authorize a persistence schema or implementation.
 
 ### 7.1 Consent is not client assignment
 
@@ -254,7 +254,7 @@ Initial proposal:
 5. If a future offline-access grant is approved, document its independent lifetime and revocation semantics. Do not infer that an OP browser session remains active merely because an offline refresh token remains valid; nor assume logout revokes an `offline_access` token contrary to the approved OIDC policy.
 6. Record creation, last meaningful activity, absolute expiry and revocation separately. Clock skew allowances are protocol-validation tolerances, not extensions to business session lifetime.
 
-Exact idle/absolute durations, risk tiers and which user actions count as meaningful activity remain owner decisions. Do not hard-code arbitrary durations into the entity model or confuse cookie expiry with central session expiry.
+Owner decision (2026-12-12, FLOW-06/FLOW-13): the central OP session lasts 8 hours idle and 7 days absolute; each consumer defines its local session lifetime up to that central ceiling, and no local session survives the end of the central session without reauthentication. Risk tiers and which user actions count as meaningful activity remain open detail. Do not hard-code arbitrary durations into the entity model or confuse cookie expiry with central session expiry.
 
 ### 7.6 Access-token lifetime and residual validity
 
@@ -262,7 +262,7 @@ A signed self-contained access token remains cryptographically valid until its e
 
 Initial proposal for interactive clients:
 
-- Prefer short-lived access tokens; use **5–10 minutes as an initial design range for review**, not as a standard-mandated value or a hard-coded constant.
+- Access tokens are JWTs with a **5-minute lifetime** (owner decision 2026-12-12, TOK-02/03/FLOW-12); the residual-validity window after revocation is therefore at most until expiry.
 - Keep access-token audience and scopes narrow. A token must not outlive the relevant grant by design; token expiry should be no later than the remaining authorization lifetime.
 - For ordinary low/medium-risk API calls, short expiry may be an acceptable residual-validity window if the product explicitly accepts it.
 - For operations requiring immediate revocation (account suspension, sensitive writes, high-impact administration), the resource API needs an online authorization/grant check or a reliably propagated revocation/version mechanism. Do not rely on short expiry while claiming immediate invalidation.
@@ -270,27 +270,27 @@ Initial proposal for interactive clients:
 - The Rockpedia BFF can stop using tokens and invalidate its local session immediately after receiving a valid revocation notification, but this does not by itself revoke a token already copied elsewhere or invalidate an in-flight API request.
 - The token profile, format, signing/key rotation, API cache behavior and exact lifetime must be selected together with the OIDC library and resource-server architecture.
 
-There is no universal token lifetime that guarantees both immediate revocation and fully offline validation. The owner must choose the acceptable residual-risk window for each API/client class. Until that choice is made, documentation and UI must not promise instantaneous revocation of offline-validated JWTs.
+There is no universal token lifetime that guarantees both immediate revocation and fully offline validation. The owner chose the 5-minute JWT residual window on 2026-12-12; documentation and UI must not promise instantaneous revocation of offline-validated JWTs within that window.
 
-## 8. Owner decisions still open
+## 8. Owner decisions — item 4 decided 2026-12-12
 
 
 
 | ID | Decision | Initial recommendation | Status |
 |---|---|---|---|
-| FLOW-01 | Existing OP session across clients | Reuse SSO, but evaluate client access independently on every authorization | Proposed |
-| FLOW-02 | Provider allowlist with reused OP session | Require fresh auth if the session's authentication provider is not allowed by the requesting client | Proposed |
-| FLOW-03 | Consent and remembered consent | Separate client assignment from user consent; require explicit consent for sensitive scopes/resources and bind remembered consent to client, audience, scope and policy version | Proposed |
-| FLOW-04 | Client authorization/grant cardinality | Reuse a compatible active grant for the same subject/client/OP session/resource; update or supersede when authorization materially changes | Proposed |
-| FLOW-05 | Authorization code lifetime and transaction persistence | Short-lived, single-use, bound to client/redirect/PKCE/session context | Proposed |
-| FLOW-06 | OP session idle and absolute lifetime | Separate idle and absolute limits, apply client risk profiles and require active reauthentication for freshness/step-up; exact durations remain owner-approved | Open |
-| FLOW-07 | Refresh rotation concurrency | Client-side single-flight plus atomic server rotation; no generic grace window; define safe idempotent retry or reauthentication after lost response | Proposed |
-| FLOW-08 | Offline access | Disable by default for initial interactive clients; separately approve any offline use | Proposed |
-| FLOW-09 | RP-Initiated Logout semantics | Distinguish local-only logout from ending the OP session | Proposed |
-| FLOW-10 | Identity unlink/provider disable dependency | Revoke sessions based on immutable authentication provenance | Proposed |
-| FLOW-11 | Step-up continuity | Preserve sid for same OP session; append immutable auth event and update current assurance; revoke/downgrade policy follows contributing identity dependencies | Proposed |
-| FLOW-12 | Access-token residual validity | Prefer short-lived access tokens (initial 5–10 minute proposal); choose online revocation only where immediate invalidation is required | Proposed |
-| FLOW-13 | Local session lifetime | Consumer session has independent idle/absolute limits, is bounded by central grant/session policy, and is invalidated on validated revocation | Proposed |
+| FLOW-01 | Existing OP session across clients | SSO reuse of the central session, with independent access/provider checks on every authorization | Decided (owner, 2026-12-12) |
+| FLOW-02 | Provider allowlist with reused OP session | Fresh authentication through an allowed provider when the session's provider is not accepted by the requesting client | Decided (owner, 2026-12-12) |
+| FLOW-03 | Consent and remembered consent | Explicit consent only for sensitive scopes; remembered and revocable; ordinary login shows no consent screen | Decided (owner, 2026-12-12) |
+| FLOW-04 | Client authorization/grant cardinality | Single grant per user+client, reused; revoking it cuts all access; a new sensitive scope requires consent and expands the same grant | Decided (owner, 2026-12-12) |
+| FLOW-05 | Authorization code lifetime | 2 minutes, single-use, bound to client/redirect/PKCE/session context | Decided (owner, 2026-12-12) |
+| FLOW-06 | OP session idle and absolute lifetime | Central session: 8 hours idle, 7 days absolute | Decided (owner, 2026-12-12) |
+| FLOW-07 | Refresh rotation concurrency | Atomic rotation, client single-flight, no grace window; lost response means reauthentication | Decided (owner, 2026-12-12) |
+| FLOW-08 | Offline access | `offline_access` off by default; only for a client credentialed for it, as a sensitive scope with consent | Decided (owner, 2026-12-12) |
+| FLOW-09 | Logout semantics | "Sign out" leaves only that app; sign-out-everywhere (central session + all clients via Back-Channel Logout, with confirmation/antiforgery) is a separate explicit option | Decided (owner, 2026-12-12) |
+| FLOW-10 | Identity unlink/provider disable dependency | Unlinking/disabling an identity revokes the sessions that depend on it (immutable authentication provenance) | Decided (owner, 2026-12-12, as proposed) |
+| FLOW-11 | Step-up continuity | Step-up preserves the same central session (`sid`) and appends an immutable authentication event | Decided (owner, 2026-12-12, as proposed) |
+| FLOW-12 | Access-token residual validity | JWT access token, 5 minutes; residual validity runs until expiry | Decided (owner, 2026-12-12) |
+| FLOW-13 | Local session lifetime | Consumer-defined, up to the central ceiling; never survives the end of the central session without reauthentication | Decided (owner, 2026-12-12) |
 
 ## 9. Implementation gates
 
