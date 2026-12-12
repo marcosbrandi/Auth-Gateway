@@ -104,15 +104,11 @@ public sealed class BlazorBffBrowserTests
         catch (TimeoutException)
         {
             var currentPath = DescribeUrl(page.Url);
-            var bodyText = await page.Locator("body").InnerTextAsync(new() { Timeout = 5_000 });
-            var documentOrigin = await page.EvaluateAsync<string>("() => JSON.stringify({ origin: location.origin, url: location.href, referrer: document.referrer, topOrigin: window.top?.location.origin })");
             Console.WriteLine($"Browser login diagnostic: URL={currentPath}");
-            Console.WriteLine($"Browser login diagnostic: document={documentOrigin}");
-            Console.WriteLine($"Browser login diagnostic: body={bodyText}");
             Console.WriteLine($"Browser login diagnostic: requests={string.Join(" | ", browserRequests)}");
             Console.WriteLine($"Browser login diagnostic: callbackUris={string.Join(" | ", browserCallbackUris)}");
             Console.WriteLine($"Browser login diagnostic: responses={string.Join(" | ", browserResponses)}");
-            Console.WriteLine($"Browser login diagnostic: failures={string.Join(" | ", browserFailures)}");
+            Console.WriteLine($"Browser login diagnostic: failures={string.Join(" | ", browserFailures.Select(RedactDiagnostic))}");
             Console.WriteLine($"Browser login diagnostic: mainFrame={DescribeUrl(page.MainFrame.Url)}");
             throw;
         }
@@ -168,13 +164,10 @@ public sealed class BlazorBffBrowserTests
         catch (TimeoutException)
         {
             Console.WriteLine($"Browser CSRF diagnostic: URL={DescribeUrl(page.Url)}");
-            Console.WriteLine($"Browser CSRF diagnostic: body={await page.Locator("body").InnerTextAsync()}");
-            Console.WriteLine($"Browser CSRF diagnostic: button={await page.GetByRole(AriaRole.Button, new() { Name = "Test missing-CSRF rejection" }).EvaluateAsync<string>("element => element.outerHTML")}");
-            Console.WriteLine($"Browser CSRF diagnostic: app={await page.Locator("#app").EvaluateAsync<string>("element => element.innerHTML")}");
             Console.WriteLine($"Browser CSRF diagnostic: blazor={await page.EvaluateAsync<string>("() => JSON.stringify({ blazor: typeof Blazor, dotnet: typeof DotNet, wasm: typeof WebAssembly, ready: document.readyState })")}");
             Console.WriteLine($"Browser CSRF diagnostic: requests={string.Join(" | ", browserRequests)}");
             Console.WriteLine($"Browser CSRF diagnostic: responses={string.Join(" | ", browserResponses)}");
-            Console.WriteLine($"Browser CSRF diagnostic: failures={string.Join(" | ", browserFailures)}");
+            Console.WriteLine($"Browser CSRF diagnostic: failures={string.Join(" | ", browserFailures.Select(RedactDiagnostic))}");
             throw;
         }
         Assert.IsTrue(await page.GetByText("Authenticated as POC User", new() { Exact = true }).IsVisibleAsync(),
@@ -189,11 +182,9 @@ public sealed class BlazorBffBrowserTests
         catch (TimeoutException)
         {
             Console.WriteLine($"Browser refresh diagnostic: URL={DescribeUrl(page.Url)}");
-            Console.WriteLine($"Browser refresh diagnostic: body={await page.Locator("body").InnerTextAsync()}");
             Console.WriteLine($"Browser refresh diagnostic: requests={string.Join(" | ", browserRequests)}");
             Console.WriteLine($"Browser refresh diagnostic: responses={string.Join(" | ", browserResponses)}");
-            Console.WriteLine($"Browser refresh diagnostic: failures={string.Join(" | ", browserFailures)}");
-            Console.WriteLine($"Browser refresh diagnostic: bffResponses={string.Join(" | ", bffResponseBodies)}");
+            Console.WriteLine($"Browser refresh diagnostic: failures={string.Join(" | ", browserFailures.Select(RedactDiagnostic))}");
             throw;
         }
 
@@ -257,4 +248,23 @@ public sealed class BlazorBffBrowserTests
         var uri = new Uri(value);
         return $"{uri.GetLeftPart(UriPartial.Authority)}{uri.AbsolutePath}";
     }
+
+    // Failure text can embed full URLs (authorization code, state) or token
+    // material; never print query strings or credential-like values to the
+    // public CI log.
+    private static string RedactDiagnostic(string value) =>
+        Regex.Replace(
+            Regex.Replace(value, @"https?://[^\s|]+", match =>
+            {
+                try
+                {
+                    return DescribeUrl(match.Value);
+                }
+                catch (UriFormatException)
+                {
+                    return "[redacted-url]";
+                }
+            }),
+            @"(?i)(code|state|nonce|token|password|secret)=[^\s&|]+",
+            "$1=[redacted]");
 }

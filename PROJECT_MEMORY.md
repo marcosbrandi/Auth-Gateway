@@ -5,6 +5,12 @@
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
 
+## Security audit "fix now" hardening — 2026-12-12
+
+- Owner-authorized hardening from the 2026-12-12 public-repository security audit: the POC issuer now refuses to start outside Development (test login, seeded clients and development certificates are Development-only in effect), the `.local` mDNS redirect/post-logout URIs were removed from the client seed (tests use `https://localhost:7002`), the BFF sends baseline security headers plus `Cache-Control: no-store` on `/bff/session` and `/bff/csrf`, the POC workflow uses `persist-credentials: false`, job timeouts and 7-day artifact retention and no longer dumps Aspire/container logs or login headers into the public CI log, browser-test diagnostics no longer print page body/DOM/BFF response bodies and redact query/credential-like values, and Microsoft packages/SDK were bumped to the 11.0.1 servicing line (SDK 11.0.101; Npgsql EF provider stays 11.0.0, no 11.0.1 published).
+- AppHost loopback: Aspire does not guarantee loopback-only binding for the fixed published ports 7001-7006, so the POC README now carries an explicit localhost-only warning; diagnostics endpoints remain Development-only (session diagnostics mapped only in Development; refresh/BCL diagnostics require Development-only fault-injection delays).
+- This hardening does not accept ADRs/contracts or claim production readiness. Remaining production gates include logout CSRF/consent policy, BCL destination (SSRF) validation, production key protection/rotation, rate limiting, retention/operations and the compiled consumer contract sample.
+
 ## Gate B cookie assertion correction — 2026-12-12
 
 - Workflow [#235](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49013079812) attempt 1 never started jobs (account billing/spending limit while the repository was private). Attempt 2, rerun after the repository became public on exact head `62b449200d0f01593ca964dfae918e42972e1d12`, started normally: `build` passed, `protocol-tests` passed, and `aspire-smoke` passed its networked checks plus browser login, missing-CSRF rejection and refresh completion. It failed only the browser test assertion comparing the renewed session cookie value with the original.
