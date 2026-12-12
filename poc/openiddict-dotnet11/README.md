@@ -11,6 +11,15 @@ Prove that OpenIddict can implement the Auth-Gateway protocol requirements on th
 
 This spike is intentionally isolated. It must not be merged into the foundation branch until results are reviewed. It must not introduce production migrations, production secrets, real user data, or deployment changes.
 
+> **Security warning (2026-12-12 audit):** this POC is for localhost only.
+> The issuer refuses to start outside the Development environment, and its
+> test login, seeded clients and development certificates must never be
+> exposed beyond a trusted local machine. The Aspire AppHost publishes fixed
+> HTTP ports 7001-7006 for the issuer/BFF containers; Aspire does not
+> guarantee loopback-only binding for those published ports, so do not run
+> the AppHost on a shared or untrusted network. Diagnostics endpoints are
+> Development-only. POC credentials are public and must never be reused.
+
 ## 2. Fixed constraints
 
 - .NET 11 — project standard.
@@ -34,15 +43,15 @@ The following versions were checked against the official .NET release/download p
 
 | Component | Version | Verification |
 |---|---:|---|
-| .NET SDK | 11.0.100 | .NET 11 GA SDK, released 2026-11-10 |
+| .NET SDK | 11.0.101 | .NET 11 servicing SDK (runtime 11.0.1), updated 2026-12-12 |
 | .NET Aspire | 17.0.1 | Stable Aspire patch release, released 2026-12-04 |
 | Aspire CLI | 17.0.1 | Stable local tool, pinned in `.config/dotnet-tools.json` |
 | Aspire.Hosting.AppHost | 17.0.1 | Targets net10.0 and is NuGet-compatible with net11.0 |
 | Aspire.Hosting.PostgreSQL | 17.0.1 | Targets net10.0 and is compatible with net11.0 |
 | OpenIddict.AspNetCore | 7.10.1 | Stable release, compatible with net11.0; Apache-2.0 |
-| Microsoft.AspNetCore.Authentication.OpenIdConnect | 11.0.0 | Stable ASP.NET Core 11 package |
-| Microsoft.EntityFrameworkCore | 11.0.0 | Stable EF Core 11 package |
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 11.0.0 | Stable Data Protection EF Core provider |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 11.0.1 | Stable ASP.NET Core 11 package |
+| Microsoft.EntityFrameworkCore | 11.0.1 | Stable EF Core 11 package |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 11.0.1 | Stable Data Protection EF Core provider |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0 | Stable PostgreSQL provider compatible with EF Core 11 |
 
 References:

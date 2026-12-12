@@ -55,7 +55,7 @@ public sealed class OpenIddictProtocolTests
         Environment.SetEnvironmentVariable("OpenIddict__Issuer", "https://localhost/");
         Environment.SetEnvironmentVariable(
             "BackchannelLogout__Clients__rockpedia-bff-poc",
-            "https://rockpedia-bff.local/bff/backchannel-logout");
+            "https://localhost:7002/bff/backchannel-logout");
 
         _factory = new WebApplicationFactory<ApiProgram>()
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
@@ -402,7 +402,7 @@ public sealed class OpenIddictProtocolTests
         // for the Aspire smoke topology and therefore is not suitable for this isolation assertion.
         var cases = new[]
         {
-            (ClientId: "rockpedia-poc", RedirectUri: "https://rockpedia-bff.local/signin-oidc")
+            (ClientId: "rockpedia-poc", RedirectUri: "https://localhost:7002/signin-oidc")
         };
 
         foreach (var testCase in cases)
@@ -653,7 +653,7 @@ public sealed class OpenIddictProtocolTests
     [TestMethod]
     public async Task Bff_UsesServerSideTokensOpaqueCookieAndAntiforgeryProtectedLogout()
     {
-        const string bffHost = "https://rockpedia-bff.local";
+        const string bffHost = "https://localhost:7002";
         const string clientId = "rockpedia-bff-poc";
         var capturedRefreshTokens = new List<string>();
 
@@ -917,7 +917,7 @@ public sealed class OpenIddictProtocolTests
     [TestMethod]
     public async Task Bff_RpInitiatedLogout_RevokesLocalSessionBeforeIssuerRedirect()
     {
-        const string bffHost = "https://rockpedia-bff.local";
+        const string bffHost = "https://localhost:7002";
         var capturedRefreshTokens = new List<string>();
 
         using var bffFactory = new WebApplicationFactory<BffProgram>()
@@ -1089,7 +1089,7 @@ public sealed class OpenIddictProtocolTests
             Assert.AreEqual("pending", delivery.Status,
                 "The issuer must persist the Logout Token before attempting delivery.");
             Assert.AreEqual(
-                "https://rockpedia-bff.local/bff/backchannel-logout",
+                "https://localhost:7002/bff/backchannel-logout",
                 delivery.Endpoint);
             Assert.IsFalse(string.IsNullOrWhiteSpace(delivery.TokenId));
             issuerLogoutToken = delivery.LogoutToken;
@@ -1157,7 +1157,7 @@ public sealed class OpenIddictProtocolTests
         using var bffClient = bffFactory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://rockpedia-bff.local")
+            BaseAddress = new Uri("https://localhost:7002")
         });
 
         var databaseFactory = bffFactory.Services
@@ -1327,7 +1327,7 @@ public sealed class OpenIddictProtocolTests
         using var bffClient = bffFactory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://rockpedia-bff.local")
+            BaseAddress = new Uri("https://localhost:7002")
         });
 
         using var rsa = RSA.Create(2048);

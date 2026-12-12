@@ -14,6 +14,15 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The POC issuer seeds disposable clients, a hard-coded test login and
+// development certificates. Refuse to start outside Development so the POC
+// image can never be exposed as a functional identity provider by accident.
+if (!builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "The Auth-Gateway POC issuer is restricted to the Development environment.");
+}
+
 var connectionString = builder.Configuration.GetConnectionString("authgateway-poc")
     ?? throw new InvalidOperationException(
         "The Aspire authgateway-poc PostgreSQL connection string is required.");
@@ -244,14 +253,14 @@ await using (var scope = app.Services.CreateAsyncScope())
             DisplayName = "Rockpedia BFF POC",
             RedirectUris =
             {
-                new Uri("https://rockpedia-bff.local/signin-oidc"),
+                new Uri("https://localhost:7002/signin-oidc"),
                 new Uri("http://localhost:7002/signin-oidc"),
                 new Uri("http://localhost:7004/signin-oidc"),
                 new Uri("http://localhost:7006/signin-oidc")
             },
             PostLogoutRedirectUris =
             {
-                new Uri("https://rockpedia-bff.local/signout-callback-oidc"),
+                new Uri("https://localhost:7002/signout-callback-oidc"),
                 new Uri("http://localhost:7002/signout-callback-oidc"),
                 new Uri("http://localhost:7006/signout-callback-oidc")
             },

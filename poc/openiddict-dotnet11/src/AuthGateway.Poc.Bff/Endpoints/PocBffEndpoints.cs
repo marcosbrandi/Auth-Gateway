@@ -32,6 +32,7 @@ public static class PocBffEndpoints
 
         endpoints.MapGet("/bff/session", async (HttpContext context) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
             var accessToken = await context.GetTokenAsync("access_token");
             return Results.Json(new
             {
@@ -47,6 +48,7 @@ public static class PocBffEndpoints
 
         endpoints.MapGet("/bff/csrf", (HttpContext context, IAntiforgery antiforgery) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
             var tokens = antiforgery.GetAndStoreTokens(context);
             return Results.Json(new { requestToken = tokens.RequestToken });
         }).RequireAuthorization();
