@@ -136,3 +136,11 @@ Workflow #211 failed on the nested-client compile collision; #212 fixed the Play
 - Next: get a valid runner execution for the browser fix; then prove the proposed public contract with a compiled consumer sample and security tests before API approval or package extraction.
 
 Gate B remains open. No public package API is frozen, no package has been extracted/published, and no AI-Gateway login cutover is authorized by this documentation update.
+
+
+## Cross-repository documentation closeout — 2026-12-12
+
+- AI-Gateway PR #30's current head is `c0114b7f4d9ca9f7c2e187c8692e9294aaf9bafb`, still open/Draft and stacked on PR #29 at `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. Documentation Governance #231 passed on the current head; Build #1688 was still running when checked. The preceding head `ddd8190021aaa4c9716629e9203de4710f16e1b9` passed Build #1687 and Governance #230.
+- AI-Gateway PR #31 remains open/non-Draft against main. Its documentation refresh head is `310a0afa12fe3d3c425d578112cb542f10f13b81`; Global Governance #32 passed on that exact head.
+- Auth-Gateway architecture PR #1 remains open/Draft at `cdc0619744c646a3d87220ce276e075999cbb7ae`; the revised BFF contract remains Proposed and uncompiled.
+- The requirements-level reconciliation is complete in both repositories. Remaining technical gates are the successful real-browser validation of the `f934fe2` POC fix and a compiled consumer sample proving the public extension contract. No package API freeze, extraction, publication, merge or AI-Gateway login cutover has occurred.

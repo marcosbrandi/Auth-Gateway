@@ -278,3 +278,11 @@ This section supersedes earlier cross-project snapshots and next-gate wording in
 1. Obtain a workflow run in which GitHub Actions runners actually start, then validate the `f934fe2` backchannel change with the full build, protocol suite and real Chromium test. Do not keep repeating no-step reruns as if they were code validation.
 2. Build a compiled consumer contract sample and tests for pre-session provisioning order, fail-closed outcomes, trusted validated identity context, one-time/session-bound linking, replay rejection and preservation of the original local session.
 3. Only after the compiled sample and security review should exact public signatures be considered for approval. Keep PR #1 and PR #30 open; do not merge, freeze, publish or cut over without authorization.
+
+
+## Cross-repository documentation closeout — 2026-12-12
+
+- AI-Gateway PR #30's current head is `c0114b7f4d9ca9f7c2e187c8692e9294aaf9bafb`, still open/Draft and stacked on PR #29 at `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. Documentation Governance #231 passed on the current head; Build #1688 was still running when checked. The preceding head `ddd8190021aaa4c9716629e9203de4710f16e1b9` passed Build #1687 and Governance #230.
+- AI-Gateway PR #31 remains open/non-Draft against main. Its documentation refresh head is `310a0afa12fe3d3c425d578112cb542f10f13b81`; Global Governance #32 passed on that exact head.
+- Auth-Gateway architecture PR #1 remains open/Draft at `cdc0619744c646a3d87220ce276e075999cbb7ae`; the revised BFF contract remains Proposed and uncompiled.
+- The requirements-level reconciliation is complete in both repositories. Remaining technical gates are the successful real-browser validation of the `f934fe2` POC fix and a compiled consumer sample proving the public extension contract. No package API freeze, extraction, publication, merge or AI-Gateway login cutover has occurred.
