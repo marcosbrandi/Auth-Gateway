@@ -14,7 +14,7 @@ Owner decision (2026-12-12, item 3 of the Proposed-contracts review queue), in t
 - Minimum derived requirements (requirements only; no schema or UI design is approved by this decision): a client state distinguishing at least active from blocked; issuer-side enforcement so a blocked or uncredentialed client cannot authorize or refresh; and an audit trail of credentialing and blocking actions.
 - Building the registration/credentialing UI is future implementation and is not authorized by this decision.
 
-Still **not decided** (proposal/gate for the following queue items, notably item 5, client registration): fine-grained SPA conditions such as in-memory-only token handling, no persisted refresh token, strict scopes/audiences/lifetimes, same-site versus cross-site topology, and whether a token-mediating backend is allowed at all. Nothing in this decision approves those conditions.
+Still **not decided** (proposal/gate for the following queue items, client registration itself was decided in item 5, 2026-12-12): fine-grained SPA conditions such as in-memory-only token handling, no persisted refresh token, strict scopes/audiences/lifetimes, same-site versus cross-site topology, and whether a token-mediating backend is allowed at all. Nothing in this decision approves those conditions.
 
 ## 1. Why this decision matters
 
