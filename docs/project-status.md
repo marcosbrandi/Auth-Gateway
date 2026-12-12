@@ -1,6 +1,12 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-12
+
+## Latest browser validation — 2026-12-12
+
+The current POC branch head is [`f3c0fc9860ea2f965d189ea1a1a81042eb6797c6`](https://github.com/marcosbrandi/Auth-Gateway/commit/f3c0fc9860ea2f965d189ea1a1a81042eb6797c6). Workflow [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) failed overall: build and the 26-test protocol/security job passed; the Aspire smoke failed in `Chromium_BlazorWasmUsesHttpOnlyCookieAndAntiforgeryWithoutCustomJavaScript`. The browser completed OIDC login and showed the authenticated session, then timed out waiting for `Refresh completed successfully.`. The diagnostics include an HTTP 400 from `/bff/logout`, but do not prove that response caused the refresh failure. The next action is to isolate the failing refresh request/response and rerun the full workflow. Gate B is not complete.
+
+The AI-Gateway consumer integration also exposes two requirements missing from the current Proposed public BFF contract: a consumer provisioning hook after OIDC validation but before session issuance, and a secure one-time server-side linking transaction bound to an existing local user/session. See AI-Gateway PR #30 and its `docs/plans/auth-gateway-integration.md`. The public contract must be revised and tested before API freeze or package extraction.
 
 ## Current state
 
@@ -70,14 +76,14 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
-| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium validation pending in CI #215 on a dedicated Secure-cookie browser BFF with registered callback URI; hosting topology and public protocol contract remain proposed |
+| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium test ran in CI #233 but failed after the authenticated page timed out waiting for refresh completion; Gate B remains open; hosting topology and public protocol contract remain proposed |
 | PostgreSQL persistence | Implemented in disposable POC databases using `EnsureCreated`; no production schema/migrations |
 | BFF session/ticket persistence | Implemented and multi-container continuity/revocation CI-validated |
 | Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF primary-kill and replica failover CI-validated |
 | RP-Initiated Logout | Implemented and CI-validated in the POC |
 | Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
-| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #202; new real Chromium Blazor/BFF test is pending in CI #211 |
-| Aspire + Docker DEV runtime | Isolated two-issuer/two-BFF AppHost and PostgreSQL runtime passed Aspire smoke in CI #202 |
+| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in the protocol-tests job of CI #233; the overall workflow failed in the Aspire/Chromium browser job |
+| Aspire + Docker DEV runtime | Multi-replica HTTP protocol/failover smoke passed in CI #204; latest CI #233 build and protocol jobs passed, but the Aspire smoke failed in the real Chromium Blazor/BFF refresh test |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 

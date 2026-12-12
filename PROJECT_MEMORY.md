@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-12  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -8,6 +8,37 @@
 ## Cross-repository working rule
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
+
+## Live status reconciliation — 2026-12-12
+
+This update supersedes the 2026-12-06 browser-gate status below where the two conflict. Live branch and CI evidence was checked on 2026-12-12.
+
+### Active POC branch and exact validation
+
+- Active executable branch: `poc/openiddict-dotnet11`.
+- Current branch HEAD: [`f3c0fc9860ea2f965d189ea1a1a81042eb6797c6`](https://github.com/marcosbrandi/Auth-Gateway/commit/f3c0fc9860ea2f965d189ea1a1a81042eb6797c6), commit date 2026-12-09, message: `Align development antiforgery cookie with HTTP localhost`.
+- The commit changes only the antiforgery cookie's Development SecurePolicy to `SameAsRequest`; non-Development remains `Always`. The BFF authentication/session cookie keeps its stricter policy.
+- Workflow [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) is the latest run found for this exact HEAD and **failed overall**:
+  - `build`: passed (AppHost, API and BFF container builds).
+  - `protocol-tests`: passed (26 PostgreSQL-backed protocol/security tests).
+  - `aspire-smoke`: failed in the real Chromium Blazor WebAssembly/BFF test.
+- The browser flow reached successful OIDC login, rendered the authenticated user, and confirmed the opaque browser session. The test then timed out waiting for the UI text `Refresh completed successfully.`. Diagnostics also recorded an HTTP 400 for `/bff/logout`; the log does not establish that this 400 caused the refresh assertion failure. The refresh failure's exact request/response cause remains to be isolated.
+- **Gate B remains open.** Do not describe the real-browser Blazor/CSRF/refresh proof as passed. The earlier HTTP-based multi-replica protocol/failover evidence remains valid for the exact SHAs/workflows recorded below, but does not substitute for this browser test.
+
+### Consumer contract dependency
+
+- AI-Gateway PR [#30](https://github.com/marcosbrandi/AI-Gateway/pull/30) remains open and Draft on `feature/auth-gateway-integration`, HEAD `05171ae53d779410ccdfa050faf047d731ba1e6c`, based on PR #29 branch head `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`.
+- Its consumer plan requires a supported BFF extension point that runs local identity provisioning **after OIDC validation but before the BFF persists/issues the consumer session**. Provisioning failure, inactive local user, or explicit-link-required result must prevent session issuance.
+- The same consumer plan requires a separate explicit account-linking flow: a one-time server-side transaction bound to the already-authenticated local user and session, with callback validation and replay/session-change rejection. Email equality must never link accounts.
+- The current `docs/architecture/bff-public-api-contract.md` is still Proposed and does not yet specify these two consumer integration capabilities as public contracts. Add them to the proposal and required contract tests before API freeze or package extraction. Keep AI-Gateway's local user, role and account-linking rules consumer-owned; the generic BFF must not own them.
+- Auth-Gateway architecture PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains open and Draft on `foundation/identity-architecture`; its last verified head is `edde9c80504be59bd9d319828f33803e74995ce0`. Proposed contracts remain unapproved.
+
+### Next gates
+
+1. Diagnose and fix the Chromium refresh test failure on `poc/openiddict-dotnet11`; rerun the full workflow and record exact-SHA evidence.
+2. Revise the Proposed BFF public API contract to specify pre-session consumer provisioning and explicit one-time account-linking transaction support, including fail-closed ordering and tests.
+3. Reconcile the contract against the AI-Gateway consumer plan and update both repository memories on their owning branches.
+4. Do not freeze public signatures, extract/publish packages, merge PRs, or treat the POC as production-ready without the relevant review and authorization.
 
 ## Latest active work — Blazor WebAssembly browser proof (2026-12-06)
 
