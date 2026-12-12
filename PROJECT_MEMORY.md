@@ -17,6 +17,10 @@ Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEM
 - Auth-Gateway architecture PR #1 remains open/Draft on `foundation/identity-architecture`, HEAD `93a2aa3211c68e656fedeea4d1aa5af2c388a77c`; GitHub currently reports `mergeable=false`. The revised BFF contract is still Proposed.
 - Auth-Gateway POC branch HEAD is `83206081c24fdb86a305521855d4d2b4b1638547`; code fix `f934fe252198211d2f6a0844500e930f8fcc5336` is not validated because CI #234 failed before any job steps started. Gate B remains open.
 
+## Account-linking session preservation clarification — 2026-12-12
+
+The BFF public contract now explicitly requires a successful account-linking callback to preserve the original consumer-local session. It must not replace the current ticket or issue a new authenticated cookie for the newly linked central identity. The callback consumes a one-time transaction bound to the original local user/session, performs the consumer-owned link, and returns to the application under the original session. A new login as the linked identity remains a separate user-initiated authentication flow. This remains a Proposed contract requirement, not implemented behavior.
+
 ## POC validation follow-up — 2026-12-12
 
 The POC branch's browser-refresh fix is now recorded on its owning branch:

@@ -260,7 +260,8 @@ Required behavior:
 4. On callback, the BFF validates the OIDC response first. The consumer hook then verifies that the initiating local session is still active and belongs to the same local user, and atomically consumes the unexpired one-time transaction.
 5. Only after those checks may the consumer link the exact validated (issuer, subject) pair to the existing local account. The BFF must not create, merge or select local accounts itself.
 6. Expired, missing, replayed or mismatched transactions; changed local sessions; identities already linked elsewhere; and local accounts already linked contrary to consumer cardinality must fail closed.
-7. Email equality is never evidence of account ownership or permission to link. A failed linking callback must not create an ordinary authenticated session for the newly presented identity.
+7. A successful linking callback must preserve the original consumer-local session. It must not replace the existing ticket or issue a new authenticated session cookie for the newly linked central identity; after the link operation, the browser returns to the application under its original local session.
+8. Email equality is never evidence of account ownership or permission to link. A failed linking callback must not create an ordinary authenticated session for the newly presented identity.
 
 The package may implement this through narrowly scoped challenge and callback extension points or an equivalent API validated by a compiled consumer. Do not expose arbitrary OIDC middleware internals as the primary integration surface. Exact interface and method names remain open.
 
@@ -273,6 +274,7 @@ Before API freeze, a compiled consumer test must prove:
 - Browser-supplied issuer, subject, email-verification state and local user ID cannot override the validated callback context.
 - Repeated callbacks do not create duplicate local identities.
 - Linking transactions are bound to one local user and one local session, expire, are consumed once, and reject replay or session replacement.
+- Successful linking preserves the original consumer-local session and does not issue a replacement authenticated cookie for the newly linked central identity.
 - A central identity already linked elsewhere and a local account that violates the consumer's one-to-one policy are rejected without merging.
 - Matching email addresses never create or authorize a link.
 - No token, raw upstream claim bag, local role or permission is leaked through the generic session DTO.
