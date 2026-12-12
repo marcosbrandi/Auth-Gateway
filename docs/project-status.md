@@ -2,9 +2,13 @@
 
 **Last updated:** 2026-12-12
 
+## Issuer library selected: OpenIddict — 2026-12-12
+
+Owner decision (2026-12-12, item 2 of the Proposed-contracts review queue): **OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library** ([evaluation](architecture/dotnet-oidc-library-evaluation.md)). OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost. The selection authorizes no production package, schema, implementation or deployment; ~10 decision blocks remain, next BFF vs. SPA (item 3).
+
 ## ADR-003 core accepted — 2026-12-12
 
-Owner decision (2026-12-12, item 1 of the Proposed-contracts review queue): the [ADR-003](decisions/ADR-003-oidc-protocol-and-client-flow.md) core is **Accepted** — OIDC provider, central hosted login, Authorization Code + PKCE (S256) including confidential BFF clients, confidential consumer-owned BFF as the standard browser pattern, per-client provider allowlist enforced server-side, exact redirect/post-logout URIs, public discovery/JWKS, ID Token for the client, Access Token with explicit audience, local consumer roles/permissions. Enabled upstream providers are a usage decision; no initial provider set is fixed. The ADR "Not decided" list (library selection next, token format/lifetimes, refresh, sessions, logout, cookies/CSRF/CORS, consent, client authentication) and the remaining ~11 decision blocks stay open; no implementation, schema, packages or deployment is authorized. The audit "fix now" block was completed on 2026-12-12 (PR #4 merged, CI #237 green; PR #5 merged; `poc protection` ruleset; private vulnerability reporting enabled), superseding the stale section below.
+Owner decision (2026-12-12, item 1 of the Proposed-contracts review queue): the [ADR-003](decisions/ADR-003-oidc-protocol-and-client-flow.md) core is **Accepted** — OIDC provider, central hosted login, Authorization Code + PKCE (S256) including confidential BFF clients, confidential consumer-owned BFF as the standard browser pattern, per-client provider allowlist enforced server-side, exact redirect/post-logout URIs, public discovery/JWKS, ID Token for the client, Access Token with explicit audience, local consumer roles/permissions. Enabled upstream providers are a usage decision; no initial provider set is fixed. The ADR "Not decided" list (token format/lifetimes, refresh, sessions, logout, cookies/CSRF/CORS, consent, client authentication; library selection was decided on 2026-12-12, see above) and the remaining decision blocks stay open; no implementation, schema, packages or deployment is authorized. The audit "fix now" block was completed on 2026-12-12 (PR #4 merged, CI #237 green; PR #5 merged; `poc protection` ruleset; private vulnerability reporting enabled), superseding the stale section below.
 
 ## Security audit "fix now" block — execution status 2026-12-12 (superseded by the section above)
 
@@ -79,7 +83,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Documented the proposed no-custom-JavaScript Blazor WebAssembly BFF integration, using the .NET 11 browser credential API, same-origin cookie flow, in-memory antiforgery token and full browser navigation in [Blazor WebAssembly BFF Integration](architecture/bff-blazor-wasm-integration.md); real-browser automation validated in the isolated POC (Gate B closed, CI #236).
 - [x] Documented the proposed RP-Initiated Logout and OIDC Back-Channel Logout integration, including local-first revocation, client-scoped `sid`/`sub` matching and replay protection in [BFF Logout Protocol Integration](architecture/bff-logout-protocol-integration.md); RP-Initiated Logout has isolated POC evidence in CI #125. Back-Channel Logout is implemented and CI-validated in the isolated .NET 11 POC (CI #167, #168, #170 and networked multi-container CI #175); the separate API/issuer and BFF containers completed login, direct OP logout, HTTP Logout Token delivery and persisted session revocation. CI #179 additionally verifies session continuity and revocation across two separate BFF containers sharing the consumer-owned database and Data Protection key ring. Process-crash/failover across two issuer API processes and two BFF containers is now CI-validated; issuer browser authorization on a replica, remaining crash boundaries and other production gates remain open as detailed in [Back-Channel Logout POC Evidence](architecture/bff-backchannel-logout-poc-evidence.md).
 - [x] Shared Clean Architecture + Vertical Slices + lightweight CQRS architecture decision and worked example.
-- [x] Documentation-based OIDC server library evaluation; OpenIddict recommended for a proof of concept, not yet selected.
+- [x] Documentation-based OIDC server library evaluation; OpenIddict exercised in the POC and selected by the owner on 2026-12-12 (7.x, minimum 7.10.1).
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
 - [x] Future hosting/deployment reference documented (VPS, Docker, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback); explicitly deferred and not an HML/PRD decision.
 - [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
@@ -111,7 +115,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Documentation consistency | Initial review pending |
 | Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
 | .NET solution/project structure | Not created |
-| OIDC library evaluation | Documentation review completed; OpenIddict exercised in isolated .NET 11 POC; final selection pending |
+| OIDC library evaluation | OpenIddict selected by the owner on 2026-12-12 (7.x, minimum 7.10.1); Duende discarded absent explicit cost approval |
 | OIDC discovery/JWKS | Not implemented |
 | Authorization Code + PKCE | Not implemented |
 | Google federation | Not implemented/validated in Auth-Gateway |

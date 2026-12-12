@@ -9,11 +9,16 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## Issuer library selected: OpenIddict — 2026-12-12
+
+- Owner decision (2026-12-12, item 2 of the Proposed-contracts review queue): **OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library**. OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC, Gate B closed CI #236, hardening CI #237). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost.
+- Selecting the library authorizes no production package, schema, implementation or deployment. Remaining queue: ~10 decision blocks, next BFF vs. SPA (item 3).
+
 ## ADR-003 core accepted — 2026-12-12
 
 - Owner decision (2026-12-12, item 1 of the Proposed-contracts review queue): the ADR-003 core is **Accepted** — Auth-Gateway as OIDC provider, central hosted login, Authorization Code + PKCE (S256) including confidential BFF clients, confidential consumer-owned BFF as the standard browser pattern, per-client upstream-provider allowlist with server-side enforcement, exact redirect/post-logout URIs, public discovery/JWKS, ID Token for the client and Access Token with explicit audience, consumer business roles/permissions local, and consumer validation duties.
 - The line fixing Google/GitHub as initial providers was removed: which providers are enabled is a usage decision, not construction (owner decision 2026-12-12).
-- Still open (the ADR "Not decided" list remains the queue): library selection (item 2, OpenIddict candidate exercised in the POC), token format/lifetimes, refresh, sessions, logout, cookies/CSRF/CORS, consent, client authentication method, and the remaining ~11 decision blocks. Accepting the core authorizes no implementation, schema, packages or deployment.
+- Still open (the ADR "Not decided" list remains the queue): token format/lifetimes, refresh, sessions, logout, cookies/CSRF/CORS, consent, client authentication method, and the remaining decision blocks (library selection, item 2, was decided on 2026-12-12: OpenIddict — see section above). Accepting the core authorizes no implementation, schema, packages or deployment.
 - Superseding the stale section below: the audit "fix now" block was completed on 2026-12-12 — PR #4 merged into `poc/openiddict-dotnet11` (merge commit `5838d9b2`, CI #237 green on that exact merge commit), PR #5 merged into `master` (`6ebdced3`), `poc protection` ruleset active (force-push/deletion blocked) and private vulnerability reporting enabled.
 
 ## Security audit "fix now" block — execution status 2026-12-12 (superseded by the section above)

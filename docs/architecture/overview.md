@@ -129,7 +129,7 @@ The precise project split remains open until the first implementation scaffold d
 
 ## 10. Decisions still open
 
-- OIDC server library: OpenIddict is a candidate, not selected.
+- OIDC server library: OpenIddict (7.x, minimum 7.10.1) selected by the owner on 2026-12-12; OP session/BCL/lifecycle are Auth-Gateway responsibilities.
 - Provider administration and generic OIDC adapter capability set; see the dynamic provider administration proposal.
 - Public registration and account recovery policy.
 - Whether Auth-Gateway exposes a first-party account-management UI in the first release.

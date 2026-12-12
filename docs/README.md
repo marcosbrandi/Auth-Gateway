@@ -17,7 +17,7 @@
 | [Reusable Blazor login component](architecture/reusable-blazor-login-component.md) | Proposed NuGet Razor Class Library and component contract for Blazor consumers |
 | [ADR-001 — Responsibility boundary](decisions/ADR-001-responsibility-boundary.md) | Auth-Gateway versus consuming application responsibilities |
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
-| [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Accepted core (2026-12-12): OIDC provider, hosted login, PKCE, confidential BFF standard; library selection and details still open |
+| [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Accepted core (2026-12-12): OIDC provider, hosted login, PKCE, confidential BFF standard; OpenIddict selected as issuer library (2026-12-12), remaining details still open |
 | [ADR-004 — Application architecture](decisions/ADR-004-application-architecture.md) | Shared Clean Architecture, Vertical Slices and lightweight CQRS conventions |
 | [ADR-005 — Hosting and deployment](decisions/ADR-005-hosting-and-deployment.md) | Proposed VPS, reverse proxy, containers, PostgreSQL, persistent keys and release pipeline |
 | [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Proposed data-driven provider instances and supported protocol adapters |

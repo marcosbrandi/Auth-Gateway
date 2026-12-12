@@ -23,11 +23,10 @@ Auth-Gateway must authenticate users centrally and provide a standard integratio
 - Auth-Gateway will publish OIDC discovery metadata and signing keys through standard discovery/JWKS endpoints.
 - Client-specific scopes and claims will be deliberately defined; consumers retain local authorization.
 
-OpenIddict is a candidate .NET implementation, exercised extensively in the isolated POC (7.10.1). It has not yet been selected; library selection is item 2 of the review queue. The comparison of OpenIddict and Duende, including BFF and persistence implications, is recorded in [.NET OpenID Provider Library Evaluation](../architecture/dotnet-oidc-library-evaluation.md). The evaluation remains Proposed; the POC and owner review are required before package selection.
+OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library — owner decision 2026-12-12, item 2 of the review queue, after extensive exercise in the isolated POC. OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost. The comparison is recorded in [.NET OpenID Provider Library Evaluation](../architecture/dotnet-oidc-library-evaluation.md). Selecting the library does not authorize adding packages to production code, schema, implementation or deployment.
 
 ## Not decided
 
-- OpenIddict versus another mature OIDC server implementation.
 - JWT versus reference access tokens.
 - Access-token and ID-token lifetimes.
 - Refresh-token rotation, reuse detection and storage.
@@ -42,4 +41,4 @@ OpenIddict is a candidate .NET implementation, exercised extensively in the isol
 
 ## Approval gate
 
-Accepting this core does not close the "Not decided" list above and does not authorize implementation: do not add an OIDC server package, create token persistence schema, publish packages, deploy or expose protocol endpoints until the remaining queue items (library selection first) are reviewed and accepted item by item.
+Accepting this core does not close the "Not decided" list above and does not authorize implementation: do not add an OIDC server package, create token persistence schema, publish packages, deploy or expose protocol endpoints until the remaining queue items are reviewed and accepted item by item. (Library selection, formerly the first of them, was decided on 2026-12-12: OpenIddict.)

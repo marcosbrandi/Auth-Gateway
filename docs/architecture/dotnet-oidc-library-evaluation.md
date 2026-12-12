@@ -1,6 +1,6 @@
 # .NET OpenID Provider Library Evaluation
 
-**Status:** Proposed technical evaluation; owner approval required before selecting a library or installing packages.
+**Status:** Selection decided by the owner on 2026-12-12 (item 2 of the Proposed-contracts review queue): **OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library**. OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost. Selecting the library does not authorize adding packages to production code, schema, implementation or deployment — the remaining queue items still apply. The evaluation below is retained as the decision record.
 **Date:** 2026-12-05
 **Scope:** Auth-Gateway as OpenID Provider (OP), with Rockpedia as an OIDC consumer. This is a library evaluation, not an implementation decision.
 
@@ -13,7 +13,7 @@ Two realistic .NET candidates were evaluated:
 
 **Cost preference:** prefer integrations and libraries that are free to use in production and have a permissive/open-source license. Avoid recurring commercial licenses and per-deployment/per-client fees by default. A paid product may be considered only if a free alternative cannot meet a mandatory requirement and the owner explicitly approves the business case.
 
-**Proposed direction:** run a bounded OpenIddict POC first, not a production implementation. If BCL, session lifecycle or required protocol behavior cannot be implemented cleanly through supported extension points, first evaluate other viable free/open-source components or a narrowly owned implementation. Duende remains a comparison-only exception, not the default fallback; do not adopt it without explicit approval of eligibility, license terms and recurring cost.
+**Direction taken:** a bounded OpenIddict POC was run first (isolated `poc/openiddict-dotnet11`, Gate B closed on CI #236, hardening validated on CI #237), proving BCL, session lifecycle and refresh coordination through Auth-Gateway-owned extensions. On that evidence the owner selected OpenIddict on 2026-12-12. Duende is discarded, not a fallback; reopening it requires explicit owner approval of eligibility, license terms and recurring cost.
 
 ## 2. Candidate comparison
 
@@ -157,17 +157,17 @@ Duende is not an acceptable default fallback under this preference. It may be ev
 
 | Decision | Recommendation | Status |
 |---|---|---|
-| First library to POC | OpenIddict 7.10.1 (or later security-patched stable 7.x) | Proposed |
-| Duende | Comparison-only exception; no adoption without explicit cost approval | Deferred |
+| Issuer library | OpenIddict 7.x, minimum 7.10.1 (or later security-patched stable 7.x) | **Selected (owner, 2026-12-12)** |
+| Duende | Discarded; reopening requires explicit owner cost approval | Decided (2026-12-12) |
 | ASP.NET Core Identity | Optional user/password/MFA subsystem, not the OIDC OP implementation | Proposed |
 | Browser pattern | Server-side BFF with HttpOnly cookie; tokens stay server-side | Proposed |
 | Blazor WebAssembly | Retain as UI runtime; same-origin API/BFF calls | Proposed |
 | JavaScript | No custom JS; validate .NET cookie credential APIs end-to-end | Proposed |
-| Production package selection | Select a production-usable free/open-source option if it passes all gates | Open |
+| Production package selection | OpenIddict selected; adding it to production code still requires the remaining queue items | Decided (2026-12-12) |
 | Paid dependencies | Avoid by default; explicit owner approval required | Policy |
 | Physical persistence schema | Defer until library/persistence POC and owner approval | Open |
 
-No ADR is accepted by this evaluation. The selected package, BFF placement, token lifetimes, session policy and database schema remain owner decisions.
+The library selection above is the owner's decision of 2026-12-12. BFF placement details, token lifetimes, session policy and database schema remain open queue items; this selection authorizes no production package, schema, implementation or deployment.
 
 ## References
 
