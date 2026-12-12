@@ -1,6 +1,6 @@
 # Auth-Gateway Account Registration and Administration
 
-**Status:** Bootstrap administrator and central administration responsibility accepted; detailed registration and recovery policies remain open. No implementation exists.
+**Status:** Bootstrap administrator and central administration responsibility accepted; open registration via upstream providers decided by the owner on 2026-12-12 (which providers are enabled is a usage decision, not a construction decision); detailed anti-abuse, recovery and operational policies remain Proposed/open. No implementation exists.
 
 ## 1. Purpose and boundary
 
@@ -70,7 +70,7 @@ The proposed step-up freshness, session revocation and audit controls are detail
 
 ## 6. Registration and account status
 
-The first-release registration policy must be explicit. The recommended direction is that a successful, permitted upstream sign-in may create a normal User Account when registration is enabled; it must never create an Administrator. Whether public/self-service registration is open, invitation-only or restricted to approved domains remains a separate decision.
+Registration is open: by owner decision (2026-12-12), a successful upstream sign-in through an enabled provider may create a normal User Account via Auth-Gateway, which authenticates multiple providers; which providers are enabled is a usage decision, not a construction decision. Open registration must never create an Administrator. The first-party administration portal remains a deliberately restrictive exception (see the registration policy document), and anti-abuse controls remain Proposed.
 
 Auth-Gateway must also define account activation/deactivation, suspension, recovery and audit behavior. A disabled or suspended central Account must not be able to access the Auth-Gateway portal or obtain new tokens, subject to the final session-revocation policy.
 
@@ -82,7 +82,7 @@ The ordinary user onboarding flow uses upstream federation; Auth-Gateway does no
 2. The browser follows the normal provider authorization flow. The user enters credentials only on the provider's own trusted page.
 3. Auth-Gateway validates the provider response and resolves the exact external identity using its trusted issuer/provider namespace and opaque subject.
 4. If that external identity is already linked, Auth-Gateway loads its existing Account and checks account status and sign-in preferences.
-5. If it is unknown and the configured registration policy permits new accounts, Auth-Gateway atomically creates an ordinary Account and its first ExternalIdentity association. The new account receives the internal User role; the first linked identity is enabled for sign-in.
+5. If it is unknown, under the open-registration policy Auth-Gateway atomically creates an ordinary Account and its first ExternalIdentity association. The new account receives the internal User role; the first linked identity is enabled for sign-in.
 6. The user enters the authenticated account area and can connect additional provider identities through explicit authorization, then enable or disable already-linked identities according to the user-provider preference policy.
 
 Email and display name are profile attributes. Email may be used for display, notifications or a separately defined verification policy, but it is not the identity key and matching email addresses must never automatically link or merge accounts. The central account identity remains stable when the user connects another provider.
@@ -120,7 +120,7 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 
 ## 9. Open decisions
 
-- Exact registration policy: public, invitation-only or controlled registration.
+- Anti-abuse controls, emergency registration switch and the restrictive first-party portal policy details (open registration itself was decided 2026-12-12).
 - Exact bootstrap protection mechanism (one-time out-of-band secret, one-shot command, private management channel or equivalent).
 - Exact appsettings key names, temporary setup session lifetime, completion marker and recovery procedure.
 - Exact first-admin external identity linking ceremony and required provider assurance.

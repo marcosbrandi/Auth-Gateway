@@ -6,7 +6,7 @@ Auth-Gateway is intended to provide one trusted authentication authority for app
 
 Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** production OIDC issuer, consumer packages, public registration and Google/GitHub federation are not yet delivered. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest full CI validation is #204, including 26 protocol/security tests, two issuer API processes sharing credentials and Data Protection keys, the complete BFF-initiated login redirect and authorization flow through the issuer replica, bidirectional refresh-token redemption/rotation across issuer replicas, issuer BCL dispatcher failover after primary process kill, and BFF failover to the surviving replica during an ambiguous refresh with shared session invalidation. This is isolated POC evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
+> **Current state:** production OIDC issuer, consumer packages, public registration and Google/GitHub federation are not yet delivered. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest full CI validation is #236 (Gate B closed: real Chromium Blazor/BFF login, antiforgery, refresh renewing the same server-side session, reload and logout), following #204, which validated 26 protocol/security tests, two issuer API processes sharing credentials and Data Protection keys, the complete BFF-initiated login redirect and authorization flow through the issuer replica, bidirectional refresh-token redemption/rotation across issuer replicas, issuer BCL dispatcher failover after primary process kill, and BFF failover to the surviving replica during an ambiguous refresh with shared session invalidation. This is isolated POC evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
 ## What Auth-Gateway provides
 
@@ -360,9 +360,9 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
 | Auth-Gateway-hosted sign-in and per-client provider allowlist | Proposed; not implemented |
 | Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
-| OpenIddict selection | Candidate; evaluation pending |
+| OpenIddict selection | Exercised extensively in the isolated POC (7.10.1); final selection pending |
 | Token, session, refresh, logout and revocation policy | Open |
-| Registration and consumer client access policy | Proposed per-client model; defaults not approved |
+| Registration and consumer client access policy | Open registration via upstream providers decided 2026-12-12; per-client access and anti-abuse details remain Proposed |
 | Native mobile integration details | Open |
 | Machine-to-machine authentication | Deferred; not in initial approved scope |
 | Production federation and security validation | Not started |
@@ -373,20 +373,37 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 docs/
   README.md
   architecture/
-    overview.md
-    identity-model.md
     account-linking-lifecycle.md
+    account-linking-security-policy.md
     account-security-lifecycle-policy.md
-    registration-and-client-access-policy.md
-    credentials-account-administration.md
+    adr-bff-durable-session-and-refresh-coordination.md
+    bff-backchannel-logout-poc-evidence.md
+    bff-blazor-wasm-integration.md
+    bff-durable-session-store.md
+    bff-logout-protocol-integration.md
+    bff-poc-extraction-review.md
+    bff-public-api-contract.md
+    bff-refresh-protocol-integration.md
     browser-client-integration.md
-    oidc-token-session-contract.md
-    oidc-client-registration-policy.md
-    hosted-login-experience.md
+    consumer-logout-and-revocation-contract.md
+    consumer-provider-setup-wizard.md
+    credentials-account-administration.md
+    dotnet-oidc-library-evaluation.md
     dynamic-provider-administration.md
+    hosted-login-experience.md
+    identity-model.md
+    logical-persistence-model.md
+    oidc-authentication-authorization-lifecycle.md
+    oidc-client-registration-policy.md
+    oidc-token-session-contract.md
+    overview.md
+    registration-and-client-access-policy.md
     reusable-blazor-login-component.md
+    reusable-consumer-integration.md
+    user-provider-preferences.md
     vertical-slice-example.md
   operations/
+    development-environment.md
     hosting-and-deployment.md
   decisions/
     ADR-001-responsibility-boundary.md
@@ -395,6 +412,8 @@ docs/
     ADR-004-application-architecture.md
     ADR-005-hosting-and-deployment.md
     ADR-006-dynamic-provider-registry.md
+    ADR-007-docker-first-development.md
+    ADR-007-docker-first-development.md
   research/
     ai-gateway-extraction.md
     oidc-server-library-evaluation.md

@@ -8,7 +8,7 @@
 | [Dynamic provider administration](architecture/dynamic-provider-administration.md) | Admin-managed external provider instances, OIDC configuration, Microsoft example and endpoint/secret security |
 | [Consumer provider setup wizard](architecture/consumer-provider-setup-wizard.md) | Consumer-client provider selection, server-side allowlist and generated JSON configuration |
 | [User-level provider preferences](architecture/user-provider-preferences.md) | User-owned linking and enable/disable preferences, distinct from global and per-client provider policy |
-| [Auth-Gateway account administration](architecture/auth-gateway-account-administration.md) | First-party portal authentication, bootstrap administrator, internal roles and administrator management |
+| [Auth-Gateway account administration](architecture/credentials-account-administration.md) | First-party portal authentication, bootstrap administrator, internal roles and administrator management |
 | [Identity model](architecture/identity-model.md) | Central account, external identities, issuer/subject and consumer mapping |
 | [Account linking lifecycle](architecture/account-linking-lifecycle.md) | Options and accepted core rules for linking/unlinking multiple external identities |
 | [Account linking security policy proposal](architecture/account-linking-security-policy.md) | Proposed step-up, session revocation, retention, recovery, audit and profile-refresh policies |
@@ -25,6 +25,23 @@
 | [Vertical slice example](architecture/vertical-slice-example.md) | Worked example for explicit external-identity linking |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
 | [OIDC server library evaluation](research/oidc-server-library-evaluation.md) | OpenIddict, Duende and alternative server options; recommendation for a proof of concept |
+| [Account security lifecycle policy](architecture/account-security-lifecycle-policy.md) | See document (status header inside) |
+| [BFF durable session/refresh ADR (Proposed)](architecture/adr-bff-durable-session-and-refresh-coordination.md) | See document (status header inside) |
+| [Back-Channel Logout POC evidence](architecture/bff-backchannel-logout-poc-evidence.md) | See document (status header inside) |
+| [Blazor WASM BFF integration](architecture/bff-blazor-wasm-integration.md) | See document (status header inside) |
+| [BFF durable session store](architecture/bff-durable-session-store.md) | See document (status header inside) |
+| [BFF logout protocol integration](architecture/bff-logout-protocol-integration.md) | See document (status header inside) |
+| [BFF POC extraction review](architecture/bff-poc-extraction-review.md) | See document (status header inside) |
+| [BFF public API contract (Proposed)](architecture/bff-public-api-contract.md) | See document (status header inside) |
+| [BFF refresh protocol integration](architecture/bff-refresh-protocol-integration.md) | See document (status header inside) |
+| [Consumer logout/revocation contract](architecture/consumer-logout-and-revocation-contract.md) | See document (status header inside) |
+| [.NET OIDC library evaluation](architecture/dotnet-oidc-library-evaluation.md) | See document (status header inside) |
+| [Logical persistence model](architecture/logical-persistence-model.md) | See document (status header inside) |
+| [OIDC authentication/authorization lifecycle](architecture/oidc-authentication-authorization-lifecycle.md) | See document (status header inside) |
+| [OIDC client registration policy](architecture/oidc-client-registration-policy.md) | See document (status header inside) |
+| [OIDC token/session/logout contract](architecture/oidc-token-session-contract.md) | See document (status header inside) |
+| [Registration and consumer client access policy](architecture/registration-and-client-access-policy.md) | See document (status header inside) |
+| [Reusable consumer integration (BFF libraries/templates)](architecture/reusable-consumer-integration.md) | See document (status header inside) |
 | [Project status](project-status.md) | Current implementation and validation status |
 
 The root [README](../README.md) is the project entry point. This index and the linked architecture documents describe the current design baseline; they do not imply that the service is implemented.

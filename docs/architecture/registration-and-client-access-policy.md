@@ -1,9 +1,13 @@
 # Registration and Consumer Client Access Policy
 
-**Status:** Proposed options and recommendation; owner decision required before implementation.
+**Status:** Open registration decided by the owner on 2026-12-12 (see below); the remaining policy model, anti-abuse controls and operational details remain Proposed and require owner approval before implementation.
 **Date:** 2026-12-04
 
 This document separates creation of a central Auth-Gateway Account from permission to use an individual consuming application. It defines a recommended first-release policy model; it does not authorize implementation.
+
+**Owner decision (2026-12-12):** registration is open via Auth-Gateway, which authenticates multiple upstream providers; which providers are enabled is a usage decision, not a construction decision. For consumer clients the default is therefore Option A (public self-registration through an enabled provider), without invitation or approval. This decision does not accept the rest of this document: per-client access rules, the restrictive first-party administration-portal policy, anti-abuse controls, the emergency switch and other operational details remain Proposed.
+
+**Owner decision (2026-12-12):** registration is open via Auth-Gateway, which authenticates multiple upstream providers; which providers are enabled is a usage decision, not a construction decision. For consumer clients the default is therefore Option A (public self-registration through an enabled provider), without invitation or approval. This decision does not accept the rest of this document: per-client access rules, the restrictive first-party administration-portal policy, anti-abuse controls, the emergency switch and other operational details remain Proposed.
 
 ## 1. The distinction that must remain explicit
 
@@ -156,9 +160,9 @@ Avoid storing unnecessary provider claim payloads or raw tokens as registration 
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| REG-01 | Registration policy granularity | Per OIDC client, plus global emergency disable | Proposed |
-| REG-02 | Default policy for new consumer clients | Disabled until explicitly configured | Proposed |
-| REG-03 | Public Rockpedia registration | Decide separately from Auth-Gateway administration portal | Open |
+| REG-01 | Registration policy granularity | Per OIDC client, plus global emergency disable; consumer default is open registration (owner decision 2026-12-12) | Default decided; granularity/switch Proposed |
+| REG-02 | Default policy for new consumer clients | Open registration via enabled upstream providers (owner decision 2026-12-12) | Decided |
+| REG-03 | Public Rockpedia registration | Open via Auth-Gateway upstream providers, separate from the restrictive administration portal | Decided 2026-12-12 |
 | REG-04 | Auth-Gateway first-party portal registration | Restrictive; no implicit public signup | Proposed |
 | REG-05 | Invitation model | Client-bound, single-use, expiring, hashed token | Proposed |
 | REG-06 | Existing Account access to a new client | Require independent client access/assignment policy | Proposed |
@@ -168,7 +172,7 @@ Avoid storing unnecessary provider claim payloads or raw tokens as registration 
 
 ## 10. Implementation gates
 
-Before implementation, decide the default registration policy for each first-party/consumer OIDC client, client access/assignment rules, invitation ownership and the public-registration abuse controls.
+The consumer default (open registration) was decided on 2026-12-12. Before implementation, still decide the restrictive first-party portal policy details, client access/assignment rules, invitation ownership (where invitations remain in use) and the public-registration abuse controls.
 
 Do not conflate this policy with:
 - Auth-Gateway's one-time first-Administrator bootstrap;
