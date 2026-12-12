@@ -55,3 +55,10 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Secrets and certificates (never commit)
+*.pfx
+*.pem
+*.key
+.env.*
+!.env.example
