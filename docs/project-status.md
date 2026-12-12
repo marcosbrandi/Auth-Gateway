@@ -2,6 +2,10 @@
 
 **Last updated:** 2026-12-12
 
+## PR #1 conflict resolved; Gate B closed — 2026-12-12
+
+The add/add conflict in `docs/architecture/credentials-account-administration.md` was resolved on `foundation/identity-architecture` by merging `master` (`1d0af52d`, merge commit `a713edc3`) and restoring this branch's evolved document version in full; the MIT `LICENSE` came in with the merge. PR #1 remains open/Draft and unmerged — the merge decision is the owner's, and proposed ADRs/contracts remain unapproved. Gate B is closed: POC CI [#236](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49025284278) passed all jobs on exact head `4a17dbc6` (`poc/openiddict-dotnet11`, current head `508f8e18`). Sections below describing the conflict or an open Gate B are superseded.
+
 ## Cross-repository status — 2026-12-12
 
 AI-Gateway PR #30 remains open/Draft at head `680cf9b9d435065a511410007f89302d666b2cf7`, stacked on PR #29 head `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. Documentation Governance #229 passed on the exact PR #30 head; Build #1686 is still running. AI-Gateway PR #31 remains open/unmerged at head `2a545ab3c5602c5badc38e72339c65c2cfdc5286`; Global Governance #30 passed on that exact head. Auth-Gateway PR #1 remains open/Draft at `93a2aa3211c68e656fedeea4d1aa5af2c388a77c` (GitHub reports `mergeable=false`). No PR merge or package publication occurred.

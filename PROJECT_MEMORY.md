@@ -9,6 +9,11 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## PR #1 conflict resolution and Gate B closure — 2026-12-12
+
+- The add/add merge conflict in PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) (`docs/architecture/credentials-account-administration.md`) was resolved on `foundation/identity-architecture` by merging `master` (`1d0af52d`) into the branch (merge commit `a713edc328c8737030130854a7542da4e8a22df6`, after temporary removal commit `6529cc95`) and restoring this branch's evolved document version in full (130 lines, "# Auth-Gateway Account Registration and Administration"); the older master "Credentials" text was not kept. The merge also brought the MIT `LICENSE` from master. PR #1 remains open and Draft and was NOT merged; the merge decision remains the owner's. Proposed ADRs/contracts remain unapproved.
+- Gate B (real Chromium Blazor/BFF) is closed: CI [#236](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49025284278) passed all jobs on exact POC head `4a17dbc61191e7a61f7674a1b7751e01a1cb0d1d` on `poc/openiddict-dotnet11` (current POC head `508f8e18042c25a237e81c98ed33fb732b28d288`, docs-only closure record). Earlier snapshots below that say Gate B remains open are superseded by this section.
+
 ## AI-Gateway live PR/CI snapshot — 2026-12-12
 
 - AI-Gateway PR #30 remains open/Draft at `feature/auth-gateway-integration`, latest head `ddd8190021aaa4c9716629e9203de4710f16e1b9`, based on PR #29 head `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. On this exact head Build #1687 is pending and Documentation Governance #230 is in progress; do not claim either passed yet.
