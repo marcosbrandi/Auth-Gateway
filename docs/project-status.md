@@ -2,6 +2,10 @@
 
 **Last updated:** 2026-12-12
 
+## Cross-repository status — 2026-12-12
+
+AI-Gateway PR #30 remains open/Draft at head `680cf9b9d435065a511410007f89302d666b2cf7`, stacked on PR #29 head `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. Documentation Governance #229 passed on the exact PR #30 head; Build #1686 is still running. AI-Gateway PR #31 remains open/unmerged at head `2a545ab3c5602c5badc38e72339c65c2cfdc5286`; Global Governance #30 passed on that exact head. Auth-Gateway PR #1 remains open/Draft at `93a2aa3211c68e656fedeea4d1aa5af2c388a77c` (GitHub reports `mergeable=false`). No PR merge or package publication occurred.
+
 ## POC browser gate — latest status 2026-12-12
 
 The POC fix commit [f934fe2](https://github.com/marcosbrandi/Auth-Gateway/commit/f934fe252198211d2f6a0844500e930f8fcc5336) routes the dedicated browser BFF's server-to-server OIDC backchannel to the no-delay issuer replica while retaining the primary public authority for browser redirects. It addresses the CI #233 topology conflict: the primary issuer intentionally delays refresh responses by 50 seconds, while the BFF backchannel timeout is 30 seconds. The HTTP 400 on `/bff/logout` was the expected missing-CSRF rejection.
