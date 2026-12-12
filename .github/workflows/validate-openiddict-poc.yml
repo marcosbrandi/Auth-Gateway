@@ -27,11 +27,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: poc/openiddict-dotnet11
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
@@ -57,6 +60,7 @@ jobs:
 
   protocol-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18-alpine
@@ -79,6 +83,8 @@ jobs:
       AUTHGATEWAY_BFF_TEST_CONNECTION: Host=localhost;Port=5432;Database=authgateway_bff_poc_tests;Username=postgres;Password=postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
@@ -97,6 +103,7 @@ jobs:
           name: authgateway-poc-protocol-tests
           path: poc/openiddict-dotnet11/TestResults/*.trx
           if-no-files-found: ignore
+          retention-days: 7
 
   aspire-smoke:
     runs-on: ubuntu-latest
@@ -109,6 +116,8 @@ jobs:
         working-directory: poc/openiddict-dotnet11
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
@@ -138,13 +147,9 @@ jobs:
             kill "$APPHOST_PID" 2>/dev/null || true
             wait "$APPHOST_PID" 2>/dev/null || true
             if [ "$status" -ne 0 ]; then
-              cat "$LOG_FILE"
-              echo "Docker resources at failure:"
-              docker ps -a || true
-              for container_id in $(docker ps -aq); do
-                echo "Container logs: $container_id"
-                docker logs --tail 100 "$container_id" || true
-              done
+              # Do not dump Aspire/container logs into the public CI log: they can contain authorization codes, state or CSRF tokens.
+              echo "Aspire smoke failed with exit code $status; container logs intentionally not printed."
+              docker ps -a --format '{{.Names}} {{.Status}}' || true
             fi
             exit "$status"
           }
@@ -181,9 +186,8 @@ jobs:
           curl -fsS http://localhost:7006/health/live
           LOGIN_STATUS=$(curl -sS -D "$RUNNER_TEMP/bff-login.headers" -o "$RUNNER_TEMP/bff-login.body" -w '%{http_code}' http://localhost:7002/bff/login)
           echo "BFF login challenge HTTP status: $LOGIN_STATUS"
-          cat "$RUNNER_TEMP/bff-login.headers"
           if [ "$LOGIN_STATUS" != "302" ]; then
-            cat "$RUNNER_TEMP/bff-login.body"
+            echo "BFF login challenge did not redirect; headers/body intentionally not printed."
             exit 1
           fi
           grep -qiE '^Location: http://localhost:7001/connect/authorize\?' "$RUNNER_TEMP/bff-login.headers"
