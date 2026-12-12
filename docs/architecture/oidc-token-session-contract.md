@@ -1,6 +1,6 @@
 # OIDC Token, Session and Logout Contract
 
-**Status:** Proposed contract; owner approval required before implementation.
+**Status:** Item 4 decisions recorded (owner, 2026-12-12; see Section 11). Remaining rows (TOK-05/06/09/11/12) stay Proposed/Open/Deferred; implementation is not authorized.
 **Date:** 2026-12-04
 **Scope:** Auth-Gateway as OIDC Provider and registered consumer applications, initially Rockpedia.
 
@@ -83,7 +83,7 @@ Email and display name are optional profile claims, not stable identifiers. Avoi
 
 ## 5. Token format and validation
 
-JWT versus reference/opaque access tokens remains open.
+Owner decision (2026-12-12, TOK-02/03): access tokens are **JWTs with a 5-minute lifetime**; the residual-validity window after revocation runs until expiry. Reference/opaque tokens were not selected.
 
 ### If JWT access tokens are selected
 - APIs validate signature using issuer JWKS, exact issuer, intended audience, expiry and applicable not-before/time constraints.
@@ -96,11 +96,11 @@ JWT versus reference/opaque access tokens remains open.
 - Define issuer availability, caching, outage behavior and latency.
 - Reference tokens can improve central revocation but introduce an online dependency.
 
-The selected format must be evaluated against the requirement for account/provider disablement and logout propagation. No token format is selected by this document.
+Account/provider disablement and logout propagation therefore take effect for new issuance/refresh immediately and for already-issued JWTs within the 5-minute residual window.
 
 ## 6. Session and refresh-token lifecycle
 
-Recommended initial direction:
+Decided direction (owner, 2026-12-12, item 4), with storage/persistence detail still Proposed:
 - Auth-Gateway maintains a central OP session inventory, a separate per-client authorization/grant inventory, and refresh-token-family state.
 - The OIDC sid identifies the OP user-agent/device session. It is stable for that session, opaque, unpredictable, non-PII and unique within the issuer. A new browser/device OP session gets a new sid.
 - One OP session may authorize multiple OIDC clients. The same sid may therefore be present in ID Tokens for more than one client; each client's grant and each consumer's local session remain separate and are selected by the client audience and server-side mapping.
@@ -109,8 +109,8 @@ Recommended initial direction:
 - Refresh tokens are stored only by the confidential BFF/server-side client, encrypted at rest where persisted, and never returned to browser code.
 - Use refresh-token rotation and reuse detection when refresh tokens are enabled.
 - Reuse of a rotated/invalidated refresh token revokes the associated token family and raises an audit/security event.
-- Define absolute lifetime, inactivity timeout, renewal rules and reauthentication requirements separately.
-- Consumer local session lifetime must not silently exceed the usable central grant/session policy.
+- Central OP session: 8 hours idle, 7 days absolute (FLOW-06). Authorization code: 2 minutes, single-use (FLOW-05).
+- Consumer local session lifetime is consumer-defined up to the central ceiling and never survives the end of the central session without reauthentication (FLOW-13).
 
 ### 6.1 OIDC sid semantics and lifecycle
 
@@ -131,11 +131,11 @@ The OIDC Logout Token must contain sid, sub, or both. A client that registered b
 
 This model is a proposed contract, not approval of a database schema or library-specific implementation. The exact relationship between upstream authentication provenance and OP sessions (especially when an ExternalIdentity is unlinked/disabled) remains a separate policy detail: Auth-Gateway must be able to identify which active OP sessions depend on the affected identity without treating a later identity-link operation as proof that an existing session was authenticated through it.
 
-A starting access-token lifetime of 5–10 minutes is a proposal only. It must be evaluated against API call volume, refresh behavior, issuer availability and the actual revocation mechanism. Do not promise immediate revocation of self-contained JWT access tokens already issued.
+Access-token lifetime is 5 minutes (owner decision 2026-12-12). Do not promise immediate revocation of self-contained JWT access tokens already issued; the residual window is bounded by that lifetime.
 
 ## 7. Logout semantics
 
-Expose and document distinct operations:
+Owner decision (2026-12-12, FLOW-09): "Sign out" in an app ends only that app's session; sign-out-everywhere is a separate explicit option. The three distinct operations:
 
 ### Consumer-local logout
 - Revoke the consumer's local BFF session.
@@ -148,7 +148,7 @@ Expose and document distinct operations:
 - Define whether the user is also asked to sign out of the current consumer.
 - Central logout alone does not guarantee that all consumer sessions or already-issued access tokens have stopped working.
 
-### Global sign-out / sign out everywhere
+### Global sign-out / sign out everywhere (explicit option only, with confirmation/antiforgery — closes the audit logout-CSRF finding as a requirement)
 - Revoke all Auth-Gateway sessions and refresh grants for the Account.
 - Notify or trigger revocation at registered consumers where supported.
 - Consumer applications must invalidate their local sessions when they receive a valid logout event or detect central session/grant revocation.
@@ -207,16 +207,16 @@ The OIDC callback is a navigation from Auth-Gateway and may interact with correl
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| TOK-01 | Preferred browser pattern | Confidential BFF | Proposed |
-| TOK-02 | JWT vs reference access token | Evaluate both against revocation and availability needs | Open |
-| TOK-03 | Access-token lifetime | 5–10 minutes as a starting proposal | Proposed |
-| TOK-04 | Refresh-token use | BFF/server only; rotation and reuse detection | Proposed |
+| TOK-01 | Preferred browser pattern | Confidential BFF; SPA only if credentialed via the Auth-Gateway UI, admin block | Decided (owner, 2026-12-12, item 3) |
+| TOK-02 | JWT vs reference access token | JWT | Decided (owner, 2026-12-12) |
+| TOK-03 | Access-token lifetime | 5 minutes; residual validity until expiry | Decided (owner, 2026-12-12) |
+| TOK-04 | Refresh-token use | Atomic rotation, single-flight, no grace window; lost response means reauthentication | Decided (owner, 2026-12-12) |
 | TOK-05 | BFF client authentication | Evaluate secret for POC vs private_key_jwt/mTLS | Open |
 | TOK-06 | Session inventory | Separate OP sessions/sid, per-client grants and refresh-token families | Proposed |
-| TOK-07 | Logout propagation | RP-Initiated + Back-Channel Logout for BFF clients | Proposed |
-| TOK-08 | Global sign-out | Revoke all central sessions/grants and notify consumers | Proposed |
+| TOK-07 | Logout propagation | Local sign-out by default; sign-out-everywhere explicit, via Back-Channel Logout with confirmation/antiforgery | Decided (owner, 2026-12-12) |
+| TOK-08 | Global sign-out | Explicit option only: revoke all central sessions/grants and notify consumers | Decided (owner, 2026-12-12) |
 | TOK-09 | Claim contract | Stable iss/sub, explicit aud, minimal scopes/claims; consumer roles stay local | Proposed |
-| TOK-10 | Consumer local session | Separate per-client local session; map to issuer + client + sid + subject | Proposed |
+| TOK-10 | Consumer local session | Consumer-defined lifetime up to the central ceiling (8h idle / 7d absolute) | Decided (owner, 2026-12-12) |
 | TOK-11 | CSRF/CORS | Exact origins, credentials only when needed, custom header/anti-forgery defense | Proposed |
 | TOK-12 | Machine-to-machine | Defer from first release | Deferred |
 
