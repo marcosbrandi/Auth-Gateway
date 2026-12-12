@@ -10,6 +10,10 @@ AI-Gateway PR #30 remains open/Draft at head `680cf9b9d435065a511410007f89302d66
 
 The Proposed BFF contract now makes an additional security invariant explicit: successful account linking must preserve the original consumer-local session and must not replace its ticket or issue a new authenticated cookie for the newly linked central identity. Reauthentication as that identity is a separate user-initiated login. This is a contract requirement only; no implementation is claimed.
 
+## AI-Gateway PR/CI handoff — 2026-12-12
+
+AI-Gateway PR #30 is open/Draft at head `ddd8190021aaa4c9716629e9203de4710f16e1b9`; Build #1687 is pending and Documentation Governance #230 is in progress on this exact SHA. PR #31 is open/unmerged at head `fb9a6a3d9276921002c1301b20d1af0ab660f025`; Global Governance #31 is in progress. PR #29 remains open/Draft. Recheck exact heads and runs before the next cross-repository handoff.
+
 ## POC browser gate — latest status 2026-12-12
 
 The POC fix commit [f934fe2](https://github.com/marcosbrandi/Auth-Gateway/commit/f934fe252198211d2f6a0844500e930f8fcc5336) routes the dedicated browser BFF's server-to-server OIDC backchannel to the no-delay issuer replica while retaining the primary public authority for browser redirects. It addresses the CI #233 topology conflict: the primary issuer intentionally delays refresh responses by 50 seconds, while the BFF backchannel timeout is 30 seconds. The HTTP 400 on `/bff/logout` was the expected missing-CSRF rejection.
