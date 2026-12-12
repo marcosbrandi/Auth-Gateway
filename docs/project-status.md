@@ -2,6 +2,12 @@
 
 **Last updated:** 2026-12-12
 
+## Browser refresh root cause and fix attempt — 2026-12-12
+
+CI #233's refresh timeout was traced to the test topology: the primary issuer deliberately delays successful refresh-token responses by 50 seconds for a crash-recovery scenario, while the BFF backchannel timeout is 30 seconds. The browser-test BFF was using that primary backchannel. The 400 from `/bff/logout` was the expected missing-CSRF rejection, not the refresh cause.
+
+Commit [`f934fe2`](https://github.com/marcosbrandi/Auth-Gateway/commit/f934fe252198211d2f6a0844500e930f8fcc5336) routes only the browser-test BFF's server-to-server OIDC backchannel to the shared-state issuer replica, which has no injected refresh delay. The browser-facing authority remains the primary issuer. Workflow [#234](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49002301541) failed before any job steps were created; one failed-job rerun had the same startup failure. No build, tests or browser validation ran for the fix. The fix is therefore **unvalidated** and Gate B remains open.
+
 ## Latest browser validation — 2026-12-12
 
 The current POC branch head is [`f3c0fc9860ea2f965d189ea1a1a81042eb6797c6`](https://github.com/marcosbrandi/Auth-Gateway/commit/f3c0fc9860ea2f965d189ea1a1a81042eb6797c6). Workflow [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) failed overall: build and the 26-test protocol/security job passed; the Aspire smoke failed in `Chromium_BlazorWasmUsesHttpOnlyCookieAndAntiforgeryWithoutCustomJavaScript`. The browser completed OIDC login and showed the authenticated session, then timed out waiting for `Refresh completed successfully.`. The diagnostics include an HTTP 400 from `/bff/logout`, but do not prove that response caused the refresh failure. The next action is to isolate the failing refresh request/response and rerun the full workflow. Gate B is not complete.
@@ -76,13 +82,13 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; not implemented |
 | Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
 | User-level provider linking and enable/disable preferences | Proposed; not implemented |
-| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium test ran in CI #233 but failed after the authenticated page timed out waiting for refresh completion; Gate B remains open; hosting topology and public protocol contract remain proposed |
+| Browser client pattern | BFF recommended; same-origin Blazor WebAssembly proof implemented in the isolated POC; real Chromium test in CI #233 exposed the injected 50s primary-issuer delay against the BFF's 30s backchannel timeout; commit f934fe2 routes the browser BFF backchannel to the no-delay replica, but CI #234 failed before any steps ran, so the fix is unvalidated and Gate B remains open |
 | PostgreSQL persistence | Implemented in disposable POC databases using `EnsureCreated`; no production schema/migrations |
 | BFF session/ticket persistence | Implemented and multi-container continuity/revocation CI-validated |
 | Refresh-token coordination | Implemented with leases/fencing and ambiguous-outcome handling; BFF primary-kill and replica failover CI-validated |
 | RP-Initiated Logout | Implemented and CI-validated in the POC |
 | Back-Channel Logout | Implemented and networked issuer-to-BFF delivery CI-validated; issuer process-kill recovery after consumer acknowledgement CI-validated |
-| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in the protocol-tests job of CI #233; the overall workflow failed in the Aspire/Chromium browser job |
+| Automated security tests | 26 PostgreSQL-backed protocol/security tests passed in CI #233; CI #234 did not execute tests because runner jobs failed to start |
 | Aspire + Docker DEV runtime | Multi-replica HTTP protocol/failover smoke passed in CI #204; latest CI #233 build and protocol jobs passed, but the Aspire smoke failed in the real Chromium Blazor/BFF refresh test |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |

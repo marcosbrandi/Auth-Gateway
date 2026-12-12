@@ -9,6 +9,21 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## Browser refresh root cause and fix attempt — 2026-12-12
+
+The CI #233 browser failure was traced to a test-topology conflict, not to the missing-CSRF rejection:
+- The primary issuer AppHost resource has `Poc__RefreshResponseDelayMilliseconds=50000` for a separate crash-recovery smoke scenario. The middleware intentionally holds the successful refresh-token response after rotation.
+- `BffRefreshService` uses the OIDC backchannel with a 30-second timeout.
+- The dedicated browser-test BFF was also using the primary issuer as its server-to-server backchannel. Its browser refresh therefore hit the deliberate 50-second delay and could not complete within the BFF timeout / Playwright's 30-second wait.
+- The HTTP 400 on `/bff/logout` in CI #233 is the expected missing-CSRF rejection exercised immediately before refresh; it is not the identified cause of the refresh timeout.
+
+### Fix attempt
+
+- Commit [`f934fe252198211d2f6a0844500e930f8fcc5336`](https://github.com/marcosbrandi/Auth-Gateway/commit/f934fe252198211d2f6a0844500e930f8fcc5336) changes only the dedicated browser-test BFF's `Oidc:BackchannelAuthority` to the issuer replica, which shares the issuer database/signing state but has no injected 50-second refresh delay.
+- The browser-facing `Oidc:Authority` remains `http://localhost:7001/`; browser authorization redirects still target the primary issuer. Only server-to-server discovery/token calls use the replica. Cross-instance authorization-code and refresh-token operations are covered by earlier POC smoke evidence.
+- Workflow [#234](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49002301541) on this exact code SHA failed in runner startup: the build and protocol jobs were marked failed with no steps created, Aspire smoke was skipped, and no logs/tests were produced. One failed-job rerun produced the same no-step failure. This is **not** evidence for or against the code fix; do not report CI as passed.
+- Current code branch HEAD is `f934fe252198211d2f6a0844500e930f8fcc5336`; this memory/status follow-up is documentation-only. The browser fix remains unvalidated until a workflow run actually starts its jobs and the Chromium test passes.
+
 ## Live status reconciliation — 2026-12-12
 
 This update supersedes the 2026-12-06 browser-gate status below where the two conflict. Live branch and CI evidence was checked on 2026-12-12.
