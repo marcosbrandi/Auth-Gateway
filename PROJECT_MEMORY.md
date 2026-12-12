@@ -9,6 +9,14 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## Cross-repository snapshot — 2026-12-12
+
+- AI-Gateway PR #29 remains open/Draft at `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`.
+- AI-Gateway PR #30 remains open/Draft on `feature/auth-gateway-integration`, latest HEAD `680cf9b9d435065a511410007f89302d666b2cf7`, stacked on PR #29. Documentation Governance #229 passed on this exact SHA; Build #1686 is still in progress. Build #1685 on the preceding docs head was cancelled by the newer push.
+- AI-Gateway PR #31 remains open and unmerged against main HEAD `332b89356cd1169b2783c5e9251a345f4ce3c76c`, latest head `2a545ab3c5602c5badc38e72339c65c2cfdc5286`. Global Governance #30 passed on this exact SHA. Do not treat PR #31 as merged into main.
+- Auth-Gateway architecture PR #1 remains open/Draft on `foundation/identity-architecture`, HEAD `93a2aa3211c68e656fedeea4d1aa5af2c388a77c`; GitHub currently reports `mergeable=false`. The revised BFF contract is still Proposed.
+- Auth-Gateway POC branch HEAD is `83206081c24fdb86a305521855d4d2b4b1638547`; code fix `f934fe252198211d2f6a0844500e930f8fcc5336` is not validated because CI #234 failed before any job steps started. Gate B remains open.
+
 ## Browser refresh root cause and fix attempt — 2026-12-12
 
 The CI #233 browser failure was traced to a test-topology conflict, not to the missing-CSRF rejection:
