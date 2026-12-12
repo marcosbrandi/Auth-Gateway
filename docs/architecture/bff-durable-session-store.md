@@ -1,0 +1,154 @@
+# BFF Durable Session Store — Conceptual Data Model
+
+**Status:** Proposed persistence model for technical evaluation; no schema or migration is approved.
+**Related:** [BFF POC Technical Review](bff-poc-extraction-review.md) and [BFF Public API Contract](bff-public-api-contract.md).
+
+## 1. Scope and ownership
+
+This model describes storage owned by one consuming application deployment. It is not part of the Auth-Gateway central identity database and must not reuse Auth-Gateway's Account, ExternalIdentity, OIDC client, grant or OP-session tables.
+
+Each consumer has an isolated persistence boundary:
+- its own database/schema or explicitly isolated tables and database principal;
+- its own Data Protection key ring and access policy;
+- its own OIDC client registration and client credential;
+- its own BFF session records and token-bearing tickets.
+
+Sharing a PostgreSQL server/container is an infrastructure choice, not permission to share tables, credentials or application-level records.
+
+## 2. Proposed logical records
+
+### 2.1 BffSession
+
+One row represents one authenticated browser session in one consumer.
+
+| Field | Purpose |
+|---|---|
+| `Id` | Internal database identifier |
+| `SessionHandleHash` | SHA-256 hash of the random opaque `ITicketStore` key; unique |
+| `ClientId` | Auth-Gateway client registration that owns this session |
+| `Issuer` | Exact validated OIDC issuer |
+| `Subject` | Opaque validated `sub`, for session correlation only |
+| `ProviderSessionId` | Optional validated OIDC `sid`, if supplied and required for logout correlation |
+| `ProtectedTicket` | Data Protection-protected serialized authentication ticket, including server-side token values |
+| `CreatedAt` | Session creation timestamp |
+| `LastSeenAt` | Last successful session access/renewal |
+| `IdleExpiresAt` | Idle expiration boundary |
+| `AbsoluteExpiresAt` | Non-sliding maximum session lifetime |
+| `RevokedAt` | Null until explicitly revoked |
+| `RevocationReason` | Controlled reason code, never a token or secret |
+| `ConcurrencyVersion` | Row version/optimistic concurrency marker |
+
+The browser cookie middleware receives the high-entropy random session handle and protects it with ASP.NET Core Data Protection. The database stores only a hash of that handle for lookup, not the raw handle. Hashing a uniformly random 256-bit handle is not a password-hashing use case; a fast cryptographic hash is appropriate because the input has high entropy.
+
+The ticket payload must be protected before persistence. The Data Protection key ring must be durable, shared only by replicas of this consumer and separately protected. Database-at-rest encryption remains defense in depth.
+
+### 2.2 BffRefreshLease (candidate)
+
+A separate lease record may coordinate refresh-token rotation for a session:
+
+| Field | Purpose |
+|---|---|
+| `SessionId` | Owning BFF session |
+| `LeaseId` | Random identifier for the current refresh owner |
+| `LeaseExpiresAt` | Lease expiry for crashed workers |
+| `Generation` | Monotonic refresh generation |
+| `UpdatedAt` | Last lease transition |
+
+Acquisition must be atomic and conditional on the session remaining active. Only the lease owner may persist the refreshed ticket. A worker that loses the lease must not overwrite a newer ticket. A lease alone cannot solve an upstream lost-response ambiguity; the Auth-Gateway refresh-token replay policy and the BFF's recovery behavior must be defined together.
+
+This record may instead be represented by lease/version columns on `BffSession` if that yields a simpler, correct transaction model. Do not create a separate table without a demonstrated need.
+
+### 2.3 Optional audit/outbox records
+
+A durable audit/outbox model may be required for logout/revocation workflows, but should not be included in the first ticket-store schema without a concrete delivery requirement.
+
+If Back-Channel Logout is delivered to a consumer, the consumer needs durable idempotency/replay state for received Logout Tokens, scoped to its own client/audience. That data is consumer-owned and separate from Auth-Gateway's OP-side delivery outbox.
+
+## 3. Required invariants
+
+1. Every session is owned by exactly one registered consumer client.
+2. Session lookup is by hash of a cryptographically random opaque handle.
+3. Unknown, expired, revoked or client-mismatched sessions fail closed.
+4. Ticket payloads containing tokens are protected at rest.
+5. Session idle and absolute expiry are independently enforced.
+6. Revocation cannot be undone by a concurrent ticket renewal.
+7. A stale worker cannot overwrite a ticket written by a newer refresh generation.
+8. Back-Channel Logout invalidates only sessions matching the receiving client's audience and the validated event's `sid` and/or `sub` semantics.
+9. Duplicate logout events are idempotent.
+10. Cleanup of expired sessions is safe and does not remove active sessions.
+11. No plaintext token, raw session handle, cookie, authorization code or secret is written to logs.
+12. A database/key-ring restore procedure must preserve or intentionally invalidate sessions; restoring only the database without the corresponding protected key ring can make tickets unreadable.
+
+## 4. Refresh-token coordination caveat
+
+ASP.NET Core's `ITicketStore` exposes store, retrieve, renew and remove operations. It does not by itself provide an atomic distributed refresh-token rotation protocol.
+
+A naive sequence can race:
+1. Two requests retrieve the same ticket containing refresh token R1.
+2. Both attempt to redeem R1.
+3. One succeeds and receives R2.
+4. The other may be rejected as replay, or the provider may revoke the token family.
+5. A stale ticket write may overwrite the newer ticket unless the store/coordinator prevents it.
+
+The BFF must serialize refresh per session (or use a proven equivalent), persist the new ticket atomically and define behavior for a consumed token whose response is lost. The Auth-Gateway must define replay detection and revocation scope. Do not claim safe refresh rotation until tests cover concurrency, replay, revocation races and lost responses.
+
+## 5. EF Core adapter implications
+
+The optional `AuthGateway.Bff.EntityFrameworkCore` package should:
+- provide entity mappings/configuration and a store implementation;
+- let the consumer choose its database provider and connection;
+- support PostgreSQL initially only if that is the validated first implementation, without hard-wiring PostgreSQL into the core BFF package;
+- use database transactions/conditional updates for concurrency-sensitive transitions;
+- avoid automatically running production migrations at application startup;
+- provide explicit migration guidance and cleanup execution;
+- never create or modify Auth-Gateway central identity tables.
+
+The exact public DbContext strategy remains open:
+- dedicated BFF DbContext owned by the adapter, registered by the consumer; or
+- consumer-provided DbContext with explicit model configuration.
+
+Prefer the dedicated BFF context for isolation unless the consumer has a strong operational reason to combine contexts. Do not make the BFF adapter depend on RockPedia's DbContext.
+
+## 6. Required persistence tests
+
+- Store/retrieve/renew/remove through the actual `ITicketStore` integration.
+- Only a hash of the opaque session handle is persisted.
+- Ticket payload cannot be read without the correct Data Protection keys.
+- Ticket remains readable after process restart when the correct key ring is restored.
+- Ticket becomes unreadable/fails closed if keys are lost or replaced.
+- Idle and absolute expiry.
+- Revocation racing with renewal; revoked state must win.
+- Two BFF instances sharing the same store and key ring.
+- Two simultaneous refresh attempts for one session.
+- Refresh lease expiry after worker crash.
+- Stale refresh result cannot overwrite a newer ticket.
+- Cross-client lookup and logout isolation.
+- Safe cleanup concurrent with active session renewal.
+
+## 7. Decisions still open
+
+- Hash algorithm and handle encoding details (SHA-256/Base64Url is the current proposal).
+- Dedicated DbContext versus consumer-provided context.
+- Exact PostgreSQL mapping and concurrency mechanism.
+- Ticket payload serialization/protection versioning and key rotation behavior.
+- Refresh lease model and lease timeout.
+- Session idle/absolute lifetime policy.
+- Data retention and cleanup schedule.
+- Restore/backup behavior for the Data Protection key ring.
+- Consumer-side Back-Channel Logout replay/idempotency schema.
+
+This model is a design input only. It authorizes no schema creation, migration, production data change or package implementation.
+
+
+## 8. Proposed architecture decision
+
+The dedicated BFF persistence context and database-backed refresh lease/fencing approach are now captured in [ADR: Durable BFF Session Persistence and Refresh Coordination](adr-bff-durable-session-and-refresh-coordination.md).
+
+The ADR remains **Proposed**. It clarifies that:
+- the EF adapter owns BFF mappings while the consumer owns provider registration, database provisioning and migration execution;
+- `ITicketStore` is the ticket-storage integration, not the refresh concurrency protocol;
+- refresh coordination occurs outside long-running database transactions and uses conditional lease acquisition plus fencing;
+- ambiguous upstream refresh outcomes require an explicit Auth-Gateway recovery contract and must not trigger blind reuse of the previous refresh token;
+- revocation and expiry must win over concurrent refresh commits.
+
+No schema, migration, production key-management provider or implementation is approved by this documentation.
