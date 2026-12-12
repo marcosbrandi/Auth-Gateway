@@ -88,7 +88,11 @@ builder.AddDockerfile("authgateway-browser-bff", "../AuthGateway.Poc.Bff")
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithEnvironment("Bff__ForceSecureCookies", "true")
     .WithEnvironment("Oidc__Authority", "http://localhost:7001/")
-    .WithEnvironment("Oidc__BackchannelAuthority", "http://authgateway-poc-api:8080/")
+    // The primary issuer has a 50-second successful refresh-response delay injected
+    // for the separate crash-recovery smoke. Keep the browser proof's public redirect
+    // on the primary, but send its server-to-server discovery/token calls to the
+    // shared-state replica, which has no artificial delay.
+    .WithEnvironment("Oidc__BackchannelAuthority", "http://authgateway-poc-api-replica:8080/")
     .WithEnvironment("Oidc__PublicOrigin", "http://localhost:7006")
     .WithEnvironment("Oidc__ClientSecret", "poc-bff-secret")
     .WithEnvironment("Oidc__EnableRefreshTokens", "true")
