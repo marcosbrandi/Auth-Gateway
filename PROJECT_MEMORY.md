@@ -9,14 +9,21 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
-## PR #1 conflict resolution and Gate B closure — 2026-12-12
+## Post-merge reconciliation (A1) and security audit — 2026-12-12
 
-- The add/add merge conflict in PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) (`docs/architecture/credentials-account-administration.md`) was resolved on `foundation/identity-architecture` by merging `master` (`1d0af52d`) into the branch (merge commit `a713edc328c8737030130854a7542da4e8a22df6`, after temporary removal commit `6529cc95`) and restoring this branch's evolved document version in full (130 lines, "# Auth-Gateway Account Registration and Administration"); the older master "Credentials" text was not kept. The merge also brought the MIT `LICENSE` from master. PR #1 remains open and Draft and was NOT merged; the merge decision remains the owner's. Proposed ADRs/contracts remain unapproved.
+- PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) "Establish Auth-Gateway identity architecture" was merged into `master` on 2026-12-12 with the owner's explicit authorization, merge commit `ca0b31d120c8b69ac82fd6bd1a2e7c1e79eecdf9` (master head before this A1 reconciliation). The `foundation/identity-architecture` branch (head `08e27677`) was kept, not deleted, as retained history. `master` is now the canonical architecture/documentation foundation; it carries no product code. Sections below that describe PR #1 as open/Draft or the merge as awaiting the owner's decision are historical and superseded by this section.
+- The merge registered the proposed architecture on `master`; it did not approve it. Gates that remain closed: ADRs 003/005/006 and the Proposed contracts are not accepted; no production schema/migrations, package extraction/publication (`AuthGateway.Bff`/`AuthGateway.Blazor`), final OpenIddict selection, deployment or HML/PRD decision is authorized. The POC remains isolated on `poc/openiddict-dotnet11` (head `508f8e18`, Gate B closed on CI #236); `poc/openiddict-dotnet10` is historical; `docs/add-mit-license` was already merged via PR #2 and is retained.
+- A read-only security audit of the public repository was completed on 2026-12-12: no real secret exists in the full Git history (682 commits, 872 blobs; only 3 distinct trivial POC/local-test credential values, each with a single value since introduction) and no critical/high vulnerability exploitable by an external party today was found. Conditional findings (materialize only if the POC leaves localhost): the POC issuer lacks the BFF's environment fail-fast (test login, client seed and development certificates work in any environment) and the AppHost exposes fixed ports with unauthenticated diagnostics, probably beyond loopback. Medium hardening items: no CI/required checks/CODEOWNERS on `master` PRs (0 required approvals), non-master branches apparently unprotected, Dependabot/CodeQL do not cover the POC branch dependencies, no `SECURITY.md` (private vulnerability reporting unverified), POC logout CSRF/implicit consent, BCL destination (SSRF) validation still to govern before dynamic client registration, and .NET packages pinned at 11.0.0 with servicing 11.0.1 available. The audit's "fix now" block is pending the owner's separate authorization; no correction has been applied or is claimed here. POC credentials are public forever and must not be reused outside the POC; HML/PRD must generate fresh credentials.
+- Next candidates, each requiring owner approval: the audit "fix now" block, a compiled consumer contract sample (pre-session provisioning hook and one-time account linking), and item-by-item approval/revision of the central Proposed contracts (OIDC token/session, BFF, registration).
+
+## PR #1 conflict resolution and Gate B closure — 2026-12-12 (historical; PR #1 since merged, see A1 above)
+
+- The add/add merge conflict in PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) (`docs/architecture/credentials-account-administration.md`) was resolved on `foundation/identity-architecture` by merging `master` (`1d0af52d`) into the branch (merge commit `a713edc328c8737030130854a7542da4e8a22df6`, after temporary removal commit `6529cc95`) and restoring this branch's evolved document version in full (130 lines, "# Auth-Gateway Account Registration and Administration"); the older master "Credentials" text was not kept. The merge also brought the MIT `LICENSE` from master. At that time PR #1 remained open and Draft; it was merged later on 2026-12-12 (merge commit `ca0b31d1`, see A1 above). Proposed ADRs/contracts remain unapproved.
 - Gate B (real Chromium Blazor/BFF) is closed: CI [#236](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49025284278) passed all jobs on exact POC head `4a17dbc61191e7a61f7674a1b7751e01a1cb0d1d` on `poc/openiddict-dotnet11` (current POC head `508f8e18042c25a237e81c98ed33fb732b28d288`, docs-only closure record). Earlier snapshots below that say Gate B remains open are superseded by this section.
 
-## Pre-merge review corrections — 2026-12-12
+## Pre-merge review corrections — 2026-12-12 (historical; PR #1 since merged)
 
-- A read-only pre-merge review of PR #1 found no technical blocker (documentation-only diff, coherent Accepted/Proposed statuses, explicit governance, no secrets) and recommended punctual documentary corrections, applied in this update. PR #1 remains open/Draft awaiting the owner's merge decision; keeping the `foundation/identity-architecture` branch after a merge is recommended (as with Rockpedia). Gates that remain closed: ADRs 003/005/006 and the Proposed contracts are not accepted; no production schema/migrations, package extraction/publication, deployment or HML/PRD decision is authorized.
+- A read-only pre-merge review of PR #1 found no technical blocker (documentation-only diff, coherent Accepted/Proposed statuses, explicit governance, no secrets) and recommended punctual documentary corrections, applied in this update. PR #1 was then open/Draft awaiting the owner's merge decision; the owner authorized the merge on 2026-12-12 and the `foundation/identity-architecture` branch was kept (as with Rockpedia). Gates that remain closed: ADRs 003/005/006 and the Proposed contracts are not accepted; no production schema/migrations, package extraction/publication, deployment or HML/PRD decision is authorized.
 - Owner decision registered: registration is open via Auth-Gateway, which authenticates multiple upstream providers; which providers are enabled is a usage decision, not a construction decision. Per-client access rules, the restrictive first-party portal policy, anti-abuse controls and other operational details remain Proposed.
 - Volatile cross-repository PR/CI snapshots were pruned from this memory and `docs/project-status.md`: verify live branch heads, PR state and exact-SHA CI in AI-Gateway/Rockpedia/Auth-Gateway before any handoff instead of trusting dated snapshots.
 
@@ -39,7 +46,7 @@ Next at that time: obtain a workflow run where jobs actually start and validate 
 
 ### Current branch and review state
 
-- `foundation/identity-architecture` is the architecture/contract branch for PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1), still open and Draft. Its pre-update HEAD was `edde9c80504be59bd9d319828f33803e74995ce0`; the documentation update in this handoff advances that branch. Proposed contracts and ADRs remain unapproved.
+- `foundation/identity-architecture` was the architecture/contract branch for PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1), then still open and Draft (merged 2026-12-12, `ca0b31d1`; branch retained). Its pre-update HEAD was `edde9c80504be59bd9d319828f33803e74995ce0`; the documentation update in this handoff advances that branch. Proposed contracts and ADRs remain unapproved.
 - `poc/openiddict-dotnet11` current HEAD after its memory/status reconciliation is `3bdb8e5ee6598487803b1358ef5211bdea41a5e4`; latest code commit remains `f3c0fc9860ea2f965d189ea1a1a81042eb6797c6`.
 - Workflow [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) on the POC code SHA failed overall: build and 26 protocol/security tests passed; Aspire smoke failed in the Chromium Blazor/BFF test after OIDC login, while waiting for the refresh-completed UI state. The logs include a 400 response from `/bff/logout`, but do not establish that as the cause of the refresh timeout. Gate B has since closed on CI #236.
 - AI-Gateway PR [#30](https://github.com/marcosbrandi/AI-Gateway/pull/30) is open/Draft at `05171ae53d779410ccdfa050faf047d731ba1e6c`, stacked on PR #29 head `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. Its consumer plan requires pre-session local identity provisioning and explicit one-time account linking. AI-Gateway PR #31 is open, non-Draft, and carries the governance/memory reconciliation; it is not merged into main.
@@ -59,7 +66,7 @@ Reconciled against live GitHub refs before this memory update. The branch heads 
 | Branch | Head before this memory sync | Scope / status |
 |---|---|---|
 | `master` | `9c024a3079b063d61faa6a465aa2703a6407c33d` | Default legacy baseline; no root memory or AGENTS yet. |
-| `foundation/identity-architecture` | `d64c3d0525a5d95e89d655f1d2da98c59784baee` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) remains Draft/open against master. Contracts and ADRs remain proposals. |
+| `foundation/identity-architecture` | `d64c3d0525a5d95e89d655f1d2da98c59784baee` | Architecture/docs branch; PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) was then Draft/open against master (merged 2026-12-12). Contracts and ADRs remain proposals. |
 | `poc/openiddict-dotnet11` | `4bfd79dd0f632cda392952d94f04392c10c83c29` | Active .NET 11 POC; CI #202 validates two issuer/two BFF processes, bidirectional refresh-token rotation, BFF-replica initiated login, issuer BCL failover and BFF failover. |
 | `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Historical reference; not active target. |
 
@@ -117,12 +124,13 @@ The root `README.md` points to this rule. `docs/project-status.md` is the high-l
 
 | Branch | Purpose | Current state |
 |---|---|---|
-| `master` | Existing baseline/default branch | Not the active development target for the current BFF/BCL work |
-| `foundation/identity-architecture` | Architecture, public contracts, ADRs, project status and evidence | Active documentation/architecture branch; ADRs remain Proposed unless explicitly accepted |
+| `master` | Canonical architecture/documentation foundation (PR #1 merged 2026-12-12, `ca0b31d1`) | Default branch; documentation only, no product code; changes land via PR |
+| `foundation/identity-architecture` | Architecture, public contracts, ADRs, project status and evidence | Merged into `master` via PR #1 on 2026-12-12 and retained as history; ADRs remain Proposed unless explicitly accepted |
+| `docs/add-mit-license` | MIT license | Already merged via PR #2; retained |
 | `poc/openiddict-dotnet11` | Executable OpenIddict/.NET 11 spike, BFF and protocol/security tests | Active isolated POC; CI validates the POC, not production readiness |
 | `poc/openiddict-dotnet10` | Historical .NET 10 POC | Preserved reference; do not replace or delete without authorization |
 
-The architecture branch and executable POC branch are intentionally separate. Do not describe the POC as merged product code.
+The architecture foundation now lives on `master`; the executable POC branch remains intentionally separate. Do not describe the POC as merged product code.
 
 ## Current verified implementation — isolated .NET 11 POC
 
@@ -180,9 +188,9 @@ Workflow #204 was a verified successful full run on exact commit `fd5ba08f6afb13
 
 No package extraction, production migration, deployment or production-readiness claim is authorized by these POC results.
 
-## Architecture branch status
+## Architecture foundation status (on `master` since PR #1 merge)
 
-The `foundation/identity-architecture` branch contains proposed BFF public API, durable session/ticket store, refresh coordination, OIDC lifecycle, RP/BCL logout and Blazor WASM integration contracts, plus ADRs and project status.
+`master` (via the retained `foundation/identity-architecture` branch) contains proposed BFF public API, durable session/ticket store, refresh coordination, OIDC lifecycle, RP/BCL logout and Blazor WASM integration contracts, plus ADRs and project status.
 
 - BFF packages remain proposed, not extracted/published.
 - The BFF public API contract is a design proposal, not a finalized public API.
