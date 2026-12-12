@@ -230,7 +230,56 @@ The isolated .NET 11 spike on `poc/openiddict-dotnet11` has exercised the persis
 
 These are implementation observations, not a final package API or accepted security policy. The full findings and remaining blockers are recorded in the [BFF POC implementation review](https://github.com/marcosbrandi/Auth-Gateway/blob/poc/openiddict-dotnet11/poc/openiddict-dotnet11/docs/bff-poc-code-review.md).
 
-## 12. Decisions still open
+## 12. Consumer integration requirements discovered from AI-Gateway — 2026-12-12
+
+The consumer integration review against AI-Gateway PR #30 identified two mandatory lifecycle capabilities that must be represented in this public contract before API signatures are frozen. These requirements are generic BFF extension capabilities; the BFF must not absorb consumer-specific account, role, permission or linking policy.
+
+### 12.1 Pre-session consumer identity resolution
+
+After the OIDC middleware has fully validated the authorization response — including state, nonce, issuer, audience, signature, lifetime and subject — the BFF must invoke a supported consumer hook **before** persisting the authentication ticket or issuing the consumer session cookie.
+
+The hook contract must:
+- Receive an immutable, server-created validated identity context containing the exact validated issuer and opaque subject, plus only deliberately selected profile attributes (email, email-verification state and display name where present and trustworthy).
+- Never accept issuer, subject, email-verification state or local user identifiers supplied by browser request fields.
+- Allow the consumer to resolve an existing local account, provision a new local account under its own policy, or deny the sign-in.
+- Allow the consumer to add its own server-side principal claims (for example, a local user identifier and local role) without making those claims part of the generic BFF contract or automatically exposing them in the browser session DTO.
+- Be idempotent for a repeated validated identity callback, with uniqueness and transaction guarantees owned by the consumer.
+- Abort sign-in if the consumer denies, throws, reports an inactive account, or requires an explicit account-linking operation. In all such cases the BFF must not persist an authenticated ticket or issue an authenticated session cookie.
+- Run only after protocol validation and before the final ticket/session write. A claims transformation that runs only after cookie issuance is not a substitute for this hook.
+
+The BFF owns the callback ordering and failure behavior; the consumer owns local user creation, activation, local roles and authorization. The generic package must not match or link accounts by email. The session endpoint remains a minimal presentation DTO and must not return raw upstream claims, roles or permissions by default.
+
+### 12.2 Explicit existing-account linking transaction
+
+The BFF contract must support a consumer-controlled linking flow distinct from ordinary login. The generic package provides secure OIDC challenge/callback integration; the consumer owns the local account-linking policy and persistence.
+
+Required behavior:
+1. The user starts linking only while authenticated to the existing consumer-local account.
+2. The consumer creates a short-lived, one-time server-side transaction bound to the resolved local user and the exact current local session. Browser-supplied user IDs are never authoritative.
+3. The BFF exposes a supported way for the consumer to initiate a fresh OIDC challenge with protected state/correlation to that transaction. The linking purpose must not be inferred from an untrusted return URL or arbitrary browser parameter.
+4. On callback, the BFF validates the OIDC response first. The consumer hook then verifies that the initiating local session is still active and belongs to the same local user, and atomically consumes the unexpired one-time transaction.
+5. Only after those checks may the consumer link the exact validated (issuer, subject) pair to the existing local account. The BFF must not create, merge or select local accounts itself.
+6. Expired, missing, replayed or mismatched transactions; changed local sessions; identities already linked elsewhere; and local accounts already linked contrary to consumer cardinality must fail closed.
+7. Email equality is never evidence of account ownership or permission to link. A failed linking callback must not create an ordinary authenticated session for the newly presented identity.
+
+The package may implement this through narrowly scoped challenge and callback extension points or an equivalent API validated by a compiled consumer. Do not expose arbitrary OIDC middleware internals as the primary integration surface. Exact interface and method names remain open.
+
+### 12.3 Required contract tests added
+
+Before API freeze, a compiled consumer test must prove:
+- The consumer identity hook runs only after successful OIDC protocol validation and before ticket persistence/cookie issuance.
+- A successful hook can add consumer-owned local identity claims to the server-side principal.
+- A denied/failed hook, inactive local user, registration denial or explicit-link-required result issues no authenticated ticket or session cookie.
+- Browser-supplied issuer, subject, email-verification state and local user ID cannot override the validated callback context.
+- Repeated callbacks do not create duplicate local identities.
+- Linking transactions are bound to one local user and one local session, expire, are consumed once, and reject replay or session replacement.
+- A central identity already linked elsewhere and a local account that violates the consumer's one-to-one policy are rejected without merging.
+- Matching email addresses never create or authorize a link.
+- No token, raw upstream claim bag, local role or permission is leaked through the generic session DTO.
+
+These are contract requirements, not implemented package behavior. The exact public signatures remain subject to the compiled consumer sample and security review.
+
+## 13. Decisions still open
 
 - Final public options and endpoint DTO names.
 - Whether the first package supports only confidential clients or also another server-side client authentication method.

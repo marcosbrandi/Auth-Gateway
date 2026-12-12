@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-12  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -8,6 +8,23 @@
 ## Cross-repository working rule
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
+
+## Live reconciliation — 2026-12-12
+
+### Current branch and review state
+
+- `foundation/identity-architecture` is the architecture/contract branch for PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1), still open and Draft. Its pre-update HEAD was `edde9c80504be59bd9d319828f33803e74995ce0`; the documentation update in this handoff advances that branch. Proposed contracts and ADRs remain unapproved.
+- `poc/openiddict-dotnet11` current HEAD after its memory/status reconciliation is `3bdb8e5ee6598487803b1358ef5211bdea41a5e4`; latest code commit remains `f3c0fc9860ea2f965d189ea1a1a81042eb6797c6`.
+- Workflow [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) on the POC code SHA failed overall: build and 26 protocol/security tests passed; Aspire smoke failed in the Chromium Blazor/BFF test after OIDC login, while waiting for the refresh-completed UI state. The logs include a 400 response from `/bff/logout`, but do not establish that as the cause of the refresh timeout. Gate B remains open.
+- AI-Gateway PR [#30](https://github.com/marcosbrandi/AI-Gateway/pull/30) is open/Draft at `05171ae53d779410ccdfa050faf047d731ba1e6c`, stacked on PR #29 head `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`. Its consumer plan requires pre-session local identity provisioning and explicit one-time account linking. AI-Gateway PR #31 is open, non-Draft, and carries the governance/memory reconciliation; it is not merged into main.
+- The public BFF proposal now records both required consumer lifecycle capabilities: a validated-identity hook before ticket/session issuance and a protected, one-time linking challenge/callback flow bound to the existing local user/session. The exact API signatures remain open; no package implementation or API freeze is implied.
+
+### Next gates
+
+1. Diagnose and fix the POC Chromium refresh test failure; rerun the full workflow and record exact-SHA results.
+2. Review the revised BFF public contract against AI-Gateway PR #30's integration plan and a second generic consumer scenario.
+3. Design a compiled sample for the pre-session hook and linking transaction before selecting public interface/method names.
+4. Keep all proposals unapproved until review; no package extraction/publication, production migration or deployment is implied.
 
 ## Live cross-branch snapshot — 2026-12-06
 

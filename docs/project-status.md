@@ -1,6 +1,12 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-12
+
+## Current handoff — 2026-12-12
+
+The public `AuthGateway.Bff` contract remains **Proposed**. Review against AI-Gateway PR #30 identified two mandatory generic extension capabilities now documented in [BFF Public API Contract](architecture/bff-public-api-contract.md): (1) consumer-owned local identity resolution/provisioning after OIDC validation but before the BFF persists a ticket or issues a session cookie; and (2) explicit one-time account linking, bound to the existing consumer-local user and session, with protected challenge/callback handling. The BFF must not own consumer-local accounts, roles, permissions or account-linking policy. Exact signatures are intentionally open pending a compiled consumer sample.
+
+The isolated POC's current code HEAD is [`f3c0fc9`](https://github.com/marcosbrandi/Auth-Gateway/commit/f3c0fc9860ea2f965d189ea1a1a81042eb6797c6). Workflow [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) passed the build and 26 protocol/security tests but failed the Aspire smoke in the real Chromium Blazor/BFF refresh scenario. Login/session rendering succeeded; the browser test timed out waiting for refresh completion. Gate B remains open; the 400 `/bff/logout` diagnostic is not yet established as the cause.
 
 ## Current state
 
