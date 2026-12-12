@@ -123,3 +123,16 @@ Implementation commit [`2c28bb62e2977534cfa48ec11cb3d723484957d7`](https://githu
 The browser test targets BFF replica `localhost:7004` and issuer replica `localhost:7005`. It checks OIDC login/callback, Secure/HttpOnly/SameSite=Lax host-only cookie semantics, opaque cookie value, no browser call to `/connect/token`, no token fields/JWTs in BFF responses, no local/session storage, server-side refresh, reload continuity, missing-CSRF rejection and local logout.
 
 Workflow #211 failed on the nested-client compile collision; #212 fixed the Playwright enum assertion; #213 exposed the Python/Secure-cookie mismatch. Commit `8184b37b1b2e46e7ef0b466c04d1bf5d95008774` isolated a dedicated Secure-cookie browser BFF and commit `878548488a870ca08034655ef0121fb76680c799` registered its 7006 OIDC callback. Workflow [#215](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47687111851) has passed the AppHost/API/BFF builds, 26 protocol/security tests, Playwright harness build and Chromium installation; the Aspire smoke is still in progress. **Gate B is not passed yet.** The implementation is a POC browser harness only; it does not settle production origin/domain topology, reusable BFF packaging or architecture approval.
+
+
+## Browser refresh retry and cross-project contract reconciliation — 2026-12-12
+
+- Current POC branch HEAD before this documentation update: `837321c18e75e1839e38de611f392e167a9de17b`; current executable fix: `f934fe252198211d2f6a0844500e930f8fcc5336`.
+- CI #233's Chromium refresh timeout was caused by the browser-test BFF using the primary issuer's injected 50-second refresh delay against a 30-second backchannel timeout. The missing-CSRF HTTP 400 from logout was expected and was not the refresh cause.
+- The fix routes only the browser-test BFF's server-to-server OIDC backchannel to the no-delay issuer replica; the browser-facing authority remains the primary issuer.
+- CI #234 attempt 3 (after two failed attempts) again failed before any job steps. Build and protocol jobs had no steps, Aspire smoke was skipped, and no test/build evidence was produced. This remains an infrastructure/runner-startup blocker; Gate B is open and the code fix is unvalidated.
+- The Proposed BFF contract on Auth-Gateway PR #1 now contains the two AI-Gateway requirements: validated consumer identity resolution before session issuance, and a one-time linking transaction bound to the existing local user/session. It remains unapproved and exact signatures remain open.
+- AI-Gateway PR #30 is open/Draft at `ddd8190021aaa4c9716629e9203de4710f16e1b9`, stacked on PR #29 at `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`; Build #1687 and Documentation Governance #230 passed on that exact PR #30 head. Its consumer plan aligns with the revised contract: local identity and authorization remain AI-Gateway-owned; email never links; linking preserves the original local session.
+- Next: get a valid runner execution for the browser fix; then prove the proposed public contract with a compiled consumer sample and security tests before API approval or package extraction.
+
+Gate B remains open. No public package API is frozen, no package has been extracted/published, and no AI-Gateway login cutover is authorized by this documentation update.

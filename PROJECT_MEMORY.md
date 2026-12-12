@@ -250,3 +250,31 @@ At handoff:
 2. Verify the relevant CI outcome for that exact commit.
 3. Update `PROJECT_MEMORY.md` and `docs/project-status.md` where appropriate.
 4. State what passed, what failed or remains unverified, and what is still prohibited/pending.
+
+
+## Supplemental live reconciliation — 2026-12-12 (runner retry and consumer-contract alignment)
+
+This section supersedes earlier cross-project snapshots and next-gate wording in this file where they conflict. Live refs, the latest workflow attempt, and both consumer/contract documents were rechecked.
+
+### Current branch and browser validation
+
+- Active POC branch: `poc/openiddict-dotnet11`. Current branch HEAD before this documentation update: `837321c18e75e1839e38de611f392e167a9de17b`; the latest executable change remains `f934fe252198211d2f6a0844500e930f8fcc5336`. The newer branch commits are documentation-only.
+- CI [#233](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/48303164794) passed the build and all 26 PostgreSQL-backed protocol/security tests, but failed in the real Chromium refresh assertion. The browser had completed OIDC login and rendered the authenticated session.
+- Root cause: the browser-test BFF called the primary issuer's intentionally delayed 50-second successful refresh response while its backchannel timeout was 30 seconds. The preceding HTTP 400 from `/bff/logout` was the expected missing-CSRF rejection, not the refresh cause.
+- Fix commit [`f934fe2`](https://github.com/marcosbrandi/Auth-Gateway/commit/f934fe252198211d2f6a0844500e930f8fcc5336) changes only the browser-test BFF server-to-server backchannel to the no-delay issuer replica. The browser-facing authority remains the primary issuer.
+- CI [#234](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49002301541) was retried through attempt 3. Attempts 1–3 failed before job steps: build and protocol jobs have no steps; Aspire smoke was skipped; no test or build evidence was produced. The logs endpoint was unavailable. This is runner/workflow startup failure, not evidence for or against the code fix.
+- **Gate B remains open.** The backchannel fix has not been validated. Do not claim the real-browser refresh/CSRF proof passed.
+
+### Cross-project BFF contract alignment
+
+- Auth-Gateway architecture PR [#1](https://github.com/marcosbrandi/Auth-Gateway/pull/1) is open and Draft on `foundation/identity-architecture`, current HEAD `cdc0619744c646a3d87220ce276e075999cbb7ae`, base `master` at `1c66d9541596971a9bde700d3bfea9b2a1682830`; GitHub reports it non-mergeable. Its [Proposed BFF public contract](https://github.com/marcosbrandi/Auth-Gateway/blob/foundation/identity-architecture/docs/architecture/bff-public-api-contract.md) now includes section 12: consumer identity resolution after OIDC validation and before ticket/session issuance, plus a protected one-time linking transaction bound to the existing local user and session. The contract remains Proposed; exact public signatures are open.
+- AI-Gateway PR [#29](https://github.com/marcosbrandi/AI-Gateway/pull/29) remains open/Draft at `30fc3b43f8bdc36dbcf87cdd9c6e02a7b6ece84a`.
+- AI-Gateway PR [#30](https://github.com/marcosbrandi/AI-Gateway/pull/30) remains open/Draft at `ddd8190021aaa4c9716629e9203de4710f16e1b9`, stacked on PR #29. Build #1687 and Documentation Governance #230 passed on this exact HEAD.
+- The AI-Gateway consumer plan has been reconciled with the revised BFF proposal. Its local account mapping remains consumer-owned and one-to-one; it uses exact validated issuer + subject, never email matching; provisioning must succeed before session issuance; linking must be explicit, one-time, bound to the original local user/session, and preserve the original consumer-local session. The generic BFF owns callback ordering and secure extension mechanics, not local account, role or permission policy.
+- The two documents are aligned at the requirements level. They do not establish a compiled public API, implementation, approval, package extraction or login cutover.
+
+### Next gates
+
+1. Obtain a workflow run in which GitHub Actions runners actually start, then validate the `f934fe2` backchannel change with the full build, protocol suite and real Chromium test. Do not keep repeating no-step reruns as if they were code validation.
+2. Build a compiled consumer contract sample and tests for pre-session provisioning order, fail-closed outcomes, trusted validated identity context, one-time/session-bound linking, replay rejection and preservation of the original local session.
+3. Only after the compiled sample and security review should exact public signatures be considered for approval. Keep PR #1 and PR #30 open; do not merge, freeze, publish or cut over without authorization.
