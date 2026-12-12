@@ -325,7 +325,7 @@ See [Auth-Gateway Account Registration and Administration](docs/architecture/cre
 - PostgreSQL
 - OpenID Connect / OAuth 2.0
 - Authorization Code + PKCE for interactive browser clients
-- A mature .NET OIDC server library; OpenIddict is a candidate to evaluate, not an approved dependency
+- OpenIddict (7.x, minimum 7.10.1, Apache-2.0), selected by the owner on 2026-12-12 as the issuer library; not yet added to any production code
 - Clean Architecture dependency boundaries
 - Vertical Slice organization for use cases
 - Lightweight CQRS with direct handler invocation by default
@@ -360,7 +360,7 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
 | Auth-Gateway-hosted sign-in and per-client provider allowlist | ADR-003 core Accepted 2026-12-12; not implemented |
 | Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
-| OpenIddict selection | Exercised extensively in the isolated POC (7.10.1); final selection pending |
+| OpenIddict selection | Selected by the owner on 2026-12-12 (7.x, minimum 7.10.1), after extensive POC exercise; Duende discarded absent explicit cost approval |
 | Token, session, refresh, logout and revocation policy | Open |
 | Registration and consumer client access policy | Open registration via upstream providers decided 2026-12-12; per-client access and anti-abuse details remain Proposed |
 | Native mobile integration details | Open |

@@ -152,7 +152,7 @@ The recommendation is to test Option B first if retaining GitHub Pages is import
 | OIDC-04 | Token storage if SPA selected | No localStorage refresh tokens; prefer in-memory access token and strict lifecycle | Proposed |
 | OIDC-05 | Token-mediating backend | Keep as fallback alternative, not equivalent to BFF | Proposed |
 | OIDC-06 | Client registration | Exact redirect URI, post-logout URI, scopes, audience and grant allowlists | Required design work |
-| OIDC-07 | OIDC library | OpenIddict remains a POC candidate only | Open |
+| OIDC-07 | OIDC library | OpenIddict selected by the owner on 2026-12-12 (7.x, minimum 7.10.1) | Decided |
 
 ## 8. Related protocol contracts
 
