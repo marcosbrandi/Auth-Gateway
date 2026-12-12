@@ -9,10 +9,16 @@
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
 
+## SPA client credentialing decided — 2026-12-12
+
+- Owner decision (2026-12-12, item 3 of the Proposed-contracts review queue), in the owner's words: "O cliente spa deve ser credenciado no site do auth-gateway, criar uma ui para cadastro e credenciamento, com opção admin de block". Confirmed interpretation: the confidential consumer-owned BFF remains the standard browser pattern; a browser SPA (public) client may exist only if registered and credentialed through the Auth-Gateway's own client registration/credentialing UI; an administrator can block a credentialed SPA client, revoking its access; an SPA without credentialing does not authenticate.
+- Minimum derived requirements recorded (no schema/UI design approved): active/blocked client state, issuer-side enforcement on authorization and refresh, audit trail of credentialing and blocking. Building the UI is future implementation, not authorized now.
+- Still not decided (proposal/gate for following items, notably item 5, client registration): fine-grained SPA conditions (in-memory-only tokens, no persisted refresh, strict scopes/lifetimes, same-site vs cross-site topology, token-mediating backend). Remaining queue: ~9 decision blocks, next token/session lifecycle (item 4).
+
 ## Issuer library selected: OpenIddict — 2026-12-12
 
 - Owner decision (2026-12-12, item 2 of the Proposed-contracts review queue): **OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library**. OP session, Back-Channel Logout and lifecycle are Auth-Gateway responsibilities (own extension, as proven in the POC, Gate B closed CI #236, hardening CI #237). Duende IdentityServer is discarded; reopening it requires explicit owner approval of cost.
-- Selecting the library authorizes no production package, schema, implementation or deployment. Remaining queue: ~10 decision blocks, next BFF vs. SPA (item 3).
+- Selecting the library authorizes no production package, schema, implementation or deployment. Remaining queue after item 2: ~10 decision blocks (item 3, BFF vs. SPA, was decided on 2026-12-12: SPA credentialing — see section above).
 
 ## ADR-003 core accepted — 2026-12-12
 

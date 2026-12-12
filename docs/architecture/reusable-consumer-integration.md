@@ -1,6 +1,6 @@
 # Reusable Consumer Integration — BFF Libraries and Templates
 
-**Status:** Proposed architecture; package names and direction agreed, public APIs and implementation not approved.
+**Status:** Proposed architecture; package names and direction agreed, public APIs and implementation not approved. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
 **Applies to:** Auth-Gateway and independent consuming applications.
 **Runtime baseline:** .NET 11, ASP.NET Core, Docker + .NET Aspire for DEV.
 
@@ -11,6 +11,10 @@ Provide a repeatable, secure default for browser-based applications consuming Au
 The reusable unit is the server-side integration library. Each consuming application still owns and runs its own BFF instance, configuration, session store, cryptographic keys, local authorization and business APIs.
 
 The libraries share implementation code; they do not create a shared BFF service and do not share cookies, sessions, tokens, databases or client credentials between applications.
+
+## 1.1 Browser pattern and SPA credentialing (owner decision, 2026-12-12)
+
+The confidential consumer-owned BFF is the standard browser pattern. A browser SPA (public) client is not a free alternative: it may exist only if registered and credentialed through the Auth-Gateway's own client registration/credentialing UI, and an administrator can block a credentialed SPA client, revoking its access. An SPA without credentialing does not authenticate. Minimum derived requirements: an active/blocked client state, issuer-side enforcement for authorization and refresh, and an audit trail of credentialing and blocking. Building that UI is future implementation, not authorized by this decision; fine-grained SPA conditions (token storage, refresh persistence, scopes, topology, token-mediating backend) remain Proposed/gated for the following queue items. See [Browser Client Integration](browser-client-integration.md).
 
 ## 2. Naming
 
