@@ -149,8 +149,8 @@ public sealed class IssuerTests
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         async Task Probe(string name, Func<Task<string>> action)
         {
-            try { File.AppendAllText("/proc/1/fd/1", $"::error::PROBE {name} = {await action()}\n"); }
-            catch (Exception ex) { File.AppendAllText("/proc/1/fd/1", $"::error::PROBE {name} EX {ex.GetType().Name}: {ex.Message}\n"); }
+            try { File.AppendAllText(Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") ?? "/tmp/probe.txt", $"PROBE {name} = {await action()}\n\n"); }
+            catch (Exception ex) { File.AppendAllText(Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") ?? "/tmp/probe.txt", $"PROBE {name} EX {ex.GetType().Name}: {ex.Message}\n\n"); }
         }
         await Probe("discovery", async () => await client.GetStringAsync("/.well-known/openid-configuration"));
         await Probe("authorize", async () =>
