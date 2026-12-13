@@ -142,11 +142,23 @@ public sealed class IssuerTests
         Assert.ThrowsExactly<InvalidOperationException>(() => missingCertificates.Validate(false, "Host=db"));
     }
 
-    [TestMethod, Ignore("diagnostics")]
+    [TestMethod]
     public async Task Diagnostics_Probe()
     {
-        using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        WebApplicationFactory<Program> factory;
+        HttpClient client;
+        try
+        {
+            factory = CreateFactory();
+            client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            var login = await client.GetStringAsync("/login");
+            Console.WriteLine($"::error::PROBE login ok {login.Length}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"::error::PROBE startup EX {ex}");
+            throw;
+        }
         async Task Probe(string name, Func<Task<string>> action)
         {
             try { File.AppendAllText(Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") ?? "/tmp/probe.txt", $"PROBE {name} = {await action()}\n\n"); }
