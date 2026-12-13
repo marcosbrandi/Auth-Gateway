@@ -92,7 +92,7 @@ public sealed class ConsumerSampleHookTests
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "Issuer", "Subject", "ProviderSessionId" }, properties);
+            new[] { "Issuer", "Subject", "SessionId" }, properties);
     }
 
     [TestMethod]
@@ -142,7 +142,7 @@ public sealed class ConsumerSampleHookTests
         var binding = new AccountLinkBinding(
             SampleConsumerIdentityStore.SeededLocalUserId, "op-session-1");
         var transaction = await store.BeginAsync(binding, CancellationToken.None);
-        var otherSession = binding with { ProviderSessionId = "op-session-other" };
+        var otherSession = binding with { SessionId = "op-session-other" };
 
         var outcome = await store.CompleteAsync(
             transaction.Token, otherSession, Identity("second-subject"), CancellationToken.None);
@@ -195,7 +195,39 @@ public sealed class ConsumerSampleHookTests
             .ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "Authenticated", "LocalUserId", "DisplayName" }, properties);
+            new[] { "Authenticated", "LocalUserId" }, properties);
+    }
+
+    [TestMethod]
+    public void LinkTransaction_PublicSurfaceCarriesNoToken()
+    {
+        var properties = typeof(AccountLinkTransaction)
+            .GetProperties()
+            .Select(property => property.Name)
+            .ToArray();
+
+        CollectionAssert.AreEquivalent(new[] { "ExpiresAt" }, properties);
+    }
+
+    [TestMethod]
+    public void Options_HasNoRefreshSwitch()
+    {
+        // Refresh is contract behavior; offline access is decided by the
+        // issuer-side client credentialing, not by a consumer option.
+        Assert.IsNull(typeof(AuthGatewayBffOptions).GetProperty("EnableRefreshTokens"));
+    }
+
+    [TestMethod]
+    public void HookRegistration_IsExplicit()
+    {
+        var methods = typeof(AuthGatewayBffCandidateExtensions)
+            .GetMethods()
+            .Select(method => method.Name)
+            .ToArray();
+
+        CollectionAssert.Contains(methods, "AddLocalIdentityProvisioner");
+        CollectionAssert.Contains(methods, "AddAccountLinkingService");
+        CollectionAssert.Contains(methods, "AddAuthGatewayBffHooks");
     }
 
     [TestMethod]

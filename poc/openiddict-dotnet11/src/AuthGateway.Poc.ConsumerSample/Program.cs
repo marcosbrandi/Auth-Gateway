@@ -21,16 +21,12 @@ var options = new AuthGatewayBffOptions
     ClientSecret = builder.Configuration["Oidc:ClientSecret"]
         ?? (isDevelopment
             ? "poc-bff-secret"
-            : throw new InvalidOperationException("Oidc:ClientSecret is required outside Development.")),
-    EnableRefreshTokens = builder.Configuration.GetValue<bool>("Oidc:EnableRefreshTokens")
+            : throw new InvalidOperationException("Oidc:ClientSecret is required outside Development."))
 };
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<SampleConsumerIdentityStore>();
-builder.Services.AddSingleton<ILocalIdentityProvisioner>(
-    services => services.GetRequiredService<SampleConsumerIdentityStore>());
-builder.Services.AddSingleton<IAccountLinkingService>(
-    services => services.GetRequiredService<SampleConsumerIdentityStore>());
+builder.Services.AddAuthGatewayBffHooks<SampleConsumerIdentityStore>(
+    ServiceLifetime.Singleton);
 builder.AddAuthGatewayBff(options);
 
 var app = builder.Build();

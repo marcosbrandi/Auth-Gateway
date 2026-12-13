@@ -11,9 +11,10 @@ API shape from principles 10A-10F:
 
 - `builder.AddAuthGatewayBff(options)` with fail-closed options; the
   environment is derived from the host (`IHostEnvironment`), never passed
-  as a consumer-supplied flag. The consumer registers
-  `ILocalIdentityProvisioner` and `IAccountLinkingService` with its own
-  lifetimes. `LocalUserId` is an opaque consumer-owned string, denial is a
+  as a consumer-supplied flag. Hooks are registered explicitly via
+  `AddLocalIdentityProvisioner<T>()`, `AddAccountLinkingService<T>()`, or
+  `AddAuthGatewayBffHooks<T>()` when one class implements both (shared
+  instance). `LocalUserId` is an opaque consumer-owned string, denial is a
   closed `LocalIdentityDenial` enum plus optional detail, and the external
   identity carries no email. `ClientSecret` stays for now; a
   credential-provider abstraction is a recorded evolution.
@@ -24,14 +25,19 @@ API shape from principles 10A-10F:
   `OnTicketReceived` before cookie sign-in, preserving the original
   consumer-local session and issuing no new cookie for the linked identity.
   Transactions are one-time, expiring, hash-stored, and bound to the current
-  local user + OP session; replay/mismatch/expiry fail closed.
+  local user + OP session (`SessionId`); replay/mismatch/expiry fail closed.
+  `BeginAsync` returns expiry only: the transaction token is internal to the
+  BFF flow and never exposed to the consumer. Refresh is contract behavior,
+  not a consumer option: offline access is always requested and only granted
+  to clients credentialed for it on the issuer side.
 - Email never links accounts: the external identity has no email field, an
   unknown identity provisions its own local user, and attaching another
   identity to an existing user requires the explicit linking flow
   (`LocalIdentityDenial.ExplicitLinkRequired` is available to consumers
   whose policy denies instead of provisioning).
-- Browser endpoints: `/bff/login`, `/bff/browser/session` (minimal DTO: no
-  tokens, raw claims, roles or permissions), `/bff/csrf`, `/bff/logout`,
+- Browser endpoints: `/bff/login`, `/bff/browser/session` (minimal DTO:
+  `Authenticated` + `LocalUserId` only; no display name, tokens, raw claims,
+  roles or permissions), `/bff/csrf`, `/bff/logout`,
   `/bff/link/start`, `/bff/link/result`.
 
 Candidate signatures live in `BffCandidateApi.cs` under the

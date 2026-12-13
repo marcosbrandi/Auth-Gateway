@@ -69,7 +69,7 @@ public sealed class SampleConsumerIdentityStore(TimeProvider timeProvider)
             _pendingByTokenHash[HashToken(token)] = new PendingLink(binding, expiresAt);
         }
 
-        return ValueTask.FromResult(new AccountLinkTransaction(token, expiresAt));
+        return ValueTask.FromResult(new AccountLinkTransaction(expiresAt) { Token = token });
     }
 
     public ValueTask<AccountLinkOutcome> CompleteAsync(

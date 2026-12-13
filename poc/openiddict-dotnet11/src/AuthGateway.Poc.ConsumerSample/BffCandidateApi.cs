@@ -21,7 +21,7 @@ namespace AuthGateway.Bff.Sample;
 public sealed record AuthGatewayExternalIdentity(
     string Issuer,
     string Subject,
-    string? ProviderSessionId);
+    string? SessionId);
 
 /// <summary>Closed set of BFF-known local identity denial reasons.</summary>
 public enum LocalIdentityDenial
@@ -66,10 +66,17 @@ public interface ILocalIdentityProvisioner
 /// The already-authenticated consumer-local user and OP session a linking
 /// transaction is bound to. Completion must present the same binding.
 /// </summary>
-public sealed record AccountLinkBinding(string LocalUserId, string ProviderSessionId);
+public sealed record AccountLinkBinding(string LocalUserId, string SessionId);
 
-/// <summary>A one-time linking transaction. Only its hash is stored.</summary>
-public sealed record AccountLinkTransaction(string Token, DateTimeOffset ExpiresAt);
+/// <summary>
+/// A one-time linking transaction as seen by the consumer: expiry only.
+/// The transaction token is internal to the BFF flow (only its hash is
+/// stored) and is never exposed on the public candidate surface.
+/// </summary>
+public sealed record AccountLinkTransaction(DateTimeOffset ExpiresAt)
+{
+    internal string Token { get; init; } = string.Empty;
+}
 
 public enum AccountLinkOutcome
 {
@@ -105,8 +112,7 @@ public interface IAccountLinkingService
 /// </summary>
 public sealed record AuthGatewayBffSessionDto(
     bool Authenticated,
-    string? LocalUserId,
-    string? DisplayName);
+    string? LocalUserId);
 
 /// <summary>
 /// Candidate BFF options (principle 10C: fail-closed configuration).
@@ -122,7 +128,6 @@ public sealed class AuthGatewayBffOptions
     public string CallbackPath { get; set; } = "/signin-oidc";
     public string SignedOutCallbackPath { get; set; } = "/signout-callback-oidc";
     public string CookieName { get; set; } = "authgateway-bff.session";
-    public bool EnableRefreshTokens { get; set; }
 
     internal void Validate(bool isDevelopment)
     {
@@ -156,6 +161,52 @@ public static class AuthGatewayBffCandidateExtensions
     internal const string LinkTransactionItem = "authgateway.link-transaction";
     internal const string LocalUserIdClaim = "local_user_id";
 
+    /// <summary>Explicitly registers the consumer provisioning hook.</summary>
+    public static IServiceCollection AddLocalIdentityProvisioner<TProvisioner>(
+        this IServiceCollection services,
+        ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TProvisioner : class, ILocalIdentityProvisioner
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Add(new ServiceDescriptor(
+            typeof(ILocalIdentityProvisioner), typeof(TProvisioner), lifetime));
+        return services;
+    }
+
+    /// <summary>Explicitly registers the consumer account-linking hook.</summary>
+    public static IServiceCollection AddAccountLinkingService<TLinkingService>(
+        this IServiceCollection services,
+        ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TLinkingService : class, IAccountLinkingService
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Add(new ServiceDescriptor(
+            typeof(IAccountLinkingService), typeof(TLinkingService), lifetime));
+        return services;
+    }
+
+    /// <summary>
+    /// Explicitly registers one consumer class implementing both hooks,
+    /// sharing a single instance between them.
+    /// </summary>
+    public static IServiceCollection AddAuthGatewayBffHooks<THooks>(
+        this IServiceCollection services,
+        ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where THooks : class, ILocalIdentityProvisioner, IAccountLinkingService
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Add(new ServiceDescriptor(typeof(THooks), typeof(THooks), lifetime));
+        services.Add(new ServiceDescriptor(
+            typeof(ILocalIdentityProvisioner),
+            provider => provider.GetRequiredService<THooks>(),
+            lifetime));
+        services.Add(new ServiceDescriptor(
+            typeof(IAccountLinkingService),
+            provider => provider.GetRequiredService<THooks>(),
+            lifetime));
+        return services;
+    }
+
     /// <summary>
     /// Candidate registration shape. The consumer supplies its provisioner
     /// and linking service; protocol security switches are not exposed.
@@ -173,8 +224,8 @@ public static class AuthGatewayBffCandidateExtensions
         var services = builder.Services;
         options.Validate(isDevelopment);
 
-        // The consumer registers ILocalIdentityProvisioner and
-        // IAccountLinkingService with its own lifetimes before calling this.
+        // Hooks are registered explicitly via AddLocalIdentityProvisioner,
+        // AddAccountLinkingService or AddAuthGatewayBffHooks before this.
         services.AddSingleton(options);
         services.AddAntiforgery(antiforgery =>
         {
@@ -223,10 +274,10 @@ public static class AuthGatewayBffCandidateExtensions
                 oidc.Scope.Clear();
                 oidc.Scope.Add("openid");
                 oidc.Scope.Add("profile");
-                if (options.EnableRefreshTokens)
-                {
-                    oidc.Scope.Add("offline_access");
-                }
+                // Refresh is contract behavior, not a consumer switch:
+                // offline access is always requested and the issuer only
+                // grants it to clients credentialed for it (item 4).
+                oidc.Scope.Add("offline_access");
 
                 oidc.TokenValidationParameters = new TokenValidationParameters
                 {
@@ -339,8 +390,7 @@ public static class AuthGatewayBffCandidateExtensions
             var authenticated = context.User.Identity?.IsAuthenticated == true;
             return Results.Json(new AuthGatewayBffSessionDto(
                 authenticated,
-                authenticated ? context.User.FindFirst(LocalUserIdClaim)?.Value : null,
-                authenticated ? context.User.FindFirst("name")?.Value : null));
+                authenticated ? context.User.FindFirst(LocalUserIdClaim)?.Value : null));
         });
 
         endpoints.MapGet("/bff/csrf", (HttpContext context, IAntiforgery antiforgery) =>
@@ -400,8 +450,8 @@ public static class AuthGatewayBffCandidateExtensions
     internal static AuthGatewayExternalIdentity? ReadIdentity(ClaimsPrincipal? principal, string issuer)
     {
         var subject = principal?.FindFirst("sub")?.Value;
-        var providerSessionId = principal?.FindFirst("sid")?.Value;
-        if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(providerSessionId))
+        var sessionId = principal?.FindFirst("sid")?.Value;
+        if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(sessionId))
         {
             return null;
         }
@@ -409,16 +459,16 @@ public static class AuthGatewayBffCandidateExtensions
         return new AuthGatewayExternalIdentity(
             principal?.FindFirst("iss")?.Value ?? issuer,
             subject,
-            providerSessionId);
+            sessionId);
     }
 
     internal static AccountLinkBinding? ReadBinding(ClaimsPrincipal? principal)
     {
         var localUserId = principal?.FindFirst(LocalUserIdClaim)?.Value;
-        var providerSessionId = principal?.FindFirst("sid")?.Value;
-        return string.IsNullOrWhiteSpace(localUserId) || string.IsNullOrWhiteSpace(providerSessionId)
+        var sessionId = principal?.FindFirst("sid")?.Value;
+        return string.IsNullOrWhiteSpace(localUserId) || string.IsNullOrWhiteSpace(sessionId)
             ? null
-            : new AccountLinkBinding(localUserId, providerSessionId);
+            : new AccountLinkBinding(localUserId, sessionId);
     }
 
     private static bool IsLocalReturnUrl(string? value) =>
