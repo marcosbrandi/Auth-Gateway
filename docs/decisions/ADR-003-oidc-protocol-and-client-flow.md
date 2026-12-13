@@ -15,7 +15,7 @@ Auth-Gateway must authenticate users centrally and provide a standard integratio
 - Which upstream external identity providers are enabled is a usage decision, not a construction decision (owner decision 2026-12-12); this ADR does not fix an initial provider set.
 - Browser-based clients will use Authorization Code flow with PKCE (S256), including confidential BFF clients.
 - A confidential, consumer-owned BFF is the standard browser architecture. Static-hosting/SPA exceptions, exact origin/site topology, cookies, CSRF and CORS remain open in the queue below.
-- OIDC client registration, Client Manager delegation, exact redirect URI governance, resource audiences and least-privilege scopes will follow the proposed [OIDC Client Registration and Delegated Management Policy](../architecture/oidc-client-registration-policy.md).
+- OIDC client registration, Client Manager delegation, exact redirect URI governance, resource audiences and least-privilege scopes follow the [OIDC Client Registration and Delegated Management Policy] (decided in queue item 5, 2026-12-12; scope/audience details remain Proposed)(../architecture/oidc-client-registration-policy.md).
 - ID Tokens are for the OIDC client; Access Tokens are issued for explicit resource audiences and validated by the corresponding APIs. Consumer business roles and permissions remain local.
 - Redirect URIs and post-logout redirect URIs will be exact allowlisted values.
 - Consumers will validate issuer, audience, signature, expiry, state, nonce and required claims as applicable.
@@ -27,7 +27,7 @@ OpenIddict (7.x line, minimum 7.10.1, Apache-2.0) is the selected issuer library
 
 ## Not decided
 
-Decided since acceptance (owner, 2026-12-12): issuer library (item 2, OpenIddict), SPA credentialing (item 3), and token/session lifecycle (item 4 — SSO reuse with independent checks, consent only for sensitive scopes, single grant per user+client, central session 8h idle / 7d absolute, local session up to the central ceiling, JWT access token of 5 minutes, code of 2 minutes single-use, atomic refresh rotation without grace window, `offline_access` off by default, local sign-out by default with explicit sign-out-everywhere). See [OIDC Authentication, Authorization and Session Lifecycle](../architecture/oidc-authentication-authorization-lifecycle.md) and [OIDC Token, Session and Logout Contract](../architecture/oidc-token-session-contract.md).
+Decided since acceptance (owner, 2026-12-12): issuer library (item 2, OpenIddict), SPA credentialing (item 3), client registration and client authentication (item 5 — request + administrator approval, limited Client Manager delegation, anti-SSRF destination governance, strong secret shown once/hash-only with assisted rotation, `private_key_jwt` optional, mTLS out for now, per-environment registrations, suspension/block and audit), and token/session lifecycle (item 4 — SSO reuse with independent checks, consent only for sensitive scopes, single grant per user+client, central session 8h idle / 7d absolute, local session up to the central ceiling, JWT access token of 5 minutes, code of 2 minutes single-use, atomic refresh rotation without grace window, `offline_access` off by default, local sign-out by default with explicit sign-out-everywhere). See [OIDC Authentication, Authorization and Session Lifecycle](../architecture/oidc-authentication-authorization-lifecycle.md) and [OIDC Token, Session and Logout Contract](../architecture/oidc-token-session-contract.md).
 
 Still open:
 
@@ -35,7 +35,6 @@ Still open:
 - Fine-grained SPA conditions (token storage, topology) beyond credentialing.
 - Cookie attributes, CSRF and CORS for same-origin or same-site cross-origin deployments.
 - Hosted login branding, client display-name/logo policy and provider-selection UX.
-- Client authentication method and public/confidential client registration policy (queue item 5).
 
 ## Approval gate
 

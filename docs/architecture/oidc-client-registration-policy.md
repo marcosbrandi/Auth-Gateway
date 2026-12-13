@@ -1,7 +1,7 @@
 # OIDC Client Registration and Delegated Management Policy
 
-**Status:** Proposed policy; owner approval required before implementation.
-**Date:** 2026-12-04
+**Status:** Partially decided — owner decisions of 2026-12-12 (queue item 5) are marked Decided below; remaining lines stay Proposed/Open/Deferred. No implementation is authorized.
+**Date:** 2026-12-04; owner decisions recorded 2026-12-12
 
 This document defines the proposed lifecycle and security boundary for OIDC clients registered with Auth-Gateway. It separates global issuer administration from delegated consumer-application configuration. It does not authorize implementation or database schema creation.
 
@@ -27,21 +27,21 @@ A client registration is not the same as:
 |---|---|---|---|---|
 | Confidential web/BFF | Rockpedia BFF | Server-held credential or stronger approved method | Authorization Code + PKCE | Preferred browser pattern |
 | Public browser | Blazor WebAssembly direct client | None; client ID is public | Authorization Code + PKCE | Only if credentialed via the Auth-Gateway UI; admin block (owner decision, 2026-12-12) |
-| Native | .NET MAUI app | None; client ID is public | System browser + Authorization Code + PKCE | Supported direction; details separate |
-| Service | Background integration | Client authentication | Client Credentials or another service flow | Deferred; separate decision |
+| Native | .NET MAUI app | None; client ID is public | System browser + Authorization Code + PKCE | Not in the closed client-type set decided 2026-12-12; separate future decision |
+| Service/machine | Background integration | Client authentication | Client Credentials or another service flow | Decided client type (2026-12-12); flow details Proposed |
 
 The client type determines which grants, response types and authentication methods can be enabled. A public client must never be issued or expected to protect a client secret.
 
 ## 2.1 SPA credentialing and admin block (owner decision, 2026-12-12)
 
-Owner decision (item 3 of the Proposed-contracts review queue): a browser SPA (public) client must be registered and credentialed on the Auth-Gateway site, through a client registration/credentialing UI in Auth-Gateway itself, and an administrator must have a block option for a credentialed SPA client. The confidential BFF remains the standard browser pattern; an SPA without credentialing does not authenticate, and blocking revokes the client's access. Minimum derived requirements: an active/blocked client state, issuer-side enforcement on authorization and refresh, and an audit trail of credentialing and blocking actions. The detailed credentialing flow, who may request credentialing, approval steps, block/unblock semantics and the UI itself are part of this document's subject (queue item 5, client registration) and remain Proposed; building the UI is future implementation, not authorized by this decision. See [Browser Client Integration](browser-client-integration.md).
+Owner decision (item 3 of the Proposed-contracts review queue): a browser SPA (public) client must be registered and credentialed on the Auth-Gateway site, through a client registration/credentialing UI in Auth-Gateway itself, and an administrator must have a block option for a credentialed SPA client. The confidential BFF remains the standard browser pattern; an SPA without credentialing does not authenticate, and blocking revokes the client's access. Minimum derived requirements: an active/blocked client state, issuer-side enforcement on authorization and refresh, and an audit trail of credentialing and blocking actions. The detailed credentialing flow was decided in queue item 5 (2026-12-12, see Section 12): a new client is requested through the Auth-Gateway UI and only becomes active after administrator approval; building the UI is future implementation, not authorized by these decisions. See [Browser Client Integration](browser-client-integration.md).
 
 ## 3. Registration lifecycle
 
-Recommended lifecycle:
+Decided lifecycle (owner decision, 2026-12-12): a new client is created by **request plus administrator approval** in the Auth-Gateway UI — registration is neither free/self-service-active nor administrator-only creation from scratch. The client cannot authenticate before approval.
 
-1. An Auth-Gateway Administrator creates a client registration with a unique, immutable client ID.
-2. The Administrator chooses the client type, owning consumer/product, initial responsible Account(s), environment and initial protocol settings.
+1. A requester submits a client registration request in the Auth-Gateway UI; an Auth-Gateway Administrator reviews and approves (or rejects) it, resulting in a unique, immutable client ID.
+2. The approved registration fixes the client type, owning consumer/product, initial responsible Account(s) (Client Managers), environment and initial protocol settings.
 3. The Administrator registers exact redirect URIs, post-logout redirect URIs, allowed grant/response types, scopes and resource audiences.
 4. The Administrator assigns one or more Client Managers to the registration.
 5. The Client Manager can manage the delegated application settings described in Section 4, including the per-client upstream provider allowlist.
@@ -52,9 +52,9 @@ A client must be disabled by default until its required registration fields and 
 
 ## 4. Delegated Client Manager permissions
 
-### Recommended permissions
+### Delegated permissions (decided, 2026-12-12)
 
-A Client Manager should be able to:
+Delegation to the responsible Client Manager is **limited**. A Client Manager can:
 - view the client ID, issuer/authority, client type and safe integration metadata;
 - view the currently effective global provider instances available for that client;
 - select/deselect provider instances from the globally enabled set, saving the server-side client allowlist;
@@ -67,7 +67,7 @@ The provider selection workflow is an explicit delegated responsibility: the Cli
 
 ### Keep administrative control over high-impact settings
 
-Initial recommendation: only an Auth-Gateway Administrator can:
+Only an Auth-Gateway Administrator can (decided, 2026-12-12):
 - create or delete a client registration;
 - change client type or client authentication method;
 - add/change/remove redirect URIs or post-logout redirect URIs;
@@ -80,7 +80,7 @@ Initial recommendation: only an Auth-Gateway Administrator can:
 
 A Client Manager may submit a change request for these fields. This is deliberately stricter than allowing an arbitrary project developer to redirect authorization codes to a new host or broaden token privileges.
 
-Whether a verified organization/domain owner should be allowed to manage redirect URIs without an Auth-Gateway Administrator remains open. If later supported, it needs domain ownership verification, audit, notification and safe removal of stale URI entries.
+Redirect URI changes are administrator-only (decided, 2026-12-12); a Client Manager may request them. Domain-verification-based delegation (CLI-12) remains Deferred.
 
 ## 5. Required client registration fields
 
@@ -118,7 +118,7 @@ Redirect URIs and CORS origins are different controls:
 - Post-logout redirect URI: where the browser may be sent after a validated logout transaction.
 - Allowed origin: which browser origin may read credentialed cross-origin API responses under CORS.
 
-Required direction:
+Decided governance (owner decision, 2026-12-12, anti-SSRF):
 - exact string matching for redirect and post-logout URI allowlists;
 - no wildcard host/path matching for web clients;
 - HTTPS in production;
@@ -131,7 +131,7 @@ Required direction:
 
 The authorization server must validate the client and redirect URI before showing the hosted provider-selection/login page.
 
-For clients that enable OIDC Back-Channel Logout, validate the registered BackChannelLogoutUri as an exact HTTPS endpoint. Changes to this URI or its session-required setting are security-critical registration changes and must be administrator-controlled and audited. For a BFF client, recommend requiring sid. Auth-Gateway's sid identifies its OP user-agent/device session and is included in ID Tokens as well as Logout Tokens. Each Logout Token is still addressed to one client through aud; the receiving client resolves the sid only within its own local-session mapping. The same OP sid may be associated with more than one client, while grants and local sessions remain client-specific. See the [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
+For clients that enable OIDC Back-Channel Logout, validate the registered BackChannelLogoutUri as an exact HTTPS endpoint with mandatory destination validation (decided, 2026-12-12): HTTPS only, private/metadata IP destinations blocked, DNS-rebinding protection, and redirects are never followed — Auth-Gateway must never call an internal address at a client's request. The same exact-allowlist, HTTPS, no-wildcard rule covers redirect, post-logout and origin allowlists. Changes to this URI or its session-required setting are security-critical registration changes and must be administrator-controlled and audited. For a BFF client, recommend requiring sid. Auth-Gateway's sid identifies its OP user-agent/device session and is included in ID Tokens as well as Logout Tokens. Each Logout Token is still addressed to one client through aud; the receiving client resolves the sid only within its own local-session mapping. The same OP sid may be associated with more than one client, while grants and local sessions remain client-specific. See the [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
 
 ## 7. Scopes and resource audiences
 
@@ -150,12 +150,11 @@ The offline_access scope and refresh-token issuance must remain disabled unless 
 
 ## 8. Credentials and rotation
 
-For confidential clients:
-- generate high-entropy credentials through Auth-Gateway;
-- show a newly generated secret only once;
+For confidential clients (decided, 2026-12-12):
+- Auth-Gateway generates a strong secret; it is shown only once and stored only as a hash;
+- assisted rotation with a short overlap window (new and old secret coexist briefly, then the old one dies);
+- `private_key_jwt` is an approved option for clients that prefer their own key; mTLS is out for now;
 - never include a secret in the generated consumer JSON, browser config or source-controlled examples;
-- store verifier material using a suitable one-way protection mechanism where supported by the selected library; if a credential must be recoverable, protect it with the approved secret-management/encryption design;
-- support overlapping credentials during rotation where the library supports it;
 - record creation, last use, rotation, revocation and failed authentication;
 - revoke compromised credentials promptly and define the effect on active grants/sessions.
 
@@ -177,19 +176,20 @@ A development client must not be allowed to request production API scopes/audien
 
 ## 10. Client suspension and decommissioning
 
-Suspending a client should:
+Suspending/blocking a client (decided, 2026-12-12):
 - block new authorization requests and token issuance for that client;
 - revoke its refresh grants;
 - enqueue OIDC Back-Channel Logout notifications for affected consumer sessions when a valid endpoint is registered;
 - use durable retry and consumer idempotency as defined in the [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md);
-- define the remaining lifetime/validation behavior for already-issued access tokens;
+- revoke its grants and refresh tokens and notify the responsible Client Manager;
+- already-issued JWT access tokens remain valid only until their 5-minute expiry (item 4 decision);
 - preserve audit history and registration metadata.
 
 Decommissioning should be a separate explicit state/operation from temporary suspension. It must prevent reactivation without administrator review and follow a defined retention policy for audit and client identifiers.
 
 ## 11. Audit requirements
 
-Record at minimum:
+Audit is mandatory (decided, 2026-12-12) for creation, approval, change, credential rotation and block/suspension. Record at minimum:
 - client created, enabled, suspended, reactivated and decommissioned;
 - Client Manager assigned/removed;
 - provider allowlist changed;
@@ -200,33 +200,26 @@ Record at minimum:
 
 Each event should include actor, target client, UTC timestamp, outcome, changed fields (without secrets), reason/correlation ID and approval actor where applicable. Never log client secrets, authorization codes or tokens.
 
-## 12. Decisions requiring owner approval
+## 12. Decisions (owner decisions of 2026-12-12 marked Decided; the rest remain Proposed/Open/Deferred)
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| CLI-01 | Client registration ownership | Auth-Gateway Administrator creates clients and assigns Client Managers | Proposed |
-| CLI-02 | Client Manager authority | Delegate provider allowlist and safe metadata; keep protocol/security settings administrator-controlled | Proposed |
-| CLI-03 | Redirect URI changes | Administrator-only initially; Client Manager can request changes | Proposed |
-| CLI-04 | Browser client default | Confidential BFF | Proposed |
-| CLI-05 | Public browser clients | Allow only by explicit approval and documented threat model | Proposed |
+| CLI-01 | Client registration ownership | Request via Auth-Gateway UI + administrator approval; not free, not admin-only creation | Decided (owner, 2026-12-12) |
+| CLI-02 | Client Manager authority | Limited delegation: metadata and own client's provider allowlist; redirect URIs, scopes, credentials and suspension/block administrator-only | Decided (owner, 2026-12-12) |
+| CLI-03 | Redirect URI changes | Administrator-only; Client Manager can request changes | Decided (owner, 2026-12-12) |
+| CLI-04 | Browser client default | Confidential BFF | Decided (owner, 2026-12-12, items 3/5) |
+| CLI-05 | Public browser clients | SPA only if registered/credentialed via Auth-Gateway UI with administrator approval and admin block | Decided (owner, 2026-12-12, items 3/5) |
 | CLI-06 | Grant types | Authorization Code only for first interactive release; no Implicit or Resource Owner Password | Proposed |
-| CLI-07 | Client authentication | Secret for initial confidential-client POC; evaluate private_key_jwt/mTLS | Open |
+| CLI-07 | Client authentication | Strong Auth-Gateway-generated secret, shown once, hash-only storage, assisted rotation with short overlap; `private_key_jwt` optional; mTLS out for now | Decided (owner, 2026-12-12) |
 | CLI-08 | Scope/audience model | Explicit resource audience and least-privilege scopes; no consumer roles in Auth-Gateway | Proposed |
-| CLI-09 | Redirect/CORS distinction | Separate exact allowlists and validation | Proposed |
-| CLI-10 | Environment separation | Separate client registration and credentials per environment | Proposed |
-| CLI-11 | Client suspension | Block new flows, revoke refresh grants, notify consumers; define access-token residual window | Proposed |
+| CLI-09 | Redirect/CORS/BCL destination governance | Separate exact HTTPS allowlists, no wildcard; `backchannel_logout_uri` anti-SSRF validation (private/metadata IP blocked, anti DNS-rebinding, no redirect following) | Decided (owner, 2026-12-12) |
+| CLI-10 | Environment separation | One registration per environment (dev/hml/prd), separate credentials | Decided (owner, 2026-12-12) |
+| CLI-11 | Client suspension/block | Block new flows, revoke grants and refresh, notify responsible Client Manager; issued JWTs expire within 5 minutes | Decided (owner, 2026-12-12) |
 | CLI-12 | Client Manager domain verification | Consider only after initial release | Deferred |
 
 ## 13. Implementation gates
 
-Before implementation:
-1. Approve client types and first-release client registration fields.
-2. Decide the Client Manager delegation boundary and redirect URI change workflow.
-3. Define the first resource audience and scopes for Rockpedia and AI-Gateway.
-4. Select confidential-client authentication and secret rotation behavior.
-5. Define environment isolation, client suspension and Back-Channel Logout callback registration/validation.
-6. Integrate provider allowlist management with the existing consumer setup wizard.
-7. Validate the registration model, Logout Token metadata and callback behavior in the OIDC server library proof of concept.
+Decided on 2026-12-12 (item 5): closed client types (confidential BFF, credentialed SPA, service/machine), request + administrator approval, limited Client Manager delegation, anti-SSRF destination governance, secret/`private_key_jwt` client authentication with assisted rotation, per-environment registrations, suspension/block effects and audit. Still Proposed/Open/Deferred: grant-type set beyond Authorization Code + PKCE for interactive clients (CLI-06), scope/audience model details (CLI-08), domain verification (CLI-12), fine-grained SPA conditions, and first resource audiences/scopes per consumer. Before implementation: close those remaining lines, integrate provider allowlist management with the consumer setup wizard, and validate the registration model in the implementation phase. No implementation is authorized by these decisions.
 
 Related documents:
 - [Hosted Login Experience](hosted-login-experience.md)
