@@ -70,18 +70,106 @@ public sealed class ProviderRegistry(
             };
             db.Providers.Add(provider);
         }
-        provider.DisplayName = string.IsNullOrWhiteSpace(displayName) ? providerKey : displayName;
+        else if (!string.Equals(provider.Issuer, issuerUri, StringComparison.Ordinal) &&
+                 await db.ExternalIdentities.AnyAsync(
+                     i => i.ProviderId == provider.Id, cancellationToken))
+        {
+            // Changing the issuer under existing identities would silently
+            // mint fresh accounts for the same people; it is a controlled
+            // migration, never a configuration side effect.
+            throw new InvalidOperationException(
+                "Provider issuer cannot change while identities are linked to it.");
+        }
+        var effectiveName = string.IsNullOrWhiteSpace(displayName) ? providerKey : displayName;
+        var secretUnchanged = false;
+        if (!created && !string.IsNullOrEmpty(provider.EncryptedSecret))
+        {
+            try
+            {
+                secretUnchanged = secrets.Unprotect(provider.EncryptedSecret) == clientSecret;
+            }
+            catch (CryptographicException)
+            {
+                // Unreadable ciphertext (key ring rotated/lost): re-encrypt
+                // from configuration instead of failing the seed.
+                secretUnchanged = false;
+            }
+        }
+        var changed = created ||
+            provider.DisplayName != effectiveName ||
+            provider.Issuer != issuerUri ||
+            provider.ClientId != clientId ||
+            provider.Scopes != normalizedScopes ||
+            !secretUnchanged;
+        provider.DisplayName = effectiveName;
         provider.Issuer = issuerUri;
         provider.ProtocolType = "oidc";
         provider.ClientId = clientId;
         provider.Scopes = normalizedScopes;
-        provider.EncryptedSecret = secrets.Protect(clientSecret);
+        if (!secretUnchanged)
+        {
+            provider.EncryptedSecret = secrets.Protect(clientSecret);
+        }
         // Seeding never re-enables a provider an administrator disabled:
         // the stored state wins over configuration after first creation.
-        SecurityAudit.Record(db, "provider", created ? "registered" : "updated",
-            targetType: "provider", targetId: providerKey);
-        await db.SaveChangesAsync(cancellationToken);
+        // An unchanged seed writes no audit noise on every startup.
+        if (changed)
+        {
+            SecurityAudit.Record(db, "provider", created ? "registered" : "updated",
+                actor: "configuration-seed",
+                targetType: "provider", targetId: providerKey);
+        }
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (created)
+        {
+            // Another replica seeded the same instance first; its row (and
+            // its administrator state) wins.
+            db.ChangeTracker.Clear();
+            provider = await db.Providers.SingleAsync(
+                p => p.ProviderKey == providerKey, cancellationToken);
+        }
         return provider;
+    }
+
+    /// <summary>
+    /// Seeds one allowlist entry. Creation only: an existing policy is an
+    /// administrator decision and configuration never forces it back to
+    /// allowed on restart.
+    /// </summary>
+    public async Task EnsureClientPolicyAsync(
+        Provider provider, string clientId, CancellationToken cancellationToken)
+    {
+        var client = await db.OidcClients.SingleOrDefaultAsync(
+            c => c.ClientId == clientId, cancellationToken);
+        if (client is null)
+        {
+            return;
+        }
+        var exists = await db.ClientProviderPolicies.AnyAsync(
+            p => p.OidcClientId == client.Id && p.ProviderId == provider.Id,
+            cancellationToken);
+        if (exists)
+        {
+            return;
+        }
+        db.ClientProviderPolicies.Add(new ClientProviderPolicy
+        {
+            OidcClientId = client.Id,
+            ProviderId = provider.Id,
+            Allowed = true
+        });
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Concurrent replica created the policy first.
+            db.ChangeTracker.Clear();
+        }
     }
 
     public static string NormalizeScopes(string? scopes)
@@ -112,7 +200,8 @@ public static class ProviderUriPolicy
     public static string ValidateIssuerUri(string issuer, bool isDevelopment)
     {
         if (!Uri.TryCreate(issuer, UriKind.Absolute, out var uri) ||
-            !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Fragment))
+            !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Fragment) ||
+            !string.IsNullOrEmpty(uri.Query))
         {
             throw new InvalidOperationException("Provider issuer must be an absolute URI.");
         }
@@ -135,9 +224,10 @@ public static class ProviderUriPolicy
         {
             throw new InvalidOperationException("Provider endpoints must use HTTPS.");
         }
-        if (!string.IsNullOrEmpty(uri.UserInfo))
+        if (!string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Fragment))
         {
-            throw new InvalidOperationException("Provider endpoints must not carry user info.");
+            throw new InvalidOperationException(
+                "Provider endpoints must not carry user info or a fragment.");
         }
         if (IPAddress.TryParse(uri.Host, out var address) &&
             !IsPublicAddress(address) && !(isDevelopment && IPAddress.IsLoopback(address)))
@@ -195,6 +285,18 @@ public static class ProviderUriPolicy
             {
                 return false;
             }
+            // Unspecified :: and deprecated IPv4-compatible ::a.b.c.d can
+            // connect to loopback; NAT64 64:ff9b::/96 and 64:ff9b:1::/48,
+            // Teredo 2001::/32 and 6to4 2002::/16 embed an IPv4 destination
+            // that may be private/metadata. A provider endpoint never needs
+            // a translation/transition address.
+            if (bytes.Take(12).All(b => b == 0) ||
+                (bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xff && bytes[3] == 0x9b) ||
+                (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00) ||
+                (bytes[0] == 0x20 && bytes[1] == 0x02))
+            {
+                return false;
+            }
             return true;
         }
         return false;
@@ -224,6 +326,15 @@ public static class ProviderUriPolicy
             {
                 addresses = await Dns.GetHostAddressesAsync(host, cancellationToken);
             }
+            // "localhost" must actually resolve to loopback: otherwise a
+            // Development HTTP endpoint (and the client secret sent to it)
+            // could leave the machine in clear text.
+            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) &&
+                (addresses.Length == 0 || addresses.Any(a => !IPAddress.IsLoopback(a))))
+            {
+                throw new InvalidOperationException(
+                    "Provider localhost host does not resolve to loopback.");
+            }
             if (addresses.Length == 0 ||
                 addresses.Any(a => !IsPublicAddress(a) &&
                                    !(isDevelopment && IPAddress.IsLoopback(a))))
@@ -231,18 +342,29 @@ public static class ProviderUriPolicy
                 throw new InvalidOperationException(
                     "Provider host resolves to a non-public address.");
             }
-            var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-            try
+            Exception? lastError = null;
+            foreach (var address in addresses)
             {
-                await socket.ConnectAsync(
-                    new IPEndPoint(addresses[0], context.DnsEndPoint.Port), cancellationToken);
-                return new NetworkStream(socket, ownsSocket: true);
+                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                try
+                {
+                    await socket.ConnectAsync(
+                        new IPEndPoint(address, context.DnsEndPoint.Port), cancellationToken);
+                    return new NetworkStream(socket, ownsSocket: true);
+                }
+                catch (Exception exception) when (exception is SocketException)
+                {
+                    socket.Dispose();
+                    lastError = exception;
+                }
+                catch
+                {
+                    socket.Dispose();
+                    throw;
+                }
             }
-            catch
-            {
-                socket.Dispose();
-                throw;
-            }
+            throw lastError ?? new InvalidOperationException(
+                "Provider host could not be reached.");
         }
     };
 }
@@ -280,8 +402,11 @@ public sealed class OidcProviderAdapter(
         ProviderUriPolicy.ValidateEndpointUri(discoveryUri, IsDevelopment);
         using var document = await GetJsonAsync(discoveryUri, cancellationToken);
         var root = document.RootElement;
-        var issuer = root.GetProperty("issuer").GetString()
-            ?? throw new InvalidOperationException("Provider discovery has no issuer.");
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException("Provider discovery is malformed.");
+        }
+        var issuer = RequiredString(root, "issuer");
         if (!string.Equals(issuer.TrimEnd('/'), provider.Issuer.TrimEnd('/'),
                 StringComparison.Ordinal))
         {
@@ -290,18 +415,36 @@ public sealed class OidcProviderAdapter(
         }
         Uri Endpoint(string name)
         {
-            var value = root.GetProperty(name).GetString()
-                ?? throw new InvalidOperationException($"Provider discovery has no {name}.");
+            var value = RequiredString(root, name);
             if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
             {
                 throw new InvalidOperationException($"Provider discovery {name} is not absolute.");
             }
             return ProviderUriPolicy.ValidateEndpointUri(uri, IsDevelopment);
         }
-        var methods = root.TryGetProperty("token_endpoint_auth_methods_supported", out var list) &&
-                      list.ValueKind == JsonValueKind.Array
-            ? list.EnumerateArray().Select(e => e.GetString() ?? string.Empty).ToArray()
-            : [];
+        string[] StringList(string name) =>
+            root.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray()
+                    .Where(e => e.ValueKind == JsonValueKind.String)
+                    .Select(e => e.GetString()!).ToArray()
+                : [];
+        // We always send PKCE S256 and only accept asymmetric ID-token
+        // signatures; a provider advertising neither is unusable, and
+        // discovering that here beats failing mid-flow.
+        var challengeMethods = StringList("code_challenge_methods_supported");
+        if (challengeMethods.Length > 0 && !challengeMethods.Contains("S256"))
+        {
+            throw new InvalidOperationException(
+                "Provider does not support PKCE S256.");
+        }
+        var signingAlgorithms = StringList("id_token_signing_alg_values_supported");
+        if (signingAlgorithms.Length > 0 &&
+            !signingAlgorithms.Intersect(AllowedSigningAlgorithms).Any())
+        {
+            throw new InvalidOperationException(
+                "Provider offers no supported ID-token signing algorithm.");
+        }
+        var methods = StringList("token_endpoint_auth_methods_supported");
         var discovery = new ProviderDiscovery(
             issuer.TrimEnd('/'),
             Endpoint("authorization_endpoint"),
@@ -314,7 +457,8 @@ public sealed class OidcProviderAdapter(
 
     public string BuildAuthorizationUrl(
         Provider provider, ProviderDiscovery discovery, string redirectUri,
-        string state, string nonce, string codeChallenge)
+        string state, string nonce, string codeChallenge,
+        bool promptLogin = false, long? maxAgeSeconds = null)
     {
         var query = new Dictionary<string, string>
         {
@@ -327,6 +471,17 @@ public sealed class OidcProviderAdapter(
             ["code_challenge"] = codeChallenge,
             ["code_challenge_method"] = "S256"
         };
+        // Freshness demanded by the client is forwarded upstream; the
+        // callback then verifies auth_time instead of trusting that the
+        // provider honored it.
+        if (promptLogin)
+        {
+            query["prompt"] = "login";
+        }
+        if (maxAgeSeconds is { } maxAge)
+        {
+            query["max_age"] = maxAge.ToString();
+        }
         var separator = string.IsNullOrEmpty(discovery.AuthorizationEndpoint.Query) ? "?" : "&";
         return discovery.AuthorizationEndpoint + separator + string.Join("&",
             query.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
@@ -341,7 +496,16 @@ public sealed class OidcProviderAdapter(
         {
             throw new InvalidOperationException("Provider has no configured secret.");
         }
-        var secret = secrets.Unprotect(provider.EncryptedSecret);
+        string secret;
+        try
+        {
+            secret = secrets.Unprotect(provider.EncryptedSecret);
+        }
+        catch (CryptographicException exception)
+        {
+            throw new InvalidOperationException(
+                "Provider secret cannot be decrypted (key ring unavailable).", exception);
+        }
         var form = new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
@@ -378,8 +542,20 @@ public sealed class OidcProviderAdapter(
             throw new InvalidOperationException(
                 $"Provider token endpoint rejected the code exchange ({(int)response.StatusCode}).");
         }
-        using var document = JsonDocument.Parse(body);
-        var idToken = document.RootElement.TryGetProperty("id_token", out var tokenElement)
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(body);
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidOperationException(
+                "Provider token response is malformed.", exception);
+        }
+        using var _ = document;
+        var idToken = document.RootElement.ValueKind == JsonValueKind.Object &&
+                      document.RootElement.TryGetProperty("id_token", out var tokenElement) &&
+                      tokenElement.ValueKind == JsonValueKind.String
             ? tokenElement.GetString()
             : null;
         if (string.IsNullOrEmpty(idToken))
@@ -390,26 +566,79 @@ public sealed class OidcProviderAdapter(
             provider, discovery, idToken, expectedNonce, cancellationToken);
     }
 
+    // Asymmetric only: an oct/HS key in a provider JWKS must never turn
+    // the client secret into an ID-token signing key.
+    private static readonly string[] AllowedSigningAlgorithms =
+    [
+        SecurityAlgorithms.RsaSha256, SecurityAlgorithms.RsaSha384,
+        SecurityAlgorithms.RsaSha512, SecurityAlgorithms.RsaSsaPssSha256,
+        SecurityAlgorithms.RsaSsaPssSha384, SecurityAlgorithms.RsaSsaPssSha512,
+        SecurityAlgorithms.EcdsaSha256, SecurityAlgorithms.EcdsaSha384,
+        SecurityAlgorithms.EcdsaSha512
+    ];
+
+    private async Task<IReadOnlyCollection<SecurityKey>> SigningKeysAsync(
+        Provider provider, ProviderDiscovery discovery, bool forceRefresh,
+        CancellationToken cancellationToken)
+    {
+        var cacheKey = $"provider-jwks:{provider.ProviderKey}:{discovery.JwksUri}";
+        if (!forceRefresh &&
+            cache.TryGetValue<IReadOnlyCollection<SecurityKey>>(cacheKey, out var cached) &&
+            cached is not null)
+        {
+            return cached;
+        }
+        var jwksJson = await GetStringAsync(discovery.JwksUri, cancellationToken);
+        JsonWebKeySet jwks;
+        try
+        {
+            jwks = new JsonWebKeySet(jwksJson);
+        }
+        catch (Exception exception) when (exception is ArgumentException or JsonException)
+        {
+            throw new InvalidOperationException("Provider JWKS is malformed.", exception);
+        }
+        var keys = jwks.GetSigningKeys()
+            .Where(k => k is not SymmetricSecurityKey)
+            .ToArray();
+        if (keys.Length == 0)
+        {
+            throw new InvalidOperationException("Provider JWKS has no asymmetric signing keys.");
+        }
+        cache.Set(cacheKey, (IReadOnlyCollection<SecurityKey>)keys, TimeSpan.FromMinutes(10));
+        return keys;
+    }
+
     private async Task<ExternalSignInResult> ValidateIdTokenAsync(
         Provider provider, ProviderDiscovery discovery, string idToken,
         string expectedNonce, CancellationToken cancellationToken)
     {
-        var jwksJson = await GetStringAsync(discovery.JwksUri, cancellationToken);
-        var jwks = new JsonWebKeySet(jwksJson);
         var handler = new JsonWebTokenHandler();
-        var result = await handler.ValidateTokenAsync(idToken, new TokenValidationParameters
+        async Task<TokenValidationResult> ValidateAsync(bool forceRefresh)
         {
-            ValidIssuer = discovery.Issuer,
-            ValidAudience = provider.ClientId,
-            IssuerSigningKeys = jwks.GetSigningKeys(),
-            RequireSignedTokens = true,
-            RequireExpirationTime = true,
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ClockSkew = TimeSpan.FromMinutes(2)
-        });
+            var keys = await SigningKeysAsync(provider, discovery, forceRefresh, cancellationToken);
+            return await handler.ValidateTokenAsync(idToken, new TokenValidationParameters
+            {
+                ValidIssuer = discovery.Issuer,
+                ValidAudience = provider.ClientId,
+                IssuerSigningKeys = keys,
+                ValidAlgorithms = AllowedSigningAlgorithms,
+                RequireSignedTokens = true,
+                RequireExpirationTime = true,
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ClockSkew = TimeSpan.FromMinutes(2)
+            });
+        }
+        var result = await ValidateAsync(forceRefresh: false);
+        if (!result.IsValid)
+        {
+            // One forced JWKS refresh covers provider key rotation between
+            // cache fills; a second failure is a real rejection.
+            result = await ValidateAsync(forceRefresh: true);
+        }
         if (!result.IsValid)
         {
             throw new InvalidOperationException("Provider id_token validation failed.",
@@ -427,8 +656,12 @@ public sealed class OidcProviderAdapter(
             throw new InvalidOperationException("Provider id_token nonce mismatch.");
         }
         var authorizedParty = Claim("azp");
-        if (!string.IsNullOrEmpty(authorizedParty) &&
-            !string.Equals(authorizedParty, provider.ClientId, StringComparison.Ordinal))
+        var audiences = claims.FindAll("aud").Select(c => c.Value).ToArray();
+        // OIDC: azp is required when aud carries multiple values, and when
+        // present it must be this client.
+        if ((audiences.Length > 1 && string.IsNullOrEmpty(authorizedParty)) ||
+            (!string.IsNullOrEmpty(authorizedParty) &&
+             !string.Equals(authorizedParty, provider.ClientId, StringComparison.Ordinal)))
         {
             throw new InvalidOperationException("Provider id_token azp mismatch.");
         }
@@ -440,8 +673,28 @@ public sealed class OidcProviderAdapter(
             authenticatedAt);
     }
 
-    private async Task<JsonDocument> GetJsonAsync(Uri uri, CancellationToken cancellationToken) =>
-        JsonDocument.Parse(await GetStringAsync(uri, cancellationToken));
+    private static string RequiredString(JsonElement root, string name)
+    {
+        if (!root.TryGetProperty(name, out var value) ||
+            value.ValueKind != JsonValueKind.String ||
+            string.IsNullOrEmpty(value.GetString()))
+        {
+            throw new InvalidOperationException($"Provider discovery has no {name}.");
+        }
+        return value.GetString()!;
+    }
+
+    private async Task<JsonDocument> GetJsonAsync(Uri uri, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return JsonDocument.Parse(await GetStringAsync(uri, cancellationToken));
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidOperationException("Provider response is malformed JSON.", exception);
+        }
+    }
 
     private async Task<string> GetStringAsync(Uri uri, CancellationToken cancellationToken)
     {

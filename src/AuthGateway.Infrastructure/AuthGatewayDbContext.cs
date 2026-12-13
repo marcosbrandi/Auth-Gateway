@@ -136,10 +136,13 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
 
         modelBuilder.Entity<Account>().HasIndex(e => e.Subject).IsUnique();
         modelBuilder.Entity<Provider>().HasIndex(e => e.ProviderKey).IsUnique();
-        // Unique only while linked/active: after unlink + tombstone expiry the
-        // same external identity may be linked again through the controlled flow.
+        // Unique per provider instance only while linked/active: identity is
+        // bound to the instance that authenticated it, so two instances
+        // sharing an issuer never share identities. After unlink + tombstone
+        // expiry the same identity may be linked again via the controlled flow.
         var externalIdentityIndex = modelBuilder.Entity<ExternalIdentity>()
-            .HasIndex(e => new { e.IssuerNamespace, e.ExactSubject }).IsUnique();
+            .HasIndex(e => new { e.ProviderId, e.IssuerNamespace, e.ExactSubject }).IsUnique()
+            .HasDatabaseName("ix_external_identities_provider_issuer_subject");
         if (Database.IsRelational())
         {
             externalIdentityIndex.HasFilter("\"state\" <> 2");

@@ -31,16 +31,24 @@ public static class CentralSession
 
     public static async Task<(Account Account, OpSession Session, string SessionId)> CreateAsync(
         AuthGatewayDbContext db, Account account, CancellationToken cancellationToken,
-        ExternalIdentity? externalIdentity = null, Provider? provider = null)
+        ExternalIdentity? externalIdentity = null, Provider? provider = null,
+        DateTimeOffset? authenticatedAt = null)
     {
         var now = DateTimeOffset.UtcNow;
+        // Honest freshness (item 8G): the session authentication time is the
+        // provider's validated auth_time when present, never silently "now"
+        // for an old upstream SSO. Idle/absolute ceilings still run from
+        // session creation. A future auth_time beyond clock skew is capped.
+        var authTime = authenticatedAt is { } claimed && claimed < now
+            ? claimed
+            : now;
         var sessionId = NewSessionId();
         var session = new OpSession
         {
             SessionIdHash = Hash(sessionId),
             AccountId = account.Id,
             State = OpSessionState.Active,
-            AuthenticatedAt = now,
+            AuthenticatedAt = authTime,
             LastActivityAt = now,
             IdleExpiresAt = now + IdleLifetime,
             AbsoluteExpiresAt = now + AbsoluteLifetime
@@ -52,7 +60,7 @@ public static class CentralSession
             ExternalIdentityId = externalIdentity?.Id,
             ProviderId = provider?.Id,
             EventType = "sign-in",
-            AuthenticatedAt = now,
+            AuthenticatedAt = authTime,
             Result = "success"
         };
         db.AuthenticationEvents.Add(authenticationEvent);
@@ -86,7 +94,7 @@ public static class CentralSession
     public static AuthenticationProperties PropertiesFor(OpSession session) => new()
     {
         IsPersistent = true,
-        IssuedUtc = session.AuthenticatedAt,
+        IssuedUtc = session.CreatedAt,
         ExpiresUtc = session.AbsoluteExpiresAt,
         AllowRefresh = false
     };

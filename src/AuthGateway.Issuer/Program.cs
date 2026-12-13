@@ -49,7 +49,17 @@ builder.Services.AddAuthentication(CentralSession.Scheme)
     });
 builder.Services.AddAuthorization();
 builder.Services.AddSingleton<AttemptLimiter>();
-builder.Services.AddDataProtection();
+// Persistent, named key ring: provider secrets, the provider-flow cookie
+// and the central session cookie must survive restarts and be shared by
+// replicas. Outside Development the path is mandatory (fail-closed in
+// IssuerOptions.Validate); Development may run ephemeral.
+var dataProtection = builder.Services.AddDataProtection()
+    .SetApplicationName("AuthGateway");
+if (!string.IsNullOrWhiteSpace(issuerOptions.DataProtectionKeyRingPath))
+{
+    dataProtection.PersistKeysToFileSystem(
+        new DirectoryInfo(issuerOptions.DataProtectionKeyRingPath));
+}
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ProviderSecretProtector>();
 builder.Services.AddScoped<ProviderRegistry>();
@@ -177,38 +187,18 @@ if (issuerOptions.Providers.Count > 0)
     // seeding never re-enables an administrator-disabled instance.
     using var scope = app.Services.CreateScope();
     var registry = scope.ServiceProvider.GetRequiredService<ProviderRegistry>();
-    var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
     foreach (var configured in issuerOptions.Providers)
     {
         var provider = await registry.RegisterAsync(
             configured.Key!, configured.DisplayName ?? configured.Key!,
             configured.Issuer!, configured.ClientId!, configured.ClientSecret!,
             configured.Scopes ?? "openid profile", configured.Enabled, default);
-        foreach (var allowedClientId in configured.AllowedClientIds)
+        // Creation only: seeding never forces an administrator-removed
+        // allowlist entry back to allowed on restart.
+        foreach (var allowedClientId in configured.AllowedClientIds.Distinct())
         {
-            var client = await db.OidcClients.SingleOrDefaultAsync(
-                c => c.ClientId == allowedClientId);
-            if (client is null)
-            {
-                continue;
-            }
-            var policy = await db.ClientProviderPolicies.SingleOrDefaultAsync(
-                p => p.OidcClientId == client.Id && p.ProviderId == provider.Id);
-            if (policy is null)
-            {
-                db.ClientProviderPolicies.Add(new AuthGateway.Domain.ClientProviderPolicy
-                {
-                    OidcClientId = client.Id,
-                    ProviderId = provider.Id,
-                    Allowed = true
-                });
-            }
-            else
-            {
-                policy.Allowed = true;
-            }
+            await registry.EnsureClientPolicyAsync(provider, allowedClientId, default);
         }
-        await db.SaveChangesAsync();
     }
 }
 

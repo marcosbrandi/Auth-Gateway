@@ -37,11 +37,17 @@ public sealed class ProviderTests
     {
         private readonly WebApplication _app;
         private readonly RSA _rsa = RSA.Create(2048);
-        private readonly Dictionary<string, (string Challenge, string Nonce, string RedirectUri)> _codes = [];
+        private readonly Dictionary<string, (string Challenge, string Nonce, string RedirectUri, DateTimeOffset? AuthenticatedAt)> _codes = [];
         public string Issuer { get; } = "https://fake-idp.example";
         public HttpMessageHandler Handler { get; private set; } = null!;
         public string Subject { get; set; } = "fake-subject-1";
         public string Email { get; set; } = "person@example.com";
+        public DateTimeOffset? AuthenticatedAt { get; set; }
+        public bool HonorFreshness { get; set; }
+        public bool MalformedDiscovery { get; set; }
+        public string? AuthorizationOrigin { get; set; }
+        public IReadOnlyDictionary<string, string> LastAuthorizeQuery { get; private set; } =
+            new Dictionary<string, string>();
 
         private FakeIdp(WebApplication app) => _app = app;
 
@@ -53,10 +59,13 @@ public sealed class ProviderTests
             builder.WebHost.UseTestServer();
             var app = builder.Build();
             var fake = new FakeIdp(app);
-            app.MapGet("/.well-known/openid-configuration", () => Results.Json(new
+            app.MapGet("/.well-known/openid-configuration", () =>
+                fake.MalformedDiscovery
+                    ? Results.Json(new { unexpected = true })
+                    : Results.Json(new
             {
                 issuer = fake.Issuer,
-                authorization_endpoint = fake.Issuer + "/authorize",
+                authorization_endpoint = (fake.AuthorizationOrigin ?? fake.Issuer) + "/authorize",
                 token_endpoint = fake.Issuer + "/token",
                 jwks_uri = fake.Issuer + "/jwks",
                 response_types_supported = new[] { "code" },
@@ -68,13 +77,20 @@ public sealed class ProviderTests
             app.MapGet("/authorize", (HttpRequest request) =>
             {
                 var query = request.Query;
+                fake.LastAuthorizeQuery = query.ToDictionary(
+                    pair => pair.Key, pair => pair.Value.FirstOrDefault() ?? string.Empty);
                 Assert.AreEqual(ProviderClientId, query["client_id"].FirstOrDefault());
                 Assert.AreEqual("S256", query["code_challenge_method"].FirstOrDefault());
                 var code = Guid.NewGuid().ToString("N");
+                var freshnessDemanded = query["prompt"].FirstOrDefault() == "login" ||
+                    query.ContainsKey("max_age");
                 fake._codes[code] = (
                     query["code_challenge"].FirstOrDefault()!,
                     query["nonce"].FirstOrDefault()!,
-                    query["redirect_uri"].FirstOrDefault()!);
+                    query["redirect_uri"].FirstOrDefault()!,
+                    freshnessDemanded && fake.HonorFreshness
+                        ? DateTimeOffset.UtcNow
+                        : fake.AuthenticatedAt);
                 var redirect = query["redirect_uri"].FirstOrDefault()!;
                 return Results.Redirect(
                     $"{redirect}?code={code}&state={Uri.EscapeDataString(query["state"].FirstOrDefault()!)}");
@@ -116,7 +132,8 @@ public sealed class ProviderTests
                         ["nonce"] = stored.Nonce,
                         ["name"] = "Fake Person",
                         ["email"] = fake.Email,
-                        ["auth_time"] = new DateTimeOffset(now).ToUnixTimeSeconds()
+                        ["auth_time"] = (stored.AuthenticatedAt ??
+                            new DateTimeOffset(now)).ToUnixTimeSeconds()
                     }
                 };
                 var idToken = new JsonWebTokenHandler().CreateToken(descriptor);
@@ -161,7 +178,7 @@ public sealed class ProviderTests
     }
 
     private static WebApplicationFactory<Program> CreateFactory(
-        FakeIdp fake, bool allowClient = true) =>
+        FakeIdp fake, bool allowClient = true, bool secondInstance = false) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -179,6 +196,17 @@ public sealed class ProviderTests
             if (allowClient)
             {
                 builder.UseSetting("Issuer:Providers:0:AllowedClientIds:0", ClientId);
+            }
+            if (secondInstance)
+            {
+                // Same issuer, distinct instance: identities must not merge.
+                builder.UseSetting("Issuer:Providers:1:Key", "fake-two");
+                builder.UseSetting("Issuer:Providers:1:DisplayName", "Fake Provider Two");
+                builder.UseSetting("Issuer:Providers:1:Issuer", fake.Issuer);
+                builder.UseSetting("Issuer:Providers:1:ClientId", ProviderClientId);
+                builder.UseSetting("Issuer:Providers:1:ClientSecret", ProviderSecret);
+                builder.UseSetting("Issuer:Providers:1:Enabled", "true");
+                builder.UseSetting("Issuer:Providers:1:AllowedClientIds:0", ClientId);
             }
             builder.ConfigureServices(services =>
                 services.Configure<HttpClientFactoryOptions>(
@@ -217,7 +245,7 @@ public sealed class ProviderTests
 
     /// <summary>Runs login page → provider → fake authorize → callback.</summary>
     private static async Task<HttpResponseMessage> SignInWithProviderAsync(
-        HttpClient client, string returnUrl, FakeIdp fake)
+        HttpClient client, string returnUrl, FakeIdp fake, string providerKey = "fake")
     {
         var login = await client.GetStringAsync("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
         StringAssert.Contains(login, "Continue with Fake Provider");
@@ -225,7 +253,7 @@ public sealed class ProviderTests
             new Dictionary<string, string>
             {
                 ["__RequestVerificationToken"] = AntiforgeryToken(login),
-                ["provider"] = "fake",
+                ["provider"] = providerKey,
                 ["returnUrl"] = returnUrl
             }));
         Assert.AreEqual(HttpStatusCode.Redirect, start.StatusCode,
@@ -415,6 +443,230 @@ public sealed class ProviderTests
         StringAssert.Contains(closed.Headers.Location!.ToString(), "error=access_denied");
     }
 
+
+    [TestMethod]
+    public async Task DirectLoginSession_CannotAuthorizeClientThatRejectsProvider()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        using var factory = CreateFactory(fake, allowClient: false);
+        using var client = CreateClient(factory);
+        // Direct /login visit: only the global layer applies, sign-in works.
+        var callback = await SignInWithProviderAsync(client, "/", fake);
+        Assert.AreEqual(HttpStatusCode.Redirect, callback.StatusCode,
+            await callback.Content.ReadAsStringAsync());
+        var authorize = AuthorizeUrl("openid", "verifier-bypass-0123456789-abcdefghijklmno");
+        var response = await client.GetAsync(authorize);
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        StringAssert.StartsWith(response.Headers.Location!.ToString(), "/login?returnUrl=",
+            "SSO must not bypass the client provider allowlist.");
+        var silent = await client.GetAsync(authorize + "&prompt=none");
+        Assert.AreEqual(HttpStatusCode.Redirect, silent.StatusCode);
+        StringAssert.Contains(silent.Headers.Location!.ToString(), "error=login_required");
+    }
+
+    [TestMethod]
+    public async Task ProviderDisabledAfterSignIn_BlocksAuthorize()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        using var factory = CreateFactory(fake);
+        using var client = CreateClient(factory);
+        var authorize = AuthorizeUrl("openid", "verifier-revoked-0123456789-abcdefghijklm");
+        var callback = await SignInWithProviderAsync(client, authorize, fake);
+        Assert.AreEqual(HttpStatusCode.Redirect, callback.StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+            var provider = await db.Providers.SingleAsync();
+            provider.State = ProviderState.Disabled;
+            await db.SaveChangesAsync();
+        }
+        var response = await client.GetAsync(authorize);
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        StringAssert.StartsWith(response.Headers.Location!.ToString(), "/login?returnUrl=");
+    }
+
+    [TestMethod]
+    public async Task StaleUpstreamAuthTime_FailsMaxAgeAndIsForwarded()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        fake.AuthenticatedAt = DateTimeOffset.UtcNow.AddHours(-2);
+        fake.HonorFreshness = false;
+        using var factory = CreateFactory(fake);
+        using var client = CreateClient(factory);
+        var authorize = AuthorizeUrl("openid", "verifier-stale-0123456789-abcdefghijklmnop") +
+            "&max_age=60";
+        var callback = await SignInWithProviderAsync(client, authorize, fake);
+        Assert.AreEqual(HttpStatusCode.OK, callback.StatusCode,
+            "Stale auth_time must not satisfy max_age.");
+        StringAssert.Contains(await callback.Content.ReadAsStringAsync(),
+            "Sign-in could not be verified.");
+        Assert.AreEqual("60", fake.LastAuthorizeQuery["max_age"],
+            "max_age is forwarded upstream.");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        Assert.AreEqual(0, await db.OpSessions.CountAsync());
+        Assert.IsTrue(await db.SecurityAuditEvents.AnyAsync(
+            e => e.EventType == "provider-sign-in" && e.Outcome == "stale-auth-time"));
+    }
+
+    [TestMethod]
+    public async Task PromptLogin_IsForwardedUpstreamAndFreshAuthTimePasses()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        fake.AuthenticatedAt = DateTimeOffset.UtcNow.AddHours(-2);
+        fake.HonorFreshness = true;
+        using var factory = CreateFactory(fake);
+        using var client = CreateClient(factory);
+        var authorize = AuthorizeUrl("openid", "verifier-prompt-0123456789-abcdefghijklmno");
+        var first = await SignInWithProviderAsync(client, authorize, fake);
+        Assert.AreEqual(HttpStatusCode.Redirect, first.StatusCode);
+        var loginRedirect = await client.GetAsync(authorize + "&prompt=login");
+        Assert.AreEqual(HttpStatusCode.Redirect, loginRedirect.StatusCode);
+        var loginUrl = loginRedirect.Headers.Location!.ToString();
+        StringAssert.StartsWith(loginUrl, "/login?returnUrl=");
+        var returnUrl = ParseQuery(loginUrl)["returnUrl"];
+        var callback = await SignInWithProviderAsync(client, returnUrl, fake);
+        Assert.AreEqual(HttpStatusCode.Redirect, callback.StatusCode,
+            await callback.Content.ReadAsStringAsync());
+        Assert.AreEqual("login", fake.LastAuthorizeQuery["prompt"],
+            "prompt=login is forwarded upstream.");
+        var codeResponse = await client.GetAsync(returnUrl);
+        Assert.AreEqual(HttpStatusCode.Redirect, codeResponse.StatusCode);
+        Assert.IsTrue(ParseQuery(codeResponse.Headers.Location!.ToString())
+            .ContainsKey("code"));
+    }
+
+    [TestMethod]
+    public async Task TombstonedIdentity_DeniesSilentReregistration()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        using var factory = CreateFactory(fake);
+        var authorize = AuthorizeUrl("openid", "verifier-tomb-0123456789-abcdefghijklmnopq");
+        using var first = CreateClient(factory);
+        var callback = await SignInWithProviderAsync(first, authorize, fake);
+        Assert.AreEqual(HttpStatusCode.Redirect, callback.StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+            var identity = await db.ExternalIdentities.SingleAsync();
+            identity.State = ExternalIdentityState.Unlinked;
+            identity.UnlinkedAt = DateTimeOffset.UtcNow;
+            identity.TombstoneExpiresAt = DateTimeOffset.UtcNow.AddYears(1);
+            await db.SaveChangesAsync();
+        }
+        using var second = CreateClient(factory);
+        var denied = await SignInWithProviderAsync(second, authorize, fake);
+        Assert.AreEqual(HttpStatusCode.OK, denied.StatusCode);
+        StringAssert.Contains(await denied.Content.ReadAsStringAsync(),
+            "not available for your account");
+        using var verify = factory.Services.CreateScope();
+        var verifyDb = verify.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        Assert.AreEqual(1, await verifyDb.Accounts.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task SameIssuerDifferentInstance_CreatesDistinctAccounts()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        using var factory = CreateFactory(fake, secondInstance: true);
+        var authorize = AuthorizeUrl("openid", "verifier-instance-0123456789-abcdefghijkl");
+        using var first = CreateClient(factory);
+        Assert.AreEqual(HttpStatusCode.Redirect,
+            (await SignInWithProviderAsync(first, authorize, fake)).StatusCode);
+        using var second = CreateClient(factory);
+        Assert.AreEqual(HttpStatusCode.Redirect,
+            (await SignInWithProviderAsync(second, authorize, fake, "fake-two")).StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        Assert.AreEqual(2, await db.Accounts.CountAsync(),
+            "Identity is bound to the provider instance.");
+        Assert.AreEqual(2, await db.ExternalIdentities.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task MalformedDiscovery_ShowsErrorAndAudits()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        fake.MalformedDiscovery = true;
+        using var factory = CreateFactory(fake);
+        using var client = CreateClient(factory);
+        var authorize = AuthorizeUrl("openid", "verifier-malformed-0123456789-abcdefghijk");
+        var login = await client.GetStringAsync(
+            "/login?returnUrl=" + Uri.EscapeDataString(authorize));
+        var start = await client.PostAsync("/login/provider", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = AntiforgeryToken(login),
+                ["provider"] = "fake",
+                ["returnUrl"] = authorize
+            }));
+        Assert.AreEqual(HttpStatusCode.OK, start.StatusCode,
+            await start.Content.ReadAsStringAsync());
+        StringAssert.Contains(await start.Content.ReadAsStringAsync(), "unavailable");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        Assert.IsTrue(await db.SecurityAuditEvents.AnyAsync(
+            e => e.EventType == "provider-sign-in" && e.Outcome == "discovery-failed"));
+    }
+
+    [TestMethod]
+    public async Task LoginCsp_AllowsDiscoveredAuthorizationOrigin()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        fake.AuthorizationOrigin = "https://auth.fake-idp.example";
+        using var factory = CreateFactory(fake);
+        using var client = CreateClient(factory);
+        var authorize = AuthorizeUrl("openid", "verifier-csp-0123456789-abcdefghijklmnop");
+        var login = await client.GetAsync(
+            "/login?returnUrl=" + Uri.EscapeDataString(authorize));
+        var csp = login.Headers.GetValues("Content-Security-Policy").Single();
+        StringAssert.Contains(csp, "https://auth.fake-idp.example");
+    }
+
+    [TestMethod]
+    public async Task SeedPolicy_NeverReenablesRemovedAllowlistEntry()
+    {
+        await using var fake = await FakeIdp.StartAsync();
+        using var factory = CreateFactory(fake);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        var policy = await db.ClientProviderPolicies.SingleAsync();
+        policy.Allowed = false;
+        await db.SaveChangesAsync();
+        var registry = scope.ServiceProvider.GetRequiredService<
+            AuthGateway.Issuer.ProviderRegistry>();
+        var provider = await db.Providers.SingleAsync();
+        await registry.EnsureClientPolicyAsync(provider, ClientId, default);
+        db.ChangeTracker.Clear();
+        Assert.IsFalse((await db.ClientProviderPolicies.SingleAsync()).Allowed,
+            "Configuration seed must not undo an administrator removal.");
+    }
+
+    [TestMethod]
+    public void Options_DuplicateProviderKeyAndMissingKeyRingFailClosed()
+    {
+        var duplicate = new AuthGateway.Issuer.IssuerOptions
+        {
+            Providers =
+            [
+                new() { Key = "fake", Issuer = "https://a.example", ClientId = "x", ClientSecret = "s" },
+                new() { Key = "fake", Issuer = "https://b.example", ClientId = "y", ClientSecret = "s" }
+            ]
+        };
+        Assert.ThrowsExactly<InvalidOperationException>(() => duplicate.Validate(true, null));
+        var production = new AuthGateway.Issuer.IssuerOptions
+        {
+            Uri = "https://auth.example/",
+            SigningCertificatePath = "signing.pfx",
+            EncryptionCertificatePath = "encryption.pfx"
+        };
+        Assert.ThrowsExactly<InvalidOperationException>(
+            () => production.Validate(false, "Host=db;Database=auth"));
+        production.DataProtectionKeyRingPath = "/var/lib/auth-gateway/keys";
+        Assert.AreEqual("https://auth.example/",
+            production.Validate(false, "Host=db;Database=auth").ToString());
+    }
+
     [TestMethod]
     public void ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints()
     {
@@ -430,5 +682,14 @@ public sealed class ProviderTests
             ProviderUriPolicy.ValidateIssuerUri("https://provider.example/issuer/", false));
         Assert.IsFalse(ProviderUriPolicy.IsPublicAddress(IPAddress.Parse("::ffff:169.254.169.254")));
         Assert.IsTrue(ProviderUriPolicy.IsPublicAddress(IPAddress.Parse("8.8.8.8")));
+        Assert.IsFalse(ProviderUriPolicy.IsPublicAddress(IPAddress.Parse("::")));
+        Assert.IsFalse(ProviderUriPolicy.IsPublicAddress(IPAddress.Parse("64:ff9b::a9fe:a9fe")));
+        Assert.IsFalse(ProviderUriPolicy.IsPublicAddress(IPAddress.Parse("2001:0:4136:e378:8000:63bf:3fff:fdd2")));
+        Assert.IsFalse(ProviderUriPolicy.IsPublicAddress(IPAddress.Parse("2002:0a00:0005::1")));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            ProviderUriPolicy.ValidateIssuerUri("https://provider.example/issuer?x=1", false));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            ProviderUriPolicy.ValidateEndpointUri(
+                new Uri("https://provider.example/authorize#fragment"), false));
     }
 }

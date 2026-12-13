@@ -24,6 +24,13 @@ public sealed class IssuerOptions
     // configuration / environment and are stored only encrypted.
     public List<ProviderInstanceOptions> Providers { get; set; } = [];
 
+    // Persistent Data Protection key ring directory. Provider secrets, the
+    // provider-flow cookie and the central session cookie are protected
+    // with these keys: an ephemeral ring would make stored provider
+    // secrets unreadable after a restart and break callbacks landing on
+    // another replica. Required outside Development (fail-closed).
+    public string? DataProtectionKeyRingPath { get; set; }
+
     public bool DevelopmentAccountConfigured =>
         !string.IsNullOrWhiteSpace(DevelopmentAccountPassword);
 
@@ -50,6 +57,11 @@ public sealed class IssuerOptions
             {
                 throw new InvalidOperationException("Signing and encryption certificates are required outside Development.");
             }
+            if (string.IsNullOrWhiteSpace(DataProtectionKeyRingPath))
+            {
+                throw new InvalidOperationException(
+                    "Issuer:DataProtectionKeyRingPath is required outside Development.");
+            }
             if (DevelopmentAccountConfigured || DevelopmentClient is not null)
             {
                 throw new InvalidOperationException(
@@ -57,6 +69,14 @@ public sealed class IssuerOptions
             }
         }
         DevelopmentClient?.Validate();
+        var duplicateKey = Providers
+            .GroupBy(p => p.Key, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateKey is not null)
+        {
+            throw new InvalidOperationException(
+                $"Issuer:Providers contains the duplicate key '{duplicateKey.Key}'.");
+        }
         foreach (var provider in Providers)
         {
             provider.Validate(isDevelopment);

@@ -561,8 +561,9 @@ partial class _20261213155539_AddProviderInstanceFields
 
                 b.HasIndex("ProviderId");
 
-                b.HasIndex("IssuerNamespace", "ExactSubject")
+                b.HasIndex("ProviderId", "IssuerNamespace", "ExactSubject")
                     .IsUnique()
+                    .HasDatabaseName("ix_external_identities_provider_issuer_subject")
                     .HasFilter("\"state\" <> 2");
 
                 b.ToTable("external_identities", t =>

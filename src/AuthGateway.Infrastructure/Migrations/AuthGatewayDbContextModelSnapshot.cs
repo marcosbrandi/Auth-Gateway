@@ -16,7 +16,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213155539_AddProviderInstanceFields";
+    public override string LastMigrationId => "20261213163645_TempDiff";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -561,10 +561,9 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("AccountId");
 
-                b.HasIndex("ProviderId");
-
-                b.HasIndex("IssuerNamespace", "ExactSubject")
+                b.HasIndex("ProviderId", "IssuerNamespace", "ExactSubject")
                     .IsUnique()
+                    .HasDatabaseName("ix_external_identities_provider_issuer_subject")
                     .HasFilter("\"state\" <> 2");
 
                 b.ToTable("external_identities", t =>

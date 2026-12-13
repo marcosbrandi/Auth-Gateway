@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AuthGateway.Issuer;
 
@@ -21,30 +22,57 @@ namespace AuthGateway.Issuer;
 /// </summary>
 public static class ProviderEndpoints
 {
-    private const string FlowCookieName = "auth-gateway.provider-flow";
+    private const string FlowCookiePrefix = "auth-gateway.provider-flow";
     private static readonly TimeSpan FlowLifetime = TimeSpan.FromMinutes(10);
 
     private sealed record ProviderFlow(
         string ProviderKey, string State, string Nonce, string CodeVerifier,
-        string ReturnUrl, DateTimeOffset ExpiresAt);
+        string ReturnUrl, DateTimeOffset ExpiresAt,
+        bool PromptLogin, long? MaxAgeSeconds, DateTimeOffset StartedAt);
 
     public static async Task<IResult> LoginPageAsync(
-        HttpContext context, AuthGatewayDbContext db, IssuerOptions options,
-        bool isDevelopment, string? returnUrl, CancellationToken cancellationToken)
+        HttpContext context, AuthGatewayDbContext db, OidcProviderAdapter adapter,
+        IssuerOptions options, bool isDevelopment, string? returnUrl,
+        CancellationToken cancellationToken)
     {
         var safe = IssuerEndpoints.SafeReturnUrl(returnUrl);
         var providers = await OfferedProvidersAsync(context, db, safe, cancellationToken);
-        // The provider button posts to us and redirects to the provider;
-        // allow exactly the offered provider origins in form-action.
-        var origins = string.Join(" ", providers
-            .Select(p => new Uri(p.Issuer).GetLeftPart(UriPartial.Authority))
-            .Distinct(StringComparer.Ordinal));
-        context.Response.Headers.ContentSecurityPolicy =
-            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; " +
-            $"form-action 'self' {origins}".TrimEnd();
+        await SetLoginCspAsync(context, adapter, providers, cancellationToken);
         return HtmlPages.SignIn(context, safe,
             isDevelopment && options.DevelopmentAccountConfigured,
             providers: providers.Select(p => (p.ProviderKey, p.DisplayName)).ToArray());
+    }
+
+    /// <summary>
+    /// The provider button posts to us and redirects to the provider's
+    /// authorization endpoint, which may live on a different origin than
+    /// the issuer: form-action must allow that discovered origin (cached
+    /// discovery), on the error page too, or retrying after an error is
+    /// blocked by the browser.
+    /// </summary>
+    private static async Task SetLoginCspAsync(
+        HttpContext context, OidcProviderAdapter adapter,
+        IReadOnlyList<Provider> providers, CancellationToken cancellationToken)
+    {
+        var origins = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var provider in providers)
+        {
+            origins.Add(new Uri(provider.Issuer).GetLeftPart(UriPartial.Authority));
+            try
+            {
+                var discovery = await adapter.DiscoverAsync(provider, cancellationToken);
+                origins.Add(discovery.AuthorizationEndpoint.GetLeftPart(UriPartial.Authority));
+            }
+            catch (Exception exception) when (
+                exception is InvalidOperationException or HttpRequestException)
+            {
+                // Unavailable provider: its button will surface the error;
+                // the issuer origin above keeps CSP from masking it.
+            }
+        }
+        context.Response.Headers.ContentSecurityPolicy =
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; " +
+            $"form-action 'self' {string.Join(" ", origins)}".TrimEnd();
     }
 
     public static async Task<IResult> StartAsync(
@@ -79,46 +107,84 @@ public static class ProviderEndpoints
         {
             discovery = await adapter.DiscoverAsync(provider, cancellationToken);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or HttpRequestException)
+        catch (Exception exception) when (
+            exception is InvalidOperationException or HttpRequestException or
+            System.Security.Cryptography.CryptographicException or JsonException)
         {
             SecurityAudit.Record(db, "provider-sign-in", "discovery-failed",
                 targetType: "provider", targetId: providerKey,
                 safeMetadata: exception.GetType().Name);
             await db.SaveChangesAsync(cancellationToken);
-            return await LoginErrorAsync(context, db, options, isDevelopment, returnUrl,
+            return await LoginErrorAsync(context, db, adapter, options, isDevelopment, returnUrl,
                 "This sign-in provider is unavailable right now.", cancellationToken);
         }
+        // Freshness demanded by the client travels in the return URL:
+        // prompt=login as the marker authorize left, max_age as itself.
+        var returnQuery = IssuerEndpoints.ParseQuery(returnUrl);
+        var promptLogin = returnQuery.GetValueOrDefault("auth_gateway_prompt") == "login" ||
+            (returnQuery.GetValueOrDefault("prompt") ?? string.Empty)
+                .Split(' ').Contains("login");
+        long? maxAgeSeconds = long.TryParse(
+            returnQuery.GetValueOrDefault("max_age"), out var parsedMaxAge) && parsedMaxAge >= 0
+            ? parsedMaxAge
+            : null;
+        var startedAt = DateTimeOffset.UtcNow;
         var flow = new ProviderFlow(
             providerKey, OidcProviderAdapter.NewOpaqueValue(),
             OidcProviderAdapter.NewOpaqueValue(), OidcProviderAdapter.NewOpaqueValue(),
-            returnUrl, DateTimeOffset.UtcNow + FlowLifetime);
+            returnUrl, startedAt + FlowLifetime, promptLogin, maxAgeSeconds, startedAt);
         var protector = FlowProtector(context);
-        context.Response.Cookies.Append(FlowCookieName,
+        // One cookie per flow (named by state hash): parallel tabs no
+        // longer overwrite each other's flow.
+        context.Response.Cookies.Append(FlowCookieName(flow.State),
             protector.Protect(JsonSerializer.Serialize(flow)),
             FlowCookieOptions(isDevelopment, flow.ExpiresAt));
         var redirectUri = CallbackUri(issuerUri, providerKey);
         return Results.Redirect(adapter.BuildAuthorizationUrl(
             provider, discovery, redirectUri, flow.State, flow.Nonce,
-            OidcProviderAdapter.CodeChallenge(flow.CodeVerifier)));
+            OidcProviderAdapter.CodeChallenge(flow.CodeVerifier),
+            promptLogin, maxAgeSeconds));
     }
 
     public static async Task<IResult> CallbackAsync(
         HttpContext context, AuthGatewayDbContext db, OidcProviderAdapter adapter,
-        IssuerOptions options, Uri issuerUri, bool isDevelopment, string providerKey,
+        IssuerOptions options, Uri issuerUri, bool isDevelopment,
+        AttemptLimiter limiter, string providerKey,
         CancellationToken cancellationToken)
     {
+        if (!limiter.TryAcquire(
+                $"provider-callback:{IssuerEndpoints.ClientIp(context)}:{providerKey}",
+                limit: 20, TimeSpan.FromMinutes(1)))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
         var query = context.Request.Query;
-        var flow = ReadFlow(context);
-        context.Response.Cookies.Delete(FlowCookieName, FlowCookieOptions(isDevelopment, null));
+        var presentedState = query["state"].FirstOrDefault();
+        var flow = ReadFlow(context, presentedState);
+        if (!string.IsNullOrEmpty(presentedState))
+        {
+            context.Response.Cookies.Delete(
+                FlowCookieName(presentedState), FlowCookieOptions(isDevelopment, null));
+        }
+        // Single-use server-side: a captured flow cookie + fresh code cannot
+        // replay the callback. The consumed set is per-instance memory;
+        // state/nonce/PKCE and the provider's single-use code remain the
+        // cross-replica guarantees.
+        var cache = context.RequestServices.GetRequiredService<IMemoryCache>();
+        var consumedKey = "provider-flow-consumed:" +
+            (presentedState is null ? string.Empty : CentralSession.Hash(presentedState));
+        var replayed = presentedState is not null &&
+            cache.TryGetValue(consumedKey, out _);
         if (flow is null || flow.ProviderKey != providerKey ||
-            flow.ExpiresAt <= DateTimeOffset.UtcNow ||
-            !string.Equals(query["state"].FirstOrDefault(), flow.State, StringComparison.Ordinal))
+            flow.ExpiresAt <= DateTimeOffset.UtcNow || replayed ||
+            !string.Equals(presentedState, flow.State, StringComparison.Ordinal))
         {
             SecurityAudit.Record(db, "provider-sign-in", "invalid-state",
                 targetType: "provider", targetId: providerKey);
             await db.SaveChangesAsync(cancellationToken);
             return Results.BadRequest();
         }
+        cache.Set(consumedKey, true, FlowLifetime);
         var returnUrl = IssuerEndpoints.SafeReturnUrl(flow.ReturnUrl);
         if (!string.IsNullOrEmpty(query["error"].FirstOrDefault()) ||
             string.IsNullOrEmpty(query["code"].FirstOrDefault()))
@@ -126,7 +192,7 @@ public static class ProviderEndpoints
             SecurityAudit.Record(db, "provider-sign-in", "provider-error",
                 targetType: "provider", targetId: providerKey);
             await db.SaveChangesAsync(cancellationToken);
-            return await LoginErrorAsync(context, db, options, isDevelopment, returnUrl,
+            return await LoginErrorAsync(context, db, adapter, options, isDevelopment, returnUrl,
                 "Sign-in was not completed.", cancellationToken);
         }
         // Re-check global ∩ client at callback time: disabling the instance
@@ -149,16 +215,46 @@ public static class ProviderEndpoints
                 CallbackUri(issuerUri, providerKey), flow.CodeVerifier, flow.Nonce,
                 cancellationToken);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or HttpRequestException)
+        catch (Exception exception) when (
+            exception is InvalidOperationException or HttpRequestException or
+            System.Security.Cryptography.CryptographicException or JsonException)
         {
             SecurityAudit.Record(db, "provider-sign-in", "exchange-failed",
                 targetType: "provider", targetId: providerKey,
                 safeMetadata: exception.GetType().Name);
             await db.SaveChangesAsync(cancellationToken);
-            return await LoginErrorAsync(context, db, options, isDevelopment, returnUrl,
+            return await LoginErrorAsync(context, db, adapter, options, isDevelopment, returnUrl,
                 "Sign-in could not be verified.", cancellationToken);
         }
 
+        // Freshness is verified, not trusted: prompt=login requires an
+        // auth_time from this flow, max_age bounds its age, and a future
+        // auth_time beyond clock skew is rejected. Without auth_time the
+        // freshness demand cannot be proven and the sign-in is denied.
+        var now = DateTimeOffset.UtcNow;
+        var skew = TimeSpan.FromMinutes(2);
+        var stale =
+            (external.AuthenticatedAt is { } authTime && authTime > now + skew) ||
+            (flow.PromptLogin &&
+             (external.AuthenticatedAt is null ||
+              external.AuthenticatedAt < flow.StartedAt - skew)) ||
+            (flow.MaxAgeSeconds is { } maxAge &&
+             (external.AuthenticatedAt is null ||
+              (now - external.AuthenticatedAt.Value).TotalSeconds > maxAge + skew.TotalSeconds));
+        if (stale)
+        {
+            SecurityAudit.Record(db, "provider-sign-in", "stale-auth-time",
+                targetType: "provider", targetId: providerKey);
+            await db.SaveChangesAsync(cancellationToken);
+            return await LoginErrorAsync(context, db, adapter, options, isDevelopment, returnUrl,
+                "Sign-in could not be verified.", cancellationToken);
+        }
+
+        // Account creation, session and audit commit atomically on a
+        // relational store; a mid-flow failure leaves no orphan account.
+        await using var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         var (account, identity, denial) = await ResolveAccountAsync(
             db, provider, external, cancellationToken);
         if (account is null || identity is null)
@@ -166,7 +262,11 @@ public static class ProviderEndpoints
             SecurityAudit.Record(db, "provider-sign-in", denial ?? "denied",
                 targetType: "provider", targetId: providerKey);
             await db.SaveChangesAsync(cancellationToken);
-            return await LoginErrorAsync(context, db, options, isDevelopment, returnUrl,
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+            return await LoginErrorAsync(context, db, adapter, options, isDevelopment, returnUrl,
                 "This sign-in method is not available for your account.", cancellationToken);
         }
 
@@ -180,19 +280,26 @@ public static class ProviderEndpoints
             var previousSession = await db.OpSessions.SingleOrDefaultAsync(
                 s => s.SessionIdHash == previousHash && s.State == OpSessionState.Active,
                 cancellationToken);
-            if (previousSession is not null && previousSession.AccountId == account.Id)
+            if (previousSession is not null)
             {
+                // Any previous account: signing in as someone else must not
+                // leave the old central session alive in the database.
                 previousSession.State = OpSessionState.Revoked;
                 previousSession.TerminatedAt = DateTimeOffset.UtcNow;
             }
         }
         var (_, session, sessionId) = await CentralSession.CreateAsync(
-            db, account, cancellationToken, identity, provider);
+            db, account, cancellationToken, identity, provider,
+            authenticatedAt: external.AuthenticatedAt);
         SecurityAudit.Record(db, "provider-sign-in", "success",
             accountId: account.Id, actor: account.Subject,
             targetType: "provider", targetId: providerKey,
             safeMetadata: account.Status == AccountStatus.Pending ? "quarantine" : null);
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
         await context.SignInAsync(
             CentralSession.Scheme,
             CentralSession.PrincipalFor(account, session, sessionId,
@@ -213,7 +320,8 @@ public static class ProviderEndpoints
             CancellationToken cancellationToken)
     {
         var identity = await db.ExternalIdentities.SingleOrDefaultAsync(
-            i => i.IssuerNamespace == external.Issuer && i.ExactSubject == external.Subject &&
+            i => i.ProviderId == provider.Id &&
+                 i.IssuerNamespace == external.Issuer && i.ExactSubject == external.Subject &&
                  i.State != ExternalIdentityState.Unlinked, cancellationToken);
         if (identity is not null)
         {
@@ -231,7 +339,8 @@ public static class ProviderEndpoints
             return (existing, identity, null);
         }
         var tombstone = await db.ExternalIdentities.AnyAsync(
-            i => i.IssuerNamespace == external.Issuer && i.ExactSubject == external.Subject &&
+            i => i.ProviderId == provider.Id &&
+                 i.IssuerNamespace == external.Issuer && i.ExactSubject == external.Subject &&
                  i.State == ExternalIdentityState.Unlinked &&
                  i.TombstoneExpiresAt > DateTimeOffset.UtcNow, cancellationToken);
         if (tombstone)
@@ -278,7 +387,8 @@ public static class ProviderEndpoints
             // unique index; resolve to the winner (item 11E).
             db.ChangeTracker.Clear();
             var winner = await db.ExternalIdentities.SingleOrDefaultAsync(
-                i => i.IssuerNamespace == external.Issuer &&
+                i => i.ProviderId == provider.Id &&
+                     i.IssuerNamespace == external.Issuer &&
                      i.ExactSubject == external.Subject &&
                      i.State == ExternalIdentityState.Active, cancellationToken);
             if (winner is null)
@@ -344,11 +454,12 @@ public static class ProviderEndpoints
     }
 
     private static async Task<IResult> LoginErrorAsync(
-        HttpContext context, AuthGatewayDbContext db, IssuerOptions options,
-        bool isDevelopment, string returnUrl, string error,
+        HttpContext context, AuthGatewayDbContext db, OidcProviderAdapter adapter,
+        IssuerOptions options, bool isDevelopment, string returnUrl, string error,
         CancellationToken cancellationToken)
     {
         var providers = await OfferedProvidersAsync(context, db, returnUrl, cancellationToken);
+        await SetLoginCspAsync(context, adapter, providers, cancellationToken);
         return HtmlPages.SignIn(context, returnUrl,
             isDevelopment && options.DevelopmentAccountConfigured, error,
             providers.Select(p => (p.ProviderKey, p.DisplayName)).ToArray());
@@ -361,9 +472,13 @@ public static class ProviderEndpoints
         context.RequestServices.GetRequiredService<IDataProtectionProvider>()
             .CreateProtector("AuthGateway.ProviderFlow.v1");
 
-    private static ProviderFlow? ReadFlow(HttpContext context)
+    private static string FlowCookieName(string state) =>
+        FlowCookiePrefix + "." + CentralSession.Hash(state)[..16];
+
+    private static ProviderFlow? ReadFlow(HttpContext context, string? state)
     {
-        if (!context.Request.Cookies.TryGetValue(FlowCookieName, out var value) ||
+        if (string.IsNullOrEmpty(state) ||
+            !context.Request.Cookies.TryGetValue(FlowCookieName(state), out var value) ||
             string.IsNullOrEmpty(value))
         {
             return null;
