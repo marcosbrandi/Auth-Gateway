@@ -19,6 +19,11 @@ public sealed class IssuerOptions
     // exercised before the credentialing UI exists. Same fail-closed rule.
     public DevelopmentClientOptions? DevelopmentClient { get; set; }
 
+    // Upstream provider instances configured as data until the
+    // administration UI lands (item 7). Secrets come from local
+    // configuration / environment and are stored only encrypted.
+    public List<ProviderInstanceOptions> Providers { get; set; } = [];
+
     public bool DevelopmentAccountConfigured =>
         !string.IsNullOrWhiteSpace(DevelopmentAccountPassword);
 
@@ -52,6 +57,10 @@ public sealed class IssuerOptions
             }
         }
         DevelopmentClient?.Validate();
+        foreach (var provider in Providers)
+        {
+            provider.Validate(isDevelopment);
+        }
         return parsed;
     }
 }
@@ -77,5 +86,33 @@ public sealed class DevelopmentClientOptions
             throw new InvalidOperationException(
                 "Issuer:DevelopmentClient requires ClientId, ClientSecret and an absolute RedirectUri.");
         }
+    }
+}
+
+public sealed class ProviderInstanceOptions
+{
+    public string? Key { get; set; }
+    public string? DisplayName { get; set; }
+    public string? Issuer { get; set; }
+    public string? ClientId { get; set; }
+    public string? ClientSecret { get; set; }
+    public string? Scopes { get; set; }
+    public bool Enabled { get; set; }
+    // Clients whose provider allowlist includes this instance (item 7).
+    // Seeded as ClientProviderPolicy rows; the credentialing UI owns this
+    // list in a later slice.
+    public List<string> AllowedClientIds { get; set; } = [];
+
+    public void Validate(bool isDevelopment)
+    {
+        if (!ProviderUriPolicy.IsValidProviderKey(Key) ||
+            string.IsNullOrWhiteSpace(Issuer) ||
+            string.IsNullOrWhiteSpace(ClientId) ||
+            string.IsNullOrWhiteSpace(ClientSecret))
+        {
+            throw new InvalidOperationException(
+                "Issuer:Providers entries require Key, Issuer, ClientId and ClientSecret.");
+        }
+        ProviderUriPolicy.ValidateIssuerUri(Issuer, isDevelopment);
     }
 }

@@ -5,6 +5,7 @@ using AuthGateway.Issuer;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
 using OpenIddict.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,6 +49,20 @@ builder.Services.AddAuthentication(CentralSession.Scheme)
     });
 builder.Services.AddAuthorization();
 builder.Services.AddSingleton<AttemptLimiter>();
+builder.Services.AddDataProtection();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ProviderSecretProtector>();
+builder.Services.AddScoped<ProviderRegistry>();
+builder.Services.AddScoped<OidcProviderAdapter>();
+// Upstream provider calls: no redirects, short timeout, and a connect
+// callback that re-validates resolved addresses against SSRF (item 7).
+builder.Services.AddHttpClient(OidcProviderAdapter.HttpClientName, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(10);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Auth-Gateway/1.0");
+    })
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        ProviderUriPolicy.CreateHandler(isDevelopment));
 builder.Services.AddAntiforgery(options =>
 {
     options.Cookie.Name = "auth-gateway.antiforgery";
@@ -155,6 +170,47 @@ if (isDevelopment)
     }
     await DevelopmentSeed.SeedDevelopmentClientAsync(app.Services, issuerOptions);
 }
+if (issuerOptions.Providers.Count > 0)
+{
+    // Provider instances are data (item 7); configuration seeds them until
+    // the administration UI lands. Secrets are stored only encrypted, and
+    // seeding never re-enables an administrator-disabled instance.
+    using var scope = app.Services.CreateScope();
+    var registry = scope.ServiceProvider.GetRequiredService<ProviderRegistry>();
+    var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+    foreach (var configured in issuerOptions.Providers)
+    {
+        var provider = await registry.RegisterAsync(
+            configured.Key!, configured.DisplayName ?? configured.Key!,
+            configured.Issuer!, configured.ClientId!, configured.ClientSecret!,
+            configured.Scopes ?? "openid profile", configured.Enabled, default);
+        foreach (var allowedClientId in configured.AllowedClientIds)
+        {
+            var client = await db.OidcClients.SingleOrDefaultAsync(
+                c => c.ClientId == allowedClientId);
+            if (client is null)
+            {
+                continue;
+            }
+            var policy = await db.ClientProviderPolicies.SingleOrDefaultAsync(
+                p => p.OidcClientId == client.Id && p.ProviderId == provider.Id);
+            if (policy is null)
+            {
+                db.ClientProviderPolicies.Add(new AuthGateway.Domain.ClientProviderPolicy
+                {
+                    OidcClientId = client.Id,
+                    ProviderId = provider.Id,
+                    Allowed = true
+                });
+            }
+            else
+            {
+                policy.Allowed = true;
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+}
 
 if (!isDevelopment)
 {
@@ -192,7 +248,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-app.MapIssuerEndpoints(issuerOptions, isDevelopment);
+app.MapIssuerEndpoints(issuerOptions, isDevelopment, issuerUri);
 
 app.Run();
 

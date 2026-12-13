@@ -30,7 +30,8 @@ public static class CentralSession
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId))).ToLowerInvariant();
 
     public static async Task<(Account Account, OpSession Session, string SessionId)> CreateAsync(
-        AuthGatewayDbContext db, Account account, CancellationToken cancellationToken)
+        AuthGatewayDbContext db, Account account, CancellationToken cancellationToken,
+        ExternalIdentity? externalIdentity = null, Provider? provider = null)
     {
         var now = DateTimeOffset.UtcNow;
         var sessionId = NewSessionId();
@@ -45,13 +46,28 @@ public static class CentralSession
             AbsoluteExpiresAt = now + AbsoluteLifetime
         };
         db.OpSessions.Add(session);
-        db.AuthenticationEvents.Add(new AuthenticationEvent
+        var authenticationEvent = new AuthenticationEvent
         {
             OpSessionId = session.Id,
+            ExternalIdentityId = externalIdentity?.Id,
+            ProviderId = provider?.Id,
             EventType = "sign-in",
             AuthenticatedAt = now,
             Result = "success"
-        });
+        };
+        db.AuthenticationEvents.Add(authenticationEvent);
+        if (externalIdentity is not null || provider is not null)
+        {
+            // The session depends on this identity/provider: unlinking or
+            // disabling it revokes the sessions that came from it (item 8).
+            db.AuthenticationEventDependencies.Add(new AuthenticationEventDependency
+            {
+                AuthenticationEventId = authenticationEvent.Id,
+                ExternalIdentityId = externalIdentity?.Id,
+                ProviderId = provider?.Id,
+                Purpose = "sign-in"
+            });
+        }
         await db.SaveChangesAsync(cancellationToken);
         return (account, session, sessionId);
     }
@@ -110,7 +126,11 @@ public static class CentralSession
             return null;
         }
         var account = await db.Accounts.SingleOrDefaultAsync(a => a.Id == session.AccountId, cancellationToken);
-        if (account is null || account.Status != AccountStatus.Active || account.Subject != subject)
+        // Pending is the new-account quarantine (item 6): the session is
+        // real, but closed clients and sensitive scopes stay out of reach
+        // until verification passes. Suspended/Closed never resolve.
+        if (account is null || account.Subject != subject ||
+            account.Status is not (AccountStatus.Active or AccountStatus.Pending))
         {
             return null;
         }

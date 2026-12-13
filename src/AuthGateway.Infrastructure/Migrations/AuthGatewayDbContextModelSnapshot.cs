@@ -16,7 +16,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213114723_InitialCreate";
+    public override string LastMigrationId => "20261213155539_AddProviderInstanceFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -915,9 +915,21 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("ClientId")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("client_id");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<string>("DisplayName")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("display_name");
 
                 b.Property<string>("EncryptedSecret")
                     .HasMaxLength(4096)
@@ -941,6 +953,12 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
                     .HasColumnName("provider_key");
+
+                b.Property<string>("Scopes")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("scopes");
 
                 b.Property<int>("State")
                     .HasColumnType("integer")
