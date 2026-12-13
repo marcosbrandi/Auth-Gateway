@@ -31,6 +31,12 @@ public sealed class IssuerOptions
     // another replica. Required outside Development (fail-closed).
     public string? DataProtectionKeyRingPath { get; set; }
 
+    // First-administrator bootstrap (item 8F): a one-time secret generated
+    // at installation and supplied out of band through configuration. It
+    // expires and dies forever once consumed; email is never proof.
+    public string? BootstrapSecret { get; set; }
+    public DateTimeOffset? BootstrapSecretExpiresAt { get; set; }
+
     public bool DevelopmentAccountConfigured =>
         !string.IsNullOrWhiteSpace(DevelopmentAccountPassword);
 
@@ -67,6 +73,12 @@ public sealed class IssuerOptions
                 throw new InvalidOperationException(
                     "Development account/client configuration is not allowed outside Development.");
             }
+        }
+        if (!string.IsNullOrWhiteSpace(BootstrapSecret) &&
+            BootstrapSecretExpiresAt is null)
+        {
+            throw new InvalidOperationException(
+                "Issuer:BootstrapSecretExpiresAt is required with Issuer:BootstrapSecret.");
         }
         DevelopmentClient?.Validate();
         var duplicateKey = Providers

@@ -16,7 +16,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213163645_TempDiff";
+    public override string LastMigrationId => "20261213164932_AddCredentialingPortal";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -34,6 +34,10 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AdministratorGrantedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("administrator_granted_at");
+
                 b.Property<DateTimeOffset?>("ClosedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("closed_at");
@@ -41,6 +45,10 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<bool>("IsAdministrator")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_administrator");
 
                 b.Property<int>("Status")
                     .HasColumnType("integer")
@@ -75,6 +83,42 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_accounts_status", "\"status\" IN (0, 1, 2, 3)");
                     });
+            });
+
+        modelBuilder.Entity("AuthGateway.Domain.AdministratorBootstrap", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<DateTimeOffset>("ConsumedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("consumed_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AccountId");
+
+                b.ToTable("administrator_bootstraps");
             });
 
         modelBuilder.Entity("AuthGateway.Domain.AuthenticationEvent", b =>
@@ -769,6 +813,10 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<int>("AccessPolicy")
+                    .HasColumnType("integer")
+                    .HasColumnName("access_policy");
+
                 b.Property<string>("BackchannelLogoutUri")
                     .HasMaxLength(2048)
                     .HasColumnType("character varying(2048)")
@@ -794,6 +842,12 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(512)")
                     .HasColumnName("display_name");
 
+                b.Property<string>("Environment")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("environment");
+
                 b.Property<bool>("OfflineAccessCredentialed")
                     .HasColumnType("boolean")
                     .HasColumnName("offline_access_credentialed");
@@ -806,6 +860,14 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(4096)
                     .HasColumnType("character varying(4096)")
                     .HasColumnName("previous_secret_verifier");
+
+                b.Property<Guid?>("RequestedByAccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("requested_by_account_id");
+
+                b.Property<Guid?>("ResponsibleAccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("responsible_account_id");
 
                 b.Property<string>("SecretVerifier")
                     .HasMaxLength(4096)
@@ -831,11 +893,17 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ClientId")
                     .IsUnique();
 
+                b.HasIndex("RequestedByAccountId");
+
+                b.HasIndex("ResponsibleAccountId");
+
                 b.ToTable("oidc_clients", t =>
                     {
+                        t.HasCheckConstraint("ck_oidc_clients_access_policy", "\"access_policy\" IN (0, 1)");
+
                         t.HasCheckConstraint("ck_oidc_clients_client_type", "\"client_type\" IN (0, 1, 2)");
 
-                        t.HasCheckConstraint("ck_oidc_clients_status", "\"status\" IN (0, 1, 2, 3)");
+                        t.HasCheckConstraint("ck_oidc_clients_status", "\"status\" IN (0, 1, 2, 3, 4)");
                     });
             });
 
@@ -940,6 +1008,15 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2048)
                     .HasColumnType("character varying(2048)")
                     .HasColumnName("issuer");
+
+                b.Property<string>("LastTestOutcome")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("last_test_outcome");
+
+                b.Property<DateTimeOffset?>("LastTestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_tested_at");
 
                 b.Property<string>("ProtocolType")
                     .IsRequired()
@@ -1624,6 +1701,15 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("OpenIddictTokens");
             });
 
+        modelBuilder.Entity("AuthGateway.Domain.AdministratorBootstrap", b =>
+            {
+                b.HasOne("AuthGateway.Domain.Account", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("AuthGateway.Domain.AuthenticationEvent", b =>
             {
                 b.HasOne("AuthGateway.Domain.ExternalIdentity", null)
@@ -1787,6 +1873,19 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("LogoutDeliveryId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("AuthGateway.Domain.OidcClient", b =>
+            {
+                b.HasOne("AuthGateway.Domain.Account", null)
+                    .WithMany()
+                    .HasForeignKey("RequestedByAccountId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("AuthGateway.Domain.Account", null)
+                    .WithMany()
+                    .HasForeignKey("ResponsibleAccountId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("AuthGateway.Domain.OpSession", b =>

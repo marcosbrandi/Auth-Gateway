@@ -218,7 +218,8 @@ app.Use(async (context, next) =>
         "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
     if (context.Request.Path.StartsWithSegments("/login") ||
         context.Request.Path.StartsWithSegments("/consent") ||
-        context.Request.Path.StartsWithSegments("/connect"))
+        context.Request.Path.StartsWithSegments("/connect") ||
+        context.Request.Path.StartsWithSegments("/admin"))
     {
         context.Response.Headers.CacheControl = "no-store";
     }
@@ -239,6 +240,7 @@ app.UseAntiforgery();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapIssuerEndpoints(issuerOptions, isDevelopment, issuerUri);
+app.MapAdminEndpoints(issuerOptions, isDevelopment);
 
 app.Run();
 
