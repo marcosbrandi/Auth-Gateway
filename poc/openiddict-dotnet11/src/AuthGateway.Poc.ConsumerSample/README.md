@@ -27,9 +27,10 @@ API shape from principles 10A-10F:
   Transactions are one-time, expiring, hash-stored, and bound to the current
   local user + OP session (`SessionId`); replay/mismatch/expiry fail closed.
   `BeginAsync` returns expiry only: the transaction token is internal to the
-  BFF flow and never exposed to the consumer. Refresh is contract behavior,
-  not a consumer option: offline access is always requested and only granted
-  to clients credentialed for it on the issuer side.
+  BFF flow and never exposed to the consumer. Session refresh does not
+  request offline access by default: `offline_access` is a sensitive scope
+  available only to a client credentialed for it on the issuer side, with
+  explicit consent (item 4), so it is absent from the default scope set.
 - Email never links accounts: the external identity has no email field, an
   unknown identity provisions its own local user, and attaching another
   identity to an existing user requires the explicit linking flow

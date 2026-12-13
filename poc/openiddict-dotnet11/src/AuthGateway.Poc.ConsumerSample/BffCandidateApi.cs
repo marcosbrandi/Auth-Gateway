@@ -274,10 +274,11 @@ public static class AuthGatewayBffCandidateExtensions
                 oidc.Scope.Clear();
                 oidc.Scope.Add("openid");
                 oidc.Scope.Add("profile");
-                // Refresh is contract behavior, not a consumer switch:
-                // offline access is always requested and the issuer only
-                // grants it to clients credentialed for it (item 4).
-                oidc.Scope.Add("offline_access");
+                // Session refresh does not request offline access by
+                // default. Offline access is a sensitive scope: only a
+                // client credentialed for it on the issuer side may use
+                // it, with explicit consent (item 4). It is therefore
+                // deliberately absent from the default scope set.
 
                 oidc.TokenValidationParameters = new TokenValidationParameters
                 {

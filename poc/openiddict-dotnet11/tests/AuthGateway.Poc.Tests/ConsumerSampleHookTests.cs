@@ -212,8 +212,9 @@ public sealed class ConsumerSampleHookTests
     [TestMethod]
     public void Options_HasNoRefreshSwitch()
     {
-        // Refresh is contract behavior; offline access is decided by the
-        // issuer-side client credentialing, not by a consumer option.
+        // Session refresh requests no offline access by default; offline
+        // access requires issuer-side client credentialing plus consent,
+        // not a consumer option.
         Assert.IsNull(typeof(AuthGatewayBffOptions).GetProperty("EnableRefreshTokens"));
     }
 
