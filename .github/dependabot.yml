@@ -1,14 +1,17 @@
-# Dependabot version updates.
-#
-# Limitation (2026-12-12): Dependabot reads this file from the default branch
-# (master), which is documentation-only. The POC NuGet manifests live on
-# poc/openiddict-dotnet11, so a nuget entry pointing at
-# /poc/openiddict-dotnet11 would fail on master until that directory exists
-# here. Add the nuget ecosystem entry when product/POC code lands on master.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "nuget"
+    directories:
+      - "/src/AuthGateway.Domain"
+      - "/src/AuthGateway.Infrastructure"
+      - "/src/AuthGateway.Issuer"
+      - "/src/AuthGateway.AppHost"
+      - "/tests/AuthGateway.Issuer.Tests"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5

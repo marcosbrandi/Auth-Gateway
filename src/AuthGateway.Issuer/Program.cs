@@ -3,6 +3,8 @@ using AuthGateway.Infrastructure;
 using AuthGateway.Issuer;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
@@ -41,10 +43,11 @@ builder.Services.AddOpenIddict()
         options.SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2));
         options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));
         options.SetRefreshTokenLifetime(TimeSpan.FromDays(7));
+        // offline_access is off by default (item 4): it is not registered
+        // globally and becomes available only to credentialed clients.
         options.RegisterScopes(
             OpenIddictConstants.Scopes.OpenId,
-            OpenIddictConstants.Scopes.Profile,
-            OpenIddictConstants.Scopes.OfflineAccess);
+            OpenIddictConstants.Scopes.Profile);
         options.RegisterClaims(
             OpenIddictConstants.Claims.Subject,
             "sid");
@@ -72,20 +75,54 @@ builder.Services.AddOpenIddict()
         }
     });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
 var app = builder.Build();
 
 if (isDevelopment)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+    if (db.Database.IsRelational())
+    {
+        app.Logger.LogWarning(
+            "Development database uses EnsureCreated: an existing volume is not migrated " +
+            "and may silently lag the current model. Delete the development volume after schema changes.");
+    }
     db.Database.EnsureCreated();
 }
+
+if (!isDevelopment)
+{
+    app.UseHsts();
+}
+
+app.UseRateLimiter();
 
 app.Use(async (context, next) =>
 {
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.XFrameOptions = "DENY";
-    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers.ContentSecurityPolicy =
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    if (context.Request.Path.StartsWithSegments("/login") ||
+        context.Request.Path.StartsWithSegments("/connect"))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+    }
     await next();
 });
 
@@ -104,7 +141,20 @@ app.MapGet("/login", () => Results.Content("""
     </html>
     """, "text/html; charset=utf-8"));
 
-app.MapMethods("/connect/authorize", ["GET", "POST"], () => Results.Redirect("/login"));
+app.MapMethods("/connect/authorize", ["GET", "POST"], async (HttpContext context) =>
+{
+    // Preserve the original authorization request so sign-in can resume it.
+    var query = context.Request.QueryString.Value;
+    if (HttpMethods.IsPost(context.Request.Method) && context.Request.HasFormContentType)
+    {
+        var form = await context.Request.ReadFormAsync();
+        query = "?" + string.Join("&", form.SelectMany(pair =>
+            pair.Value.Select(value =>
+                $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value ?? string.Empty)}")));
+    }
+    var returnUrl = "/connect/authorize" + query;
+    return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
+});
 app.MapPost("/connect/token", () => Results.Problem("Token issuance is not available in this slice.", statusCode: StatusCodes.Status501NotImplemented));
 app.MapMethods("/connect/userinfo", ["GET", "POST"], () => Results.Problem("Userinfo is not available in this slice.", statusCode: StatusCodes.Status501NotImplemented));
 app.MapMethods("/connect/logout", ["GET", "POST"], () => Results.Problem("Logout is not available in this slice.", statusCode: StatusCodes.Status501NotImplemented));

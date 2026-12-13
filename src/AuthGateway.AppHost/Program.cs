@@ -1,3 +1,6 @@
+// Development only, localhost only: this AppHost runs the issuer in
+// Development with development certificates and EnsureCreated. Do not expose
+// port 7001 beyond loopback or reuse this topology outside local development.
 var builder = DistributedApplication.CreateBuilder(args);
 
 var database = builder.AddPostgres("postgres")

@@ -64,6 +64,8 @@ public sealed class OidcClient : Entity
     public OidcClientType ClientType { get; set; }
     public OidcClientStatus Status { get; set; } = OidcClientStatus.PendingApproval;
     public string? SecretVerifier { get; set; }
+    public string? PreviousSecretVerifier { get; set; }
+    public DateTimeOffset? PreviousSecretExpiresAt { get; set; }
     public string? BackchannelLogoutUri { get; set; }
     public bool OfflineAccessCredentialed { get; set; }
 }
@@ -115,7 +117,7 @@ public sealed class UserConsentEvent : Entity
 
 public sealed class OpSession : Entity
 {
-    public required string SessionId { get; set; }
+    public required string SessionIdHash { get; set; }
     public Guid AccountId { get; set; }
     public OpSessionState State { get; set; } = OpSessionState.Active;
     public DateTimeOffset AuthenticatedAt { get; set; } = DateTimeOffset.UtcNow;
@@ -211,6 +213,7 @@ public sealed class LogoutDelivery : Entity
     public Guid OidcClientId { get; set; }
     public string? TargetSessionId { get; set; }
     public string? TargetSubject { get; set; }
+    public required string DeduplicationKey { get; set; }
     public DeliveryState State { get; set; } = DeliveryState.Pending;
     public string? EncryptedLogoutToken { get; set; }
     public int AttemptCount { get; set; }

@@ -9,5 +9,6 @@ RUN dotnet publish src/AuthGateway.Issuer/AuthGateway.Issuer.csproj -c Release -
 FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
+USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "AuthGateway.Issuer.dll"]

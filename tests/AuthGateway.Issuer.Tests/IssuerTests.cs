@@ -32,6 +32,7 @@ public sealed class IssuerTests
         Assert.IsTrue(root.GetProperty("response_types_supported").EnumerateArray().Any(e => e.GetString() == "code"));
         Assert.IsTrue(root.GetProperty("grant_types_supported").EnumerateArray().Any(e => e.GetString() == "authorization_code"));
         Assert.IsTrue(root.GetProperty("code_challenge_methods_supported").EnumerateArray().Any(e => e.GetString() == "S256"));
+        Assert.IsFalse(root.GetProperty("scopes_supported").EnumerateArray().Any(e => e.GetString() == "offline_access"));
     }
 
     [TestMethod]
@@ -75,6 +76,61 @@ public sealed class IssuerTests
         var grantIndex = db.Model.FindEntityType(typeof(ClientGrant))!.GetIndexes()
             .Single(i => i.Properties.Count == 2);
         Assert.IsTrue(grantIndex.IsUnique);
+    }
+
+    [TestMethod]
+    public async Task Authorize_PreservesOriginalRequestForSignInResume()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var response = await client.GetAsync(
+            "/connect/authorize?client_id=sample&state=abc&code_challenge=xyz&code_challenge_method=S256");
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        var location = Uri.UnescapeDataString(response.Headers.Location!.ToString());
+        StringAssert.Contains(location, "/login?returnUrl=/connect/authorize?client_id=sample");
+        StringAssert.Contains(location, "state=abc");
+        StringAssert.Contains(location, "code_challenge=xyz");
+    }
+
+    [TestMethod]
+    public async Task UnimplementedEndpoints_Return501WithSecurityHeaders()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        Assert.AreEqual(HttpStatusCode.NotImplemented,
+            (await client.PostAsync("/connect/token", new StringContent(""))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotImplemented,
+            (await client.GetAsync("/connect/userinfo")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotImplemented,
+            (await client.GetAsync("/connect/logout")).StatusCode);
+        var login = await client.GetAsync("/login");
+        Assert.AreEqual("nosniff", login.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.AreEqual("no-referrer", login.Headers.GetValues("Referrer-Policy").Single());
+        StringAssert.Contains(login.Headers.GetValues("Content-Security-Policy").Single(), "default-src 'none'");
+        Assert.AreEqual("no-store", login.Headers.CacheControl!.ToString());
+    }
+
+    [TestMethod]
+    public void Schema_HasRestrictiveForeignKeysAndSnakeCaseColumns()
+    {
+        using var factory = CreateFactory();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        var domainTypes = db.Model.GetEntityTypes()
+            .Where(e => e.ClrType.Namespace == typeof(Account).Namespace).ToList();
+        var foreignKeys = domainTypes.SelectMany(e => e.GetForeignKeys()).ToList();
+        Assert.IsTrue(foreignKeys.Count >= 30, $"Expected domain FKs, found {foreignKeys.Count}");
+        Assert.IsTrue(foreignKeys.All(fk => fk.DeleteBehavior == DeleteBehavior.Restrict));
+        foreach (var entityType in domainTypes)
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                var column = property.GetColumnName();
+                Assert.AreEqual(column.ToLowerInvariant(), column, $"{entityType.ClrType.Name}.{property.Name}");
+            }
+        }
+        var grant = db.Model.FindEntityType(typeof(ClientGrant))!;
+        Assert.IsTrue(grant.GetProperties().Any(p => p.Name == "xmin" && p.IsConcurrencyToken));
     }
 
     [TestMethod]
