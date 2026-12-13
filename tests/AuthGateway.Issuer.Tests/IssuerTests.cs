@@ -174,9 +174,9 @@ public sealed class IssuerTests
                 .Where(e => e.ClrType.Namespace == typeof(Account).Namespace).ToList();
             var fks = domainTypes.SelectMany(e => e.GetForeignKeys()).ToList();
             var badColumns = domainTypes.SelectMany(e => e.GetProperties()
-                .Select(p => (e.ClrType.Name, p.Name, Column: p.GetColumnName())))
+                .Select(p => (Entity: e.ClrType.Name, Property: p.Name, Column: p.GetColumnName())))
                 .Where(x => x.Column is null || x.Column != x.Column.ToLowerInvariant())
-                .Select(x => $"{x.Name}.{x.Item2}={x.Column ?? "null"}");
+                .Select(x => $"{x.Entity}.{x.Property}={x.Column ?? "null"}");
             var grant = db.Model.FindEntityType(typeof(ClientGrant))!;
             return Task.FromResult($"fks={fks.Count} nonRestrict={fks.Count(fk => fk.DeleteBehavior != DeleteBehavior.Restrict)} badColumns=[{string.Join(",", badColumns)}] xmin={grant.GetProperties().Any(p => p.Name == "xmin" && p.IsConcurrencyToken)} grantIndexes=[{string.Join(",", grant.GetIndexes().Select(i => $"{i.Properties.Count}:{(i.IsUnique ? "u" : "n")}"))}]");
         });
