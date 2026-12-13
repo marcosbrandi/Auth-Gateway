@@ -92,8 +92,11 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
             }
             // PostgreSQL xmin optimistic concurrency; ignored as a mapped
             // shadow column by non-relational providers used in tests.
-            builder.Property<uint>("xmin").HasColumnName("xmin")
-                .IsConcurrencyToken().ValueGeneratedOnAddOrUpdate();
+            if (Database.IsRelational())
+            {
+                builder.Property<uint>("xmin").HasColumnName("xmin")
+                    .IsConcurrencyToken().ValueGeneratedOnAddOrUpdate();
+            }
         }
 
         // Explicit restrictive foreign keys for every domain reference.
