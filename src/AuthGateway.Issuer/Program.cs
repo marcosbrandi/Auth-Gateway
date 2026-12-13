@@ -159,12 +159,11 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Explicit authentication/authorization placement keeps the slice-boundary
+// Explicit authentication placement keeps the slice-boundary
 // middleware above ahead of OpenIddict request validation; without this,
 // WebApplication inserts authentication first and unknown-client authorize
 // requests are rejected before they can be preserved for sign-in resume.
 app.UseAuthentication();
-app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
