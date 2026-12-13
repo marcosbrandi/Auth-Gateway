@@ -170,13 +170,20 @@ public sealed class PackageTests
                 ["state"] = "bye",
                 ["scope"] = scope
             }));
+        // A tampered post-logout URI may be rejected outright by OpenIddict
+        // request validation (400, fail-closed) or ignored by the handler
+        // (200 signed-out page); both are safe, an open redirect is not.
         Assert.IsTrue(
-            response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK,
+            response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK ||
+            (postLogout is not null && response.StatusCode is HttpStatusCode.BadRequest),
             await response.Content.ReadAsStringAsync());
         if (postLogout is not null)
         {
-            // A tampered post-logout URI is never honored.
-            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+            // A tampered post-logout URI is never honored: no redirect to it,
+            // whether OpenIddict or the handler rejects/ignores it.
+            Assert.IsTrue(response.Headers.Location is null ||
+                          !response.Headers.Location.ToString()
+                              .StartsWith(postLogout, StringComparison.Ordinal));
         }
     }
 
@@ -393,7 +400,8 @@ public sealed class PackageTests
         var consentLocation = authorize.Headers.Location!.ToString();
         var consentPage = await client.GetStringAsync(consentLocation);
         var tampered = ParseQuery(consentLocation)["returnUrl"]
-            .Replace(Uri.EscapeDataString(RedirectUri), Uri.EscapeDataString("https://evil.example/callback"));
+            .Replace(RedirectUri, "https://evil.example/callback");
+        StringAssert.Contains(tampered, "https://evil.example/callback");
         var decision = await client.PostAsync("/consent", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
