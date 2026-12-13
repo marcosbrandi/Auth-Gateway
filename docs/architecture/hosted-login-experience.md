@@ -1,13 +1,13 @@
 # Hosted Login Experience and Client Provider Policy
 
-**Status:** Proposed product/architecture direction  
+**Status:** Decided direction (owner decision 2026-12-12, item 7): centrally hosted login is the default; an optional reusable Blazor component only presents and initiates the flow, with no provider parameters. Branding and auto-redirect details remain open below. Not implemented.  
 **Date:** 2026-12-04  
 **Owner:** Auth-Gateway  
 **Applies to:** Auth-Gateway and registered consuming applications
 
 ## 1. Purpose
 
-Auth-Gateway should provide a first-party, centrally hosted sign-in experience for all registered OIDC clients. A consuming application should not need to build, embed or independently maintain its own Google/GitHub login screen.
+Auth-Gateway should provide a first-party, centrally hosted sign-in experience for all registered OIDC clients. A consuming application should not need to build, embed or independently maintain its own upstream-provider login screen.
 
 The hosted experience is reached through the normal OIDC authorization flow. The public URL is an entry point to the Auth-Gateway issuer, not a separate authentication protocol or a shortcut around client validation.
 
@@ -150,10 +150,10 @@ Each consumer:
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| LOGIN-01 | Login experience | Auth-Gateway-hosted page | Proposed |
-| LOGIN-02 | Provider policy | Global provider availability intersected with provider selection made by each consumer client owner | Proposed |
-| LOGIN-03 | Public URL | Standard OIDC authorization endpoint with a hosted login UX | Proposed |
-| LOGIN-04 | Embedded UI/iframe | Do not use for initial integration | Proposed |
+| LOGIN-01 | Login experience | Auth-Gateway-hosted page | Decided (2026-12-12) |
+| LOGIN-02 | Provider policy | Intersection of global provider availability, the requesting client's allowlist and the user's enabled/linked methods | Decided (2026-12-12) |
+| LOGIN-03 | Public URL | Standard OIDC authorization endpoint with a hosted login UX | Decided (2026-12-12) |
+| LOGIN-04 | Embedded UI/iframe | Do not use; optional Blazor component only presents/initiates, no provider parameters | Decided (2026-12-12) |
 | LOGIN-05 | Consumer SDK | Optional redirect helper only, after protocol integration is stable | Deferred |
 | LOGIN-06 | Branding | Auth-Gateway baseline branding with client display name/logo from trusted registration | Open |
 | LOGIN-07 | Provider selection | User chooses among allowed providers unless a future explicit client policy requests one-provider auto-redirect | Open |
@@ -161,7 +161,7 @@ Each consumer:
 ## 10. Implementation gate
 
 Before implementation:
-1. Approve hosted login and per-client provider policy.
+1. Hosted login and per-client provider policy: approved by the owner on 2026-12-12 (item 7).
 2. Decide public issuer URL and hosting.
 3. Define client registration fields and ownership permissions, including display name, optional logo, consumer-selected allowed providers, generated consumer JSON configuration and exact redirect/logout URIs.
 4. Decide account registration, blocked-account and recovery behavior.
@@ -169,4 +169,4 @@ Before implementation:
 6. Verify the chosen UI and OIDC libraries against the no-JavaScript policy.
 7. Threat-model authorization, login-CSRF, clickjacking, open redirect, account enumeration and provider callback binding.
 
-This proposal adds no OIDC endpoints, UI, database schema, provider configuration or authentication code.
+This decision adds no OIDC endpoints, UI, database schema, provider configuration or authentication code, and authorizes no implementation.

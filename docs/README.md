@@ -20,7 +20,7 @@
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Accepted core (2026-12-12): OIDC provider, hosted login, PKCE, confidential BFF standard; OpenIddict selected as issuer library (2026-12-12), remaining details still open |
 | [ADR-004 — Application architecture](decisions/ADR-004-application-architecture.md) | Shared Clean Architecture, Vertical Slices and lightweight CQRS conventions |
 | [ADR-005 — Hosting and deployment](decisions/ADR-005-hosting-and-deployment.md) | Proposed VPS, reverse proxy, containers, PostgreSQL, persistent keys and release pipeline |
-| [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Proposed data-driven provider instances and supported protocol adapters |
+| [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Accepted (2026-12-12): data-driven provider instances over code-defined protocol adapters; enabled providers are a usage decision |
 | [ADR-007 — Aspire + Docker development](decisions/ADR-007-docker-first-development.md) | Accepted DEV orchestration/runtime baseline shared by AI-Gateway, Auth-Gateway and Rockpedia |
 | [Vertical slice example](architecture/vertical-slice-example.md) | Worked example for explicit external-identity linking |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |

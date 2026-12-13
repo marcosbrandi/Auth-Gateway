@@ -1,6 +1,6 @@
 # Consumer Application Provider Setup Wizard
 
-**Status:** Proposed administrative capability; no UI or API is implemented.  
+**Status:** Decided administrative capability (owner decision 2026-12-12, item 7): the wizard saves the client's server-side provider allowlist and generates a consumer JSON snippet that only narrows presentation and never grants access. No UI or API is implemented.  
 **Date:** 2026-12-05  
 **Owner:** Auth-Gateway
 
@@ -173,4 +173,4 @@ The actual keys and client ID must match the values generated for that registere
 - A browser-supplied or stale provider key cannot expand the server-side client allowlist.
 - Documentation examples are clearly labelled as illustrative until the corresponding provider instance is configured and validated.
 
-No UI, API, configuration generator or persistence schema is implemented by this proposal.
+No UI, API, configuration generator or persistence schema is implemented by this decision, and no implementation is authorized.

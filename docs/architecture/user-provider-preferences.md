@@ -1,6 +1,6 @@
 # User-Level External Provider Preferences
 
-**Status:** Core responsibility split accepted; detailed UX, persistence and security policies remain proposed. No UI, API, persistence or provider integration is implemented.
+**Status:** Decided (owner decision 2026-12-12, item 7): the user connects, enables, disables and unlinks their own sign-in methods; effective availability is the intersection global ∩ client ∩ user. Detailed UX, persistence and step-up/recovery policies remain proposed/open below (step-up and retention belong to item 8). No UI, API, persistence or provider integration is implemented.
 
 ## 1. Goal
 

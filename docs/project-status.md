@@ -2,6 +2,10 @@
 
 **Last updated:** 2026-12-12
 
+## Dynamic providers decided (item 7) — 2026-12-12
+
+Owner decisions (2026-12-12, item 7 of the Proposed-contracts review queue): [ADR-006](decisions/ADR-006-dynamic-provider-registry.md) **Accepted** — data-driven provider registration in the Auth-Gateway UI over code-defined protocol adapters (new protocol = reviewed adapter code), no fixed initial provider set (enabled providers are a usage decision); only administrators create/test/enable/disable global provider instances, client managers only manage their client's allowlist; provider secrets write-only, encrypted at rest, rotatable, test before enabling, anti-SSRF issuer/discovery validation, disabling blocks new sign-ins without deleting linked identities, deletion only without linked identities otherwise tombstone; hosted login default, optional Blazor component only presents/initiates with no provider parameters; user manages own methods, effective availability = global ∩ client ∩ user; consumer wizard saves the server-side allowlist and generates a JSON snippet that only narrows presentation, never grants access ([dynamic provider administration](architecture/dynamic-provider-administration.md), [hosted login](architecture/hosted-login-experience.md), [user preferences](architecture/user-provider-preferences.md), [wizard](architecture/consumer-provider-setup-wizard.md)). Remaining operational/package details stay Proposed. No implementation is authorized. ~5 decision blocks remain, next account/linking security (item 8).
+
 ## Registration/access decided (item 6) — 2026-12-12
 
 Owner decisions (2026-12-12, item 6 of the Proposed-contracts review queue): administration portal restrictive, no public signup, only designated/invited administrators (REG-04); per-client access policy (open, invitation-only or assigned-only), no automatic access to closed clients (REG-01/06); invitations client-bound, single-use, expiring, hashed, issuable by Administrator or responsible Client Manager (REG-05/07); layered anti-abuse without closing registration (rate limits, provider/email verification where applicable, new-account quarantine); emergency switch to stop new registrations in an incident without disabling existing Accounts (REG-09); email domain never proves identity/authorization (REG-08) ([registration policy](architecture/registration-and-client-access-policy.md)). Remaining operational details stay Proposed. No implementation is authorized. ~6 decision blocks remain, next dynamic providers (item 7).
@@ -102,8 +106,8 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - [x] Documentation-based OIDC server library evaluation; OpenIddict exercised in the POC and selected by the owner on 2026-12-12 (7.x, minimum 7.10.1).
 - [x] Initial ADRs for responsibility, identity linking, OIDC direction and application architecture.
 - [x] Future hosting/deployment reference documented (VPS, Docker, Nginx, private PostgreSQL, persistent cryptographic keys, GHCR/GitHub Actions, backup and rollback); explicitly deferred and not an HML/PRD decision.
-- [x] Proposed dynamic external provider administration: data-driven provider instances, generic OIDC adapter, Microsoft tenant example, secret handling and SSRF controls.
-- [x] Proposed consumer provider setup wizard: live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON configuration.
+- [x] Dynamic external provider administration decided by the owner on 2026-12-12 (item 7, ADR-006 Accepted): data-driven provider instances, generic OIDC adapter, secret handling and SSRF controls; not implemented.
+- [x] Consumer provider setup wizard decided by the owner on 2026-12-12 (item 7): live provider-instance list, per-client selection, server-side allowlist persistence and generated consumer JSON that only narrows presentation; not implemented.
 - [x] User-level provider responsibility split accepted: administrators configure global providers and upstream OAuth ClientIds/ClientSecrets; authenticated users manage enable/disable preferences for their own linked identities. Detailed lifecycle and UI remain proposed.
 - [x] Auth-Gateway first-party account administration proposal: same federated sign-in after setup, initial administrator located by configured email without requiring a provider during bootstrap, explicit first federated identity linking, internal User/Administrator roles and administrator-managed role assignment. Bootstrap protection beyond email comparison remains an open security decision.
 - [x] Ordinary user onboarding direction: federated sign-in creates a normal User account and first linked identity when registration policy permits; no local password and no personal API key required for OIDC consumer access.
@@ -137,11 +141,11 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 | Google federation | Not implemented/validated in Auth-Gateway |
 | GitHub federation | Not implemented/validated in Auth-Gateway |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
-| Hosted login page | Proposed; not implemented |
+| Hosted login page | Decided as default (2026-12-12, item 7); not implemented |
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
 | Reusable consumer BFF packages and `AuthGateway.Templates` | Proposed; no package API, persistence adapter or template implemented |
-| Per-client provider allowlist and generated JSON setup wizard | Proposed; not implemented |
-| User-level provider linking and enable/disable preferences | Proposed; not implemented |
+| Per-client provider allowlist and generated JSON setup wizard | Decided (2026-12-12, item 7); not implemented |
+| User-level provider linking and enable/disable preferences | Decided (2026-12-12, item 7; global ∩ client ∩ user); not implemented |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | Blazor WASM to BFF | .NET 11 no-JavaScript integration contract documented; real-browser automation validated in isolated POC (Gate B closed, CI #236) |
 | BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; networked OP-to-BFF delivery and two-BFF session continuity/revocation passed #175/#179/#183; two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection keys passed the BCL dispatcher failover smoke in #196/#199/#202/#204; primary killover, same-token retry by the replica and primary restart were verified. #202 proves refresh-token redemption/rotation in both issuer directions. [CI #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47681246550) proves the complete BFF-initiated login redirect and authorization flow through the issuer replica, shared session visibility from the primary BFF, and BFF failover to the surviving replica during ambiguous refresh. Concurrent outbox single-claim also passed (#192). Real-browser Blazor integration validated (Gate B closed, CI #236); other crash points, registration governance and production key/retention gates remain open |

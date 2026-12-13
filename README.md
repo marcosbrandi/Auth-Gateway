@@ -290,17 +290,17 @@ The planned Auth-Gateway administration/developer experience includes a guided p
 
 Initial provider examples are Google (`google`) and GitHub (`github`); Microsoft Entra ID (`microsoft-workforce`) is an illustrative future configured instance. Auth-Gateway must populate the live page from its actual registry and policy, and must not describe an unconfigured instance as available. The JSON contains only public consumer settings; it never contains upstream secrets. The local list narrows presentation choices and cannot expand the server-side allowlist.
 
-See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) for the proposed workflow and security boundaries.
+See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) for the decided workflow and security boundaries.
 
 ## External provider administration
 
-Google and GitHub are the initial upstream identity providers. The target design also includes an Auth-Gateway administration screen where authorized administrators can register, configure, test, enable and disable supported provider instances dynamically.
+Which upstream providers are enabled is a usage/configuration decision; no initial provider set is fixed (owner decision 2026-12-12). The decided design includes an Auth-Gateway administration screen where only authorized administrators can register, configure, test, enable and disable supported provider instances dynamically; a client's responsible manager only manages that client's provider allowlist.
 
-For standard OIDC providers, the proposed configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Auth-Gateway stores and enforces that per-client allowlist.
+For standard OIDC providers, the decided configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Auth-Gateway stores and enforces that per-client allowlist.
 
 The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
 
-See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability is proposed and is not implemented yet.
+See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability was decided by the owner on 2026-12-12 (item 7; ADR-006 Accepted) and is not implemented yet.
 
 ## User authentication methods
 
@@ -357,7 +357,7 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | Multiple external identities per Auth-Gateway account | Cardinality and core linking invariants accepted |
 | Consumer-owned local profiles and authorization | Accepted direction |
 | OIDC issuer and Authorization Code + PKCE | ADR-003 core Accepted 2026-12-12; not implemented |
-| Dynamic external provider administration and generic OIDC adapter | Proposed; not implemented |
+| Dynamic external provider administration and generic OIDC adapter | Decided (2026-12-12, ADR-006 Accepted); not implemented |
 | Auth-Gateway-hosted sign-in and per-client provider allowlist | ADR-003 core Accepted 2026-12-12; not implemented |
 | Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
 | OpenIddict selection | Selected by the owner on 2026-12-12 (7.x, minimum 7.10.1), after extensive POC exercise; Duende discarded absent explicit cost approval |
