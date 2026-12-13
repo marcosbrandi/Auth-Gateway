@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/AuthGateway.AppHost/AuthGateway.AppHost.csproj" />
+  <Project Path="src/AuthGateway.Domain/AuthGateway.Domain.csproj" />
+  <Project Path="src/AuthGateway.Infrastructure/AuthGateway.Infrastructure.csproj" />
+  <Project Path="src/AuthGateway.Issuer/AuthGateway.Issuer.csproj" />
+  <Project Path="tests/AuthGateway.Issuer.Tests/AuthGateway.Issuer.Tests.csproj" />
+</Solution>

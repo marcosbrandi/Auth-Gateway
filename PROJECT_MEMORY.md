@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-12  
+**Last updated:** 2026-12-13  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -8,6 +8,16 @@
 ## Cross-repository working rule
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
+
+## Issuer slice 1 implemented on feat/issuer-slice1 — 2026-12-12
+
+- Owner authorized master CI first (PR #21 merged, merge commit `f937d137`, required `validate` check and CODEOWNERS), then issuer slice 1 as proposed.
+- Branch `feat/issuer-slice1` adds fresh product code (not copied from the POC): .NET 11 solution with Domain, Infrastructure, Issuer host, Aspire AppHost (PostgreSQL container + issuer Dockerfile container) and tests. All code and UI text is English.
+- OpenIddict 7.10.1 server: discovery/JWKS, Authorization Code + PKCE S256 (refresh flow registration deferred to the token-issuance slice so discovery does not advertise offline_access/refresh_token this slice cannot issue), 2-minute code, 5-minute unencrypted JWT access token, 7-day refresh ceiling, openid/profile scopes (`offline_access` not registered globally; off by default per item 4). Token/userinfo/logout issuance is not implemented in this slice and returns 501 through passthrough endpoints; authorize redirects to the minimal English hosted login page preserving the original request in returnUrl for post-sign-in resume; the login page states no providers are enabled yet. Security headers (CSP, Referrer-Policy, HSTS outside Development), scoped no-store and a basic per-IP rate limiter are in place; Dependabot covers NuGet and committed lock files pin restore; the issuer Dockerfile runs non-root with a .dockerignore. AppHost is Development/localhost-only (explicit warning; loopback bind not guaranteed by Aspire).
+- Initial EF Core schema model for the item-11 aggregates (accounts, providers, external identities/events, OIDC clients/policies/assignments, consents/events, OP sessions, authentication events/dependencies, authorization transactions, single grant per account+client, refresh families/records, revocation, logout deliveries/attempts, audit/outbox) plus OpenIddict EF stores, snake_case tables and columns, explicit restrictive foreign keys, length limits, enum checks, xmin concurrency and UpdatedAt maintenance. Development applies the initial EF migration (`InitialCreate`, scaffolded with the pinned dotnet-ef local tool) automatically via `Database.Migrate()`; outside Development nothing migrates automatically and applying migrations in production remains a separate, explicitly authorized operational step. NuGet lock files (`packages.lock.json`) are committed for every project and restore in locked mode is verified.
+- Fail-closed outside Development: HTTPS issuer, database connection string and signing/encryption certificate files are required; development certificates and transport-security relaxation are Development-only. No real secret is committed.
+- Out of scope: real upstream providers, client credentialing UI, BFF package, deployment/HML/PRD. Merge requires separate owner authorization after exact-head CI evidence.
+- Pre-merge review package applied 2026-12-13 (owner-authorized resend after an expired approval): slice-boundary middleware runs before OpenIddict validation (explicit UseAuthentication placement, no authorization services in this slice), check constraints/partial index/xmin are relational-only model configuration, and `validate` CI run 49105110041 passed on exact head `fe3af85c`. PR #22 remains unmerged awaiting owner merge decision. Docker-image build in CI still requires a workflow edit through the web interface (patch prepared outside the repository).
 
 ## Proposed-contracts queue closed: items 1–11 decided, item 12 deferred — 2026-12-12
 
