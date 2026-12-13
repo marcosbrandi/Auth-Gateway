@@ -1,7 +1,7 @@
 # ADR: Durable BFF Session Persistence and Refresh Coordination
 
-**Status:** Proposed — requires explicit review and approval.
-**Date:** 2026-12-05
+**Status:** Accepted — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one): dedicated BFF persistence in the consumer-owned database/schema with its own context and session/lease/replay tables, consumer owns provisioning/migrations, no automatic production `Database.Migrate()` (9A); opaque handle stored hash-only, token payloads protected with Data Protection, durable consumer key ring shared only by that consumer's replicas, key loss/replacement fails closed with reauthentication including database restore without compatible keys (9B); distributed database lease with fencing and conditional commit where revocation/expiry win, expired lease never authorizes refresh-token reuse, ambiguous outcome requires reauthentication, no custom idempotency extension (9C); local idle/absolute lifetimes within the central ceiling, bounded batch cleanup, short retention of revoked/expired and logout-replay records then purge (9D). Logout/revocation consolidation (9E/9F) is recorded in the logout documents. This acceptance authorizes no schema, migration, package, implementation or deployment; exact mappings, lease timeouts, key-management provider and cleanup scheduling remain Proposed/Open.
+**Date:** 2026-12-05; accepted 2026-12-12
 **Scope:** Reusable consumer-side BFF; .NET 11 / ASP.NET Core.
 **Related:** [BFF Public API Contract](bff-public-api-contract.md), [BFF Durable Session Store](bff-durable-session-store.md), [BFF POC Technical Review](bff-poc-extraction-review.md).
 
@@ -24,7 +24,7 @@ The design must also account for an ambiguous network outcome: the authorization
 - Keep provider selection and connection configuration under consumer control.
 - No automatic production schema migration at application startup.
 
-## Proposed decisions
+## Decisions
 
 ### 1. Persistence boundary
 
@@ -37,7 +37,7 @@ Use a dedicated BFF persistence context (for example, `AuthGatewayBffDbContext`)
 - Do not reuse Auth-Gateway identity tables or require the consumer's business DbContext.
 - Do not automatically call `Database.Migrate()` during production startup. Provide explicit migration artifacts/instructions and a controlled deployment step.
 
-A consumer-provided DbContext integration is deferred. It may be reconsidered only if a real consumer demonstrates a material operational need that outweighs coupling and migration complexity.
+A consumer-provided business DbContext integration is not the selected boundary (9A). It may be reconsidered only by a new owner decision if a real consumer demonstrates a material operational need that outweighs coupling and migration complexity.
 
 ### 2. Ticket persistence and session lifecycle
 
@@ -51,7 +51,7 @@ Ticket payloads containing access/refresh tokens must be protected using ASP.NET
 
 Introduce a server-side refresh coordinator separate from `ITicketStore`. The coordinator serializes refresh attempts per session using a database-backed lease and a monotonically increasing fencing generation (or an equivalently proven atomic compare-and-swap design).
 
-Proposed lifecycle:
+Lifecycle:
 
 1. Read the current active session and ticket version.
 2. If no refresh is required, continue without acquiring a lease.
@@ -76,7 +76,7 @@ The protocol contract between BFF and Auth-Gateway must define:
 - how the BFF can recover if the response is lost after token consumption;
 - whether refresh operations support an idempotency/recovery mechanism.
 
-Until that contract exists, the safe default for an ambiguous outcome is to mark the session as requiring reauthentication, not to reuse the old refresh token. The current OIDC lifecycle proposal already describes this conservative fallback; a custom idempotency extension is not selected. This is a proposed fail-closed policy, not an implemented behavior.
+The decided policy (items 4 and 9C) is fail-closed: an ambiguous outcome marks the session as requiring reauthentication, never reusing the old refresh token, and no custom idempotency extension is selected. This is decided policy, not yet implemented behavior.
 
 ### 5. Revocation and concurrency precedence
 
@@ -121,8 +121,8 @@ Costs and constraints:
 |---|---|
 | In-memory ticket store and process-local lock | Rejected for durable/multi-instance use; lost on restart and not coordinated across replicas |
 | Plain `ITicketStore` backed by EF Core | Insufficient by itself; does not serialize token redemption or resolve ambiguous refresh outcomes |
-| Consumer's existing business DbContext | Deferred; couples package mappings and migrations to each consumer's domain model |
-| Dedicated BFF DbContext | Preferred proposal; clear ownership and isolated migrations while leaving provider registration to the host |
+| Consumer's existing business DbContext | Not selected (9A); couples package mappings and migrations to each consumer's domain model |
+| Dedicated BFF DbContext | **Accepted (9A)**; clear ownership and isolated migrations while leaving provider registration to the host |
 | Distributed cache only | Not selected as the source of truth for refresh lifecycle; durability, conditional updates and revocation semantics need a separately proven design |
 | Database transaction held across refresh HTTP call | Rejected; long-running transaction/locks across an unreliable network boundary |
 | Process-local semaphore | Rejected for multi-replica correctness |
@@ -142,11 +142,11 @@ Costs and constraints:
 
 ## Approval boundary
 
-This ADR records a proposal only. It does not approve:
+This ADR is Accepted as architecture direction (2026-12-12). It does not approve:
 - a production schema or migration;
 - a finalized public package API;
-- a refresh-token replay/grace policy for Auth-Gateway;
+- any refresh-token grace window or custom idempotency extension (both rejected/not selected, 9C);
 - a production Data Protection key-management provider;
 - package publication or deployment.
 
-The next implementation step, if approved, should be an isolated .NET 11 proof of concept with PostgreSQL and automated multi-instance/concurrency tests. It must not be treated as production code or merged into the architecture branch without review.
+The isolated POC already exercised much of this behavior (Gate B closed, CI #236; hardening CI #237). Any production implementation still requires separate owner authorization and the validation above; POC code must not be treated as production code.
