@@ -147,4 +147,16 @@ public sealed class IssuerTests
         var missingCertificates = new IssuerOptions { Uri = "https://auth.example.com/" };
         Assert.ThrowsExactly<InvalidOperationException>(() => missingCertificates.Validate(false, "Host=db"));
     }
+
+    [TestMethod]
+    public void Migrations_InitialCreateExistsAndModelHasNoPendingChanges()
+    {
+        var options = new DbContextOptionsBuilder<AuthGatewayDbContext>()
+            .UseNpgsql("Host=localhost;Database=model-only")
+            .UseOpenIddict()
+            .Options;
+        using var db = new AuthGatewayDbContext(options);
+        Assert.IsTrue(db.Database.GetMigrations().Any(m => m.EndsWith("_InitialCreate", StringComparison.Ordinal)));
+        Assert.IsFalse(db.Database.HasPendingModelChanges());
+    }
 }

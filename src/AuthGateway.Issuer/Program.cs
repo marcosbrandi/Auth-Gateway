@@ -100,11 +100,16 @@ if (isDevelopment)
     var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
     if (db.Database.IsRelational())
     {
-        app.Logger.LogWarning(
-            "Development database uses EnsureCreated: an existing volume is not migrated " +
-            "and may silently lag the current model. Delete the development volume after schema changes.");
+        // Development only: apply migrations automatically so the local
+        // database tracks the model. Outside Development nothing migrates
+        // automatically; applying migrations in production stays a separate,
+        // explicitly authorized operational step.
+        db.Database.Migrate();
     }
-    db.Database.EnsureCreated();
+    else
+    {
+        db.Database.EnsureCreated();
+    }
 }
 
 if (!isDevelopment)
