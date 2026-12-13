@@ -1,6 +1,6 @@
 # Reusable Consumer Integration — BFF Libraries and Templates
 
-**Status:** Proposed architecture; package names and direction agreed, public APIs and implementation not approved. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
+**Status:** Package-boundary and integration principles decided by the owner on 2026-12-12 (item 10, 10A–10F, principles first, compiled sample later); exact public APIs remain Proposed pending the compiled consumer sample, implementation not approved. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
 **Applies to:** Auth-Gateway and independent consuming applications.
 **Runtime baseline:** .NET 11, ASP.NET Core, Docker + .NET Aspire for DEV.
 
@@ -22,16 +22,16 @@ The consumer-facing template package is **`AuthGateway.Templates`**, not `AuthGa
 
 A consumer starts from the Auth-Gateway ecosystem template and does not need to know that the server-side integration uses the BFF pattern. BFF is an implementation detail of the generated server architecture, not a product concept that every consumer must understand.
 
-Proposed package family:
+Package family (boundary decided by the owner, 10A; exact APIs pending sample):
 
 | Package | Responsibility | Status |
 |---|---|---|
-| `AuthGateway.Bff` | ASP.NET Core BFF integration: OIDC challenge/callback, cookie session, token custody, standard endpoints and security defaults | Proposed |
-| `AuthGateway.Bff.EntityFrameworkCore` | EF Core persistence adapter for server-side sessions/tickets and lifecycle data | Proposed |
-| `AuthGateway.Templates` | .NET project templates for new Auth-Gateway consumers | Proposed |
+| `AuthGateway.Bff` | ASP.NET Core BFF integration: OIDC challenge/callback, cookie session, token custody, standard endpoints and security defaults | Boundary decided (10A); API pending sample |
+| `AuthGateway.Bff.EntityFrameworkCore` | EF Core persistence adapter for server-side sessions/tickets and lifecycle data | Boundary decided (10A); API pending sample |
+| `AuthGateway.Templates` | .NET project templates for new Auth-Gateway consumers | Boundary decided (10A); API pending sample |
 | `AuthGateway.Blazor` | Separate optional Razor Class Library for the Auth-Gateway provider-selection/sign-in UI component | Existing architectural proposal; not the BFF runtime |
 
-Keep the first release deliberately small. Do not split `AuthGateway.Bff` into additional Core, Abstractions and ASP.NET Core packages until a real second host or implementation demonstrates that the separation is useful. Do not create a generic abstraction for every internal class.
+Keep the first release deliberately small (owner decision 10A): no `.Core`/`.Abstractions`/`.AspNetCore` split in the first iteration; revisit only if a real second host or implementation demonstrates that the separation is useful. Do not create a generic abstraction for every internal class.
 
 The EF Core package is an optional persistence adapter, not a requirement that every consumer use EF Core. A different durable store can be added later through a demonstrated extension point. In-memory storage is allowed only for tests and disposable local experiments, never as the production default.
 
@@ -79,7 +79,7 @@ Owns the reusable ASP.NET Core integration and secure defaults:
 - Provide health/diagnostic integration without disclosing secrets or tokens.
 - Fail startup when required production settings or durable persistence are missing.
 
-The package should offer a small registration/composition API and endpoint mapping API. Exact method names and signatures remain to be designed after the POC implementation is reviewed.
+The package offers a small registration/composition API and endpoint mapping API (login/session/csrf/logout, owner decision 10B), with fail-closed configuration (10C) and narrow extensibility — raw framework options are not the primary API and no hook disables PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery (10D). Exact method names and signatures remain pending the compiled consumer sample.
 
 ### `AuthGateway.Bff.EntityFrameworkCore`
 
@@ -198,14 +198,12 @@ Do not treat the current disposable POC BFF as a production-ready package. Its i
 
 ## 10. Decisions still open
 
-- Final package public API and exact project/assembly split.
-- Whether the first durable store is EF Core/PostgreSQL or another implementation.
-- Exact ticket/token protection and Data Protection key-management strategy.
-- Refresh-token rotation, replay, concurrency and revocation semantics.
-- Back-Channel Logout delivery/validation contract and persistence boundaries.
-- Exact browser origin topology and whether BFF serves Blazor static assets.
+Principles 10A–10F are decided (package boundary, minimal endpoints/DTO, fail-closed configuration, narrow extensibility, same-origin Blazor topology, hook invariants). Still open:
+
+- Exact public API signatures, pending the compiled consumer sample (not authorized by this record).
+- Exact ticket/token protection implementation and Data Protection key-management provider (principles in item 9).
 - Exact template options and generated project composition.
 - Package distribution feed and versioning/release policy.
-- Whether the optional `AuthGateway.Blazor` component remains useful alongside hosted login and BFF integration.
+- Whether BFF serves Blazor static assets or sits behind a same-origin reverse proxy.
 
-No package, schema, template, production client registration, deployment or HML/PRD decision is implied by this proposal.
+No package, compiled sample, schema, template, production client registration, deployment or HML/PRD decision is authorized by this record.
