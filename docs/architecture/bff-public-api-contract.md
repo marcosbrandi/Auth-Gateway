@@ -1,19 +1,19 @@
 # AuthGateway.Bff — Public API Contract Proposal
 
-**Status:** Principles decided by the owner on 2026-12-12 (item 10 of the Proposed-contracts review queue, 10A–10F, principles first, compiled sample later); exact public signatures remain Proposed pending the compiled consumer sample. Not implemented; no package or sample is authorized by this record.
+**Status:** Principles decided by the owner on 2026-12-12 (item 10, 10A–10F); the compiled consumer sample was then built as an isolated POC and the owner froze **only the hook signatures** on 2026-12-12 (section 12.4). Options, DTO, registration and routes remain unfrozen until the browser linking-callback proof and the durable session store. Not implemented as a package; no package publication is authorized by this record.
 **Related:** [Reusable Consumer Integration](reusable-consumer-integration.md) and [BFF POC Technical Review](bff-poc-extraction-review.md).
 **Target:** .NET 11 / ASP.NET Core.
 
 ## 0. Owner-decided principles (item 10, 2026-12-12)
 
-Decided one by one by the owner; the path is **principles first, compiled sample later** — exact names/signatures are deliberately not frozen here:
+Decided one by one by the owner; the path was **principles first, compiled sample later**. The sample ran (CI #239 green on POC SHA `3210693a`) and only the hook signatures were then frozen (section 12.4); the rest stays unfrozen:
 
 - **10A Package boundary:** `AuthGateway.Bff` + optional EF adapter + `AuthGateway.Templates`; no `.Core`/`.Abstractions`/`.AspNetCore` split in the first iteration.
 - **10B Endpoints and minimal DTO:** login/session/csrf/logout endpoints; the session DTO carries no tokens, raw claims, roles or permissions; display projection is the consumer's.
 - **10C Fail-closed configuration:** strong validation of authority/client/callbacks/cookie/session; production does not start without credential, durable store and persistent keys; secrets are server-only.
 - **10D Narrow extensibility:** raw `OpenIdConnectOptions`/`CookieAuthenticationOptions` are not the primary public API; no hook may disable PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery.
 - **10E Blazor topology:** same-origin baseline, no custom JavaScript, CSRF token in memory only; same-site sibling subdomains only later, with exact CORS and browser tests; cross-site third-party cookies are out.
-- **10F Hook invariants:** pre-session local provisioning/resolution before ticket/cookie with denial issuing no session; explicit one-time linking bound to the current local user/session, preserving the original session with no new cookie; email never links. Names/types stay unfrozen until the compiled sample.
+- **10F Hook invariants:** pre-session local provisioning/resolution before ticket/cookie with denial issuing no session; explicit one-time linking bound to the current local user/session, preserving the original session with no new cookie; email never links. Hook names/types were frozen after the compiled sample (section 12.4).
 
 ## 1. Design goals
 
@@ -290,13 +290,44 @@ Before API freeze, a compiled consumer test must prove:
 - Matching email addresses never create or authorize a link.
 - No token, raw upstream claim bag, local role or permission is leaked through the generic session DTO.
 
-These invariants are owner-decided (10F), not implemented package behavior. The exact public signatures (names/types/results) remain subject to the compiled consumer sample and security review; the sample itself is not authorized by this record.
+These invariants are owner-decided (10F), not implemented package behavior.
+
+### 12.4 Frozen hook signatures — owner decision, 2026-12-12
+
+The compiled consumer sample (isolated POC branch, merged into `poc/openiddict-dotnet11`; CI #239 green on exact SHA `3210693a`, build + protocol-tests including the 15 sample hook tests + aspire-smoke) exercised both hooks. The owner then froze **only these hook signatures**; consumers may code against them:
+
+```csharp
+public sealed record AuthGatewayExternalIdentity(string Issuer, string Subject, string? SessionId);
+public enum LocalIdentityDenial { AccessDenied, ExplicitLinkRequired }
+public sealed record LocalIdentityResolution(bool IsAllowed, string? LocalUserId,
+    LocalIdentityDenial? Denial, string? DenialDetail); // Allow(...) / Deny(...)
+public interface ILocalIdentityProvisioner
+{
+    ValueTask<LocalIdentityResolution> ResolveOrProvisionAsync(
+        AuthGatewayExternalIdentity identity, CancellationToken cancellationToken);
+}
+
+public sealed record AccountLinkBinding(string LocalUserId, string SessionId);
+public sealed record AccountLinkTransaction(DateTimeOffset ExpiresAt); // token stays internal to the BFF
+public enum AccountLinkOutcome { Linked, UnknownOrReplayedTransaction, ExpiredTransaction,
+    SessionMismatch, IdentityAlreadyLinked }
+public interface IAccountLinkingService
+{
+    ValueTask<AccountLinkTransaction> BeginAsync(AccountLinkBinding binding, CancellationToken cancellationToken);
+    ValueTask<AccountLinkOutcome> CompleteAsync(string token, AccountLinkBinding currentBinding,
+        AuthGatewayExternalIdentity identity, CancellationToken cancellationToken);
+}
+```
+
+Frozen properties: `LocalUserId` is an opaque consumer-owned string; the external identity carries **no email** (email never links and is not a key); `SessionId` is the Auth-Gateway `sid`; denial is a closed enum plus optional detail; the linking transaction token is never exposed to the consumer (`BeginAsync` returns only expiry); `offline_access` is not requested by default (item 4).
+
+**Not frozen:** options shape, session DTO, hook registration API, endpoint routes/paths, DI lifetimes, credential-provider shape, template options and versioning/feed policy. Those freeze only after the browser linking-callback proof and the durable session store (item 9) are exercised. Freezing the hooks authorizes no package implementation or publication.
 
 ## 13. Decisions still open
 
-Principles 10A–10F are decided (section 0). Still open, pending the compiled consumer sample and later queue items:
+Principles 10A–10F are decided (section 0) and the hook signatures are frozen (section 12.4). Still open, pending the browser linking-callback proof, the durable session store and later queue items:
 
-- Exact public signatures: method/interface/DTO/option names and types, hook result types, DI lifetimes, route customization shape, session-projection API, credential-provider shape, template options, versioning/feed policy.
+- Non-hook public signatures: DTO/option names and types, hook registration API, DI lifetimes, route customization shape, session-projection API, credential-provider shape, template options, versioning/feed policy.
 - Whether the first package supports only confidential clients or also another server-side client authentication method.
 - Exact session idle/absolute lifetime values (within the item-4 central ceiling) and cookie SameSite defaults.
 - Data Protection key-management provider and ticket payload protection implementation (principles decided in item 9).
@@ -304,4 +335,4 @@ Principles 10A–10F are decided (section 0). Still open, pending the compiled c
 - Exact logout endpoint paths/DTOs (logout/revocation contract decided in item 9E/9F).
 - Whether BFF serves Blazor WASM assets or sits behind a same-origin reverse proxy.
 
-No package implementation, compiled sample, database schema, migration, public API freeze or NuGet publication is authorized by this record.
+No package implementation, database schema, migration, non-hook public API freeze or NuGet publication is authorized by this record.
