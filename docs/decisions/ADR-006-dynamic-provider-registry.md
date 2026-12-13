@@ -1,23 +1,26 @@
 # ADR-006 — Dynamic External Authentication Provider Registry
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
+- **Accepted:** 2026-12-12 (owner decision, item 7 of the Proposed-contracts review queue)
 
 ## Context
 
-Auth-Gateway initially federates with Google and GitHub, but must support adding providers such as Microsoft without requiring a code change for every new tenant or provider configuration. The administration UI should manage provider configuration dynamically.
+Auth-Gateway federates with upstream providers, but which providers are enabled is a usage/configuration decision, not a construction decision; no initial provider set is fixed by this ADR. Adding a provider instance (such as a Microsoft tenant) must not require a code change for every new tenant or provider configuration. The administration UI manages provider configuration dynamically.
 
 A naive generic form with a name, arbitrary endpoint and API key is insufficient for OIDC/OAuth federation and can create serious SSRF and credential-exfiltration vulnerabilities.
 
-## Decision proposal
+## Decision
 
 Introduce a data-driven external provider registry backed by code-defined protocol adapters.
 
-- Administrators manage provider instances through the Auth-Gateway administration UI.
+- Only Auth-Gateway administrators create, test, enable and disable global provider instances, through the Auth-Gateway administration UI. A consumer client's responsible manager only selects among globally enabled instances for that client's provider allowlist.
 - Each instance selects a supported protocol adapter, initially a generic OpenID Connect adapter.
 - OIDC configuration includes a trusted issuer/authority, optional validated metadata address, client ID, client secret, scopes and provider-specific options such as tenant.
 - Auth-Gateway generates the upstream callback URI and validates discovery metadata and issuer consistency.
-- Client secrets are write-only in UI/API and encrypted at rest using externally managed key material.
+- Client secrets are write-only in UI/API, encrypted at rest using externally managed key material, and rotatable without ever returning the old secret.
+- A provider instance must be tested successfully before it can be enabled; issuer/discovery destinations are validated against SSRF (HTTPS, private/metadata IP blocking, anti DNS-rebinding, no unsafe redirects) before any outbound call.
+- Disabling a provider blocks new sign-ins through it without deleting linked external identities. Deletion is allowed only when no linked identities depend on its issuer namespace; otherwise the instance is decommissioned with a retained tombstone.
 - The provider must be globally enabled and explicitly allowed for the downstream OIDC client before it appears in that client's sign-in experience.
 - Existing external identities remain keyed by stable issuer/provider namespace plus exact subject.
 - Provider configuration changes are audited and sensitive identity-namespace changes are treated as migrations.
@@ -52,4 +55,4 @@ A configuration for a protocol already supported by Auth-Gateway should be addab
 
 ## Validation required
 
-Before implementation, test the generic OIDC adapter against Google, GitHub (where applicable to its OIDC capabilities) and Microsoft Entra ID tenant scenarios. Add negative tests for issuer mismatch, malicious metadata endpoints, private-network destinations, redirects, DNS changes, secret leakage, invalid callbacks, provider/client policy bypass and concurrent provider disablement during sign-in.
+Before implementation, test the generic OIDC adapter against representative standards-compatible providers chosen at usage/configuration time (including tenant scenarios such as Microsoft Entra ID where supported). Add negative tests for issuer mismatch, malicious metadata endpoints, private-network destinations, redirects, DNS changes, secret leakage, invalid callbacks, provider/client policy bypass and concurrent provider disablement during sign-in.

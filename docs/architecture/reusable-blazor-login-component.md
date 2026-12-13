@@ -1,6 +1,6 @@
 # Reusable Blazor Login Component
 
-**Status:** Proposed architecture and package contract  
+**Status:** Presentation direction decided (owner decision 2026-12-12, item 7): optional component that only presents and initiates the hosted flow, with no provider-specific parameters; hosted login remains the default. Package distribution/API contract remains Proposed below. Not implemented.  
 **Date:** 2026-12-05  
 **Owner:** Auth-Gateway  
 **Applies to:** Blazor applications consuming Auth-Gateway
@@ -152,9 +152,9 @@ Do not create multiple packages before real reuse needs justify them. The first 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
 | BLAZOR-01 | Distribution | NuGet Razor Class Library owned by Auth-Gateway | Proposed |
-| BLAZOR-02 | Public component | `<AuthGateway />` with no provider-specific parameters | Proposed |
+| BLAZOR-02 | Public component | `<AuthGateway />` with no provider-specific parameters; only presents/initiates the flow | Decided (2026-12-12) |
 | BLAZOR-03 | Provider discovery | Runtime discovery intersected with consumer-configured provider keys and server-side client allowlist | Required invariant |
-| BLAZOR-04 | Initial providers | Google/GitHub are initial data/configuration, not component API constants | Proposed |
+| BLAZOR-04 | Enabled providers | No provider set is fixed; enabled providers are usage/configuration data, never component API constants | Decided (2026-12-12) |
 | BLAZOR-05 | Hosting compatibility | Verify WASM and Server separately | Open |
 | BLAZOR-06 | OIDC implementation | Standards-compliant Authorization Code + PKCE; no JS by default | Required constraint |
 | BLAZOR-07 | BFF consumers | Separate server-side integration; do not expose confidential auth-gateway to component | Proposed |
@@ -170,4 +170,4 @@ Before implementation:
 6. Add component tests, protocol/security tests and a sample consumer app.
 7. Publish no package until a working sample is validated.
 
-No component, NuGet package, OIDC client dependency or application code is created by this proposal.
+No component, NuGet package, OIDC client dependency or application code is created by this decision, and no implementation is authorized.

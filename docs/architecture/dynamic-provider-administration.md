@@ -1,6 +1,8 @@
 # Dynamic External Provider Administration
 
-**Status:** Proposed capability. No provider-management UI, persistence model or dynamic runtime registration is implemented yet.
+**Status:** Decided (owner decision 2026-12-12, item 7; [ADR-006](../decisions/ADR-006-dynamic-provider-registry.md) Accepted). No provider-management UI, persistence model or dynamic runtime registration is implemented yet; this decision authorizes no implementation.
+
+**Owner decisions recorded:** data-driven provider registration in the Auth-Gateway UI over code-defined protocol adapters (a genuinely new protocol requires reviewed adapter code); only administrators create/test/enable/disable global provider instances, while a client's responsible manager only manages that client's provider allowlist; provider secrets write-only, encrypted at rest, rotatable; test before enabling; anti-SSRF validation of issuer/discovery destinations; disabling blocks new sign-ins without deleting linked identities; deletion only with no linked identities, otherwise decommission/tombstone. Which providers are enabled is a usage decision; no initial provider set is fixed.
 
 ## 1. Goal
 
@@ -127,7 +129,7 @@ Adding a new provider configuration should not require a release when its protoc
 
 ## 8. Consumer application provider setup wizard
 
-The Auth-Gateway developer/administration experience should include a guided page for an authorized owner of a registered OIDC client. It displays the actual provider instances currently available to that client, lets the owner select the instances the application should offer, saves that selection as the server-side client allowlist, and generates a consumer-safe JSON configuration snippet. See [Consumer Application Provider Setup Wizard](consumer-provider-setup-wizard.md) for the proposed workflow, examples and security requirements.
+The Auth-Gateway developer/administration experience should include a guided page for an authorized owner of a registered OIDC client. It displays the actual provider instances currently available to that client, lets the owner select the instances the application should offer, saves that selection as the server-side client allowlist, and generates a consumer-safe JSON configuration snippet. See [Consumer Application Provider Setup Wizard](consumer-provider-setup-wizard.md) for the decided workflow, examples and security requirements.
 
 This is separate from global provider administration: Auth-Gateway administrators manage provider instances; consumer-client owners select among globally enabled instances for their own OIDC client. The generated JSON expresses the consumer's local presentation preference and never grants provider access by itself.
 
@@ -211,7 +213,7 @@ Avoid persisting arbitrary executable configuration or arbitrary callback URLs. 
 ## 13. Open decisions
 
 - Which OIDC capabilities and account types the first generic adapter must support.
-- Whether Microsoft Entra ID is the first additional provider after Google/GitHub.
+- Which providers are enabled, and in which order, is a usage/configuration decision (owner decision 2026-12-12); it is not decided here.
 - Whether Microsoft personal accounts, single-tenant organizations and multi-tenant organizations are supported.
 - Whether provider configuration is stored in PostgreSQL or a separate secret/configuration service.
 - Encryption/key-management implementation and rotation.
