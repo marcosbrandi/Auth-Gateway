@@ -707,11 +707,12 @@ public static class IssuerEndpoints
         {
             ClientGrantId = grant.Id,
             OpSessionId = session.Id,
-            State = RefreshFamilyState.Active,
-            // Absolute ceiling: rotation never extends past this instant,
-            // however often the token is refreshed (item 4).
-            AbsoluteExpiresAt = DateTimeOffset.UtcNow + RefreshAbsoluteLifetime
+            State = RefreshFamilyState.Active
         };
+        // Absolute ceiling: exactly the refresh lifetime from family
+        // creation; rotation never extends past this instant, however
+        // often the token is refreshed (item 4).
+        family.AbsoluteExpiresAt = family.CreatedAt + RefreshAbsoluteLifetime;
         db.RefreshTokenFamilies.Add(family);
         return family;
     }
