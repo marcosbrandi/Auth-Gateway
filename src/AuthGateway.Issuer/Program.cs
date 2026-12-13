@@ -38,7 +38,10 @@ builder.Services.AddOpenIddict()
         options.SetTokenEndpointUris("connect/token");
         options.SetUserInfoEndpointUris("connect/userinfo");
         options.SetEndSessionEndpointUris("connect/logout");
-        options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow();
+        // Refresh flow is enabled with token issuance in a later slice; enabling
+        // it now would make discovery advertise offline_access/refresh_token
+        // that this slice cannot issue (offline is off by default, item 4).
+        options.AllowAuthorizationCodeFlow();
         options.RequireProofKeyForCodeExchange();
         options.SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2));
         options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));
