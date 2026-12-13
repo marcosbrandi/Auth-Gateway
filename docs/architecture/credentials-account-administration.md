@@ -1,6 +1,6 @@
 # Auth-Gateway Account Registration and Administration
 
-**Status:** Bootstrap administrator and central administration responsibility accepted; open registration via upstream providers decided by the owner on 2026-12-12 (which providers are enabled is a usage decision, not a construction decision); registration/access policy (REG-01..09) decided by the owner on 2026-12-12 (item 6); detailed recovery and remaining operational policies remain Proposed/open. No implementation exists.
+**Status:** Bootstrap administrator and central administration responsibility accepted; open registration via upstream providers decided by the owner on 2026-12-12 (which providers are enabled is a usage decision, not a construction decision); registration/access policy (REG-01..09) decided by the owner on 2026-12-12 (item 6); account/linking security policy (item 8, including bootstrap proof, recovery ladder and audit retention) decided by the owner on 2026-12-12; remaining operational details remain Proposed/open. No implementation exists.
 
 ## 1. Purpose and boundary
 
@@ -29,7 +29,7 @@ The initial bootstrap is deliberately distinct from normal authentication:
 - Before the first administrator exists, Auth-Gateway may expose a temporary, tightly restricted setup flow.
 - The operator supplies the email configured for the bootstrap administrator. Auth-Gateway compares it with the configured value to identify the intended initial account.
 - This email comparison is **not authentication** and is not proof that the operator controls that mailbox. Knowledge of an email address alone must never grant an Administrator session.
-- The temporary setup flow must therefore be protected by a separate, one-time proof or a comparably strong operational restriction. The exact mechanism (for example, a one-time bootstrap secret supplied out-of-band, a one-shot administrative command, or a private management channel) remains an open security decision.
+- The temporary setup flow is protected by a **one-time bootstrap secret generated at installation and supplied out-of-band** (owner decision, 2026-12-12, 8F): single-use, expiring, and permanently dead after bootstrap completes. The email remains only an account locator, never proof.
 - The temporary setup flow provisions a stable central Account and grants the initial internal Administrator role. It then allows the administrator to configure at least one upstream provider and explicitly link an external identity by completing that provider's normal authorization flow.
 - The bootstrap is considered complete only after the initial administrator has a usable linked external identity and the system has atomically recorded completion. Normal federated authentication is then used for subsequent access.
 - No provider name, issuer or provider-specific credential is required in the bootstrap email configuration. Providers are configured through the normal Auth-Gateway administration model after the protected initial setup begins.
@@ -38,7 +38,7 @@ The initial bootstrap is deliberately distinct from normal authentication:
 
 The email is an **account locator**, not an identity key. The linked external identity is persisted using the trusted issuer/provider namespace plus the exact opaque subject. Do not auto-link an external identity merely because its email claim matches the bootstrap email, even if the provider marks that email as verified. The operator must complete the explicit linking ceremony while in the protected bootstrap setup flow.
 
-The exact appsettings key names and the bootstrap protection mechanism must be finalized before implementation. The existing bootstrap configuration contract is preserved conceptually; this proposal does not silently replace it with a provider-specific configuration.
+The exact appsettings key names must be finalized before implementation; the bootstrap protection mechanism is decided above (8F). The existing bootstrap configuration contract is preserved conceptually; this proposal does not silently replace it with a provider-specific configuration.
 
 ## 4. Internal Auth-Gateway roles
 
@@ -66,7 +66,7 @@ Controls:
 - Prevent removal/demotion/deactivation of the last active Administrator. A controlled recovery procedure is required if the last administrator is inaccessible.
 - Role changes do not alter external identity links or consumer-local profiles.
 
-The proposed step-up freshness, session revocation and audit controls are detailed in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md). Those operational recommendations remain unapproved until reviewed by the owner.
+Step-up freshness (5 minutes), proportional session revocation and audit controls are decided in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) (owner decisions, 2026-12-12, item 8).
 
 ## 6. Registration and account status
 
@@ -108,7 +108,7 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 
 - The Auth-Gateway portal authenticates through the same upstream provider federation as consumer identities.
 - The first administrator is identified by the configured bootstrap email; no upstream provider is required for initial setup.
-- Email comparison alone never authenticates the operator; a separate one-time proof or comparably strong operational restriction protects the temporary setup flow.
+- Email comparison alone never authenticates the operator; the one-time out-of-band bootstrap secret (8F) protects the temporary setup flow.
 - The initial administrator explicitly links a federated identity before bootstrap is considered complete.
 - Bootstrap is one-time, idempotent and does not reset role assignments or reopen on later restarts.
 - New accounts receive User, never Administrator, by default.
@@ -121,10 +121,9 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 ## 9. Open decisions
 
 - Remaining operational details of the decided registration/access policy (exact rate-limit values, verification/quarantine mechanics, invitation lifetimes, emergency-switch procedure).
-- Exact bootstrap protection mechanism (one-time out-of-band secret, one-shot command, private management channel or equivalent).
 - Exact appsettings key names, temporary setup session lifetime, completion marker and recovery procedure.
 - Exact first-admin external identity linking ceremony and required provider assurance.
 - Whether internal role model remains two roles or requires finer-grained administrative permissions later.
-- Exact step-up freshness, session revocation and role-change propagation semantics.
-- Last-administrator recovery and break-glass procedure.
-- Account suspension, deletion, retention and audit retention policies.
+- Operational details of the decided step-up/revocation/audit policy (exact event catalog, purge/anonymization mechanics).
+- Last-administrator break-glass procedure details (the break-glass requirement itself is decided, 8D).
+- Account deletion policy details (audit retention durations are decided, 8E).
