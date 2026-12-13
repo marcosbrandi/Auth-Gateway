@@ -1,0 +1,639 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using AuthGateway.Bff;
+using AuthGateway.Bff.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+[assembly: DoNotParallelize]
+
+namespace AuthGateway.Bff.Tests;
+
+[TestClass]
+public sealed class BffTests
+{
+    private const string ClientId = "dev-client";
+    private const string ClientSecret = "dev-client-secret-for-tests";
+    private const string DevPassword = "dev-password-for-tests";
+    private const string IssuerBase = "http://issuer.local";
+    private const string ConsumerBase = "http://consumer.local";
+
+    private sealed class TestHooks : ILocalIdentityProvisioner, IAccountLinkingService
+    {
+        public bool Deny { get; set; }
+        public int LinkCompletions { get; private set; }
+        private readonly Dictionary<(string, string), string> _users = new();
+        private readonly Dictionary<string, AccountLinkBinding> _pending = new();
+
+        public ValueTask<LocalIdentityResolution> ResolveOrProvisionAsync(
+            AuthGatewayExternalIdentity identity, CancellationToken cancellationToken)
+        {
+            if (Deny)
+            {
+                return ValueTask.FromResult(
+                    LocalIdentityResolution.Deny(LocalIdentityDenial.AccessDenied));
+            }
+
+            if (!_users.TryGetValue((identity.Issuer, identity.Subject), out var localUserId))
+            {
+                localUserId = $"local-user-{_users.Count + 1}";
+                _users[(identity.Issuer, identity.Subject)] = localUserId;
+            }
+
+            return ValueTask.FromResult(LocalIdentityResolution.Allow(localUserId));
+        }
+
+        public ValueTask<AccountLinkTransaction> BeginAsync(
+            AccountLinkBinding binding, CancellationToken cancellationToken)
+        {
+            _pending[binding.SessionId] = binding;
+            return ValueTask.FromResult(
+                new AccountLinkTransaction(DateTimeOffset.UtcNow + TimeSpan.FromMinutes(10)));
+        }
+
+        public ValueTask<AccountLinkOutcome> CompleteAsync(
+            string token, AccountLinkBinding currentBinding,
+            AuthGatewayExternalIdentity identity, CancellationToken cancellationToken)
+        {
+            LinkCompletions++;
+            if (!_pending.Remove(currentBinding.SessionId, out var pending) ||
+                !pending.Equals(currentBinding))
+            {
+                return ValueTask.FromResult(AccountLinkOutcome.SessionMismatch);
+            }
+
+            if (_users.TryGetValue((identity.Issuer, identity.Subject), out var existing) &&
+                existing != currentBinding.LocalUserId)
+            {
+                return ValueTask.FromResult(AccountLinkOutcome.IdentityAlreadyLinked);
+            }
+
+            _users[(identity.Issuer, identity.Subject)] = currentBinding.LocalUserId;
+            return ValueTask.FromResult(AccountLinkOutcome.Linked);
+        }
+    }
+
+    private sealed class CookieJarHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (Cookies.Count > 0)
+            {
+                request.Headers.TryAddWithoutValidation("Cookie",
+                    string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
+            }
+
+            var response = await base.SendAsync(request, cancellationToken);
+            if (response.Headers.TryGetValues("Set-Cookie", out var values))
+            {
+                foreach (var value in values)
+                {
+                    var pair = value.Split(';')[0];
+                    var parts = pair.Split('=', 2);
+                    if (parts.Length == 2)
+                    {
+                        if (parts[1].Length == 0)
+                        {
+                            Cookies.Remove(parts[0]);
+                        }
+                        else
+                        {
+                            Cookies[parts[0]] = parts[1];
+                        }
+                    }
+                }
+            }
+
+            return response;
+        }
+    }
+
+    private static WebApplicationFactory<Program> CreateIssuerFactory() =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseContentRoot(FindIssuerContentRoot());
+            builder.UseEnvironment("Development");
+            builder.UseSetting("Issuer:Uri", IssuerBase + "/");
+            builder.UseSetting("Issuer:DevelopmentAccountPassword", DevPassword);
+            builder.UseSetting("Issuer:DevelopmentClient:ClientId", ClientId);
+            builder.UseSetting("Issuer:DevelopmentClient:ClientSecret", ClientSecret);
+            builder.UseSetting("Issuer:DevelopmentClient:RedirectUri",
+                ConsumerBase + "/signin-oidc");
+            builder.UseSetting("Issuer:DevelopmentClient:PostLogoutRedirectUri",
+                ConsumerBase + "/signout-callback-oidc");
+            builder.UseSetting("Issuer:DevelopmentClient:OfflineAccessCredentialed", "true");
+        });
+
+    private static async Task<(WebApplication App, HttpClient Client, CookieJarHandler Jar)>
+        CreateConsumerAsync(
+            TestHooks hooks,
+            HttpMessageHandler backchannel,
+            Action<IServiceCollection> registerStore,
+            string authority = IssuerBase,
+            bool offline = false,
+            string? keyRingPath = null)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Development"
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<ILocalIdentityProvisioner>(hooks);
+        builder.Services.AddSingleton<IAccountLinkingService>(hooks);
+        registerStore(builder.Services);
+        builder.AddAuthGatewayBff(new AuthGatewayBffOptions
+        {
+            Authority = authority,
+            ClientId = ClientId,
+            ClientSecret = ClientSecret,
+            CookieName = "authgateway-bff.session",
+            Scopes = offline
+                ? ["openid", "profile", "offline_access"]
+                : ["openid", "profile"],
+            DataProtectionKeyRingPath = keyRingPath,
+            BackchannelHttpHandler = backchannel
+        });
+
+        var app = builder.Build();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapAuthGatewayBffEndpoints();
+        app.MapGet("/access-token", async (
+            HttpContext context, IAuthGatewayBffTokenService tokens) =>
+        {
+            var token = await tokens.GetAccessTokenAsync(context, context.RequestAborted);
+            return token is null ? Results.Unauthorized() : Results.Text(token);
+        }).RequireAuthorization();
+        await app.StartAsync();
+        var jar = new CookieJarHandler(app.GetTestServer().CreateHandler());
+        var client = new HttpClient(jar) { BaseAddress = new Uri(ConsumerBase) };
+        return (app, client, jar);
+    }
+
+    // Minimal browser: follows redirects between the two hosts, submits the
+    // issuer login and consent forms when they appear.
+    private static async Task<HttpResponseMessage> BrowseAsync(
+        HttpClient consumer, HttpClient issuer, string startUrl)
+    {
+        var url = startUrl;
+        var current = startUrl.StartsWith(IssuerBase, StringComparison.Ordinal)
+            ? issuer
+            : consumer;
+        for (var step = 0; step < 20; step++)
+        {
+            var response = await current.GetAsync(url);
+            if (response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found)
+            {
+                var location = response.Headers.Location!.IsAbsoluteUri ? response.Headers.Location.AbsoluteUri : response.Headers.Location.ToString();
+                var absolute = location.StartsWith("http", StringComparison.Ordinal)
+                    ? location
+                    : (current == consumer ? ConsumerBase : IssuerBase) + location;
+                current = absolute.StartsWith(IssuerBase, StringComparison.Ordinal)
+                    ? issuer
+                    : consumer;
+                url = absolute;
+                continue;
+            }
+
+            var body = await response.Content.ReadAsStringAsync();
+            if (body.Contains("name=\"password\"", StringComparison.Ordinal))
+            {
+                var fields = HiddenFields(body);
+                fields["username"] = "developer";
+                fields["password"] = DevPassword;
+                var post = await issuer.PostAsync(
+                    IssuerBase + "/login", new FormUrlEncodedContent(fields));
+                Assert.AreEqual(HttpStatusCode.Redirect, post.StatusCode,
+                    await post.Content.ReadAsStringAsync());
+                url = Absolute(post.Headers.Location!.ToString(), IssuerBase);
+                current = url.StartsWith(IssuerBase, StringComparison.Ordinal) ? issuer : consumer;
+                continue;
+            }
+
+            if (body.Contains("action=\"/consent\"", StringComparison.Ordinal))
+            {
+                var fields = HiddenFields(body);
+                fields["decision"] = "approve";
+                var post = await issuer.PostAsync(
+                    IssuerBase + "/consent", new FormUrlEncodedContent(fields));
+                Assert.AreEqual(HttpStatusCode.Redirect, post.StatusCode,
+                    await post.Content.ReadAsStringAsync());
+                url = Absolute(post.Headers.Location!.ToString(), IssuerBase);
+                current = url.StartsWith(IssuerBase, StringComparison.Ordinal) ? issuer : consumer;
+                continue;
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new AssertFailedException(
+                    $"404 at {url}: {body}");
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new AssertFailedException($"404 at {url}: {body}");
+            }
+
+            return response;
+        }
+
+        throw new AssertFailedException("Browser flow did not settle.");
+    }
+
+    private static string Absolute(string location, string baseAddress) =>
+        location.StartsWith("http", StringComparison.Ordinal)
+            ? location
+            : baseAddress + location;
+
+    private static Dictionary<string, string> HiddenFields(string html)
+    {
+        var fields = new Dictionary<string, string>();
+        foreach (Match match in Regex.Matches(html,
+                     "<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\""))
+        {
+            fields[match.Groups[1].Value] = WebUtility.HtmlDecode(match.Groups[2].Value);
+        }
+
+        return fields;
+    }
+
+    private static string FindIssuerContentRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = Path.Combine(directory.FullName, "src", "AuthGateway.Issuer");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Issuer content root not found.");
+    }
+
+    private static HttpClient IssuerClient(WebApplicationFactory<Program> factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = true,
+            BaseAddress = new Uri(IssuerBase)
+        });
+
+    private static async Task<string> CsrfTokenAsync(HttpClient consumer)
+    {
+        var json = await consumer.GetStringAsync(ConsumerBase + "/bff/csrf");
+        return JsonDocument.Parse(json).RootElement.GetProperty("requestToken").GetString()!;
+    }
+
+    [TestMethod]
+    public async Task FullLoginSessionCsrfLogoutAgainstRealIssuer()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var (app, consumer, jar) = await CreateConsumerAsync(
+            new TestHooks(), issuerFactory.Server.CreateHandler(),
+            services => services.AddAuthGatewayBffInMemoryStore());
+        await using var appScope = app;
+
+        var landing = await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+        Assert.AreEqual(HttpStatusCode.OK, landing.StatusCode,
+            await landing.Content.ReadAsStringAsync());
+
+        var session = JsonDocument.Parse(
+            await consumer.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+        Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
+        Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
+        Assert.IsFalse(session.TryGetProperty("accessToken", out _));
+
+        // Opaque handle only: no JWT reaches the browser.
+        Assert.IsTrue(jar.Cookies.TryGetValue("authgateway-bff.session", out var cookie));
+        Assert.IsFalse(cookie.Contains('.'), cookie);
+
+        var noCsrf = await consumer.PostAsync(ConsumerBase + "/bff/logout", null);
+        Assert.AreEqual(HttpStatusCode.BadRequest, noCsrf.StatusCode);
+
+        var request = new HttpRequestMessage(HttpMethod.Post, ConsumerBase + "/bff/logout");
+        request.Headers.Add("X-CSRF-TOKEN", await CsrfTokenAsync(consumer));
+        var logout = await consumer.SendAsync(request);
+        Assert.AreEqual(HttpStatusCode.NoContent, logout.StatusCode);
+
+        var after = JsonDocument.Parse(
+            await consumer.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+        Assert.IsFalse(after.GetProperty("authenticated").GetBoolean());
+    }
+
+    [TestMethod]
+    public async Task DurableSessionSurvivesConsumerRestart()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"bff-test-{Guid.NewGuid():N}"));
+        var database = Path.Combine(directory.FullName, "bff.db");
+        var keyRing = Path.Combine(directory.FullName, "keys");
+        void RegisterStore(IServiceCollection services) =>
+            services.AddAuthGatewayBffEntityFrameworkCore(
+                options => options.UseSqlite($"Data Source={database}"));
+
+        var hooks = new TestHooks();
+        var (app1, consumer1, jar1) = await CreateConsumerAsync(
+            hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
+            keyRingPath: keyRing);
+        var factory1 = app1.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory1.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        await BrowseAsync(consumer1, issuer, ConsumerBase + "/bff/login");
+        var cookie = jar1.Cookies["authgateway-bff.session"];
+        await app1.StopAsync();
+        await app1.DisposeAsync();
+
+        // Second host, same database + key ring: the session is still there.
+        var (app2, consumer2, jar2) = await CreateConsumerAsync(
+            hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
+            keyRingPath: keyRing);
+        await using var _ = app2;
+        jar2.Cookies["authgateway-bff.session"] = cookie;
+        var session = JsonDocument.Parse(
+            await consumer2.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+        Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
+        Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
+
+        // Payload at rest is protected: no JWT plaintext in the database file.
+        var bytes = await File.ReadAllBytesAsync(database);
+        Assert.IsFalse(Encoding.ASCII.GetString(bytes).Contains("eyJ", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task RefreshRotatesUnderLeaseAgainstRealIssuer()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), issuerFactory.Server.CreateHandler(),
+            services => services.AddAuthGatewayBffInMemoryStore(), offline: true);
+        await using var appScope = app;
+
+        await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+        var first = await consumer.GetStringAsync(ConsumerBase + "/access-token");
+        Assert.IsTrue(first.Length > 20);
+
+        // Force the stored access token to look expired, then refresh.
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        var protector = app.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("AuthGateway.Bff.SessionPayload.v1");
+        var record = await SingleSessionAsync(store);
+        var ticket = TicketSerializer.Default.Deserialize(
+            protector.Unprotect(record.ProtectedPayload))!;
+        var tokens = ticket.Properties.GetTokens().ToList();
+        tokens.RemoveAll(t => t.Name == "expires_at");
+        tokens.Add(new AuthenticationToken
+        {
+            Name = "expires_at",
+            Value = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("o")
+        });
+        ticket.Properties.StoreTokens(tokens);
+        Assert.IsTrue(await store.RenewSessionAsync(
+            record.HandleHash,
+            protector.Protect(TicketSerializer.Default.Serialize(ticket)),
+            DateTimeOffset.UtcNow, record.IdleExpiresAt, CancellationToken.None));
+
+        var second = await consumer.GetStringAsync(ConsumerBase + "/access-token");
+        Assert.AreNotEqual(first, second);
+        var session = JsonDocument.Parse(
+            await consumer.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+        Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
+    }
+
+    private static async Task<BffSessionRecord> SingleSessionAsync(IBffSessionStore store)
+    {
+        // The in-memory store has no enumeration API by design; reach the
+        // record through the lease-free path used by the test host below.
+        var field = typeof(InMemoryBffSessionStore).GetField(
+            "_sessions", System.Reflection.BindingFlags.NonPublic |
+                         System.Reflection.BindingFlags.Instance)!;
+        var sessions = (Dictionary<string, BffSessionRecord>)field.GetValue(store)!;
+        return await Task.FromResult(sessions.Values.Single());
+    }
+
+    [TestMethod]
+    public async Task LinkingPreservesOriginalSession()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var hooks = new TestHooks();
+        var (app, consumer, jar) = await CreateConsumerAsync(
+            hooks, issuerFactory.Server.CreateHandler(),
+            services => services.AddAuthGatewayBffInMemoryStore());
+        await using var appScope = app;
+
+        await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+        var cookieBefore = jar.Cookies["authgateway-bff.session"];
+
+        var start = new HttpRequestMessage(HttpMethod.Post, ConsumerBase + "/bff/link/start");
+        start.Headers.Add("X-CSRF-TOKEN", await CsrfTokenAsync(consumer));
+        var challenge = await consumer.SendAsync(start);
+        Assert.AreEqual(HttpStatusCode.Redirect, challenge.StatusCode);
+        var landing = await BrowseAsync(
+            consumer, issuer, challenge.Headers.Location!.AbsoluteUri);
+        var body = await landing.Content.ReadAsStringAsync();
+        StringAssert.Contains(body, "Linked");
+        Assert.AreEqual(1, hooks.LinkCompletions);
+        Assert.AreEqual(cookieBefore, jar.Cookies["authgateway-bff.session"]);
+    }
+
+    [TestMethod]
+    public async Task DeniedProvisioningIssuesNoSession()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var (app, consumer, jar) = await CreateConsumerAsync(
+            new TestHooks { Deny = true }, issuerFactory.Server.CreateHandler(),
+            services => services.AddAuthGatewayBffInMemoryStore());
+        await using var appScope = app;
+
+        try
+        {
+            await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+        }
+        catch (Exception)
+        {
+            // Remote failure surfaces as an error response/throw in the
+            // test host; the invariant is that no session was issued.
+        }
+
+        var session = JsonDocument.Parse(
+            await consumer.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+        Assert.IsFalse(session.GetProperty("authenticated").GetBoolean());
+        Assert.IsFalse(jar.Cookies.ContainsKey("authgateway-bff.session"));
+    }
+
+    [TestMethod]
+    public async Task BackchannelLogoutRevokesAndRejectsReplay()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
+        var authority = "https://issuer.example";
+        var handler = new StubAuthorityHandler(authority, key);
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            authority: authority);
+        await using var appScope = app;
+
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        await store.StoreSessionAsync(new BffSessionRecord
+        {
+            HandleHash = "handle-hash",
+            ClientId = ClientId,
+            Issuer = authority,
+            Subject = "subject-1",
+            SessionId = "sid-1",
+            LocalUserId = "local-user-1",
+            ProtectedPayload = [1, 2, 3],
+            CreatedAt = DateTimeOffset.UtcNow,
+            LastUsedAt = DateTimeOffset.UtcNow,
+            IdleExpiresAt = DateTimeOffset.UtcNow + TimeSpan.FromHours(1),
+            AbsoluteExpiresAt = DateTimeOffset.UtcNow + TimeSpan.FromDays(1)
+        }, CancellationToken.None);
+
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = authority,
+            Audience = ClientId,
+            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = "subject-1",
+                ["sid"] = "sid-1",
+                ["jti"] = "logout-1",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object>()
+                }
+            },
+            Expires = DateTime.UtcNow + TimeSpan.FromMinutes(2)
+        });
+
+        var form = new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["logout_token"] = token });
+        var first = await consumer.PostAsync(ConsumerBase + "/bff/backchannel-logout", form);
+        Assert.AreEqual(HttpStatusCode.OK, first.StatusCode,
+            await first.Content.ReadAsStringAsync());
+        var record = await store.RetrieveSessionAsync("handle-hash", CancellationToken.None);
+        Assert.IsTrue(record!.Revoked);
+
+        var replay = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string> { ["logout_token"] = token }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, replay.StatusCode);
+    }
+
+    private sealed class StubAuthorityHandler(string authority, RsaSecurityKey key)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            string json;
+            if (url.Contains(".well-known/openid-configuration", StringComparison.Ordinal))
+            {
+                json = JsonSerializer.Serialize(new Dictionary<string, object>
+                {
+                    ["issuer"] = authority,
+                    ["authorization_endpoint"] = authority + "/connect/authorize",
+                    ["token_endpoint"] = authority + "/connect/token",
+                    ["jwks_uri"] = authority + "/.well-known/jwks"
+                });
+            }
+            else
+            {
+                var parameters = key.Rsa!.ExportParameters(false);
+                json = JsonSerializer.Serialize(new
+                {
+                    keys = new[]
+                    {
+                        new Dictionary<string, string>
+                        {
+                            ["kty"] = "RSA",
+                            ["kid"] = key.KeyId,
+                            ["use"] = "sig",
+                            ["alg"] = "RS256",
+                            ["n"] = Base64UrlEncoder.Encode(parameters.Modulus!),
+                            ["e"] = Base64UrlEncoder.Encode(parameters.Exponent!)
+                        }
+                    }
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    [TestMethod]
+    public void ProductionWithoutKeyRingFailsClosed()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Production"
+        });
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            builder.AddAuthGatewayBff(new AuthGatewayBffOptions
+            {
+                Authority = "https://identity.example",
+                ClientId = ClientId,
+                ClientSecret = ClientSecret
+            }));
+    }
+
+    [TestMethod]
+    public async Task InMemoryStoreOutsideDevelopmentFailsClosed()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Production"
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton(new TestHooks());
+        builder.Services.AddAuthGatewayBffHooks<TestHooks>(ServiceLifetime.Singleton);
+        builder.Services.AddAuthGatewayBffInMemoryStore();
+        builder.AddAuthGatewayBff(new AuthGatewayBffOptions
+        {
+            Authority = "https://identity.example",
+            ClientId = ClientId,
+            ClientSecret = ClientSecret,
+            DataProtectionKeyRingPath = Path.GetTempPath()
+        });
+        var app = builder.Build();
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => app.StartAsync());
+    }
+}
