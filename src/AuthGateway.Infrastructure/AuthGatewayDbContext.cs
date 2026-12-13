@@ -64,16 +64,23 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
             table = table.EndsWith("y", StringComparison.Ordinal) ? table[..^1] + "ies" : table + "s";
             var builder = modelBuilder.Entity(entityType.ClrType);
             var enumProperties = entityType.GetProperties().Where(p => p.ClrType.IsEnum).ToList();
-            builder.ToTable(table, tableBuilder =>
+            if (Database.IsRelational())
             {
-                foreach (var enumProperty in enumProperties)
+                builder.ToTable(table, tableBuilder =>
                 {
-                    var values = string.Join(", ", Enum.GetValues(enumProperty.ClrType).Cast<object>().Select(v => Convert.ToInt32(v)));
-                    tableBuilder.HasCheckConstraint(
-                        $"ck_{table}_{ToSnakeCase(enumProperty.Name)}",
-                        $"\"{ToSnakeCase(enumProperty.Name)}\" IN ({values})");
-                }
-            });
+                    foreach (var enumProperty in enumProperties)
+                    {
+                        var values = string.Join(", ", Enum.GetValues(enumProperty.ClrType).Cast<object>().Select(v => Convert.ToInt32(v)));
+                        tableBuilder.HasCheckConstraint(
+                            $"ck_{table}_{ToSnakeCase(enumProperty.Name)}",
+                            $"\"{ToSnakeCase(enumProperty.Name)}\" IN ({values})");
+                    }
+                });
+            }
+            else
+            {
+                builder.ToTable(table);
+            }
             foreach (var property in entityType.GetProperties().ToList())
             {
                 var propertyBuilder = builder.Property(property.Name);
@@ -128,9 +135,12 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
         modelBuilder.Entity<Provider>().HasIndex(e => e.ProviderKey).IsUnique();
         // Unique only while linked/active: after unlink + tombstone expiry the
         // same external identity may be linked again through the controlled flow.
-        modelBuilder.Entity<ExternalIdentity>()
-            .HasIndex(e => new { e.IssuerNamespace, e.ExactSubject }).IsUnique()
-            .HasFilter("\"state\" <> 2");
+        var externalIdentityIndex = modelBuilder.Entity<ExternalIdentity>()
+            .HasIndex(e => new { e.IssuerNamespace, e.ExactSubject }).IsUnique();
+        if (Database.IsRelational())
+        {
+            externalIdentityIndex.HasFilter("\"state\" <> 2");
+        }
         modelBuilder.Entity<OidcClient>().HasIndex(e => e.ClientId).IsUnique();
         modelBuilder.Entity<ClientRedirectUri>().HasIndex(e => new { e.OidcClientId, e.Kind, e.ExactUri }).IsUnique();
         modelBuilder.Entity<ClientProviderPolicy>().HasIndex(e => new { e.OidcClientId, e.ProviderId }).IsUnique();
