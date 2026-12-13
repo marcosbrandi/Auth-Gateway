@@ -1,10 +1,21 @@
 # Auth-Gateway Logical Persistence Model and Transaction Invariants
 
-**Status:** Proposed logical model; owner approval required before physical schema or implementation.
-**Date:** 2026-12-05
+**Status:** Logical model decided by the owner on 2026-12-12 (item 11, decisions 11A–11F below). Physical schema, table/column names, ORM mappings and migrations are **not** approved and require a separate owner decision.
+**Date:** 2026-12-05; owner decisions registered 2026-12-12
 **Scope:** Auth-Gateway identity, OIDC authorization, OP sessions, grants, refresh rotation, consent and revocation persistence.
 
 This document defines logical records, relationships, uniqueness expectations and transaction boundaries. It is independent of ORM, database provider, table naming, migrations and the selected OIDC server library. It does not authorize implementation.
+
+## Owner decisions (item 11, 2026-12-12)
+
+Decided one by one by the owner; this section prevails over any older proposal wording below, which is retained as rationale.
+
+- **11A — Aggregate inventory and invariants approved as proposed.** Account, ExternalIdentity (with link events and tombstone), Provider, OidcClient and its policies, ClientAssignment, UserConsent (with events), OpSession, AuthenticationEvent (with dependencies), AuthorizationTransaction/Code, ClientGrant, RefreshTokenFamily/Token, RevocationEvent, LogoutDelivery (with attempts) and SecurityAuditEvent/Outbox are distinct logical records with the uniqueness rules and irreversible terminal states in sections 2, 4 and 7. This approves which facts exist, not any table, column or migration.
+- **11B — Single grant per user+client, separate refresh families.** There is one logical ClientGrant per (Account, Client), reused across logins; revoking it cuts all access at once and a new sensitive scope consents and expands the same grant (item 4, FLOW-04). Refresh-token families are separate per OP session/resource context and hang off that single grant, so a compromised refresh kills only its family. This reconciles and supersedes the older proposal below of one grant per (Account, Client, OP session, resource).
+- **11C — OpenIddict boundary.** OpenIddict (selected in item 2) owns only its protocol artifacts (codes, tokens, internal authorizations) through its supported stores. Account, ExternalIdentity, OpSession, ClientGrant, UserConsent, revocation and audit are Auth-Gateway-owned aggregates. State is not duplicated between the library stores and the owned aggregates; where both reference the same fact, one side is authoritative and the other holds only a reference.
+- **11D — Secret protection.** Authorization codes and refresh tokens persist only as keyed hashes; client secrets persist only as one-way verifiers; upstream provider secrets are write-only and encrypted at rest; signing keys live outside the database in protected key storage; the Logout Token used for delivery retries is one stable signed token persisted encrypted until delivery completes (never regenerated with a new `jti` per retry, never logged). A database dump alone must not yield a usable credential.
+- **11E — Transaction invariants approved as proposed** (section 5): concurrent first sign-in resolves to one Account/identity; code redemption has exactly one winner; refresh rotation is atomic; unlink/disable revokes dependent sessions/grants and enqueues logout delivery in the same transaction; central revocation and its outbox/delivery records commit atomically, independent of consumer availability.
+- **11F — Audit and assurance.** Security audit events are append-only and immutable (retention per item 8E: security/administration events 2 years, access logs 1 year). Step-up assurance is bound to the identity/provider evidence that proved it (AuthenticationEventDependency); if that evidence is revoked (unlink/disable/compromised provider), the assurance no longer counts and critical actions fail closed until fresh step-up.
 
 ## 1. Persistence principles
 
@@ -69,9 +80,9 @@ Consent is not ClientAssignment, and neither is ClientGrant. All three checks re
 | AuthenticationEventDependency | Authentication event ID, identity/provider evidence ID, contribution/purpose | Records identity/provider evidence contributing to current assurance, enabling safe response to unlink/disable. |
 | OpSessionAssurance | OP session ID, current assurance projection, source event(s), evaluated-at | Derived/current view only; event history remains authoritative. Step-up does not change Account sub. |
 
-One Account may have many OP sessions. Each OP session has one Account and one unique sid. One OP session may authorize multiple OIDC clients. Step-up within the same active session preserves sid under the proposed policy, while appending a new AuthenticationEvent. A new browser/device or terminated session receives a new sid.
+One Account may have many OP sessions. Each OP session has one Account and one unique sid. One OP session may authorize multiple OIDC clients. Step-up within the same active session preserves sid (item 4, FLOW-11), while appending a new AuthenticationEvent. A new browser/device or terminated session receives a new sid.
 
-Assurance aggregation and identity-dependency semantics remain Proposed. Do not infer current assurance from the Account's currently linked identities.
+Assurance dependency semantics decided 2026-12-12 (11F): step-up assurance is bound to its identity/provider evidence and fails closed if that evidence is revoked. Do not infer current assurance from the Account's currently linked identities.
 
 ### 2.5 Authorization transactions and authorization codes
 
@@ -90,14 +101,14 @@ An authorization code is single-use and bound to exact client, redirect URI, PKC
 
 | Record | Important attributes | Relationships / invariants |
 |---|---|---|
-| ClientGrant | Account ID, Client ID, OP session ID, resource/audience, approved scope ceiling, consent/policy references, authorization version, state, created/expiry/revoked timestamps | Central authorization for one client/resource context under one OP session. No consumer business roles. |
-| RefreshTokenFamily | Grant ID, state, created/last-rotated/idle-expiry/absolute-expiry/revoked timestamps, rotation version | Exactly one relevant grant per family. Cannot outlive grant, OP session or applicable policy. |
+| ClientGrant | Account ID, Client ID, approved scope ceiling, consent/policy references, authorization version, state, created/expiry/revoked timestamps | Single logical grant per (Account, Client) (11B). No consumer business roles. |
+| RefreshTokenFamily | Grant ID, OP session ID, resource/audience, state, created/last-rotated/idle-expiry/absolute-expiry/revoked timestamps, rotation version | Separate family per OP session/resource context under the single grant (11B). Cannot outlive grant, OP session or applicable policy. |
 | RefreshToken | Family ID, keyed token hash, issued/expiry/consumed/revoked timestamps, replacement token reference, client binding metadata | High-entropy opaque token; hash unique. One active token per family under rotation policy. Never persist raw token. |
 | GrantScope | Grant ID, resource/audience, scope value or immutable scope-set version | Enforces least privilege and prevents refresh from broadening original authorization. |
 
-Initial cardinality proposal: one ClientGrant per (Account, Client, OP session, resource/audience authorization context); one RefreshTokenFamily per ClientGrant; multiple rotated RefreshToken records in one family. Different OP sessions/devices produce separate grants and families. Repeated authorization under the same context reuses a compatible active grant rather than creating unbounded duplicates.
+Cardinality decided 2026-12-12 (11B): one logical ClientGrant per (Account, Client); separate RefreshTokenFamily records per OP session/resource context under that grant; multiple rotated RefreshToken records in one family. Different OP sessions/devices produce separate families, not separate grants. Repeated authorization reuses the single grant rather than creating duplicates. The earlier proposal of one grant per (Account, Client, OP session, resource) is superseded.
 
-For the initial design, prefer one resource/audience per ClientGrant. This reduces cross-resource privilege coupling and makes scope ceilings and revocation easier to reason about. If a client needs multiple APIs, issue separate grants/families per resource unless the selected library and owner-approved policy justify a multi-resource grant. This is a recommendation, not an accepted constraint.
+Resource/audience separation lives at the family level: a family is bound to one resource/audience context, so refresh cannot broaden beyond its original ceiling. A client needing multiple APIs gets separate families per resource under the same grant.
 
 A scope expansion must not be minted by an old refresh token. It requires new consent/policy evaluation and a new authorization version; supersede or rotate the family so tokens issued under the prior ceiling cannot restore broader permissions. A reduction must block future issuance immediately; residual access-token validity follows the selected resource-server revocation strategy.
 
@@ -136,8 +147,8 @@ Audit decisions and outcomes: authentication success/failure, identity link/unli
 - Account 1 — N ClientAssignment; OidcClient 1 — N ClientAssignment
 - Account 1 — N UserConsent; OidcClient 1 — N UserConsent
 - Account 1 — N ClientGrant; OidcClient 1 — N ClientGrant
-- OpSession 1 — N ClientGrant
-- ClientGrant 1 — N RefreshTokenFamily (initial policy expects one active family; history may retain superseded families)
+- OpSession 1 — N RefreshTokenFamily (through the single Account+Client grant)
+- ClientGrant 1 — N RefreshTokenFamily (separate families per OP session/resource; history may retain superseded families)
 - RefreshTokenFamily 1 — N RefreshToken
 - AuthorizationTransaction 1 — 0..1 AuthorizationCode
 - RevocationEvent 1 — N LogoutDelivery
@@ -155,7 +166,7 @@ Client registration owns policy records and exact redirect/logout endpoints. Con
 6. Consent lookup is scoped by (Account, Client, resource, policy version) and distinguishes scope sets/status; never use an Account-wide consent boolean.
 7. OpSession.sid unique within issuer and never reused.
 8. Authorization code hash unique, short-lived and can transition to redeemed exactly once.
-9. ClientGrant belongs to exactly one Account, one client, one OP session and (initial proposal) one resource/audience.
+9. ClientGrant belongs to exactly one Account and one client (11B); each RefreshTokenFamily belongs to that grant and one OP session/resource context.
 10. Refresh-token hash unique; at most one active token per family; consumed token cannot be consumed again.
 11. Grant, family and token expiry/revocation are monotonic: revoked/expired records cannot become active through refresh or retry.
 12. LogoutDelivery is unique for its revocation event, receiving client and target scope; duplicate event processing must not create unbounded duplicate deliveries.
@@ -228,33 +239,29 @@ Do not rely on generic IsActive as the entire lifecycle. Each aggregate defines 
 
 Exact state names and transition mechanics are implementation choices. The irreversible security properties are the invariant.
 
-## 8. Open decisions before physical schema
+## 8. Decision status before physical schema
 
 | ID | Decision | Initial recommendation | Status |
 |---|---|---|---|
-| DATA-01 | Physical database/provider and transaction capabilities | Select after shared infrastructure architecture; model requires strong relational constraints and atomic transactions | Open |
-| DATA-02 | OIDC library ownership of protocol persistence | Prefer library-supported stores for protocol artifacts; avoid duplicate authorization-code/session state | Open |
-| DATA-03 | Grant cardinality across multiple resources | One resource/audience per grant initially | Proposed |
+| DATA-01 | Physical database/provider and transaction capabilities | Model requires strong relational constraints and atomic transactions; provider selection stays with the physical-schema decision | Open (physical) |
+| DATA-02 | OIDC library ownership of protocol persistence | OpenIddict owns protocol artifacts; Auth-Gateway owns account/identity/session/grant/consent/revocation/audit aggregates; no duplicated state (11C) | Decided 2026-12-12 |
+| DATA-03 | Grant cardinality across multiple resources | Single grant per user+client; separate refresh families per OP session/resource (11B) | Decided 2026-12-12 |
 | DATA-04 | Scope-set representation | Canonical immutable scope-set snapshot plus queryable normalized values | Open |
-| DATA-05 | External identity tombstone representation and retention | Reserve (issuer, subject) while tombstone retained; protect identifier at rest | Proposed |
-| DATA-06 | Logout delivery retry payload | Persist one stable signed token encrypted or another documented stable-jti strategy | Open |
-| DATA-07 | Audit retention and tamper evidence | Append-only security events with restricted access and explicit retention | Open |
-| DATA-08 | Idempotent refresh retry extension | Do not implement initially; reauthorize after lost response unless availability case justifies extension | Proposed |
-| DATA-09 | Token revocation strategy | Short-lived JWTs for ordinary APIs; online check for immediate-revocation operations if required | Open |
-| DATA-10 | Assurance dependency aggregation | Preserve immutable events and explicit identity/provider dependencies; fail closed if evidence is revoked | Proposed |
+| DATA-05 | External identity tombstone representation and retention | Non-authenticating tombstone retained 1 year (item 8C); reserve (issuer, subject) while retained; protect identifier at rest. Physical representation stays open | Decided (retention); representation open |
+| DATA-06 | Logout delivery retry payload | Persist one stable signed Logout Token encrypted until delivery completes (11D) | Decided 2026-12-12 |
+| DATA-07 | Audit retention and tamper evidence | Append-only immutable events; security/administration 2 years, access logs 1 year (items 8E, 11F). Tamper-evidence mechanics stay open | Decided (retention); mechanics open |
+| DATA-08 | Idempotent refresh retry extension | No grace window and no custom idempotency extension; lost response means reauthentication (items 4, 9C) | Decided 2026-12-12 |
+| DATA-09 | Token revocation strategy | JWT access token of 5 minutes with accepted residual validity (item 4); online check only if a future operation requires immediate revocation | Decided 2026-12-12 |
+| DATA-10 | Assurance dependency aggregation | Immutable events with explicit identity/provider dependencies; step-up fails closed if its evidence is revoked (11F) | Decided 2026-12-12 |
 
 ## 9. Implementation gates
 
-Do not create physical entities, ORM configurations, migrations, indexes or production stores until:
+The logical model is decided (item 11); that does not authorize physical implementation. Do not create physical entities, ORM configurations, migrations, indexes or production stores until the owner separately authorizes the physical schema, with at least:
 
-1. Owner approves logical lifecycle and key policies.
-2. OIDC library and its persistence ownership are selected and validated in a disposable POC.
-3. Database/provider is selected with verified transaction, locking, unique-index and concurrency semantics.
-4. Grant/resource cardinality, consent representation and policy-version invalidation are approved.
-5. Refresh rotation, replay response and lost-response recovery are approved.
-6. Logout delivery, retry, acknowledgement and stable token/replay semantics are approved.
-7. Retention, encryption/key management and audit access policies are defined.
-8. Tests are designed for concurrent first identity creation, code redemption, refresh rotation, identity unlink, policy revocation and duplicate notification delivery.
+1. Database/provider selected with verified transaction, locking, unique-index and concurrency semantics (DATA-01).
+2. Consent scope-set representation (DATA-04) and policy-version invalidation defined.
+3. Tombstone physical representation, audit tamper-evidence mechanics and key-management implementation defined.
+4. Tests designed for concurrent first identity creation, code redemption, refresh rotation, identity unlink, policy revocation and duplicate notification delivery.
 
 ## References
 
