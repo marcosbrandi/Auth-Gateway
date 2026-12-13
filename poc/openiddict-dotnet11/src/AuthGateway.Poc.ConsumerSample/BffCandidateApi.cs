@@ -298,7 +298,7 @@ public static class AuthGatewayBffCandidateExtensions
                 oidc.Events.OnRedirectToIdentityProvider = context =>
                 {
                     // Linking always re-authenticates the identity being linked.
-                    if (context.Properties.Items.ContainsKey(LinkTransactionItem))
+                    if (context.Properties?.Items.ContainsKey(LinkTransactionItem) == true)
                     {
                         context.ProtocolMessage.Prompt = "login";
                     }
@@ -318,7 +318,7 @@ public static class AuthGatewayBffCandidateExtensions
                     // A linking callback must not provision or replace the
                     // original local session; completion happens in
                     // OnTicketReceived without issuing a new cookie.
-                    if (context.Properties.Items.ContainsKey(LinkTransactionItem))
+                    if (context.Properties?.Items.ContainsKey(LinkTransactionItem) == true)
                     {
                         return;
                     }
@@ -342,7 +342,8 @@ public static class AuthGatewayBffCandidateExtensions
 
                 oidc.Events.OnTicketReceived = async context =>
                 {
-                    if (!context.Properties.Items.TryGetValue(LinkTransactionItem, out var token) ||
+                    if (context.Properties is null ||
+                        !context.Properties.Items.TryGetValue(LinkTransactionItem, out var token) ||
                         string.IsNullOrWhiteSpace(token))
                     {
                         return;

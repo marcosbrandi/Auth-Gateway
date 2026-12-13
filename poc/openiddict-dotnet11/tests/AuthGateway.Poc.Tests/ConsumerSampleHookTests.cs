@@ -241,6 +241,6 @@ public sealed class ConsumerSampleHookTests
             ClientSecret = string.Empty
         };
 
-        Assert.ThrowsException<InvalidOperationException>(() => options.Validate(isDevelopment: false));
+        Assert.ThrowsExactly<InvalidOperationException>(() => options.Validate(isDevelopment: false));
     }
 }
