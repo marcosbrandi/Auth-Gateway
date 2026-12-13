@@ -45,7 +45,7 @@ public sealed class IssuerTests
         Assert.IsTrue(document.RootElement.GetProperty("keys").GetArrayLength() >= 1);
     }
 
-    [TestMethod, Ignore("diagnostics")]
+    [TestMethod]
     public async Task LoginPage_IsEnglishAndHealthIsOk()
     {
         using var factory = CreateFactory();
