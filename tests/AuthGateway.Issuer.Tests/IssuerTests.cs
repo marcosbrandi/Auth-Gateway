@@ -129,7 +129,13 @@ public sealed class IssuerTests
                 Assert.AreEqual(column.ToLowerInvariant(), column, $"{entityType.ClrType.Name}.{property.Name}");
             }
         }
-        var grant = db.Model.FindEntityType(typeof(ClientGrant))!;
+        // xmin/check constraints/partial indexes are relational-only model
+        // configuration; prove them on the Npgsql model without connecting.
+        var relationalOptions = new DbContextOptionsBuilder<AuthGatewayDbContext>()
+            .UseNpgsql("Host=localhost;Database=model-only")
+            .Options;
+        using var relationalDb = new AuthGatewayDbContext(relationalOptions);
+        var grant = relationalDb.Model.FindEntityType(typeof(ClientGrant))!;
         Assert.IsTrue(grant.GetProperties().Any(p => p.Name == "xmin" && p.IsConcurrencyToken));
     }
 
