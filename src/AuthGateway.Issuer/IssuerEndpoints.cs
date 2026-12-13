@@ -18,10 +18,17 @@ namespace AuthGateway.Issuer;
 /// providers land), authorize with central session + single grant + consent
 /// for sensitive scopes, token (code + refresh rotation), userinfo and
 /// RP-initiated logout with confirmation. Decisions: items 4, 5, 8, 9, 11.
+///
+/// Refresh tokens are issued only with offline_access (credentialed client
+/// + consent, item 4). Session renewal inside the central ceiling happens
+/// through silent SSO (prompt=none authorize), not through a session-bound
+/// refresh token; the token handler still rejects a non-offline refresh
+/// whose central session ended, as defense in depth.
 /// </summary>
 public static class IssuerEndpoints
 {
     private static readonly string[] SensitiveScopes = [Scopes.OfflineAccess];
+    private static readonly TimeSpan RefreshAbsoluteLifetime = TimeSpan.FromDays(7);
 
     public static void MapIssuerEndpoints(
         this WebApplication app, IssuerOptions options, bool isDevelopment)
@@ -31,7 +38,7 @@ public static class IssuerEndpoints
                 isDevelopment && options.DevelopmentAccountConfigured));
 
         app.MapPost("/login", async (HttpContext context, AuthGatewayDbContext db,
-            IAntiforgery antiforgery, CancellationToken cancellationToken) =>
+            IAntiforgery antiforgery, AttemptLimiter limiter, CancellationToken cancellationToken) =>
         {
             if (!isDevelopment || !options.DevelopmentAccountConfigured)
             {
@@ -45,6 +52,16 @@ public static class IssuerEndpoints
             var returnUrl = SafeReturnUrl(form["returnUrl"].FirstOrDefault());
             var username = form["username"].FirstOrDefault() ?? string.Empty;
             var password = form["password"].FirstOrDefault() ?? string.Empty;
+            // Credential attempts are limited per account + IP, not just per
+            // IP, so one account cannot be sprayed from a shared address.
+            if (!limiter.TryAcquire(
+                    $"login:{ClientIp(context)}:{username.ToLowerInvariant()}",
+                    limit: 10, TimeSpan.FromMinutes(1)))
+            {
+                SecurityAudit.Record(db, "sign-in", "rate-limited", actor: username);
+                await db.SaveChangesAsync(cancellationToken);
+                return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+            }
             var expectedUsername = string.IsNullOrWhiteSpace(options.DevelopmentAccountUsername)
                 ? "developer"
                 : options.DevelopmentAccountUsername;
@@ -55,6 +72,8 @@ public static class IssuerEndpoints
                 SHA256.HashData(Encoding.UTF8.GetBytes(options.DevelopmentAccountPassword!)));
             if (!usernameOk || !passwordOk)
             {
+                SecurityAudit.Record(db, "sign-in", "failed", actor: username);
+                await db.SaveChangesAsync(cancellationToken);
                 return HtmlPages.SignIn(context, returnUrl, true, "Invalid username or password.");
             }
 
@@ -64,13 +83,45 @@ public static class IssuerEndpoints
             {
                 account = new Account { Subject = subject, Status = AccountStatus.Active };
                 db.Accounts.Add(account);
-                await db.SaveChangesAsync(cancellationToken);
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException)
+                {
+                    // Concurrent first sign-in created the account (item 11E).
+                    db.ChangeTracker.Clear();
+                    account = await db.Accounts.SingleAsync(a => a.Subject == subject, cancellationToken);
+                }
             }
             if (account.Status != AccountStatus.Active)
             {
+                SecurityAudit.Record(db, "sign-in", "account-not-active",
+                    accountId: account.Id, actor: subject);
+                await db.SaveChangesAsync(cancellationToken);
                 return HtmlPages.SignIn(context, returnUrl, true, "This account is not active.");
             }
+            // A fresh sign-in in this browser replaces its previous central
+            // session (fixation hygiene); other browsers keep theirs.
+            var previous = await context.AuthenticateAsync(CentralSession.Scheme);
+            var previousSessionId = previous.Principal?.FindFirstValue("sid");
+            if (!string.IsNullOrEmpty(previousSessionId))
+            {
+                var previousHash = CentralSession.Hash(previousSessionId);
+                var previousSession = await db.OpSessions.SingleOrDefaultAsync(
+                    s => s.SessionIdHash == previousHash && s.State == OpSessionState.Active,
+                    cancellationToken);
+                if (previousSession is not null && previousSession.AccountId == account.Id)
+                {
+                    previousSession.State = OpSessionState.Revoked;
+                    previousSession.TerminatedAt = DateTimeOffset.UtcNow;
+                }
+            }
             var (_, session, sessionId) = await CentralSession.CreateAsync(db, account, cancellationToken);
+            SecurityAudit.Record(db, "sign-in", "success",
+                accountId: account.Id, actor: subject, targetType: "op-session",
+                targetId: session.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
             await context.SignInAsync(
                 CentralSession.Scheme,
                 CentralSession.PrincipalFor(account, session, sessionId, expectedUsername),
@@ -100,6 +151,7 @@ public static class IssuerEndpoints
         var request = context.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
         var scopes = request.GetScopes().ToArray();
+        var prompt = request.Prompt?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
 
         var client = await db.OidcClients.AsNoTracking()
             .SingleOrDefaultAsync(c => c.ClientId == request.ClientId, cancellationToken);
@@ -116,40 +168,53 @@ public static class IssuerEndpoints
         }
 
         var resolved = await CentralSession.ResolveAsync(context, db, cancellationToken);
-        var prompt = request.Prompt?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
-        if (resolved is null || prompt.Contains("login"))
+        var maxAgeExceeded = resolved is not null && request.MaxAge is { } maxAge &&
+            (DateTimeOffset.UtcNow - resolved.Value.Session.AuthenticatedAt).TotalSeconds > maxAge;
+        if (resolved is null || prompt.Contains("login") || maxAgeExceeded)
         {
             if (prompt.Contains("none"))
             {
                 return AuthorizeError(request, Errors.LoginRequired, "Sign-in is required.");
             }
-            var returnUrl = await CurrentAuthorizeUrlAsync(context, stripPromptLogin: prompt.Contains("login"));
+            // prompt=login and max_age are consumed by the fresh sign-in;
+            // keeping them in the return URL would loop forever.
+            var returnUrl = await CurrentAuthorizeUrlAsync(context,
+                stripPromptLogin: prompt.Contains("login"), stripMaxAge: maxAgeExceeded);
             return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
         }
         var (account, session, sessionId) = resolved.Value;
 
-        // Per-client access (item 6): a client with assignments is closed;
-        // an account without an active assignment gains nothing by signing in.
-        var hasAssignments = await db.ClientAssignments.AnyAsync(
-            a => a.OidcClientId == client.Id, cancellationToken);
-        if (hasAssignments && !await db.ClientAssignments.AnyAsync(
-                a => a.OidcClientId == client.Id && a.AccountId == account.Id &&
-                     a.Status == AssignmentStatus.Active, cancellationToken))
+        if (!await HasClientAccessAsync(db, account.Id, client.Id, cancellationToken))
         {
+            SecurityAudit.Record(db, "authorize", "access-denied",
+                accountId: account.Id, actor: account.Subject,
+                targetType: "oidc-client", targetId: client.ClientId);
+            await db.SaveChangesAsync(cancellationToken);
             return AuthorizeError(request, Errors.AccessDenied,
                 "This account does not have access to this client.");
         }
 
         var sensitive = scopes.Intersect(SensitiveScopes).ToArray();
-        if (sensitive.Length > 0 && !await HasConsentAsync(db, account.Id, client.Id, sensitive, cancellationToken))
+        if (sensitive.Length > 0 &&
+            (prompt.Contains("consent") ||
+             !await HasConsentAsync(db, account.Id, client.Id, sensitive, cancellationToken)))
         {
-            var returnUrl = await CurrentAuthorizeUrlAsync(context, stripPromptLogin: false);
+            if (prompt.Contains("none"))
+            {
+                return AuthorizeError(request, "interaction_required", "Consent is required.");
+            }
+            var returnUrl = await CurrentAuthorizeUrlAsync(context,
+                stripPromptLogin: false, stripMaxAge: false);
             return Results.Redirect("/consent?returnUrl=" + Uri.EscapeDataString(returnUrl));
         }
 
-        var grant = await EnsureGrantAsync(db, account.Id, client.Id, scopes, cancellationToken);
+        var grant = await EnsureGrantAsync(db, account, client, scopes, cancellationToken);
         if (grant is null)
         {
+            SecurityAudit.Record(db, "authorize", "grant-revoked",
+                accountId: account.Id, actor: account.Subject,
+                targetType: "oidc-client", targetId: client.ClientId);
+            await db.SaveChangesAsync(cancellationToken);
             return AuthorizeError(request, Errors.AccessDenied, "The grant for this client was revoked.");
         }
 
@@ -167,14 +232,12 @@ public static class IssuerEndpoints
         {
             return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(safe));
         }
-        var (clientId, scopes) = ParseAuthorizeUrl(safe);
-        var client = await db.OidcClients.AsNoTracking()
-            .SingleOrDefaultAsync(c => c.ClientId == clientId, cancellationToken);
-        if (client is null)
+        var validated = await ValidateConsentRequestAsync(db, resolved.Value.Account.Id, safe, cancellationToken);
+        if (validated is null)
         {
             return Results.BadRequest();
         }
-        var sensitive = scopes.Intersect(SensitiveScopes).ToArray();
+        var (client, sensitive) = validated.Value;
         return HtmlPages.Consent(context, client.DisplayName, sensitive, safe);
     }
 
@@ -194,13 +257,18 @@ public static class IssuerEndpoints
             return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
         }
         var (account, _, _) = resolved.Value;
-        var (clientId, scopes) = ParseAuthorizeUrl(returnUrl);
-        var client = await db.OidcClients.SingleOrDefaultAsync(c => c.ClientId == clientId, cancellationToken);
-        if (client is null)
+        // The return URL is attacker-controllable: revalidate the whole
+        // authorize request (active client, offline credentialing, client
+        // access, exact redirect URI, PKCE) before recording any consent.
+        var validated = await ValidateConsentRequestAsync(db, account.Id, returnUrl, cancellationToken);
+        if (validated is null)
         {
+            SecurityAudit.Record(db, "consent", "invalid-request",
+                accountId: account.Id, actor: account.Subject);
+            await db.SaveChangesAsync(cancellationToken);
             return Results.BadRequest();
         }
-        var sensitive = scopes.Intersect(SensitiveScopes).ToArray();
+        var (client, sensitive) = validated.Value;
         var approved = form["decision"].FirstOrDefault() == "approve";
         var now = DateTimeOffset.UtcNow;
         var consent = await db.UserConsents.SingleOrDefaultAsync(
@@ -228,48 +296,76 @@ public static class IssuerEndpoints
         {
             consent.Status = ConsentStatus.Refused;
         }
-        await db.SaveChangesAsync(cancellationToken);
+        // Consent, its event and the audit record commit atomically.
         db.UserConsentEvents.Add(new UserConsentEvent
         {
             UserConsentId = consent.Id,
             EventType = approved ? "granted" : "refused",
             Actor = account.Subject
         });
-        await db.SaveChangesAsync(cancellationToken);
+        SecurityAudit.Record(db, "consent", approved ? "granted" : "refused",
+            accountId: account.Id, actor: account.Subject,
+            targetType: "oidc-client", targetId: client.ClientId,
+            safeMetadata: string.Join(' ', sensitive));
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Concurrent consent decision won the unique race; the recorded
+            // state stands and this request simply resumes the flow.
+            db.ChangeTracker.Clear();
+        }
 
         if (!approved)
         {
             var query = ParseQuery(returnUrl);
-            var redirectUri = query.GetValueOrDefault("redirect_uri");
-            if (!string.IsNullOrEmpty(redirectUri) &&
-                await db.ClientRedirectUris.AnyAsync(
-                    r => r.OidcClientId == client.Id && r.Kind == "redirect" && r.ExactUri == redirectUri,
-                    cancellationToken))
-            {
-                var separator = redirectUri.Contains('?') ? '&' : '?';
-                var state = query.GetValueOrDefault("state");
-                return Results.Redirect(
-                    $"{redirectUri}{separator}error={Errors.AccessDenied}" +
-                    (string.IsNullOrEmpty(state) ? string.Empty : $"&state={Uri.EscapeDataString(state)}"));
-            }
-            return Results.BadRequest();
+            var redirectUri = query["redirect_uri"];
+            var separator = redirectUri.Contains('?') ? '&' : '?';
+            var state = query.GetValueOrDefault("state");
+            return Results.Redirect(
+                $"{redirectUri}{separator}error={Errors.AccessDenied}" +
+                (string.IsNullOrEmpty(state) ? string.Empty : $"&state={Uri.EscapeDataString(state)}"));
         }
-        return Results.Redirect(returnUrl);
+        // prompt=consent was satisfied by this decision; strip it so the
+        // resumed authorize does not bounce back to the consent page.
+        return Results.Redirect(StripPromptValue(returnUrl, "consent"));
     }
 
     private static async Task<IResult> TokenAsync(
-        HttpContext context, AuthGatewayDbContext db, CancellationToken cancellationToken)
+        HttpContext context, AuthGatewayDbContext db, AttemptLimiter limiter,
+        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
+        CancellationToken cancellationToken)
     {
         var request = context.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
+        if (!limiter.TryAcquire(
+                $"token:{ClientIp(context)}:{request.ClientId}",
+                limit: 60, TimeSpan.FromMinutes(1)))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
         var result = await context.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         if (!result.Succeeded || result.Principal is null)
         {
+            // A redeemed refresh token presented again is replay: kill the
+            // whole family, including the successor already issued (item 4).
+            if (request.IsRefreshTokenGrantType() && !string.IsNullOrEmpty(request.RefreshToken) &&
+                await RevokeFamilyOnReplayAsync(db, tokens, applications, request.RefreshToken, cancellationToken))
+            {
+                return TokenError(Errors.InvalidGrant, "The refresh token was already used.");
+            }
+            SecurityAudit.Record(db, "token", "rejected",
+                targetType: "oidc-client", targetId: request.ClientId,
+                safeMetadata: request.GrantType);
+            await db.SaveChangesAsync(cancellationToken);
             return TokenError(Errors.InvalidGrant, "The token is invalid or expired.");
         }
         var principal = result.Principal;
         var subject = principal.FindFirstValue(Claims.Subject);
         var scopes = principal.GetScopes().ToArray();
+        var sessionId = principal.FindFirstValue("sid");
 
         var client = await db.OidcClients.AsNoTracking()
             .SingleOrDefaultAsync(c => c.ClientId == request.ClientId, cancellationToken);
@@ -285,21 +381,55 @@ public static class IssuerEndpoints
         {
             return TokenError(Errors.InvalidScope, "offline_access is not available for this client.");
         }
-        var grant = await db.ClientGrants.AsNoTracking().SingleOrDefaultAsync(
+        var grant = await db.ClientGrants.SingleOrDefaultAsync(
             g => g.AccountId == account.Id && g.OidcClientId == client.Id, cancellationToken);
-        if (grant is null || grant.State != GrantState.Active)
+        if (grant is null || grant.State is not (GrantState.Active or GrantState.Narrowed) ||
+            (grant.ExpiresAt is not null && grant.ExpiresAt <= DateTimeOffset.UtcNow))
         {
             return TokenError(Errors.InvalidGrant, "The grant for this client was revoked.");
         }
-        if (request.IsRefreshTokenGrantType() && !scopes.Contains(Scopes.OfflineAccess))
+        // Rechecks at issuance/refresh (items 4 and 6): revoking consent,
+        // removing client access or narrowing the grant scope ceiling stops
+        // future issuance, including offline refresh already in the wild.
+        var ceiling = grant.ScopeCeiling.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        if (!scopes.All(ceiling.Contains))
         {
-            // Session-bound refresh dies with the central session; only
-            // credentialed offline access outlives it (item 4).
-            var sessionId = principal.FindFirstValue("sid");
-            if (!await CentralSession.IsLiveAsync(db, sessionId, cancellationToken))
+            return TokenError(Errors.InvalidScope, "The requested scopes exceed the grant.");
+        }
+        if (!await HasClientAccessAsync(db, account.Id, client.Id, cancellationToken))
+        {
+            return TokenError(Errors.InvalidGrant, "This account does not have access to this client.");
+        }
+        var sensitive = scopes.Intersect(SensitiveScopes).ToArray();
+        if (sensitive.Length > 0 &&
+            !await HasConsentAsync(db, account.Id, client.Id, sensitive, cancellationToken))
+        {
+            return TokenError(Errors.InvalidGrant, "Consent for offline access was revoked.");
+        }
+
+        var session = await FindSessionAsync(db, sessionId, cancellationToken);
+        if (request.IsRefreshTokenGrantType())
+        {
+            if (!scopes.Contains(Scopes.OfflineAccess) &&
+                !await CentralSession.IsLiveAsync(db, sessionId, cancellationToken))
             {
+                // Defense in depth: a non-offline refresh dies with the
+                // central session (item 4).
                 return TokenError(Errors.InvalidGrant, "The central session has ended.");
             }
+            var familyError = await RotateFamilyAsync(
+                db, grant, session, request.RefreshToken, cancellationToken);
+            if (familyError is not null)
+            {
+                return TokenError(Errors.InvalidGrant, familyError);
+            }
+        }
+        else if (scopes.Contains(Scopes.OfflineAccess) && session is not null)
+        {
+            // First offline issuance opens the domain refresh family under
+            // the single grant (item 11B), with its absolute ceiling.
+            await EnsureFamilyAsync(db, grant, session, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
         }
 
         var identity = new ClaimsIdentity(principal.Claims, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
@@ -345,8 +475,8 @@ public static class IssuerEndpoints
 
     private static async Task<IResult> LogoutAsync(
         HttpContext context, AuthGatewayDbContext db, IAntiforgery antiforgery,
-        IOpenIddictTokenManager tokens, IOpenIddictAuthorizationManager authorizations,
-        IOpenIddictApplicationManager applications, CancellationToken cancellationToken)
+        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
+        CancellationToken cancellationToken)
     {
         if (!await IsAntiforgeryValidAsync(context, antiforgery))
         {
@@ -355,77 +485,326 @@ public static class IssuerEndpoints
         var request = context.GetOpenIddictServerRequest();
         var form = await context.Request.ReadFormAsync(cancellationToken);
         var everywhere = form["scope"].FirstOrDefault() == "everywhere";
+        var clientId = request?.ClientId ?? form["client_id"].FirstOrDefault();
+        var postLogoutRedirectUri = request?.PostLogoutRedirectUri
+            ?? form["post_logout_redirect_uri"].FirstOrDefault();
+        var state = request?.State ?? form["state"].FirstOrDefault();
         var resolved = await CentralSession.ResolveAsync(context, db, cancellationToken);
 
-        var subject = resolved?.Account.Subject;
-        if (subject is not null)
+        // The post-logout redirect is only honored when it exactly matches
+        // the client's registered allowlist (item 5); form fields are
+        // attacker-controllable, so OpenIddict's request validation of the
+        // original GET is not enough for this POST.
+        string? validatedRedirect = null;
+        OidcClient? client = null;
+        if (!string.IsNullOrEmpty(clientId))
         {
-            // App-only sign-out revokes this client's tokens/refresh and
-            // keeps the central session; sign-out-everywhere revokes all
-            // clients and terminates the central session (items 4 and 9).
-            string? applicationId = null;
-            if (!everywhere && !string.IsNullOrEmpty(request?.ClientId))
+            client = await db.OidcClients.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.ClientId == clientId, cancellationToken);
+            if (client is not null && !string.IsNullOrEmpty(postLogoutRedirectUri) &&
+                await db.ClientRedirectUris.AnyAsync(
+                    r => r.OidcClientId == client.Id && r.Kind == "post_logout" &&
+                         r.ExactUri == postLogoutRedirectUri, cancellationToken))
             {
-                var application = await applications.FindByClientIdAsync(request.ClientId, cancellationToken);
-                if (application is not null)
-                {
-                    applicationId = await applications.GetIdAsync(application, cancellationToken);
-                }
-            }
-            await RevokeAsync(tokens, authorizations, subject, everywhere ? null : applicationId, cancellationToken);
-            db.RevocationEvents.Add(new RevocationEvent
-            {
-                AccountId = resolved!.Value.Account.Id,
-                EventType = everywhere ? "sign-out-everywhere" : "sign-out-app",
-                Scope = everywhere ? "account" : request?.ClientId ?? "unknown",
-                Actor = subject,
-                OccurredAt = DateTimeOffset.UtcNow
-            });
-            await db.SaveChangesAsync(cancellationToken);
-            if (everywhere)
-            {
-                await CentralSession.TerminateAsync(db, resolved.Value.Session, cancellationToken);
+                validatedRedirect = postLogoutRedirectUri;
             }
         }
 
-        var postLogoutRedirectUri = request?.PostLogoutRedirectUri;
+        if (resolved is null)
+        {
+            SecurityAudit.Record(db, "sign-out", "no-session",
+                targetType: "oidc-client", targetId: clientId);
+            await db.SaveChangesAsync(cancellationToken);
+            return LogoutResponse(validatedRedirect, state);
+        }
+        var (account, session, sessionId) = resolved.Value;
+        var now = DateTimeOffset.UtcNow;
+        var revocation = new RevocationEvent
+        {
+            AccountId = account.Id,
+            EventType = everywhere ? "sign-out-everywhere" : "sign-out-app",
+            Scope = everywhere ? "account" : clientId ?? "unknown",
+            Actor = account.Subject,
+            OccurredAt = now
+        };
+        db.RevocationEvents.Add(revocation);
+
         if (everywhere)
         {
+            // Every central session and every grant's refresh families die,
+            // with a durable LogoutDelivery per client for Back-Channel
+            // Logout (items 4 and 9). The grant records themselves survive:
+            // signing out everywhere is not revoking future sign-in.
+            var sessions = await CentralSession.TerminateAllAsync(db, account.Id, cancellationToken);
+            var grants = await db.ClientGrants
+                .Where(g => g.AccountId == account.Id &&
+                            (g.State == GrantState.Active || g.State == GrantState.Narrowed))
+                .ToListAsync(cancellationToken);
+            var grantIds = grants.Select(g => g.Id).ToList();
+            var families = await db.RefreshTokenFamilies
+                .Where(f => grantIds.Contains(f.ClientGrantId) && f.State == RefreshFamilyState.Active)
+                .ToListAsync(cancellationToken);
+            foreach (var family in families)
+            {
+                family.State = RefreshFamilyState.Revoked;
+                family.RevokedAt = now;
+            }
+            foreach (var grant in grants)
+            {
+                AddLogoutDelivery(db, revocation, grant.OidcClientId, session, account.Subject);
+            }
+            SecurityAudit.Record(db, "sign-out-everywhere", "success",
+                accountId: account.Id, actor: account.Subject,
+                safeMetadata: $"sessions={sessions.Count};clients={grants.Count}");
+            await db.SaveChangesAsync(cancellationToken);
+            await RevokeOpenIddictTokensAsync(tokens, applications, account.Subject,
+                applicationId: null, sessionId: null, cancellationToken);
             await context.SignOutAsync(CentralSession.Scheme);
-            return Results.SignOut(
-                new AuthenticationProperties { RedirectUri = postLogoutRedirectUri },
-                [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
-        if (!string.IsNullOrEmpty(postLogoutRedirectUri))
+        else
         {
-            var separator = postLogoutRedirectUri.Contains('?') ? '&' : '?';
-            var state = request?.State;
-            return Results.Redirect(postLogoutRedirectUri +
-                (string.IsNullOrEmpty(state) ? string.Empty : $"{separator}state={Uri.EscapeDataString(state)}"));
+            // App-only: only this client in this central session. Other
+            // devices keep their tokens for the same client, and the
+            // central session survives (item 4).
+            if (client is not null)
+            {
+                var grant = await db.ClientGrants.AsNoTracking().SingleOrDefaultAsync(
+                    g => g.AccountId == account.Id && g.OidcClientId == client.Id, cancellationToken);
+                if (grant is not null)
+                {
+                    var families = await db.RefreshTokenFamilies
+                        .Where(f => f.ClientGrantId == grant.Id && f.OpSessionId == session.Id &&
+                                    f.State == RefreshFamilyState.Active)
+                        .ToListAsync(cancellationToken);
+                    foreach (var family in families)
+                    {
+                        family.State = RefreshFamilyState.Revoked;
+                        family.RevokedAt = now;
+                    }
+                }
+                AddLogoutDelivery(db, revocation, client.Id, session, account.Subject);
+            }
+            SecurityAudit.Record(db, "sign-out-app", "success",
+                accountId: account.Id, actor: account.Subject,
+                targetType: "oidc-client", targetId: clientId);
+            await db.SaveChangesAsync(cancellationToken);
+            if (client is not null)
+            {
+                var application = await applications.FindByClientIdAsync(client.ClientId, cancellationToken);
+                var applicationId = application is null
+                    ? null
+                    : await applications.GetIdAsync(application, cancellationToken);
+                await RevokeOpenIddictTokensAsync(tokens, applications, account.Subject,
+                    applicationId, sessionId, cancellationToken);
+            }
         }
-        return HtmlPages.SignedOut();
+        return LogoutResponse(validatedRedirect, state);
     }
 
-    private static async Task RevokeAsync(
-        IOpenIddictTokenManager tokens, IOpenIddictAuthorizationManager authorizations,
-        string subject, string? applicationId, CancellationToken cancellationToken)
+    private static IResult LogoutResponse(string? validatedRedirect, string? state)
+    {
+        if (string.IsNullOrEmpty(validatedRedirect))
+        {
+            return HtmlPages.SignedOut();
+        }
+        var separator = validatedRedirect.Contains('?') ? '&' : '?';
+        return Results.Redirect(validatedRedirect +
+            (string.IsNullOrEmpty(state) ? string.Empty : $"{separator}state={Uri.EscapeDataString(state)}"));
+    }
+
+    private static void AddLogoutDelivery(
+        AuthGatewayDbContext db, RevocationEvent revocation, Guid clientId,
+        OpSession session, string subject)
+    {
+        // Durable delivery record for Back-Channel Logout (item 9): the
+        // revocation is recorded now even though delivery itself is a later
+        // slice. TargetSessionId carries the domain session id, never the
+        // raw sid; the stable encrypted Logout Token is generated at
+        // delivery time.
+        db.LogoutDeliveries.Add(new LogoutDelivery
+        {
+            RevocationEventId = revocation.Id,
+            OidcClientId = clientId,
+            TargetSessionId = session.Id.ToString(),
+            TargetSubject = subject,
+            DeduplicationKey = $"{revocation.Id:N}:{clientId:N}:{session.Id:N}",
+            State = DeliveryState.Pending
+        });
+    }
+
+    private static async Task RevokeOpenIddictTokensAsync(
+        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
+        string subject, string? applicationId, string? sessionId,
+        CancellationToken cancellationToken)
     {
         await foreach (var token in tokens.FindBySubjectAsync(subject, cancellationToken))
         {
-            if (applicationId is null ||
-                await tokens.GetApplicationIdAsync(token, cancellationToken) == applicationId)
+            if (applicationId is not null &&
+                await tokens.GetApplicationIdAsync(token, cancellationToken) != applicationId)
             {
-                await tokens.TryRevokeAsync(token, cancellationToken);
+                continue;
             }
+            if (sessionId is not null)
+            {
+                // Limit revocation to tokens issued under this central
+                // session; the stored principal payload carries the sid.
+                var payload = await tokens.GetPayloadAsync(token, cancellationToken);
+                if (payload is null || !payload.Contains(sessionId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+            }
+            await tokens.TryRevokeAsync(token, cancellationToken);
         }
-        await foreach (var authorization in authorizations.FindBySubjectAsync(subject, cancellationToken))
+    }
+
+    private static async Task<RefreshTokenFamily> EnsureFamilyAsync(
+        AuthGatewayDbContext db, ClientGrant grant, OpSession session,
+        CancellationToken cancellationToken)
+    {
+        var family = await db.RefreshTokenFamilies
+            .Where(f => f.ClientGrantId == grant.Id && f.OpSessionId == session.Id &&
+                        f.State == RefreshFamilyState.Active)
+            .OrderByDescending(f => f.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (family is not null)
         {
-            if (applicationId is null ||
-                await authorizations.GetApplicationIdAsync(authorization, cancellationToken) == applicationId)
+            return family;
+        }
+        family = new RefreshTokenFamily
+        {
+            ClientGrantId = grant.Id,
+            OpSessionId = session.Id,
+            State = RefreshFamilyState.Active,
+            // Absolute ceiling: rotation never extends past this instant,
+            // however often the token is refreshed (item 4).
+            AbsoluteExpiresAt = DateTimeOffset.UtcNow + RefreshAbsoluteLifetime
+        };
+        db.RefreshTokenFamilies.Add(family);
+        return family;
+    }
+
+    /// <summary>
+    /// Records the presented refresh token as consumed under its domain
+    /// family and enforces the family state and absolute ceiling. Returns an
+    /// error description when refresh must be rejected.
+    /// </summary>
+    private static async Task<string?> RotateFamilyAsync(
+        AuthGatewayDbContext db, ClientGrant grant, OpSession? session,
+        string? presentedToken, CancellationToken cancellationToken)
+    {
+        if (session is null || string.IsNullOrEmpty(presentedToken))
+        {
+            return "The refresh token is invalid.";
+        }
+        var family = await db.RefreshTokenFamilies
+            .Where(f => f.ClientGrantId == grant.Id && f.OpSessionId == session.Id)
+            .OrderByDescending(f => f.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? await EnsureFamilyAsync(db, grant, session, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        if (family.State != RefreshFamilyState.Active)
+        {
+            return "The refresh token family was revoked.";
+        }
+        if (now >= family.AbsoluteExpiresAt)
+        {
+            family.State = RefreshFamilyState.Expired;
+            SecurityAudit.Record(db, "refresh", "family-expired",
+                accountId: grant.AccountId, targetType: "refresh-family",
+                targetId: family.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+            return "The refresh token family has expired.";
+        }
+        var keyedHash = CentralSession.Hash(presentedToken);
+        var existing = await db.RefreshTokenRecords
+            .SingleOrDefaultAsync(r => r.KeyedHash == keyedHash, cancellationToken);
+        if (existing is not null)
+        {
+            // Already consumed: replay. OpenIddict normally rejects this
+            // before the handler; if it reaches here, kill the family.
+            family.State = RefreshFamilyState.Revoked;
+            family.RevokedAt = now;
+            SecurityAudit.Record(db, "refresh-replay", "family-revoked",
+                accountId: grant.AccountId, targetType: "refresh-family",
+                targetId: family.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+            return "The refresh token was already used.";
+        }
+        db.RefreshTokenRecords.Add(new RefreshTokenRecord
+        {
+            RefreshTokenFamilyId = family.Id,
+            KeyedHash = keyedHash,
+            ExpiresAt = family.AbsoluteExpiresAt,
+            ConsumedAt = now
+        });
+        family.RotationVersion++;
+        family.LastRotatedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        return null;
+    }
+
+    /// <summary>
+    /// Replay of a consumed refresh token (rejected by OpenIddict before the
+    /// handler): revoke the domain family and every token of that client for
+    /// the account, so the successor issued from the consumed token dies too.
+    /// </summary>
+    private static async Task<bool> RevokeFamilyOnReplayAsync(
+        AuthGatewayDbContext db, IOpenIddictTokenManager tokens,
+        IOpenIddictApplicationManager applications, string presentedToken,
+        CancellationToken cancellationToken)
+    {
+        var keyedHash = CentralSession.Hash(presentedToken);
+        var record = await db.RefreshTokenRecords
+            .SingleOrDefaultAsync(r => r.KeyedHash == keyedHash && r.ConsumedAt != null, cancellationToken);
+        if (record is null)
+        {
+            return false;
+        }
+        var family = await db.RefreshTokenFamilies
+            .SingleOrDefaultAsync(f => f.Id == record.RefreshTokenFamilyId, cancellationToken);
+        if (family is null)
+        {
+            return false;
+        }
+        var grant = await db.ClientGrants.AsNoTracking()
+            .SingleOrDefaultAsync(g => g.Id == family.ClientGrantId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        family.State = RefreshFamilyState.Revoked;
+        family.RevokedAt = now;
+        SecurityAudit.Record(db, "refresh-replay", "family-revoked",
+            accountId: grant?.AccountId, targetType: "refresh-family",
+            targetId: family.Id.ToString());
+        await db.SaveChangesAsync(cancellationToken);
+        if (grant is not null)
+        {
+            var account = await db.Accounts.AsNoTracking()
+                .SingleOrDefaultAsync(a => a.Id == grant.AccountId, cancellationToken);
+            var client = await db.OidcClients.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.Id == grant.OidcClientId, cancellationToken);
+            if (account is not null && client is not null)
             {
-                await authorizations.TryRevokeAsync(authorization, cancellationToken);
+                var application = await applications.FindByClientIdAsync(client.ClientId, cancellationToken);
+                var applicationId = application is null
+                    ? null
+                    : await applications.GetIdAsync(application, cancellationToken);
+                await RevokeOpenIddictTokensAsync(tokens, applications, account.Subject,
+                    applicationId, sessionId: null, cancellationToken);
             }
         }
+        return true;
+    }
+
+    private static async Task<OpSession?> FindSessionAsync(
+        AuthGatewayDbContext db, string? sessionId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(sessionId))
+        {
+            return null;
+        }
+        var hash = CentralSession.Hash(sessionId);
+        return await db.OpSessions.AsNoTracking()
+            .SingleOrDefaultAsync(s => s.SessionIdHash == hash, cancellationToken);
     }
 
     private static ClaimsPrincipal TokenPrincipal(
@@ -455,6 +834,18 @@ public static class IssuerEndpoints
         return principal;
     }
 
+    private static async Task<bool> HasClientAccessAsync(
+        AuthGatewayDbContext db, Guid accountId, Guid clientId, CancellationToken cancellationToken)
+    {
+        // Per-client access (item 6): a client with assignments is closed;
+        // an account without an active assignment gains nothing.
+        var hasAssignments = await db.ClientAssignments.AnyAsync(
+            a => a.OidcClientId == clientId, cancellationToken);
+        return !hasAssignments || await db.ClientAssignments.AnyAsync(
+            a => a.OidcClientId == clientId && a.AccountId == accountId &&
+                 a.Status == AssignmentStatus.Active, cancellationToken);
+    }
+
     private static async Task<bool> HasConsentAsync(
         AuthGatewayDbContext db, Guid accountId, Guid clientId, string[] sensitive,
         CancellationToken cancellationToken)
@@ -471,33 +862,106 @@ public static class IssuerEndpoints
     }
 
     private static async Task<ClientGrant?> EnsureGrantAsync(
-        AuthGatewayDbContext db, Guid accountId, Guid clientId, string[] scopes,
+        AuthGatewayDbContext db, Account account, OidcClient client, string[] scopes,
         CancellationToken cancellationToken)
     {
         var grant = await db.ClientGrants.SingleOrDefaultAsync(
-            g => g.AccountId == accountId && g.OidcClientId == clientId, cancellationToken);
+            g => g.AccountId == account.Id && g.OidcClientId == client.Id, cancellationToken);
         if (grant is null)
         {
             grant = new ClientGrant
             {
-                AccountId = accountId,
-                OidcClientId = clientId,
+                AccountId = account.Id,
+                OidcClientId = client.Id,
                 ScopeCeiling = string.Join(' ', scopes.OrderBy(s => s, StringComparer.Ordinal)),
                 State = GrantState.Active
             };
             db.ClientGrants.Add(grant);
-            await db.SaveChangesAsync(cancellationToken);
-            return grant;
+            SecurityAudit.Record(db, "grant", "created",
+                accountId: account.Id, actor: account.Subject,
+                targetType: "oidc-client", targetId: client.ClientId);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // Concurrent authorize created the single grant first.
+                db.ChangeTracker.Clear();
+                grant = await db.ClientGrants.SingleAsync(
+                    g => g.AccountId == account.Id && g.OidcClientId == client.Id, cancellationToken);
+            }
+            return grant.State == GrantState.Active ? grant : null;
         }
-        if (grant.State != GrantState.Active)
+        if (grant.State == GrantState.Narrowed)
+        {
+            // A narrowed grant serves only its remaining ceiling; widening it
+            // again is a new consent/grant decision, not an authorize side
+            // effect.
+            var ceiling = grant.ScopeCeiling.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+            return scopes.All(ceiling.Contains) ? grant : null;
+        }
+        if (grant.State != GrantState.Active ||
+            (grant.ExpiresAt is not null && grant.ExpiresAt <= DateTimeOffset.UtcNow))
         {
             return null;
         }
-        var ceiling = grant.ScopeCeiling.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        var expanded = grant.ScopeCeiling.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Union(scopes).OrderBy(s => s, StringComparer.Ordinal);
-        grant.ScopeCeiling = string.Join(' ', ceiling);
-        await db.SaveChangesAsync(cancellationToken);
+        grant.ScopeCeiling = string.Join(' ', expanded);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.Entry(grant).State = EntityState.Detached;
+        }
         return grant;
+    }
+
+    /// <summary>
+    /// Validates a consent return URL as a real authorize request: active
+    /// client, offline credentialing, client access, exact redirect URI and
+    /// PKCE S256. Anything else records no consent.
+    /// </summary>
+    private static async Task<(OidcClient Client, string[] Sensitive)?> ValidateConsentRequestAsync(
+        AuthGatewayDbContext db, Guid accountId, string returnUrl, CancellationToken cancellationToken)
+    {
+        var query = ParseQuery(returnUrl);
+        var clientId = query.GetValueOrDefault("client_id");
+        var redirectUri = query.GetValueOrDefault("redirect_uri");
+        var scopes = query.GetValueOrDefault("scope")?
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(redirectUri) ||
+            query.GetValueOrDefault("response_type") != "code" ||
+            string.IsNullOrEmpty(query.GetValueOrDefault("code_challenge")) ||
+            query.GetValueOrDefault("code_challenge_method") != "S256")
+        {
+            return null;
+        }
+        var client = await db.OidcClients.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.ClientId == clientId, cancellationToken);
+        if (client is null || client.Status != OidcClientStatus.Active)
+        {
+            return null;
+        }
+        var sensitive = scopes.Intersect(SensitiveScopes).ToArray();
+        if (sensitive.Length > 0 && !client.OfflineAccessCredentialed)
+        {
+            return null;
+        }
+        if (!await db.ClientRedirectUris.AnyAsync(
+                r => r.OidcClientId == client.Id && r.Kind == "redirect" && r.ExactUri == redirectUri,
+                cancellationToken))
+        {
+            return null;
+        }
+        if (!await HasClientAccessAsync(db, accountId, client.Id, cancellationToken))
+        {
+            return null;
+        }
+        return (client, sensitive);
     }
 
     private static IResult AuthorizeError(OpenIddictRequest request, string error, string description)
@@ -533,6 +997,9 @@ public static class IssuerEndpoints
         }
     }
 
+    private static string ClientIp(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
     private static string SafeReturnUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl) &&
         returnUrl.StartsWith("/connect/authorize", StringComparison.Ordinal) &&
@@ -540,7 +1007,8 @@ public static class IssuerEndpoints
             ? returnUrl
             : "/";
 
-    private static async Task<string> CurrentAuthorizeUrlAsync(HttpContext context, bool stripPromptLogin)
+    private static async Task<string> CurrentAuthorizeUrlAsync(
+        HttpContext context, bool stripPromptLogin, bool stripMaxAge)
     {
         var pairs = new List<KeyValuePair<string, string>>();
         if (HttpMethods.IsPost(context.Request.Method) && context.Request.HasFormContentType)
@@ -564,9 +1032,34 @@ public static class IssuerEndpoints
                 .Where(pair => pair.Key != "prompt" || pair.Value.Length > 0)
                 .ToList();
         }
+        if (stripMaxAge)
+        {
+            pairs = pairs.Where(pair => pair.Key != "max_age").ToList();
+        }
         var query = string.Join("&", pairs.Select(pair =>
             $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
         return "/connect/authorize?" + query;
+    }
+
+    private static string StripPromptValue(string url, string value)
+    {
+        var query = ParseQuery(url);
+        if (!query.TryGetValue("prompt", out var prompt))
+        {
+            return url;
+        }
+        var remaining = prompt.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => p != value).ToArray();
+        if (remaining.Length == 0)
+        {
+            query.Remove("prompt");
+        }
+        else
+        {
+            query["prompt"] = string.Join(' ', remaining);
+        }
+        return "/connect/authorize?" + string.Join("&", query.Select(pair =>
+            $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
     }
 
     private static Dictionary<string, string> ParseQuery(string url)
@@ -584,13 +1077,5 @@ public static class IssuerEndpoints
                 parts.Length > 1 ? Uri.UnescapeDataString(parts[1].Replace('+', ' ')) : string.Empty;
         }
         return result;
-    }
-
-    private static (string? ClientId, string[] Scopes) ParseAuthorizeUrl(string url)
-    {
-        var query = ParseQuery(url);
-        var scopes = query.GetValueOrDefault("scope")?
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
-        return (query.GetValueOrDefault("client_id"), scopes);
     }
 }

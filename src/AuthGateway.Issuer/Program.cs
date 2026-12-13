@@ -47,6 +47,7 @@ builder.Services.AddAuthentication(CentralSession.Scheme)
         options.LoginPath = "/login";
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<AttemptLimiter>();
 builder.Services.AddAntiforgery(options =>
 {
     options.Cookie.Name = "auth-gateway.antiforgery";

@@ -114,10 +114,24 @@ public static class CentralSession
         {
             return null;
         }
-        session.LastActivityAt = now;
-        var idle = now + IdleLifetime;
-        session.IdleExpiresAt = idle < session.AbsoluteExpiresAt ? idle : session.AbsoluteExpiresAt;
-        await db.SaveChangesAsync(cancellationToken);
+        // Touch at most once a minute: writing on every authorize makes
+        // parallel requests from the same browser collide on the xmin
+        // concurrency token. A lost race is harmless — the other request
+        // already extended the idle ceiling.
+        if (now - session.LastActivityAt >= TimeSpan.FromMinutes(1))
+        {
+            session.LastActivityAt = now;
+            var idle = now + IdleLifetime;
+            session.IdleExpiresAt = idle < session.AbsoluteExpiresAt ? idle : session.AbsoluteExpiresAt;
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                db.Entry(session).State = EntityState.Detached;
+            }
+        }
         return (account, session, sessionId);
     }
 
@@ -143,5 +157,24 @@ public static class CentralSession
         session.State = OpSessionState.Revoked;
         session.TerminatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Sign-out-everywhere (items 4 and 9): terminates every live central
+    /// session of the account, not just the browser asking. The caller saves.
+    /// </summary>
+    public static async Task<IReadOnlyList<OpSession>> TerminateAllAsync(
+        AuthGatewayDbContext db, Guid accountId, CancellationToken cancellationToken)
+    {
+        var sessions = await db.OpSessions
+            .Where(s => s.AccountId == accountId && s.State == OpSessionState.Active)
+            .ToListAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var session in sessions)
+        {
+            session.State = OpSessionState.Revoked;
+            session.TerminatedAt = now;
+        }
+        return sessions;
     }
 }

@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text;
 using AuthGateway.Domain;
 using AuthGateway.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -42,22 +41,34 @@ public static class DevelopmentSeed
             db.OidcClients.Add(client);
         }
         client.DisplayName = seed.DisplayName ?? seed.ClientId!;
-        client.Status = OidcClientStatus.Active;
+        // Seeding never reactivates a blocked/suspended client: an admin
+        // block (item 3) survives restarts.
         client.OfflineAccessCredentialed = seed.OfflineAccessCredentialed;
-        // Domain stores only a verifier, never the secret itself (item 5).
-        client.SecretVerifier = Convert.ToHexString(
-            SHA256.HashData(Encoding.UTF8.GetBytes(seed.ClientSecret!))).ToLowerInvariant();
+        // Domain stores only a salted verifier, never the secret itself
+        // (item 5). The development secret is human-chosen, so an unsalted
+        // fast hash would be brute-forceable from a database leak.
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(
+            seed.ClientSecret!, salt, iterations: 100_000, HashAlgorithmName.SHA256, outputLength: 32);
+        client.SecretVerifier =
+            $"pbkdf2-sha256$100000${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
 
         var redirectUris = new List<(string Kind, string Uri)> { ("redirect", seed.RedirectUri!) };
         if (!string.IsNullOrWhiteSpace(seed.PostLogoutRedirectUri))
         {
             redirectUris.Add(("post_logout", seed.PostLogoutRedirectUri));
         }
+        // The seed set is authoritative: stale URIs from earlier local
+        // configuration are removed instead of accumulating in the allowlist.
+        var existing = await db.ClientRedirectUris
+            .Where(r => r.OidcClientId == client.Id).ToListAsync(cancellationToken);
+        foreach (var stale in existing.Where(r => !redirectUris.Contains((r.Kind, r.ExactUri))))
+        {
+            db.ClientRedirectUris.Remove(stale);
+        }
         foreach (var (kind, uri) in redirectUris)
         {
-            var exists = await db.ClientRedirectUris.AnyAsync(
-                r => r.OidcClientId == client.Id && r.Kind == kind && r.ExactUri == uri, cancellationToken);
-            if (!exists)
+            if (!existing.Any(r => r.Kind == kind && r.ExactUri == uri))
             {
                 db.ClientRedirectUris.Add(new ClientRedirectUri
                 {
