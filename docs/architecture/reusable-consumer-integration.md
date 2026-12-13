@@ -1,6 +1,6 @@
 # Reusable Consumer Integration — BFF Libraries and Templates
 
-**Status:** Package-boundary and integration principles decided by the owner on 2026-12-12 (item 10, 10A–10F, principles first, compiled sample later); exact public APIs remain Proposed pending the compiled consumer sample, implementation not approved. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
+**Status:** Package-boundary and integration principles decided by the owner on 2026-12-12 (item 10, 10A–10F); after the compiled consumer sample (CI #239 green on POC SHA `3210693a`) the owner froze **only the hook signatures** (see the [public API contract](bff-public-api-contract.md), section 12.4). Options, DTO, registration and routes remain unfrozen until the browser linking-callback proof and the durable session store; implementation not approved. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
 **Applies to:** Auth-Gateway and independent consuming applications.
 **Runtime baseline:** .NET 11, ASP.NET Core, Docker + .NET Aspire for DEV.
 
@@ -79,7 +79,7 @@ Owns the reusable ASP.NET Core integration and secure defaults:
 - Provide health/diagnostic integration without disclosing secrets or tokens.
 - Fail startup when required production settings or durable persistence are missing.
 
-The package offers a small registration/composition API and endpoint mapping API (login/session/csrf/logout, owner decision 10B), with fail-closed configuration (10C) and narrow extensibility — raw framework options are not the primary API and no hook disables PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery (10D). Exact method names and signatures remain pending the compiled consumer sample.
+The package offers a small registration/composition API and endpoint mapping API (login/session/csrf/logout, owner decision 10B), with fail-closed configuration (10C) and narrow extensibility — raw framework options are not the primary API and no hook disables PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery (10D). Hook method names and signatures are frozen (public API contract, section 12.4); the remaining method names and signatures stay pending the browser linking-callback proof and the durable session store.
 
 ### `AuthGateway.Bff.EntityFrameworkCore`
 
@@ -200,10 +200,10 @@ Do not treat the current disposable POC BFF as a production-ready package. Its i
 
 Principles 10A–10F are decided (package boundary, minimal endpoints/DTO, fail-closed configuration, narrow extensibility, same-origin Blazor topology, hook invariants). Still open:
 
-- Exact public API signatures, pending the compiled consumer sample (not authorized by this record).
+- Non-hook public API signatures (options, DTO, registration, routes), pending the browser linking-callback proof and the durable session store. Hook signatures are frozen.
 - Exact ticket/token protection implementation and Data Protection key-management provider (principles in item 9).
 - Exact template options and generated project composition.
 - Package distribution feed and versioning/release policy.
 - Whether BFF serves Blazor static assets or sits behind a same-origin reverse proxy.
 
-No package, compiled sample, schema, template, production client registration, deployment or HML/PRD decision is authorized by this record.
+No package, schema, template, production client registration, deployment or HML/PRD decision is authorized by this record.
