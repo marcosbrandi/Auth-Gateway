@@ -1,9 +1,9 @@
 # BFF logout protocol integration
 
-**Status:** Proposed implementation contract; RP-Initiated Logout and Back-Channel Logout have isolated POC evidence, with no production approval  
+**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9E/9F); RP-Initiated Logout and Back-Channel Logout have isolated POC evidence, with no production implementation authorized  
 **Target:** `AuthGateway.Bff` and the isolated consumer BFF persistence model  
 **Runtime baseline:** .NET 11 stable  
-**Scope:** RP-Initiated Logout, OIDC Back-Channel Logout, local session invalidation and optional refresh-token revocation.
+**Scope:** RP-Initiated Logout, OIDC Back-Channel Logout, local session invalidation and refresh-token revocation on logout (9F). This is the consumer half of the single consolidated logout/revocation contract; the issuer/delivery half is [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md).
 
 This document defines the protocol boundary. The isolated `poc/openiddict-dotnet11` branch contains end-to-end RP-Initiated Logout and Back-Channel Logout POC implementations. They are evidence for a disposable .NET 11/OpenIddict spike only; they are not production implementations, accepted API contracts or accepted architecture decisions. See [Back-Channel Logout POC Evidence](bff-backchannel-logout-poc-evidence.md) for implementation scope, CI evidence and outstanding gates.
 
@@ -61,7 +61,7 @@ The post-logout callback validates and consumes state exactly once, checks issue
 
 ### 2.3 Refresh-token revocation
 
-Revoking the BFF's refresh token at the OP is a separate, optional operation. It must not delay local invalidation. If attempted, it runs server-side using the exact token captured before ticket deletion, uses the OP's advertised revocation endpoint and confidential-client authentication, and never retries an ambiguous request with a possibly consumed/rotated token. The issuer's revocation semantics and audit behavior must be explicitly tested before enabling this option.
+Revoking the BFF's refresh token at the OP is decided behavior on logout (9F), executed as a separate operation that must not delay local invalidation. If attempted, it runs server-side using the exact token captured before ticket deletion, uses the OP's advertised revocation endpoint and confidential-client authentication, and never retries an ambiguous request with a possibly consumed/rotated token. The issuer's revocation semantics and audit behavior must be explicitly tested before enabling this option.
 
 ## 3. OIDC Back-Channel Logout (OP -> consumer BFF)
 
@@ -75,7 +75,7 @@ The consumer exposes a dedicated POST endpoint, separate from browser logout. Th
 - Required `iat` and `jti`; enforce a bounded age/future-skew policy.
 - `events` contains `http://schemas.openid.net/event/backchannel-logout` with an empty JSON object value.
 - `nonce` is absent.
-- At least one of `sid` or `sub` is present.
+- `sid` is present and required for confidential BFF clients (9E); subject-wide (`sub`-only) notification only where the client registration explicitly allows it.
 - Token type/header follows the Back-Channel Logout profile (including `typ=logout+jwt` where required by the profile).
 
 Reject malformed, expired, future-dated, wrong-issuer, wrong-audience, wrong-event, nonce-bearing, unsigned or otherwise invalid logout tokens before touching session data.
@@ -136,13 +136,8 @@ Do not share replay data or session rows with the issuer database. Do not add pr
 11. A process killed after commit but before response returns idempotent success on retry.
 12. Multiple OS processes sharing the same consumer database and protected Data Protection key ring observe the same revocation.
 
-## 6. Decisions intentionally not made here
+## 6. Decided and still open
 
-- Exact logout endpoint paths and public DTOs.
-- OP signing algorithm allow-list and logout-token maximum age.
-- Whether refresh-token revocation is enabled by default.
-- Exact replay/state retention durations and cleanup scheduling.
-- Data Protection key encryption, rotation, backup and restore policy.
-- Production schema and migration ownership.
+Decided 2026-12-12 (item 9E/9F): one consolidated logout/revocation contract with consumer and issuer halves; Back-Channel Logout for confidential BFF clients with mandatory `sid` (subject-wide only where registration allows); durable at-least-once issuer outbox with retry; consumer acknowledges only after durable local invalidation; central revocation proceeds while a consumer is unavailable; RP-Initiated Logout is local-first and OP failure never undoes local revocation; the refresh token is revoked on logout; Logout Tokens are short-lived with a restricted signing-algorithm allow-list; replay records are retained only for the bounded acceptance window.
 
-These decisions require the issuer's implemented discovery/logout behavior and the consumer's operational requirements. This contract is not an accepted ADR, production implementation or deployment approval.
+Still Proposed/Open (implementation detail): exact endpoint paths/DTOs, exact algorithm list and maximum token age values, exact replay/state retention durations and cleanup scheduling, Data Protection key encryption/rotation/backup provider, and production schema/migration artifacts. No production implementation or deployment is authorized.

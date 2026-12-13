@@ -1,6 +1,6 @@
 # BFF Durable Session Store — Conceptual Data Model
 
-**Status:** Proposed persistence model for technical evaluation; no schema or migration is approved.
+**Status:** Decided direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9A–9D, see the ADR); exact schema/mappings remain Proposed and no schema or migration is approved or authorized.
 **Related:** [BFF POC Technical Review](bff-poc-extraction-review.md) and [BFF Public API Contract](bff-public-api-contract.md).
 
 ## 1. Scope and ownership
@@ -15,7 +15,7 @@ Each consumer has an isolated persistence boundary:
 
 Sharing a PostgreSQL server/container is an infrastructure choice, not permission to share tables, credentials or application-level records.
 
-## 2. Proposed logical records
+## 2. Logical records (decided direction; exact mappings Proposed)
 
 ### 2.1 BffSession
 
@@ -60,7 +60,7 @@ This record may instead be represented by lease/version columns on `BffSession` 
 
 ### 2.3 Optional audit/outbox records
 
-A durable audit/outbox model may be required for logout/revocation workflows, but should not be included in the first ticket-store schema without a concrete delivery requirement.
+Logout/revocation delivery is decided (9E): Auth-Gateway owns a durable at-least-once outbox on the issuer side; the consumer owns its replay/idempotency records in this dedicated BFF persistence boundary. Exact outbox/replay schemas remain Proposed.
 
 If Back-Channel Logout is delivered to a consumer, the consumer needs durable idempotency/replay state for received Logout Tokens, scoped to its own client/audience. That data is consumer-owned and separate from Auth-Gateway's OP-side delivery outbox.
 
@@ -103,11 +103,7 @@ The optional `AuthGateway.Bff.EntityFrameworkCore` package should:
 - provide explicit migration guidance and cleanup execution;
 - never create or modify Auth-Gateway central identity tables.
 
-The exact public DbContext strategy remains open:
-- dedicated BFF DbContext owned by the adapter, registered by the consumer; or
-- consumer-provided DbContext with explicit model configuration.
-
-Prefer the dedicated BFF context for isolation unless the consumer has a strong operational reason to combine contexts. Do not make the BFF adapter depend on RockPedia's DbContext.
+The DbContext strategy is decided (9A): a dedicated BFF context owned by the adapter, registered by the consumer, with its own session/lease/replay tables in the consumer-owned database/schema; the consumer owns provisioning and migration execution and production startup never runs `Database.Migrate()` automatically. Do not make the BFF adapter depend on a consumer business DbContext.
 
 ## 6. Required persistence tests
 
@@ -127,24 +123,25 @@ Prefer the dedicated BFF context for isolation unless the consumer has a strong 
 
 ## 7. Decisions still open
 
+Decided 2026-12-12 (item 9): dedicated DbContext (9A); hash-only opaque handle and Data Protection payload protection with fail-closed key loss, including restore without compatible keys (9B); lease/fencing with conditional commit, revocation wins, no reuse after lease expiry, ambiguous outcome means reauthentication (9C); local idle/absolute within the central ceiling, bounded batch cleanup, short retention then purge (9D); issuer outbox at-least-once and consumer replay/idempotency (9E).
+
+Still Proposed/Open (implementation detail):
 - Hash algorithm and handle encoding details (SHA-256/Base64Url is the current proposal).
-- Dedicated DbContext versus consumer-provided context.
 - Exact PostgreSQL mapping and concurrency mechanism.
-- Ticket payload serialization/protection versioning and key rotation behavior.
-- Refresh lease model and lease timeout.
-- Session idle/absolute lifetime policy.
-- Data retention and cleanup schedule.
-- Restore/backup behavior for the Data Protection key ring.
-- Consumer-side Back-Channel Logout replay/idempotency schema.
+- Ticket payload serialization/protection versioning and key rotation behavior/provider.
+- Exact refresh lease representation and lease timeout values.
+- Exact local idle/absolute values per consumer (bounded by the central 8h idle / 7d absolute ceiling).
+- Exact retention durations and cleanup schedule.
+- Exact consumer-side Back-Channel Logout replay/idempotency schema.
 
 This model is a design input only. It authorizes no schema creation, migration, production data change or package implementation.
 
 
-## 8. Proposed architecture decision
+## 8. Architecture decision
 
-The dedicated BFF persistence context and database-backed refresh lease/fencing approach are now captured in [ADR: Durable BFF Session Persistence and Refresh Coordination](adr-bff-durable-session-and-refresh-coordination.md).
+The dedicated BFF persistence context and database-backed refresh lease/fencing approach are captured in [ADR: Durable BFF Session Persistence and Refresh Coordination](adr-bff-durable-session-and-refresh-coordination.md).
 
-The ADR remains **Proposed**. It clarifies that:
+The ADR is **Accepted** (2026-12-12, item 9). It clarifies that:
 - the EF adapter owns BFF mappings while the consumer owns provider registration, database provisioning and migration execution;
 - `ITicketStore` is the ticket-storage integration, not the refresh concurrency protocol;
 - refresh coordination occurs outside long-running database transactions and uses conditional lease acquisition plus fencing;

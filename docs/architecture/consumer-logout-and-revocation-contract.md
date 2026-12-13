@@ -1,10 +1,10 @@
 # Consumer Logout and Revocation Contract
 
-**Status:** Proposed protocol contract; owner approval required before implementation.
+**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9E/9F); implementation not authorized. This is the issuer/delivery half of the single consolidated logout/revocation contract; the consumer half is [BFF Logout Protocol Integration](bff-logout-protocol-integration.md).
 **Date:** 2026-12-05
 **Scope:** Auth-Gateway notification of central session/grant revocation to OIDC consumer applications, initially Rockpedia.
 
-This document defines the proposed server-to-server logout notification and consumer invalidation responsibilities. It does not authorize endpoint, schema, token or production changes.
+This document defines the decided server-to-server logout notification and consumer invalidation responsibilities. It does not authorize endpoint, schema, token or production changes.
 
 ## 1. Goals and non-goals
 
@@ -48,7 +48,7 @@ If the same consumer has multiple local sessions for one central subject, a sess
 
 ## 4. OIDC Back-Channel Logout token
 
-The consumer registers a dedicated HTTPS logout URI as part of its OIDC client registration. Auth-Gateway sends an HTTP POST containing a signed Logout Token as defined by the OpenID Connect Back-Channel Logout specification. The client registration must expose the exact BackChannelLogoutUri and the BackChannelLogoutSessionRequired metadata. For the Rockpedia BFF direction, recommend requiring a session identifier (true) so notifications can target the matching local session rather than all sessions for a subject.
+The consumer registers a dedicated HTTPS logout URI as part of its OIDC client registration. Auth-Gateway sends an HTTP POST containing a signed Logout Token as defined by the OpenID Connect Back-Channel Logout specification. The client registration must expose the exact BackChannelLogoutUri and the BackChannelLogoutSessionRequired metadata. For confidential BFF clients the session identifier is required (true, 9E) so notifications target the matching local session rather than all sessions for a subject; subject-wide notification only where the registration explicitly allows it.
 
 The Logout Token must be validated by the consumer, including:
 - trusted issuer and signature using the issuer's published signing keys;
@@ -61,7 +61,7 @@ The Logout Token must be validated by the consumer, including:
 
 The consumer must reject malformed, expired/out-of-policy, wrong-issuer, wrong-audience, invalid-signature and replayed notifications. Exact accepted algorithms and time tolerances must be configured, not guessed.
 
-For BFF clients configured with BackChannelLogoutSessionRequired=true, Auth-Gateway must include sid in both ID Tokens and Logout Tokens, and advertise backchannel_logout_session_supported=true. The proposed meaning is the OIDC Provider (OP) session: one opaque identifier for a continuous authenticated session of a user agent/device at Auth-Gateway. It is not a client ID, grant ID, refresh-token-family ID, access-token ID or Rockpedia local-session ID.
+For BFF clients configured with BackChannelLogoutSessionRequired=true, Auth-Gateway must include sid in both ID Tokens and Logout Tokens, and advertise backchannel_logout_session_supported=true. The decided meaning is the OIDC Provider (OP) session: one opaque identifier for a continuous authenticated session of a user agent/device at Auth-Gateway. It is not a client ID, grant ID, refresh-token-family ID, access-token ID or Rockpedia local-session ID.
 
 The same active OP session may authorize more than one OIDC client. In that case, the same issuer sid may appear in ID Tokens issued to those clients, while each client's authorization/grant and each consumer's local session remain separate. Auth-Gateway sends a Logout Token to a particular registered client with that client's client_id as aud; that client resolves the sid only within its own registration and local session inventory. A notification to one audience must not cause another client to log out merely because the OP sid is shared.
 
@@ -93,7 +93,7 @@ Do not accept a logout request based only on an unverified sid, sub, query param
 
 Auth-Gateway should persist logout-notification work durably (for example, through an outbox associated with the revocation transaction) so a process restart does not silently lose pending notifications.
 
-Proposed delivery behavior:
+Decided delivery behavior (9E):
 - at-least-once delivery with bounded exponential backoff and jitter;
 - retry network failures and retryable server responses;
 - treat a successful consumer response as durable acceptance, not merely receipt by an in-memory queue;
@@ -126,10 +126,7 @@ The chosen pattern must determine whether the Rockpedia API trusts a BFF session
 
 Revoking a refresh token/grant prevents future token renewal according to issuer policy. It does not by itself invalidate an already-issued self-contained JWT at an API that validates only signature, issuer, audience and expiry.
 
-Before implementation, choose and document one of these API revocation strategies:
-- **Short-lived self-contained access tokens:** accept a bounded exposure window; BFF session revocation still blocks browser requests routed through that BFF, but direct bearer-token API access remains possible until expiry.
-- **Reference/opaque access tokens with introspection:** API checks current token status online or through a carefully bounded cache; define issuer outage and fail-open/fail-closed behavior.
-- **Self-contained tokens plus online session/status check:** API checks a trusted revocation/session version or equivalent state; define consistency, cache invalidation and availability behavior.
+The API revocation strategy was decided in item 4: **short-lived self-contained JWT access tokens (5 minutes)** with the bounded residual validity window accepted; BFF session revocation blocks browser requests routed through that BFF, while direct bearer-token API access remains possible only until expiry. Reference-token introspection and online status checks are not selected.
 
 A token revocation endpoint and Back-Channel Logout solve related but different problems. The former changes token/grant validity at the issuer; the latter informs the consumer to invalidate its own session. The final design may require both.
 
@@ -159,22 +156,22 @@ Audit:
 - local session invalidation and duplicate/replay outcome;
 - operational override/recovery actions.
 
-Retention, alert thresholds, retry schedule and incident response remain operational decisions.
+Audit/access retention was decided in item 8E (2 years / 1 year); alert thresholds, exact retry schedule and incident response remain operational Proposed details.
 
 ## 11. Decisions requiring owner approval
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| REV-01 | Consumer logout protocol | OIDC Back-Channel Logout for confidential BFF clients | Proposed |
-| REV-02 | Session identifier | One opaque sid per OP user-agent/device session; client-specific grants and local sessions map to it independently | Proposed |
-| REV-03 | Notification scope | Session-specific sid when possible; subject-wide only when required | Proposed |
-| REV-04 | Delivery guarantee | Durable at-least-once outbox/retry; consumer idempotency | Proposed |
-| REV-05 | Consumer acknowledgement | Success only after durable local invalidation | Proposed |
-| REV-06 | Access-token revocation | Select JWT expiry, introspection or online status check | Open |
-| REV-07 | Token lifetime | Set after residual-risk and API-call analysis | Open |
-| REV-08 | Consumer outage behavior | Central revocation proceeds; notifications retry; document residual token window | Proposed |
-| REV-09 | Logout UX | Distinguish local, issuer and global sign-out | Proposed |
-| REV-10 | Audit/alert retention | Define operational and privacy requirements | Open |
+| REV-01 | Consumer logout protocol | OIDC Back-Channel Logout for confidential BFF clients | Decided 2026-12-12 (9E) |
+| REV-02 | Session identifier | One opaque sid per OP user-agent/device session; client-specific grants and local sessions map to it independently | Decided 2026-12-12 (9E) |
+| REV-03 | Notification scope | Session-specific sid mandatory for confidential BFF; subject-wide only where registration allows | Decided 2026-12-12 (9E) |
+| REV-04 | Delivery guarantee | Durable at-least-once outbox/retry; consumer idempotency | Decided 2026-12-12 (9E) |
+| REV-05 | Consumer acknowledgement | Success only after durable local invalidation | Decided 2026-12-12 (9E) |
+| REV-06 | Access-token revocation | Short-lived JWT expiry; introspection/online check not selected | Decided 2026-12-12 (item 4) |
+| REV-07 | Token lifetime | JWT access token 5 minutes, residual window accepted | Decided 2026-12-12 (item 4) |
+| REV-08 | Consumer outage behavior | Central revocation proceeds; notifications retry; residual token window documented | Decided 2026-12-12 (9E) |
+| REV-09 | Logout UX | Distinguish local, issuer and global sign-out; local-first, refresh token revoked on logout | Decided 2026-12-12 (items 4, 9F) |
+| REV-10 | Audit/alert retention | Security/administration audit 2 years, access logs 1 year (item 8E); alert thresholds operational | Decided 2026-12-12 (item 8); thresholds Proposed |
 
 ## 12. Implementation gates
 

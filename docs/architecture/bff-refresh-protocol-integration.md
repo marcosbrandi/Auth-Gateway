@@ -1,6 +1,6 @@
 # BFF Refresh Protocol Integration
 
-**Status:** Proposed implementation contract; owner approval required.
+**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9C, consistent with item 4); implementation not authorized.
 **Date:** 2026-12-05
 **Scope:** Consumer-side BFF refresh behavior and its integration with Auth-Gateway.
 **Related:** [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md), [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md), [BFF Durable Session Store](bff-durable-session-store.md), [BFF Persistence and Refresh Coordination ADR](adr-bff-durable-session-and-refresh-coordination.md).
@@ -9,7 +9,7 @@ This document translates the existing Auth-Gateway refresh-token policy into con
 
 ## 1. Existing issuer policy to preserve
 
-The current Auth-Gateway OIDC contract already proposes:
+The decided Auth-Gateway OIDC contract (item 4) states:
 
 - Refresh tokens are issued only to explicitly permitted confidential/server-side clients in the initial interactive browser profile; `offline_access` is not enabled by default.
 - A refresh token belongs to one client grant and one refresh-token family.
@@ -54,7 +54,7 @@ This deliberately favors security over transparent recovery. The user may need t
 
 ## 4. Refresh operation state machine
 
-Proposed states:
+States:
 
 | State | Meaning | Permitted next states |
 |---|---|---|
@@ -134,9 +134,9 @@ Use PostgreSQL and at least two independent BFF processes sharing only the consu
 
 ## 9. Approval boundary
 
-This is a proposed integration contract. It does not approve:
+This contract direction is decided (2026-12-12, item 9C). It does not approve:
 - refresh-token issuance or `offline_access` for any client;
-- a custom idempotency extension;
+- a custom idempotency extension (explicitly not selected, 9C);
 - a production refresh-token lifetime or absolute session lifetime;
 - a production schema, migration or key-management provider;
 - publication of `AuthGateway.Bff` or its EF Core adapter.
