@@ -47,7 +47,7 @@ builder.Services.AddOpenIddict()
             OpenIddictConstants.Scopes.OfflineAccess);
         options.RegisterClaims(
             OpenIddictConstants.Claims.Subject,
-            OpenIddictConstants.Claims.SessionId);
+            "sid");
         options.DisableAccessTokenEncryption();
         if (isDevelopment)
         {
