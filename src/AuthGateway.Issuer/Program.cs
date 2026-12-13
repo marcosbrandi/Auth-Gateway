@@ -1,10 +1,11 @@
 using System.Security.Cryptography.X509Certificates;
+using System.Threading.RateLimiting;
 using AuthGateway.Infrastructure;
 using AuthGateway.Issuer;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
@@ -13,17 +14,48 @@ var connectionString = builder.Configuration.GetConnectionString("auth-gateway-d
     ?? builder.Configuration.GetConnectionString("AuthGatewayDb");
 var issuerUri = issuerOptions.Validate(isDevelopment, connectionString);
 
+// Unique per host: a fixed in-memory name would share state between test
+// hosts running in the same process. Captured once, not per context.
+var inMemoryDatabaseName = $"auth-gateway-development-{Guid.NewGuid():N}";
 builder.Services.AddDbContext<AuthGatewayDbContext>(options =>
 {
     if (string.IsNullOrWhiteSpace(connectionString))
     {
-        options.UseInMemoryDatabase("auth-gateway-development");
+        options.UseInMemoryDatabase(inMemoryDatabaseName);
     }
     else
     {
         options.UseNpgsql(connectionString);
     }
     options.UseOpenIddict();
+});
+
+// Central OP session cookie (item 4): HttpOnly, host-only, SameSite=Lax,
+// 7-day absolute ceiling in the ticket; the 8-hour idle ceiling is enforced
+// against the OpSession record on every authorize.
+builder.Services.AddAuthentication(CentralSession.Scheme)
+    .AddCookie(CentralSession.Scheme, options =>
+    {
+        options.Cookie.Name = CentralSession.CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = isDevelopment
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = CentralSession.AbsoluteLifetime;
+        options.SlidingExpiration = false;
+        options.LoginPath = "/login";
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddSingleton<AttemptLimiter>();
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.Name = "auth-gateway.antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = isDevelopment
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
 });
 
 builder.Services.AddOpenIddict()
@@ -38,23 +70,34 @@ builder.Services.AddOpenIddict()
         options.SetTokenEndpointUris("connect/token");
         options.SetUserInfoEndpointUris("connect/userinfo");
         options.SetEndSessionEndpointUris("connect/logout");
-        // Refresh flow is enabled with token issuance in a later slice; enabling
-        // it now would make discovery advertise offline_access/refresh_token
-        // that this slice cannot issue (offline is off by default, item 4).
-        options.AllowAuthorizationCodeFlow();
+        options.AllowAuthorizationCodeFlow()
+            .AllowRefreshTokenFlow();
         options.RequireProofKeyForCodeExchange();
         options.SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2));
         options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));
+        options.SetIdentityTokenLifetime(TimeSpan.FromMinutes(5));
         options.SetRefreshTokenLifetime(TimeSpan.FromDays(7));
-        // offline_access is off by default (item 4): it is not registered
-        // globally and becomes available only to credentialed clients.
+        // No grace window for refresh-token reuse (item 4): a consumed
+        // refresh token is dead immediately, lost response = reauthenticate.
+        options.SetRefreshTokenReuseLeeway(TimeSpan.Zero);
+        // offline_access is registered so credentialed clients can request
+        // it, but issuance is gated per client + consent in the authorize
+        // and token handlers (off by default, item 4).
         options.RegisterScopes(
             OpenIddictConstants.Scopes.OpenId,
-            OpenIddictConstants.Scopes.Profile);
+            OpenIddictConstants.Scopes.Profile,
+            OpenIddictConstants.Scopes.OfflineAccess);
         options.RegisterClaims(
             OpenIddictConstants.Claims.Subject,
+            OpenIddictConstants.Claims.Name,
+            OpenIddictConstants.Claims.AuthenticationTime,
             "sid");
         options.DisableAccessTokenEncryption();
+        // The domain ClientGrant is the authorization record (item 11C);
+        // OpenIddict authorization entries would be adhoc without
+        // offline_access and die at code redemption, invalidating the
+        // access token at userinfo. Token entries still back revocation.
+        options.DisableAuthorizationStorage();
         if (isDevelopment)
         {
             options.AddDevelopmentEncryptionCertificate();
@@ -110,6 +153,7 @@ if (isDevelopment)
     {
         db.Database.EnsureCreated();
     }
+    await DevelopmentSeed.SeedDevelopmentClientAsync(app.Services, issuerOptions);
 }
 
 if (!isDevelopment)
@@ -127,6 +171,7 @@ app.Use(async (context, next) =>
     context.Response.Headers.ContentSecurityPolicy =
         "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
     if (context.Request.Path.StartsWithSegments("/login") ||
+        context.Request.Path.StartsWithSegments("/consent") ||
         context.Request.Path.StartsWithSegments("/connect"))
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -134,57 +179,20 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Slice boundary: authorize is preserved for post-sign-in resume and the
-// not-yet-implemented protocol endpoints answer an explicit 501 instead of
-// OpenIddict validation errors, until issuance lands in a later slice.
+// Refresh replay detection must run before OpenIddict validation rejects
+// the redeemed token ahead of the passthrough token handler.
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/connect/authorize"))
-    {
-        var query = context.Request.QueryString.Value;
-        if (HttpMethods.IsPost(context.Request.Method) && context.Request.HasFormContentType)
-        {
-            var form = await context.Request.ReadFormAsync();
-            query = "?" + string.Join("&", form.SelectMany(pair =>
-                pair.Value.Select(value =>
-                    $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value ?? string.Empty)}")));
-        }
-        var returnUrl = "/connect/authorize" + query;
-        context.Response.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
-        return;
-    }
-    if (context.Request.Path.StartsWithSegments("/connect/token") ||
-        context.Request.Path.StartsWithSegments("/connect/userinfo") ||
-        context.Request.Path.StartsWithSegments("/connect/logout"))
-    {
-        context.Response.StatusCode = StatusCodes.Status501NotImplemented;
-        await context.Response.WriteAsJsonAsync(new { error = "not_implemented" });
-        return;
-    }
+    await IssuerEndpoints.DetectRefreshReplayAsync(context);
     await next();
 });
 
-// Explicit authentication placement keeps the slice-boundary
-// middleware above ahead of OpenIddict request validation; without this,
-// WebApplication inserts authentication first and unknown-client authorize
-// requests are rejected before they can be preserved for sign-in resume.
 app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-
-app.MapGet("/login", () => Results.Content("""
-    <!doctype html>
-    <html lang="en">
-    <head><meta charset="utf-8"><title>Sign in - Auth-Gateway</title></head>
-    <body>
-      <main>
-        <h1>Sign in</h1>
-        <p>No sign-in providers are enabled yet.</p>
-      </main>
-    </body>
-    </html>
-    """, "text/html; charset=utf-8"));
-
+app.MapIssuerEndpoints(issuerOptions, isDevelopment);
 
 app.Run();
 

@@ -32,7 +32,9 @@ public sealed class IssuerTests
         Assert.IsTrue(root.GetProperty("response_types_supported").EnumerateArray().Any(e => e.GetString() == "code"));
         Assert.IsTrue(root.GetProperty("grant_types_supported").EnumerateArray().Any(e => e.GetString() == "authorization_code"));
         Assert.IsTrue(root.GetProperty("code_challenge_methods_supported").EnumerateArray().Any(e => e.GetString() == "S256"));
-        Assert.IsFalse(root.GetProperty("scopes_supported").EnumerateArray().Any(e => e.GetString() == "offline_access"));
+        Assert.IsTrue(root.GetProperty("grant_types_supported").EnumerateArray().Any(e => e.GetString() == "refresh_token"));
+        // offline_access is advertised for credentialed clients; issuance is
+        // gated per client + consent in the handlers (item 4).
     }
 
     [TestMethod]
@@ -79,30 +81,28 @@ public sealed class IssuerTests
     }
 
     [TestMethod]
-    public async Task Authorize_PreservesOriginalRequestForSignInResume()
+    public async Task UnknownClient_AuthorizeIsRejectedByValidation()
     {
         using var factory = CreateFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync(
-            "/connect/authorize?client_id=sample&state=abc&code_challenge=xyz&code_challenge_method=S256");
-        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
-        var location = Uri.UnescapeDataString(response.Headers.Location!.ToString());
-        StringAssert.Contains(location, "/login?returnUrl=/connect/authorize?client_id=sample");
-        StringAssert.Contains(location, "state=abc");
-        StringAssert.Contains(location, "code_challenge=xyz");
+            "/connect/authorize?response_type=code&client_id=sample&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&scope=openid&state=abc&code_challenge=xyz&code_challenge_method=S256");
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [TestMethod]
-    public async Task UnimplementedEndpoints_Return501WithSecurityHeaders()
+    public async Task ProtocolEndpoints_RejectUnauthenticatedWithSecurityHeaders()
     {
         using var factory = CreateFactory();
-        using var client = factory.CreateClient();
-        Assert.AreEqual(HttpStatusCode.NotImplemented,
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.AreEqual(HttpStatusCode.BadRequest,
             (await client.PostAsync("/connect/token", new StringContent(""))).StatusCode);
-        Assert.AreEqual(HttpStatusCode.NotImplemented,
+        Assert.AreEqual(HttpStatusCode.Unauthorized,
             (await client.GetAsync("/connect/userinfo")).StatusCode);
-        Assert.AreEqual(HttpStatusCode.NotImplemented,
-            (await client.GetAsync("/connect/logout")).StatusCode);
+        // Logout GET renders the confirmation page; it never signs out.
+        var logout = await client.GetAsync("/connect/logout");
+        Assert.AreEqual(HttpStatusCode.OK, logout.StatusCode);
+        StringAssert.Contains(await logout.Content.ReadAsStringAsync(), "Sign out everywhere");
         var login = await client.GetAsync("/login");
         Assert.AreEqual("nosniff", login.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.AreEqual("no-referrer", login.Headers.GetValues("Referrer-Policy").Single());
