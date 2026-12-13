@@ -2,6 +2,19 @@
 
 **Last updated:** 2026-12-13
 
+## Issuer slice 2 (token issuance) implemented on feat/issuer-slice2-tokens — 2026-12-13
+
+- Slice 1 (PR #22) was merged into `master` on 2026-12-13 with the owner's authorization (merge commit `156d7aa`, branch kept, post-merge `validate` green including the Docker image build and locked restore). The slice-1 section below saying PR #22 awaits a merge decision is superseded.
+- Owner authorized slice 2 as proposed: token issuance. Branch `feat/issuer-slice2-tokens` from master `156d7aa`, fresh code in English, nothing copied from the POC.
+- Central OP session (item 4): HttpOnly host-only cookie, 8h idle enforced against the `OpSession` record (database stores only the SHA-256 hash of the session id), 7d absolute ceiling in ticket and record; SSO reuse across clients with independent per-client checks (active client, assignment-closed clients, offline credentialing) on every authorize; `prompt=none` without a session answers `login_required`, `prompt=login` forces fresh sign-in.
+- Authorize: single grant per account+client created/reused with scope ceiling union (revoked grant denies); consent only for sensitive scopes (`offline_access`), remembered in `UserConsent` with events, denial redirects `access_denied` with state; `offline_access` for a non-credentialed client is rejected `invalid_scope` at authorize and token (off by default, item 4).
+- Token: authorization code 2 minutes single-use with PKCE S256, access JWT 5 minutes (audience = client), identity token 5 minutes with `sub`/`sid`/`auth_time`/`nonce`; refresh flow registered with rolling rotation and **zero reuse leeway** (no grace window, item 4), 7-day refresh ceiling; session-bound refresh dies with the central session, only credentialed offline access outlives it. OpenIddict authorization storage is disabled — the domain `ClientGrant` is the authorization record (item 11C); token entries still back revocation.
+- Userinfo: minimal (`sub`, `sid`, `name` only with `profile` scope), 401 without a valid access token.
+- Logout (items 4 and 9): GET only renders the confirmation page (never signs out — logout CSRF closed); POST requires antiforgery and an explicit choice — app-only revokes that client's tokens/refresh and keeps the central session, sign-out-everywhere revokes all clients, terminates the central session and signs out the cookie; both record a `RevocationEvent`. Back-Channel Logout delivery is not in this slice.
+- Development account and confidential client exist only through local configuration (`Issuer:DevelopmentAccountPassword`, `Issuer:DevelopmentClient:*`) and only in Development; their presence outside Development refuses startup (fail-closed). No real upstream provider, credentialing UI, BFF package or deployment in this slice. No schema change, so no new migration.
+- Supply chain: `Microsoft.Bcl.Cryptography` pinned to the patched 10.0.16 (GHSA-jhxf-6qff-p2jg, NU1903 cleared) and `Microsoft.EntityFrameworkCore.Relational` pinned to 11.0.1 (the Npgsql 11.0.0 transitive 11.0.0 conflict broke issuer startup at runtime); lock files regenerated.
+- Tests: end-to-end code flow with SSO + single grant, code replay and wrong PKCE verifier rejected, offline consent approve/deny/remembered, refresh rotation with consumed-token replay rejected, offline rejected for a non-credentialed client, logout confirmation/antiforgery/app-only/everywhere, idle-expired session, development configuration fail-closed. Merge requires separate owner authorization after exact-head CI evidence.
+
 ## Issuer slice 1 implemented on feat/issuer-slice1 — 2026-12-12
 
 - Owner authorized master CI first (PR #21 merged, merge commit `f937d137`, required `validate` check and CODEOWNERS), then issuer slice 1 as proposed.

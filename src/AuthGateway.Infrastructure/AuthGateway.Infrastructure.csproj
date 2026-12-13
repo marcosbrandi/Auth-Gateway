@@ -2,8 +2,11 @@
   <ItemGroup>
     <ProjectReference Include="..\AuthGateway.Domain\AuthGateway.Domain.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
+    <!-- Pin the patched transitive cryptography package (GHSA-jhxf-6qff-p2jg). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 </Project>
