@@ -12,6 +12,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
+[assembly: DoNotParallelize]
+
 namespace AuthGateway.Issuer.Tests;
 
 [TestClass]

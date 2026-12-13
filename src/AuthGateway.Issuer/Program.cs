@@ -14,13 +14,14 @@ var connectionString = builder.Configuration.GetConnectionString("auth-gateway-d
     ?? builder.Configuration.GetConnectionString("AuthGatewayDb");
 var issuerUri = issuerOptions.Validate(isDevelopment, connectionString);
 
+// Unique per host: a fixed in-memory name would share state between test
+// hosts running in the same process. Captured once, not per context.
+var inMemoryDatabaseName = $"auth-gateway-development-{Guid.NewGuid():N}";
 builder.Services.AddDbContext<AuthGatewayDbContext>(options =>
 {
     if (string.IsNullOrWhiteSpace(connectionString))
     {
-        // Unique per host: a fixed name would share state between test
-        // hosts running in the same process.
-        options.UseInMemoryDatabase($"auth-gateway-development-{Guid.NewGuid():N}");
+        options.UseInMemoryDatabase(inMemoryDatabaseName);
     }
     else
     {
