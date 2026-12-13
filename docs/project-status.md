@@ -2,6 +2,15 @@
 
 **Last updated:** 2026-12-12
 
+## Issuer slice 1 implemented on feat/issuer-slice1 — 2026-12-12
+
+- Owner authorized master CI first (PR #21 merged, merge commit `f937d137`, required `validate` check and CODEOWNERS), then issuer slice 1 as proposed.
+- Branch `feat/issuer-slice1` adds fresh product code (not copied from the POC): .NET 11 solution with Domain, Infrastructure, Issuer host, Aspire AppHost (PostgreSQL container + issuer Dockerfile container) and tests. All code and UI text is English.
+- OpenIddict 7.10.1 server: discovery/JWKS, Authorization Code + PKCE S256 and refresh flow registration, 2-minute code, 5-minute unencrypted JWT access token, 7-day refresh ceiling, openid/profile/offline_access scopes. Token/userinfo/logout issuance is not implemented in this slice and returns 501 through passthrough endpoints; authorize redirects to the minimal English hosted login page stating no providers are enabled yet.
+- Initial EF Core schema model for the item-11 aggregates (accounts, providers, external identities/events, OIDC clients/policies/assignments, consents/events, OP sessions, authentication events/dependencies, authorization transactions, single grant per account+client, refresh families/records, revocation, logout deliveries/attempts, audit/outbox) plus OpenIddict EF stores, snake_case tables, unique indexes and restrictive deletes. Development uses EnsureCreated; no production migration is included or authorized.
+- Fail-closed outside Development: HTTPS issuer, database connection string and signing/encryption certificate files are required; development certificates and transport-security relaxation are Development-only. No real secret is committed.
+- Out of scope: real upstream providers, client credentialing UI, BFF package, deployment/HML/PRD. Merge requires separate owner authorization after exact-head CI evidence.
+
 ## Proposed-contracts queue closed: items 1–11 decided, item 12 deferred — 2026-12-12
 
 Owner decision (2026-12-12, item 12, last of the Proposed-contracts review queue): **ADR-005 (hosting/deployment) stays Proposed until the joint final phase** across Auth-Gateway, Rockpedia and AI-Gateway, when HML/PRD hosting, domains, budget, proxy/TLS/registry and CI/CD are decided together after application construction. The VPS + Docker Compose + Nginx + GHCR material ([ADR-005](decisions/ADR-005-hosting-and-deployment.md), [operations reference](operations/hosting-and-deployment.md)) is a **non-binding working reference** only — no vendor/region/size/hostname, database placement, key/secret/TLS mechanism, backup/RPO/RTO, monitoring or availability decision, and no deployment authorized.
