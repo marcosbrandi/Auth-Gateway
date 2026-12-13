@@ -63,7 +63,17 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
             var table = ToSnakeCase(entityType.ClrType.Name);
             table = table.EndsWith("y", StringComparison.Ordinal) ? table[..^1] + "ies" : table + "s";
             var builder = modelBuilder.Entity(entityType.ClrType);
-            builder.ToTable(table);
+            var enumProperties = entityType.GetProperties().Where(p => p.ClrType.IsEnum).ToList();
+            builder.ToTable(table, tableBuilder =>
+            {
+                foreach (var enumProperty in enumProperties)
+                {
+                    var values = string.Join(", ", Enum.GetValues(enumProperty.ClrType).Cast<object>().Select(v => Convert.ToInt32(v)));
+                    tableBuilder.HasCheckConstraint(
+                        $"ck_{table}_{ToSnakeCase(enumProperty.Name)}",
+                        $"\"{ToSnakeCase(enumProperty.Name)}\" IN ({values})");
+                }
+            });
             foreach (var property in entityType.GetProperties().ToList())
             {
                 var propertyBuilder = builder.Property(property.Name);
@@ -71,12 +81,6 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
                 if (property.ClrType == typeof(string))
                 {
                     propertyBuilder.HasMaxLength(MaxLengthFor(property.Name));
-                }
-                if (property.ClrType.IsEnum)
-                {
-                    var values = string.Join(", ", Enum.GetValues(property.ClrType).Cast<object>().Select(v => Convert.ToInt32(v)));
-                    builder.HasCheckConstraint($"ck_{table}_{ToSnakeCase(property.Name)}",
-                        $"\"{ToSnakeCase(property.Name)}\" IN ({values})");
                 }
             }
             // PostgreSQL xmin optimistic concurrency; ignored as a mapped

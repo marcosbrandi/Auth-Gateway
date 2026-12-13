@@ -126,6 +126,36 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Slice boundary: authorize is preserved for post-sign-in resume and the
+// not-yet-implemented protocol endpoints answer an explicit 501 instead of
+// OpenIddict validation errors, until issuance lands in a later slice.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/connect/authorize"))
+    {
+        var query = context.Request.QueryString.Value;
+        if (HttpMethods.IsPost(context.Request.Method) && context.Request.HasFormContentType)
+        {
+            var form = await context.Request.ReadFormAsync();
+            query = "?" + string.Join("&", form.SelectMany(pair =>
+                pair.Value.Select(value =>
+                    $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value ?? string.Empty)}")));
+        }
+        var returnUrl = "/connect/authorize" + query;
+        context.Response.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
+        return;
+    }
+    if (context.Request.Path.StartsWithSegments("/connect/token") ||
+        context.Request.Path.StartsWithSegments("/connect/userinfo") ||
+        context.Request.Path.StartsWithSegments("/connect/logout"))
+    {
+        context.Response.StatusCode = StatusCodes.Status501NotImplemented;
+        await context.Response.WriteAsJsonAsync(new { error = "not_implemented" });
+        return;
+    }
+    await next();
+});
+
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapGet("/login", () => Results.Content("""
@@ -141,23 +171,6 @@ app.MapGet("/login", () => Results.Content("""
     </html>
     """, "text/html; charset=utf-8"));
 
-app.MapMethods("/connect/authorize", ["GET", "POST"], async (HttpContext context) =>
-{
-    // Preserve the original authorization request so sign-in can resume it.
-    var query = context.Request.QueryString.Value;
-    if (HttpMethods.IsPost(context.Request.Method) && context.Request.HasFormContentType)
-    {
-        var form = await context.Request.ReadFormAsync();
-        query = "?" + string.Join("&", form.SelectMany(pair =>
-            pair.Value.Select(value =>
-                $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value ?? string.Empty)}")));
-    }
-    var returnUrl = "/connect/authorize" + query;
-    return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
-});
-app.MapPost("/connect/token", () => Results.Problem("Token issuance is not available in this slice.", statusCode: StatusCodes.Status501NotImplemented));
-app.MapMethods("/connect/userinfo", ["GET", "POST"], () => Results.Problem("Userinfo is not available in this slice.", statusCode: StatusCodes.Status501NotImplemented));
-app.MapMethods("/connect/logout", ["GET", "POST"], () => Results.Problem("Logout is not available in this slice.", statusCode: StatusCodes.Status501NotImplemented));
 
 app.Run();
 
