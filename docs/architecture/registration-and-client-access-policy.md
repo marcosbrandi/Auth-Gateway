@@ -1,13 +1,13 @@
 # Registration and Consumer Client Access Policy
 
-**Status:** Open registration decided by the owner on 2026-12-12 (see below); the remaining policy model, anti-abuse controls and operational details remain Proposed and require owner approval before implementation.
+**Status:** Open registration and the remaining registration/access policy decided by the owner on 2026-12-12 (items below, REG-01..09); remaining operational details remain Proposed and require owner approval before implementation.
 **Date:** 2026-12-04
 
 This document separates creation of a central Auth-Gateway Account from permission to use an individual consuming application. It defines a recommended first-release policy model; it does not authorize implementation.
 
-**Owner decision (2026-12-12):** registration is open via Auth-Gateway, which authenticates multiple upstream providers; which providers are enabled is a usage decision, not a construction decision. For consumer clients the default is therefore Option A (public self-registration through an enabled provider), without invitation or approval. This decision does not accept the rest of this document: per-client access rules, the restrictive first-party administration-portal policy, anti-abuse controls, the emergency switch and other operational details remain Proposed.
+**Owner decision (2026-12-12):** registration is open via Auth-Gateway, which authenticates multiple upstream providers; which providers are enabled is a usage decision, not a construction decision. For consumer clients the default is therefore Option A (public self-registration through an enabled provider), without invitation or approval. The rest of this policy was decided later the same day (item 6, below); remaining operational details stay Proposed.
 
-**Owner decision (2026-12-12):** registration is open via Auth-Gateway, which authenticates multiple upstream providers; which providers are enabled is a usage decision, not a construction decision. For consumer clients the default is therefore Option A (public self-registration through an enabled provider), without invitation or approval. This decision does not accept the rest of this document: per-client access rules, the restrictive first-party administration-portal policy, anti-abuse controls, the emergency switch and other operational details remain Proposed.
+**Owner decisions (2026-12-12, item 6 of the Proposed-contracts review queue, decided one by one):** the first-party administration portal is restrictive, with no public signup — only designated/invited administrators (REG-04); access policy is per client (open, invitation-only or assigned-only) and an existing Account gains no automatic access to a closed client (REG-01/06); invitations are client-bound, single-use, expiring, stored hashed, and may be issued by an Auth-Gateway Administrator or by the client's responsible Client Manager (REG-05/07); anti-abuse is layered without closing open registration — per-IP/per-account rate limits, provider/email verification where applicable, and new accounts in quarantine (no closed-client access or sensitive actions until verifications pass); the global emergency switch is approved (an Administrator can stop new registrations during an incident without disabling existing Accounts, REG-09), and an email-domain match never proves identity or authorization (REG-08). This authorizes no implementation; remaining operational details stay Proposed below.
 
 ## 1. The distinction that must remain explicit
 
@@ -117,7 +117,7 @@ Recommended properties:
 - Redeem only after successful upstream authentication and required email verification (if the invitation policy uses an email constraint).
 - Never attach the external identity to an existing Account solely because its email matches the invitation.
 
-Whether invitations are issued by Auth-Gateway Administrators, delegated client owners, or both is an open authorization decision.
+Decided 2026-12-12 (REG-07): invitations may be issued by an Auth-Gateway Administrator or by the client's responsible Client Manager.
 
 ## 6. Existing Accounts and access to another consumer
 
@@ -127,7 +127,7 @@ An Account created through one client may later attempt to use another client. T
 - Is the requested provider permitted by the client's provider allowlist?
 - Are any required consent, terms or client-specific onboarding steps complete?
 
-The default recommendation is that an Account is not automatically entitled to every client. Public registration on one application does not grant access to a private application. This evaluation is repeated on every OIDC authorization request, even when Auth-Gateway reuses an existing browser/OP session. Existing SSO state is authentication context, not client authorization. This evaluation is repeated on every OIDC authorization request, even when Auth-Gateway reuses an existing browser/OP session. Existing SSO state is authentication context, not client authorization.
+The default recommendation is that an Account is not automatically entitled to every client. Public registration on one application does not grant access to a private application. This evaluation is repeated on every OIDC authorization request, even when Auth-Gateway reuses an existing browser/OP session. Existing SSO state is authentication context, not client authorization.
 
 Client access must not be implemented by copying consumer business roles into Auth-Gateway. Consumer roles, permissions and business authorization remain owned by the consuming application.
 
@@ -152,7 +152,8 @@ For public or invitation-based registration, define:
 - generic errors that do not reveal whether an email or external identity already has an Account;
 - alerting for registration spikes, invitation abuse and repeated identity conflicts;
 - safe retry/idempotency behavior for interrupted provider callbacks;
-- administrative audit for policy changes and emergency registration shutdown.
+- administrative audit for policy changes and emergency registration shutdown;
+- new-account quarantine (decided 2026-12-12): until applicable provider/email verifications pass, a new Account has no access to closed (invitation/assigned) clients and cannot perform sensitive actions; open registration itself stays open.
 
 Avoid storing unnecessary provider claim payloads or raw tokens as registration evidence.
 
@@ -160,19 +161,19 @@ Avoid storing unnecessary provider claim payloads or raw tokens as registration 
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| REG-01 | Registration policy granularity | Per OIDC client, plus global emergency disable; consumer default is open registration (owner decision 2026-12-12) | Default decided; granularity/switch Proposed |
+| REG-01 | Registration policy granularity | Per OIDC client (open, invitation-only or assigned-only), plus global emergency disable; consumer default is open registration | Decided 2026-12-12 |
 | REG-02 | Default policy for new consumer clients | Open registration via enabled upstream providers (owner decision 2026-12-12) | Decided |
 | REG-03 | Public Rockpedia registration | Open via Auth-Gateway upstream providers, separate from the restrictive administration portal | Decided 2026-12-12 |
-| REG-04 | Auth-Gateway first-party portal registration | Restrictive; no implicit public signup | Proposed |
-| REG-05 | Invitation model | Client-bound, single-use, expiring, hashed token | Proposed |
-| REG-06 | Existing Account access to a new client | Require independent client access/assignment policy | Proposed |
-| REG-07 | Client-owner invitation authority | Define whether client owners may issue invitations | Open |
-| REG-08 | Email/domain restrictions | Never use domain match alone as identity proof or authorization | Proposed |
-| REG-09 | Global emergency registration switch | Allow stopping new registrations without disabling existing sign-in | Proposed |
+| REG-04 | Auth-Gateway first-party portal registration | Restrictive; no public signup, only designated/invited administrators | Decided 2026-12-12 |
+| REG-05 | Invitation model | Client-bound, single-use, expiring, hashed token | Decided 2026-12-12 |
+| REG-06 | Existing Account access to a new client | Independent per-client access policy; no automatic access to a closed client | Decided 2026-12-12 |
+| REG-07 | Client-owner invitation authority | Administrator and the client's responsible Client Manager may invite | Decided 2026-12-12 |
+| REG-08 | Email/domain restrictions | Never use domain match alone as identity proof or authorization | Decided 2026-12-12 |
+| REG-09 | Global emergency registration switch | Administrator can stop new registrations in an incident without disabling existing Accounts | Decided 2026-12-12 |
 
 ## 10. Implementation gates
 
-The consumer default (open registration) was decided on 2026-12-12. Before implementation, still decide the restrictive first-party portal policy details, client access/assignment rules, invitation ownership (where invitations remain in use) and the public-registration abuse controls.
+Open registration and REG-01..09 were decided on 2026-12-12 (item 6). Before implementation, remaining operational details (exact rate-limit values, verification/quarantine mechanics, invitation lifetimes, emergency-switch procedure/audit) stay Proposed and require owner approval; this document authorizes no implementation.
 
 Do not conflate this policy with:
 - Auth-Gateway's one-time first-Administrator bootstrap;

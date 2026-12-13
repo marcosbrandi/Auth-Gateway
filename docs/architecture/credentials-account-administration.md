@@ -1,6 +1,6 @@
 # Auth-Gateway Account Registration and Administration
 
-**Status:** Bootstrap administrator and central administration responsibility accepted; open registration via upstream providers decided by the owner on 2026-12-12 (which providers are enabled is a usage decision, not a construction decision); detailed anti-abuse, recovery and operational policies remain Proposed/open. No implementation exists.
+**Status:** Bootstrap administrator and central administration responsibility accepted; open registration via upstream providers decided by the owner on 2026-12-12 (which providers are enabled is a usage decision, not a construction decision); registration/access policy (REG-01..09) decided by the owner on 2026-12-12 (item 6); detailed recovery and remaining operational policies remain Proposed/open. No implementation exists.
 
 ## 1. Purpose and boundary
 
@@ -70,7 +70,7 @@ The proposed step-up freshness, session revocation and audit controls are detail
 
 ## 6. Registration and account status
 
-Registration is open: by owner decision (2026-12-12), a successful upstream sign-in through an enabled provider may create a normal User Account via Auth-Gateway, which authenticates multiple providers; which providers are enabled is a usage decision, not a construction decision. Open registration must never create an Administrator. The first-party administration portal remains a deliberately restrictive exception (see the registration policy document), and anti-abuse controls remain Proposed.
+Registration is open: by owner decision (2026-12-12), a successful upstream sign-in through an enabled provider may create a normal User Account via Auth-Gateway, which authenticates multiple providers; which providers are enabled is a usage decision, not a construction decision. Open registration must never create an Administrator. The first-party administration portal is a restrictive exception with no public signup (only designated/invited administrators, REG-04), access policy is per client with no automatic access to closed clients (REG-01/06), invitations are client-bound/single-use/expiring/hashed and issuable by an Administrator or the client's responsible Client Manager (REG-05/07), anti-abuse is layered without closing registration (per-IP/per-account rate limits, provider/email verification where applicable, new-account quarantine until verifications pass), an Administrator emergency switch can stop new registrations in an incident without disabling existing Accounts (REG-09), and an email-domain match never proves identity or authorization (REG-08) — all decided 2026-12-12; see the registration policy document.
 
 Auth-Gateway must also define account activation/deactivation, suspension, recovery and audit behavior. A disabled or suspended central Account must not be able to access the Auth-Gateway portal or obtain new tokens, subject to the final session-revocation policy.
 
@@ -120,7 +120,7 @@ Use the central Account's authoritative role and status. Sensitive actions must 
 
 ## 9. Open decisions
 
-- Anti-abuse controls, emergency registration switch and the restrictive first-party portal policy details (open registration itself was decided 2026-12-12).
+- Remaining operational details of the decided registration/access policy (exact rate-limit values, verification/quarantine mechanics, invitation lifetimes, emergency-switch procedure).
 - Exact bootstrap protection mechanism (one-time out-of-band secret, one-shot command, private management channel or equivalent).
 - Exact appsettings key names, temporary setup session lifetime, completion marker and recovery procedure.
 - Exact first-admin external identity linking ceremony and required provider assurance.
