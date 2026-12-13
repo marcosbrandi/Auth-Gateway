@@ -2,7 +2,7 @@
 
 **Status:** Proposed reference architecture. It is intended to be reproducible, but has not been implemented or validated for Auth-Gateway.
 
-This document records a future deployment reference only. It does not define the current DEV environment, which is Docker-first and documented separately in [Development Environment](development-environment.md). HML and PRD topology, hosting and deployment decisions are deferred until AI-Gateway, Auth-Gateway and Rockpedia are designed as one shared infrastructure. The VPS/GHCR/GitHub Actions material below is a proposal, not an approved target.
+This document records a future deployment reference only. It does not define the current DEV environment, which is Docker-first and documented separately in [Development Environment](development-environment.md). HML and PRD topology, hosting and deployment decisions are deferred until AI-Gateway, Auth-Gateway and Rockpedia are designed as one shared infrastructure. The VPS/GHCR/GitHub Actions material below is a proposal, not an approved target. Owner decision (2026-12-12, item 12): ADR-005 stays **Proposed until the joint final phase** (Auth-Gateway, Rockpedia, AI-Gateway); the VPS + Docker Compose + Nginx + GHCR reference is **non-binding** and authorizes no HML/PRD choice or deployment.
 
 ## 1. Hosting goals
 

@@ -2,6 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-05
+- **Owner decision (2026-12-12, item 12 of the Proposed-contracts review queue):** this ADR **stays Proposed until the joint final phase** across Auth-Gateway, Rockpedia and AI-Gateway, when HML/PRD hosting, domains, budget, proxy/TLS/registry and CI/CD are decided together after application construction. The VPS + Docker Compose + Nginx + GHCR reference below is a **non-binding working reference**, not an accepted target; it selects no vendor, region, size, hostname, database placement, key/secret/TLS mechanism, backup/RPO/RTO, monitoring or availability architecture, and authorizes no deployment.
 
 ## Context
 
