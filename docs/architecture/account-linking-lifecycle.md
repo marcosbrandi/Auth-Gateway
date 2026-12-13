@@ -1,13 +1,13 @@
 # Account Linking and External Identity Lifecycle
 
-**Status:** accepted cardinality and core security invariants; operational policy details remain open.  
+**Status:** accepted cardinality and core security invariants; operational policy decided 2026-12-12 (item 8) in the single [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) — this document is a historical/invariant reference and that policy prevails where they differ.  
 **Date:** 2026-12-04
 
-This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants. Operational recommendations are maintained separately in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md); they remain proposed and require owner approval before implementation. Neither document authorizes schema creation or account migration.
+This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants. Operational policy is maintained in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) and was owner-decided on 2026-12-12 (item 8); implementation remains unauthorized. Neither document authorizes schema creation or account migration.
 
 ## 1. Problem
 
-Auth-Gateway initially supports Google and GitHub as upstream identity providers. A person may authenticate with Google at first and later attempt to sign in with GitHub.
+Auth-Gateway federates upstream identity providers; which providers are enabled is a usage decision, not a construction decision (owner decision, 2026-12-12). A person may authenticate with one provider at first and later attempt to sign in with another.
 
 The system must decide whether those two external identities represent:
 - one central Auth-Gateway Account with multiple sign-in methods; or
@@ -27,7 +27,7 @@ Advantages:
 - Smaller initial attack surface.
 
 Disadvantages:
-- A person using both Google and GitHub can create separate Auth-Gateway accounts.
+- A person using two different providers can create separate Auth-Gateway accounts.
 - Consumer applications may create duplicate local profiles for the same human.
 - Changing or losing access to the original provider can require a difficult recovery process.
 - Adding a second provider later becomes a migration or account-merge problem.
@@ -39,7 +39,7 @@ This option is appropriate only if Auth-Gateway intentionally treats each provid
 One Account may have multiple ExternalIdentity records. A new provider identity is linked only after the user has authenticated to the existing Account and separately proves control of the new provider identity.
 
 Advantages:
-- One stable Auth-Gateway subject across Google/GitHub sign-in methods.
+- One stable Auth-Gateway subject across sign-in methods.
 - Users can add a recovery/sign-in option without changing consumer identity.
 - Consumer applications keep one local profile and ownership graph.
 - Provider additions do not require changing the downstream (iss, sub) contract.
@@ -62,7 +62,7 @@ Auth-Gateway silently links identities when provider emails match.
 
 ### New account registration
 
-1. User chooses Google or GitHub.
+1. User chooses an enabled upstream provider.
 2. Auth-Gateway validates the provider response, callback binding and required claims.
 3. Auth-Gateway resolves the exact external identity using trusted issuer/provider namespace plus opaque subject.
 4. If the identity already exists, load its linked Account.
@@ -91,7 +91,7 @@ An email match must never silently attach the new identity to an existing Accoun
 4. Record the unlink event and relevant actor/context.
 5. Apply the approved session and refresh-token revocation policy.
 
-The exact behavior for active sessions, outstanding refresh tokens and recovery contacts must be decided before implementation.
+Session/refresh revocation is proportional to the event (decided 2026-12-12, 8B); see the single policy.
 
 ### Provider identity already linked to another Account
 
@@ -155,27 +155,27 @@ The conceptual relationship is:
 
 A unique (Issuer, Subject) constraint is required. Do not add a uniqueness constraint on email as a substitute.
 
-Whether unlinked identities are hard-deleted or retained as tombstones for audit and abuse prevention is open. If a tombstone is retained, it must not allow the identity to authenticate to the former Account.
+Unlinked identities are retained as a non-authenticating tombstone for 1 year (decided 2026-12-12, 8C); it must not allow the identity to authenticate to the former Account, and re-linking follows the single policy.
 
 ## 7. Decisions required
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
 | AL-01 | One or multiple external identities per Account? | Multiple, explicitly linked | Accepted |
-| AL-02 | Is linking allowed only across providers or also multiple accounts at one provider? | Allow multiple exact subjects if needed; no provider-only uniqueness rule | Open |
-| AL-03 | Re-authentication freshness for link/unlink | Require recent authentication; define exact window during security design | Open |
-| AL-04 | Last identity removal | Block unless another usable method or approved recovery exists | Proposed safeguard |
-| AL-05 | Identity already linked to another Account | Reject; no automatic move or merge | Proposed safeguard |
-| AL-06 | Session/token behavior after unlink | Revoke affected sessions/refresh grants according to explicit policy | Open |
-| AL-07 | Unlinked identity retention | Preserve audit history; decide tombstone/retention policy | Open |
-| AL-08 | Account merge | Exclude from first release; separate recovery process if ever needed | Proposed scope boundary |
-| AL-09 | Provider profile refresh | Define which claims are refreshed and which are user-managed | Open |
+| AL-02 | Is linking allowed only across providers or also multiple accounts at one provider? | Allow multiple exact subjects if needed; no provider-only uniqueness rule | Decided 2026-12-12 in the single policy (item 8) |
+| AL-03 | Re-authentication freshness for link/unlink | Require recent authentication; define exact window during security design | Decided 2026-12-12 in the single policy (item 8) |
+| AL-04 | Last identity removal | Block unless another usable method or approved recovery exists | Accepted invariant |
+| AL-05 | Identity already linked to another Account | Reject; no automatic move or merge | Accepted invariant |
+| AL-06 | Session/token behavior after unlink | Revoke affected sessions/refresh grants according to explicit policy | Decided 2026-12-12 in the single policy (item 8) |
+| AL-07 | Unlinked identity retention | Preserve audit history; decide tombstone/retention policy | Decided 2026-12-12 in the single policy (item 8) |
+| AL-08 | Account merge | Exclude from first release; separate recovery process if ever needed | Accepted scope boundary |
+| AL-09 | Provider profile refresh | Define which claims are refreshed and which are user-managed | Decided 2026-12-12 in the single policy (item 8) |
 
 ## 8. Accepted decision and remaining approval gates
 
 Option B is accepted. One Account may link multiple external identities. The link operation must start from an authenticated Account, prove control of the new provider identity, and reject an identity already linked to another Account. Email matching never links or merges accounts. Account merging remains outside first-release scope.
 
-The cardinality and core invariants are approved. Implementation of sensitive identity lifecycle operations remains blocked until the proposed operational controls in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) are reviewed and approved. The accepted consumer identity remains stable (iss, sub).
+The cardinality and core invariants are approved. The operational controls in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) were owner-decided on 2026-12-12 (item 8); implementation of sensitive identity lifecycle operations remains unauthorized until separately approved. The accepted consumer identity remains stable (iss, sub).
 
 ## 9. Validation disclaimer
 

@@ -1,10 +1,10 @@
-# Account Linking — Operational Security Policy Proposal
+# Account Linking — Operational Security Policy (historical reference)
 
-**Status:** Proposed; security policy approval required before implementation  
+**Status:** Historical/invariant reference since 2026-12-12 (item 8): the single account/linking security policy is [Account Security Lifecycle Policy](account-security-lifecycle-policy.md), where the owner decided step-up (5 minutes), proportional revocation, 1-year tombstone, recovery ladder, audit retention, bootstrap proof and profile/MFA rules. This document is retained for its accepted invariants and history; where it differs from the single policy, the single policy prevails. No implementation is authorized.  
 **Date:** 2026-12-04  
 **Related decisions:** [ADR-002 — External Identity Linking](../decisions/ADR-002-external-identity-linking.md), [Identity Model](identity-model.md).
 
-The one-to-many relationship between Account and ExternalIdentity and its core invariants are accepted. This document proposes the operational safeguards required to implement that relationship safely. It does not authorize a particular time window, retention duration or token policy until explicitly approved.
+The one-to-many relationship between Account and ExternalIdentity and its core invariants are accepted. The operational safeguards are now decided in the single policy linked above (2026-12-12); the proposals below are retained as history and must not be read as still-open choices where that policy decides them.
 
 ## 1. Accepted invariants (not reopened here)
 
@@ -141,7 +141,7 @@ Separate authentication identity from profile synchronization:
 - Which claims are imported at first sign-in.
 - Which claims refresh on every sign-in versus explicit user action.
 - Whether the central Account has a user-editable profile or only provider-derived display attributes.
-- How email verification state and provenance are represented across Google and GitHub.
+- How email verification state and provenance are represented across upstream providers (which providers are enabled is a usage decision).
 
 ## 8. Concurrency and atomicity requirements
 
@@ -157,15 +157,15 @@ These are implementation invariants derived from the accepted identity model:
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| AL-02 | Multiple identities at the same provider | Permit distinct exact subjects; no provider-only uniqueness | Proposed |
-| AL-03 | Step-up freshness | Recent re-authentication for link and unlink; exact window configurable | Proposed |
+| AL-02 | Multiple identities at the same provider | Permit distinct exact subjects; no provider-only uniqueness | Decided 2026-12-12 in the single policy (item 8) |
+| AL-03 | Step-up freshness | Recent re-authentication for link and unlink; exact window configurable | Decided 2026-12-12 in the single policy (item 8) |
 | AL-04 | Last identity removal | Block unless another usable method or approved recovery exists | Accepted invariant; operational details open |
 | AL-05 | Identity already linked elsewhere | Reject ordinary linking; no move/merge | Accepted invariant |
-| AL-06 | Session/token behavior after unlink | Revoke affected sessions/grants; explicit compromised-account revoke-all | Proposed |
-| AL-07 | Unlinked identity retention | Retain auditable event and define tombstone/re-link rules | Proposed |
+| AL-06 | Session/token behavior after unlink | Revoke affected sessions/grants; explicit compromised-account revoke-all | Decided 2026-12-12 in the single policy (item 8) |
+| AL-07 | Unlinked identity retention | Retain auditable event and define tombstone/re-link rules | Decided 2026-12-12 in the single policy (item 8) |
 | AL-08 | Account merge | Exclude from first release | Accepted scope boundary |
-| AL-09 | Provider profile refresh | Separate immutable identity from mutable profile claims | Proposed |
-| AL-10 | Audit event retention | Security events required; duration/access policy open | Proposed |
+| AL-09 | Provider profile refresh | Separate immutable identity from mutable profile claims | Decided 2026-12-12 in the single policy (item 8) |
+| AL-10 | Audit event retention | Security events required; duration/access policy open | Decided 2026-12-12 in the single policy (item 8) |
 
 ## 10. Implementation gate
 
