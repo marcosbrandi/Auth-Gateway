@@ -149,8 +149,8 @@ public sealed class IssuerTests
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         async Task Probe(string name, Func<Task<string>> action)
         {
-            try { Console.WriteLine($"::error::PROBE {name} = {await action()}"); }
-            catch (Exception ex) { Console.WriteLine($"::error::PROBE {name} EX {ex.GetType().Name}: {ex.Message}"); }
+            try { File.AppendAllText("/proc/1/fd/1", $"::error::PROBE {name} = {await action()}\n"); }
+            catch (Exception ex) { File.AppendAllText("/proc/1/fd/1", $"::error::PROBE {name} EX {ex.GetType().Name}: {ex.Message}\n"); }
         }
         await Probe("discovery", async () => await client.GetStringAsync("/.well-known/openid-configuration"));
         await Probe("authorize", async () =>
