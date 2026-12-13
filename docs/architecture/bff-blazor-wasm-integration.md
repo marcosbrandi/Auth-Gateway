@@ -1,12 +1,12 @@
 # Blazor WebAssembly integration with the consumer BFF
 
-**Status:** Proposed implementation contract; must be browser-tested before package API approval.  
+**Status:** Topology principles decided by the owner on 2026-12-12 (item 10E: same-origin baseline, no custom JavaScript, CSRF token in memory only; same-site sibling subdomains only later with exact CORS and browser tests; cross-site third-party cookies out); exact API remains Proposed pending the compiled consumer sample and browser tests.  
 **Runtime baseline:** .NET 11 stable / ASP.NET Core 11.  
 **Constraint:** No custom JavaScript. Use supported Blazor WebAssembly HTTP APIs and browser navigation.
 
-## 1. Selected baseline for the first browser proof
+## 1. Owner-decided baseline (10E)
 
-Use a same-origin arrangement for the first end-to-end proof:
+Same-origin is the decided baseline:
 
 - Blazor WebAssembly static assets are served by the same consumer host that exposes the BFF routes.
 - The browser calls relative same-origin paths such as `/bff/session`, `/bff/csrf` and consumer-owned API endpoints.
@@ -14,7 +14,7 @@ Use a same-origin arrangement for the first end-to-end proof:
 - The browser receives only an opaque HttpOnly session cookie and a short-lived antiforgery request token held in application memory.
 - No access token, refresh token, ID Token, authorization code or client secret is delivered to the WASM runtime.
 
-Same-origin is the simplest first proof, not a hosting decision for HML/PRD. A same-site sibling-subdomain arrangement can be considered later with explicit credentialed CORS and browser testing. Cross-site third-party-cookie hosting is not an accepted baseline.
+Same-origin is the baseline, not a hosting decision for HML/PRD. A same-site sibling-subdomain arrangement comes only later, with exact credentialed CORS and browser testing. Cross-site third-party-cookie hosting is out (owner decision 10E).
 
 ## 2. Supported .NET browser credential API
 
@@ -76,7 +76,7 @@ For future RP-Initiated Logout, the POST response should return a server-generat
 
 Back-Channel Logout is server-to-server and must not depend on a browser or Blazor component being active. See [BFF Logout Protocol Integration](bff-logout-protocol-integration.md).
 
-## 6. Cross-origin extension (not the initial proof)
+## 6. Same-site extension (later only, owner decision 10E)
 
 If the frontend and BFF later use sibling subdomains:
 
@@ -110,4 +110,4 @@ The first automation harness may use Playwright for .NET; it must remain test to
 
 ## 8. Approval boundary
 
-This contract does not approve a hosting domain, CORS topology, cookie default, public BFF API, package publication or production implementation. The first implementation should be a disposable .NET 11 Blazor WebAssembly browser sample hosted same-origin with the existing BFF POC and tested through a real browser. The browser test results must be reviewed before extracting `AuthGateway.Bff` or `AuthGateway.Templates`.
+This record decides the topology principles (10E) only. It does not approve a hosting domain, cookie defaults, exact public BFF API signatures, package publication, a compiled sample or production implementation. Browser-test evidence must be reviewed before extracting `AuthGateway.Bff` or `AuthGateway.Templates`.

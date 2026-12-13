@@ -1,8 +1,19 @@
 # AuthGateway.Bff — Public API Contract Proposal
 
-**Status:** Proposed contract for review; not implemented and not approved.
+**Status:** Principles decided by the owner on 2026-12-12 (item 10 of the Proposed-contracts review queue, 10A–10F, principles first, compiled sample later); exact public signatures remain Proposed pending the compiled consumer sample. Not implemented; no package or sample is authorized by this record.
 **Related:** [Reusable Consumer Integration](reusable-consumer-integration.md) and [BFF POC Technical Review](bff-poc-extraction-review.md).
 **Target:** .NET 11 / ASP.NET Core.
+
+## 0. Owner-decided principles (item 10, 2026-12-12)
+
+Decided one by one by the owner; the path is **principles first, compiled sample later** — exact names/signatures are deliberately not frozen here:
+
+- **10A Package boundary:** `AuthGateway.Bff` + optional EF adapter + `AuthGateway.Templates`; no `.Core`/`.Abstractions`/`.AspNetCore` split in the first iteration.
+- **10B Endpoints and minimal DTO:** login/session/csrf/logout endpoints; the session DTO carries no tokens, raw claims, roles or permissions; display projection is the consumer's.
+- **10C Fail-closed configuration:** strong validation of authority/client/callbacks/cookie/session; production does not start without credential, durable store and persistent keys; secrets are server-only.
+- **10D Narrow extensibility:** raw `OpenIdConnectOptions`/`CookieAuthenticationOptions` are not the primary public API; no hook may disable PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery.
+- **10E Blazor topology:** same-origin baseline, no custom JavaScript, CSRF token in memory only; same-site sibling subdomains only later, with exact CORS and browser tests; cross-site third-party cookies are out.
+- **10F Hook invariants:** pre-session local provisioning/resolution before ticket/cookie with denial issuing no session; explicit one-time linking bound to the current local user/session, preserving the original session with no new cookie; email never links. Names/types stay unfrozen until the compiled sample.
 
 ## 1. Design goals
 
@@ -121,7 +132,7 @@ The browser must never receive:
 
 The session endpoint returns a minimal DTO. It must not return raw upstream claims or a generic claim dictionary. Consumer-specific display/profile fields are selected through a server-side projection or consumer extension.
 
-## 6. Endpoint contract proposal
+## 6. Endpoint contract (principle decided 10B; exact routes/DTO names pending sample)
 
 Initial routes (customizable through a route options object):
 
@@ -148,7 +159,7 @@ Illustrative shape:
 }
 ```
 
-Only deliberately approved display fields should be returned. No tokens, token-presence flags, raw claims, roles or permissions by default. Consumer-specific roles/permissions remain owned by the consumer and are exposed only through its own authorization-aware API.
+Only deliberately approved display fields are returned (owner decision 10B). No tokens, token-presence flags, raw claims, roles or permissions — not merely by default; display projection belongs to the consumer. Consumer-specific roles/permissions remain owned by the consumer and are exposed only through its own authorization-aware API.
 
 ### CSRF contract
 
@@ -180,7 +191,7 @@ The durable adapter must:
 
 The in-memory implementation remains test-only. The EF Core adapter should not be considered production-ready until restart, multi-instance, concurrency, revocation and cleanup tests pass.
 
-## 8. Extension points — provisional
+## 8. Extension points — narrow by owner decision (10D); exact signatures pending sample
 
 Potential public extension points, only if needed by the first real consumer:
 - Consumer-specific session display projection.
@@ -191,7 +202,7 @@ Potential public extension points, only if needed by the first real consumer:
 
 Do not expose raw `OpenIdConnectOptions`, `CookieAuthenticationOptions` or the entire service collection as the primary public API. Provide narrowly scoped configuration hooks and validate that customizations cannot accidentally disable state, nonce, PKCE, issuer/audience validation, secure cookies or antiforgery.
 
-If advanced protocol customization is required, it should be an explicit opt-in escape hatch with documented responsibility transfer and tests.
+Owner decision 10D: no hook or customization may disable PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery. Any future advanced escape hatch would need a new explicit owner decision, documented responsibility transfer and tests.
 
 ## 9. Package compatibility and dependencies
 
@@ -230,7 +241,7 @@ The isolated .NET 11 spike on `poc/openiddict-dotnet11` has exercised the persis
 
 These are implementation observations, not a final package API or accepted security policy. The full findings and remaining blockers are recorded in the [BFF POC implementation review](https://github.com/marcosbrandi/Auth-Gateway/blob/poc/openiddict-dotnet11/poc/openiddict-dotnet11/docs/bff-poc-code-review.md).
 
-## 12. Consumer integration requirements discovered from AI-Gateway — 2026-12-12
+## 12. Consumer integration hook invariants — owner-decided (10F, 2026-12-12)
 
 The consumer integration review against AI-Gateway PR #30 identified two mandatory lifecycle capabilities that must be represented in this public contract before API signatures are frozen. These requirements are generic BFF extension capabilities; the BFF must not absorb consumer-specific account, role, permission or linking policy.
 
@@ -279,18 +290,18 @@ Before API freeze, a compiled consumer test must prove:
 - Matching email addresses never create or authorize a link.
 - No token, raw upstream claim bag, local role or permission is leaked through the generic session DTO.
 
-These are contract requirements, not implemented package behavior. The exact public signatures remain subject to the compiled consumer sample and security review.
+These invariants are owner-decided (10F), not implemented package behavior. The exact public signatures (names/types/results) remain subject to the compiled consumer sample and security review; the sample itself is not authorized by this record.
 
 ## 13. Decisions still open
 
-- Final public options and endpoint DTO names.
+Principles 10A–10F are decided (section 0). Still open, pending the compiled consumer sample and later queue items:
+
+- Exact public signatures: method/interface/DTO/option names and types, hook result types, DI lifetimes, route customization shape, session-projection API, credential-provider shape, template options, versioning/feed policy.
 - Whether the first package supports only confidential clients or also another server-side client authentication method.
-- Exact session idle/absolute lifetime and cookie SameSite defaults.
-- Data Protection key management and ticket payload protection implementation.
-- EF Core schema ownership and whether session persistence is a dedicated DbContext or consumer-provided model.
-- Refresh coordination/lease and replay semantics.
-- Exact logout endpoints and Back-Channel Logout persistence/idempotency contract; see [BFF Logout Protocol Integration](bff-logout-protocol-integration.md), still proposed and not implemented.
-- How consumer-specific session display fields are projected.
+- Exact session idle/absolute lifetime values (within the item-4 central ceiling) and cookie SameSite defaults.
+- Data Protection key-management provider and ticket payload protection implementation (principles decided in item 9).
+- Exact EF schema/mappings (dedicated consumer persistence decided in item 9A).
+- Exact logout endpoint paths/DTOs (logout/revocation contract decided in item 9E/9F).
 - Whether BFF serves Blazor WASM assets or sits behind a same-origin reverse proxy.
 
-No package implementation, database schema, migration, public API freeze or NuGet publication is authorized by this proposal.
+No package implementation, compiled sample, database schema, migration, public API freeze or NuGet publication is authorized by this record.
