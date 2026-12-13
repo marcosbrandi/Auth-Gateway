@@ -18,7 +18,9 @@ builder.Services.AddDbContext<AuthGatewayDbContext>(options =>
 {
     if (string.IsNullOrWhiteSpace(connectionString))
     {
-        options.UseInMemoryDatabase("auth-gateway-development");
+        // Unique per host: a fixed name would share state between test
+        // hosts running in the same process.
+        options.UseInMemoryDatabase($"auth-gateway-development-{Guid.NewGuid():N}");
     }
     else
     {
