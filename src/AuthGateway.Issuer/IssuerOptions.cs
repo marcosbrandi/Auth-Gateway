@@ -19,6 +19,18 @@ public sealed class IssuerOptions
     // exercised before the credentialing UI exists. Same fail-closed rule.
     public DevelopmentClientOptions? DevelopmentClient { get; set; }
 
+    // Upstream provider instances configured as data until the
+    // administration UI lands (item 7). Secrets come from local
+    // configuration / environment and are stored only encrypted.
+    public List<ProviderInstanceOptions> Providers { get; set; } = [];
+
+    // Persistent Data Protection key ring directory. Provider secrets, the
+    // provider-flow cookie and the central session cookie are protected
+    // with these keys: an ephemeral ring would make stored provider
+    // secrets unreadable after a restart and break callbacks landing on
+    // another replica. Required outside Development (fail-closed).
+    public string? DataProtectionKeyRingPath { get; set; }
+
     public bool DevelopmentAccountConfigured =>
         !string.IsNullOrWhiteSpace(DevelopmentAccountPassword);
 
@@ -45,6 +57,11 @@ public sealed class IssuerOptions
             {
                 throw new InvalidOperationException("Signing and encryption certificates are required outside Development.");
             }
+            if (string.IsNullOrWhiteSpace(DataProtectionKeyRingPath))
+            {
+                throw new InvalidOperationException(
+                    "Issuer:DataProtectionKeyRingPath is required outside Development.");
+            }
             if (DevelopmentAccountConfigured || DevelopmentClient is not null)
             {
                 throw new InvalidOperationException(
@@ -52,6 +69,18 @@ public sealed class IssuerOptions
             }
         }
         DevelopmentClient?.Validate();
+        var duplicateKey = Providers
+            .GroupBy(p => p.Key, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateKey is not null)
+        {
+            throw new InvalidOperationException(
+                $"Issuer:Providers contains the duplicate key '{duplicateKey.Key}'.");
+        }
+        foreach (var provider in Providers)
+        {
+            provider.Validate(isDevelopment);
+        }
         return parsed;
     }
 }
@@ -77,5 +106,33 @@ public sealed class DevelopmentClientOptions
             throw new InvalidOperationException(
                 "Issuer:DevelopmentClient requires ClientId, ClientSecret and an absolute RedirectUri.");
         }
+    }
+}
+
+public sealed class ProviderInstanceOptions
+{
+    public string? Key { get; set; }
+    public string? DisplayName { get; set; }
+    public string? Issuer { get; set; }
+    public string? ClientId { get; set; }
+    public string? ClientSecret { get; set; }
+    public string? Scopes { get; set; }
+    public bool Enabled { get; set; }
+    // Clients whose provider allowlist includes this instance (item 7).
+    // Seeded as ClientProviderPolicy rows; the credentialing UI owns this
+    // list in a later slice.
+    public List<string> AllowedClientIds { get; set; } = [];
+
+    public void Validate(bool isDevelopment)
+    {
+        if (!ProviderUriPolicy.IsValidProviderKey(Key) ||
+            string.IsNullOrWhiteSpace(Issuer) ||
+            string.IsNullOrWhiteSpace(ClientId) ||
+            string.IsNullOrWhiteSpace(ClientSecret))
+        {
+            throw new InvalidOperationException(
+                "Issuer:Providers entries require Key, Issuer, ClientId and ClientSecret.");
+        }
+        ProviderUriPolicy.ValidateIssuerUri(Issuer, isDevelopment);
     }
 }

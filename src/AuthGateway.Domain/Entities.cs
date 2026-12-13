@@ -30,9 +30,14 @@ public sealed class Account : Entity
 public sealed class Provider : Entity
 {
     public required string ProviderKey { get; set; }
+    public required string DisplayName { get; set; }
     public required string Issuer { get; set; }
     public required string ProtocolType { get; set; }
+    public required string ClientId { get; set; }
+    public string Scopes { get; set; } = "openid profile";
     public ProviderState State { get; set; } = ProviderState.Disabled;
+    // Write-only: only the Data Protection ciphertext is stored; the plain
+    // secret is never persisted or returned by any read path (item 7).
     public string? EncryptedSecret { get; set; }
 }
 

@@ -25,19 +25,29 @@ public static class HtmlPages
         return $"""<input type="hidden" name="{tokens.FormFieldName}" value="{WebUtility.HtmlEncode(tokens.RequestToken)}">""";
     }
 
-    public static IResult SignIn(HttpContext context, string? returnUrl, bool developmentAccount, string? error = null)
+    public static IResult SignIn(
+        HttpContext context, string? returnUrl, bool developmentAccount,
+        string? error = null,
+        IReadOnlyList<(string Key, string DisplayName)>? providers = null)
     {
-        if (!developmentAccount)
+        var errorHtml = error is null ? string.Empty : $"<p role=\"alert\">{WebUtility.HtmlEncode(error)}</p>";
+        var providerForms = string.Join("", (providers ?? []).Select(provider => $$"""
+                <form method="post" action="/login/provider">
+                  {{AntiforgeryField(context)}}
+                  <input type="hidden" name="provider" value="{{WebUtility.HtmlEncode(provider.Key)}}">
+                  <input type="hidden" name="returnUrl" value="{{WebUtility.HtmlEncode(returnUrl ?? "/")}}">
+                  <button type="submit">Continue with {{WebUtility.HtmlEncode(provider.DisplayName)}}</button>
+                </form>
+            """));
+        if (!developmentAccount && string.IsNullOrEmpty(providerForms))
         {
-            return Results.Content(Page("Sign in", """
+            return Results.Content(Page("Sign in", $$"""
                     <h1>Sign in</h1>
+                    {{errorHtml}}
                     <p>No sign-in providers are enabled yet.</p>
                 """), "text/html; charset=utf-8");
         }
-        var errorHtml = error is null ? string.Empty : $"<p role=\"alert\">{WebUtility.HtmlEncode(error)}</p>";
-        return Results.Content(Page("Sign in", $$"""
-                <h1>Sign in</h1>
-                {{errorHtml}}
+        var developmentForm = developmentAccount ? $$"""
                 <form method="post" action="/login">
                   {{AntiforgeryField(context)}}
                   <input type="hidden" name="returnUrl" value="{{WebUtility.HtmlEncode(returnUrl ?? "/")}}">
@@ -45,7 +55,13 @@ public static class HtmlPages
                   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
                   <button type="submit">Sign in</button>
                 </form>
-                <p>Development account only. Real sign-in providers are not enabled yet.</p>
+                <p>Development account only.</p>
+            """ : string.Empty;
+        return Results.Content(Page("Sign in", $$"""
+                <h1>Sign in</h1>
+                {{errorHtml}}
+                {{providerForms}}
+                {{developmentForm}}
             """), "text/html; charset=utf-8");
     }
 

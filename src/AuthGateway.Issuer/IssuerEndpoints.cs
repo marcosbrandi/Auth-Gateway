@@ -63,11 +63,24 @@ public static class IssuerEndpoints
     }
 
     public static void MapIssuerEndpoints(
-        this WebApplication app, IssuerOptions options, bool isDevelopment)
+        this WebApplication app, IssuerOptions options, bool isDevelopment, Uri issuerUri)
     {
-        app.MapGet("/login", (HttpContext context, string? returnUrl) =>
-            HtmlPages.SignIn(context, SafeReturnUrl(returnUrl),
-                isDevelopment && options.DevelopmentAccountConfigured));
+        app.MapGet("/login", (HttpContext context, AuthGatewayDbContext db,
+                OidcProviderAdapter adapter, string? returnUrl,
+                CancellationToken cancellationToken) =>
+            ProviderEndpoints.LoginPageAsync(
+                context, db, adapter, options, isDevelopment, returnUrl, cancellationToken));
+        app.MapPost("/login/provider", (HttpContext context, AuthGatewayDbContext db,
+                IAntiforgery antiforgery, OidcProviderAdapter adapter,
+                AttemptLimiter limiter, CancellationToken cancellationToken) =>
+            ProviderEndpoints.StartAsync(context, db, antiforgery, adapter, options,
+                issuerUri, isDevelopment, limiter, cancellationToken));
+        app.MapGet("/login/callback/{providerKey}", (HttpContext context,
+                AuthGatewayDbContext db, OidcProviderAdapter adapter,
+                AttemptLimiter limiter, string providerKey,
+                CancellationToken cancellationToken) =>
+            ProviderEndpoints.CallbackAsync(context, db, adapter, options,
+                issuerUri, isDevelopment, limiter, providerKey, cancellationToken));
 
         app.MapPost("/login", async (HttpContext context, AuthGatewayDbContext db,
             IAntiforgery antiforgery, AttemptLimiter limiter, CancellationToken cancellationToken) =>
@@ -143,8 +156,10 @@ public static class IssuerEndpoints
                 var previousSession = await db.OpSessions.SingleOrDefaultAsync(
                     s => s.SessionIdHash == previousHash && s.State == OpSessionState.Active,
                     cancellationToken);
-                if (previousSession is not null && previousSession.AccountId == account.Id)
+                if (previousSession is not null)
                 {
+                    // Any previous account: signing in as someone else must
+                    // not leave the old central session alive in the database.
                     previousSession.State = OpSessionState.Revoked;
                     previousSession.TerminatedAt = DateTimeOffset.UtcNow;
                 }
@@ -202,21 +217,43 @@ public static class IssuerEndpoints
         var resolved = await CentralSession.ResolveAsync(context, db, cancellationToken);
         var maxAgeExceeded = resolved is not null && request.MaxAge is { } maxAge &&
             (DateTimeOffset.UtcNow - resolved.Value.Session.AuthenticatedAt).TotalSeconds > maxAge;
-        if (resolved is null || prompt.Contains("login") || maxAgeExceeded)
+        // Intersection re-checked at authorize (item 4): a session created
+        // through a provider this client does not accept — direct /login
+        // visit, another client's SSO, provider/identity disabled since
+        // sign-in — must reauthenticate through an accepted provider.
+        var providerAccepted = resolved is null ||
+            await SessionProviderAcceptedAsync(db, resolved.Value.Session, client.Id, cancellationToken);
+        if (resolved is null || prompt.Contains("login") || maxAgeExceeded || !providerAccepted)
         {
             if (prompt.Contains("none"))
             {
                 return AuthorizeError(request, Errors.LoginRequired, "Sign-in is required.");
             }
-            // prompt=login and max_age are consumed by the fresh sign-in;
-            // keeping them in the return URL would loop forever.
+            if (resolved is not null && !providerAccepted)
+            {
+                SecurityAudit.Record(db, "authorize", "provider-not-accepted",
+                    accountId: resolved.Value.Account.Id,
+                    actor: resolved.Value.Account.Subject,
+                    targetType: "oidc-client", targetId: client.ClientId);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            // prompt=login is consumed by the fresh sign-in and carried to
+            // the login page as a marker the provider start forwards
+            // upstream; max_age stays in the return URL so the callback can
+            // verify auth_time freshness and authorize can re-check it.
             var returnUrl = await CurrentAuthorizeUrlAsync(context,
-                stripPromptLogin: prompt.Contains("login"), stripMaxAge: maxAgeExceeded);
+                stripPromptLogin: prompt.Contains("login"), stripMaxAge: false);
             return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
         }
         var (account, session, sessionId) = resolved.Value;
 
-        if (!await HasClientAccessAsync(db, account.Id, client.Id, cancellationToken))
+        if (account.Status == AccountStatus.Pending && scopes.Intersect(SensitiveScopes).Any())
+        {
+            // Quarantine (item 6): no sensitive scope until verification.
+            return AuthorizeError(request, Errors.AccessDenied,
+                "This account is still being verified.");
+        }
+        if (!await HasClientAccessAsync(db, account, client.Id, cancellationToken))
         {
             SecurityAudit.Record(db, "authorize", "access-denied",
                 accountId: account.Id, actor: account.Subject,
@@ -264,7 +301,8 @@ public static class IssuerEndpoints
         {
             return Results.Redirect("/login?returnUrl=" + Uri.EscapeDataString(safe));
         }
-        var validated = await ValidateConsentRequestAsync(db, resolved.Value.Account.Id, safe, cancellationToken);
+        var validated = await ValidateConsentRequestAsync(
+            db, resolved.Value.Account.Id, resolved.Value.Session, safe, cancellationToken);
         if (validated is null)
         {
             return Results.BadRequest();
@@ -292,7 +330,8 @@ public static class IssuerEndpoints
         // The return URL is attacker-controllable: revalidate the whole
         // authorize request (active client, offline credentialing, client
         // access, exact redirect URI, PKCE) before recording any consent.
-        var validated = await ValidateConsentRequestAsync(db, account.Id, returnUrl, cancellationToken);
+        var validated = await ValidateConsentRequestAsync(
+            db, account.Id, resolved.Value.Session, returnUrl, cancellationToken);
         if (validated is null)
         {
             SecurityAudit.Record(db, "consent", "invalid-request",
@@ -405,9 +444,15 @@ public static class IssuerEndpoints
             ? null
             : await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Subject == subject, cancellationToken);
         if (client is null || client.Status != OidcClientStatus.Active ||
-            account is null || account.Status != AccountStatus.Active)
+            account is null ||
+            account.Status is not (AccountStatus.Active or AccountStatus.Pending))
         {
             return TokenError(Errors.InvalidGrant, "The client or account is not active.");
+        }
+        if (account.Status == AccountStatus.Pending && scopes.Intersect(SensitiveScopes).Any())
+        {
+            return TokenError(Errors.InvalidGrant,
+                "This account is still being verified.");
         }
         if (scopes.Contains(Scopes.OfflineAccess) && !client.OfflineAccessCredentialed)
         {
@@ -428,7 +473,7 @@ public static class IssuerEndpoints
         {
             return TokenError(Errors.InvalidScope, "The requested scopes exceed the grant.");
         }
-        if (!await HasClientAccessAsync(db, account.Id, client.Id, cancellationToken))
+        if (!await HasClientAccessAsync(db, account, client.Id, cancellationToken))
         {
             return TokenError(Errors.InvalidGrant, "This account does not have access to this client.");
         }
@@ -440,6 +485,14 @@ public static class IssuerEndpoints
         }
 
         var session = await FindSessionAsync(db, sessionId, cancellationToken);
+        if (session is not null &&
+            !await SessionProviderAcceptedAsync(db, session, client.Id, cancellationToken))
+        {
+            // Provider/identity disabled or allowlist removed since sign-in
+            // stops issuance and refresh too, not only authorize.
+            return TokenError(Errors.InvalidGrant,
+                "The sign-in provider is no longer accepted for this client.");
+        }
         if (request.IsRefreshTokenGrantType())
         {
             if (!scopes.Contains(Scopes.OfflineAccess) &&
@@ -484,7 +537,8 @@ public static class IssuerEndpoints
         var account = subject is null
             ? null
             : await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Subject == subject, cancellationToken);
-        if (account is null || account.Status != AccountStatus.Active)
+        if (account is null ||
+            account.Status is not (AccountStatus.Active or AccountStatus.Pending))
         {
             return Results.Challenge(authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
@@ -873,15 +927,64 @@ public static class IssuerEndpoints
         return principal;
     }
 
+    /// <summary>
+    /// The provider layer of the intersection for an existing central
+    /// session: the provider/identity that authenticated it must still be
+    /// enabled/active and allowed for this client. A session with no
+    /// provider dependency (Development account) has no provider layer.
+    /// </summary>
+    private static async Task<bool> SessionProviderAcceptedAsync(
+        AuthGatewayDbContext db, OpSession session, Guid clientId,
+        CancellationToken cancellationToken)
+    {
+        var authentication = await db.AuthenticationEvents.AsNoTracking()
+            .Where(e => e.OpSessionId == session.Id && e.ProviderId != null)
+            .OrderByDescending(e => e.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (authentication?.ProviderId is not { } providerId)
+        {
+            return true;
+        }
+        var provider = await db.Providers.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.Id == providerId, cancellationToken);
+        if (provider is null || provider.State != ProviderState.Enabled)
+        {
+            return false;
+        }
+        if (authentication.ExternalIdentityId is { } identityId)
+        {
+            var identity = await db.ExternalIdentities.AsNoTracking()
+                .SingleOrDefaultAsync(i => i.Id == identityId, cancellationToken);
+            if (identity is null || identity.State != ExternalIdentityState.Active ||
+                identity.ProviderId != providerId || identity.AccountId != session.AccountId)
+            {
+                return false;
+            }
+        }
+        return await db.ClientProviderPolicies.AsNoTracking().AnyAsync(
+            p => p.OidcClientId == clientId && p.ProviderId == providerId && p.Allowed,
+            cancellationToken);
+    }
+
     private static async Task<bool> HasClientAccessAsync(
-        AuthGatewayDbContext db, Guid accountId, Guid clientId, CancellationToken cancellationToken)
+        AuthGatewayDbContext db, Account account, Guid clientId, CancellationToken cancellationToken)
     {
         // Per-client access (item 6): a client with assignments is closed;
-        // an account without an active assignment gains nothing.
+        // an account without an active assignment gains nothing. A
+        // quarantined (Pending) account reaches open clients only, even
+        // if an assignment somehow exists.
         var hasAssignments = await db.ClientAssignments.AnyAsync(
             a => a.OidcClientId == clientId, cancellationToken);
-        return !hasAssignments || await db.ClientAssignments.AnyAsync(
-            a => a.OidcClientId == clientId && a.AccountId == accountId &&
+        if (!hasAssignments)
+        {
+            return true;
+        }
+        if (account.Status == AccountStatus.Pending)
+        {
+            return false;
+        }
+        return await db.ClientAssignments.AnyAsync(
+            a => a.OidcClientId == clientId && a.AccountId == account.Id &&
                  a.Status == AssignmentStatus.Active, cancellationToken);
     }
 
@@ -965,7 +1068,8 @@ public static class IssuerEndpoints
     /// PKCE S256. Anything else records no consent.
     /// </summary>
     private static async Task<(OidcClient Client, string[] Sensitive)?> ValidateConsentRequestAsync(
-        AuthGatewayDbContext db, Guid accountId, string returnUrl, CancellationToken cancellationToken)
+        AuthGatewayDbContext db, Guid accountId, OpSession session, string returnUrl,
+        CancellationToken cancellationToken)
     {
         var query = ParseQuery(returnUrl);
         var clientId = query.GetValueOrDefault("client_id");
@@ -996,7 +1100,11 @@ public static class IssuerEndpoints
         {
             return null;
         }
-        if (!await HasClientAccessAsync(db, accountId, client.Id, cancellationToken))
+        var account = await db.Accounts.AsNoTracking()
+            .SingleOrDefaultAsync(a => a.Id == accountId, cancellationToken);
+        if (account is null || account.Status == AccountStatus.Pending ||
+            !await HasClientAccessAsync(db, account, client.Id, cancellationToken) ||
+            !await SessionProviderAcceptedAsync(db, session, client.Id, cancellationToken))
         {
             return null;
         }
@@ -1023,7 +1131,7 @@ public static class IssuerEndpoints
         return Results.Forbid(properties, [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
     }
 
-    private static async Task<bool> IsAntiforgeryValidAsync(HttpContext context, IAntiforgery antiforgery)
+    public static async Task<bool> IsAntiforgeryValidAsync(HttpContext context, IAntiforgery antiforgery)
     {
         try
         {
@@ -1036,10 +1144,10 @@ public static class IssuerEndpoints
         }
     }
 
-    private static string ClientIp(HttpContext context) =>
+    public static string ClientIp(HttpContext context) =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    private static string SafeReturnUrl(string? returnUrl) =>
+    public static string SafeReturnUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl) &&
         returnUrl.StartsWith("/connect/authorize", StringComparison.Ordinal) &&
         !returnUrl.StartsWith("//", StringComparison.Ordinal)
@@ -1070,6 +1178,9 @@ public static class IssuerEndpoints
                     : pair)
                 .Where(pair => pair.Key != "prompt" || pair.Value.Length > 0)
                 .ToList();
+            // Marker read by the provider start to forward prompt=login
+            // upstream; authorize itself ignores it, so no loop.
+            pairs.Add(new KeyValuePair<string, string>("auth_gateway_prompt", "login"));
         }
         if (stripMaxAge)
         {
@@ -1101,7 +1212,7 @@ public static class IssuerEndpoints
             $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
     }
 
-    private static Dictionary<string, string> ParseQuery(string url)
+    public static Dictionary<string, string> ParseQuery(string url)
     {
         var result = new Dictionary<string, string>();
         var index = url.IndexOf('?');

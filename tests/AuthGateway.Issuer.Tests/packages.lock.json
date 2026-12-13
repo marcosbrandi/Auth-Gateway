@@ -793,6 +793,7 @@
           "AuthGateway.Infrastructure": "[1.0.0, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.InMemory": "[11.0.1, )",
+          "Microsoft.IdentityModel.JsonWebTokens": "[8.23.0, )",
           "OpenIddict.AspNetCore": "[7.10.1, )"
         }
       }
