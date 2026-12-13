@@ -14,30 +14,41 @@ namespace AuthGateway.Bff.Sample;
 // audience validation, the secure cookie, or antiforgery (principle 10D).
 
 /// <summary>
-/// A validated external identity. The stable key is (Issuer, Subject);
-/// Email is display/contact data only and must never link accounts.
+/// A validated external identity. The stable key is (Issuer, Subject).
+/// Email is deliberately absent so it can never be used as an account key
+/// or linking signal; consumers needing profile data request it separately.
 /// </summary>
 public sealed record AuthGatewayExternalIdentity(
     string Issuer,
     string Subject,
-    string? Email,
     string? ProviderSessionId);
+
+/// <summary>Closed set of BFF-known local identity denial reasons.</summary>
+public enum LocalIdentityDenial
+{
+    AccessDenied,
+    ExplicitLinkRequired
+}
 
 /// <summary>
 /// Result of resolving/provisioning the consumer-local user for a validated
 /// external identity, before any ticket is persisted or cookie is issued.
-/// A denial means no local session is created.
+/// LocalUserId is an opaque consumer-owned string: the BFF does not know or
+/// impose the consumer's key type. A denial means no local session exists.
 /// </summary>
 public sealed record LocalIdentityResolution(
     bool IsAllowed,
     string? LocalUserId,
-    string? DenialCode)
+    LocalIdentityDenial? Denial,
+    string? DenialDetail)
 {
     public static LocalIdentityResolution Allow(string localUserId) =>
-        new(true, localUserId, null);
+        new(true, localUserId, null, null);
 
-    public static LocalIdentityResolution Deny(string denialCode) =>
-        new(false, null, denialCode);
+    public static LocalIdentityResolution Deny(
+        LocalIdentityDenial denial,
+        string? denialDetail = null) =>
+        new(false, null, denial, denialDetail);
 }
 
 /// <summary>
@@ -46,7 +57,7 @@ public sealed record LocalIdentityResolution(
 /// </summary>
 public interface ILocalIdentityProvisioner
 {
-    ValueTask<LocalIdentityResolution> ResolveAsync(
+    ValueTask<LocalIdentityResolution> ResolveOrProvisionAsync(
         AuthGatewayExternalIdentity identity,
         CancellationToken cancellationToken);
 }
@@ -99,7 +110,9 @@ public sealed record AuthGatewayBffSessionDto(
 
 /// <summary>
 /// Candidate BFF options (principle 10C: fail-closed configuration).
-/// The client secret stays server-side only.
+/// The client secret stays server-side only. A credential-provider
+/// abstraction (rotation/private_key_jwt) is a recorded evolution; the
+/// sample keeps ClientSecret so the hook shape is not blocked on it.
 /// </summary>
 public sealed class AuthGatewayBffOptions
 {
@@ -111,7 +124,7 @@ public sealed class AuthGatewayBffOptions
     public string CookieName { get; set; } = "authgateway-bff.session";
     public bool EnableRefreshTokens { get; set; }
 
-    public void Validate(bool isDevelopment)
+    internal void Validate(bool isDevelopment)
     {
         if (!Uri.TryCreate(Authority, UriKind.Absolute, out var authority) ||
             (authority.Scheme != Uri.UriSchemeHttps && !isDevelopment))
@@ -148,11 +161,16 @@ public static class AuthGatewayBffCandidateExtensions
     /// and linking service; protocol security switches are not exposed.
     /// </summary>
     public static IServiceCollection AddAuthGatewayBff(
-        this IServiceCollection services,
-        AuthGatewayBffOptions options,
-        bool isDevelopment)
+        this WebApplicationBuilder builder,
+        AuthGatewayBffOptions options)
     {
+        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(options);
+
+        // The environment is derived from the host, never supplied by the
+        // consumer as a flag it could misstate.
+        var isDevelopment = builder.Environment.IsDevelopment();
+        var services = builder.Services;
         options.Validate(isDevelopment);
 
         // The consumer registers ILocalIdentityProvisioner and
@@ -205,7 +223,6 @@ public static class AuthGatewayBffCandidateExtensions
                 oidc.Scope.Clear();
                 oidc.Scope.Add("openid");
                 oidc.Scope.Add("profile");
-                oidc.Scope.Add("email");
                 if (options.EnableRefreshTokens)
                 {
                     oidc.Scope.Add("offline_access");
@@ -256,12 +273,12 @@ public static class AuthGatewayBffCandidateExtensions
 
                     var provisioner = context.HttpContext.RequestServices
                         .GetRequiredService<ILocalIdentityProvisioner>();
-                    var resolution = await provisioner.ResolveAsync(
+                    var resolution = await provisioner.ResolveOrProvisionAsync(
                         identity, context.HttpContext.RequestAborted);
                     if (!resolution.IsAllowed || string.IsNullOrWhiteSpace(resolution.LocalUserId))
                     {
                         // Denial before ticket/cookie: no local session exists.
-                        context.Fail($"Local identity resolution denied: {resolution.DenialCode ?? "denied"}");
+                        context.Fail($"Local identity resolution denied: {resolution.Denial}");
                         return;
                     }
 
@@ -392,7 +409,6 @@ public static class AuthGatewayBffCandidateExtensions
         return new AuthGatewayExternalIdentity(
             principal?.FindFirst("iss")?.Value ?? issuer,
             subject,
-            principal?.FindFirst("email")?.Value,
             providerSessionId);
     }
 

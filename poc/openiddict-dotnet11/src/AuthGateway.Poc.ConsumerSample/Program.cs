@@ -31,7 +31,7 @@ builder.Services.AddSingleton<ILocalIdentityProvisioner>(
     services => services.GetRequiredService<SampleConsumerIdentityStore>());
 builder.Services.AddSingleton<IAccountLinkingService>(
     services => services.GetRequiredService<SampleConsumerIdentityStore>());
-builder.Services.AddAuthGatewayBff(options, isDevelopment);
+builder.AddAuthGatewayBff(options);
 
 var app = builder.Build();
 

@@ -26,16 +26,15 @@ public sealed class ConsumerSampleHookTests
 
     private static AuthGatewayExternalIdentity Identity(
         string subject,
-        string? email = null,
         string sid = "op-session-1") =>
-        new(Issuer, subject, email, sid);
+        new(Issuer, subject, sid);
 
     [TestMethod]
     public async Task Provisioning_KnownIdentity_ResolvesSeededLocalUser()
     {
         var store = CreateStore();
 
-        var resolution = await store.ResolveAsync(
+        var resolution = await store.ResolveOrProvisionAsync(
             Identity(SampleConsumerIdentityStore.SeededSubject), CancellationToken.None);
 
         Assert.IsTrue(resolution.IsAllowed);
@@ -47,8 +46,8 @@ public sealed class ConsumerSampleHookTests
     {
         var store = CreateStore();
 
-        var resolution = await store.ResolveAsync(
-            Identity("new-subject", "new@example.test"), CancellationToken.None);
+        var resolution = await store.ResolveOrProvisionAsync(
+            Identity("new-subject"), CancellationToken.None);
 
         Assert.IsTrue(resolution.IsAllowed);
         Assert.IsFalse(string.IsNullOrWhiteSpace(resolution.LocalUserId));
@@ -59,33 +58,41 @@ public sealed class ConsumerSampleHookTests
     {
         var store = CreateStore();
 
-        var resolution = await store.ResolveAsync(
+        var resolution = await store.ResolveOrProvisionAsync(
             Identity("denied-subject"), CancellationToken.None);
 
         // Denial is what OnTokenValidated turns into context.Fail(...)
         // before any ticket is persisted or cookie is issued.
         Assert.IsFalse(resolution.IsAllowed);
         Assert.IsNull(resolution.LocalUserId);
-        Assert.AreEqual("access-denied", resolution.DenialCode);
+        Assert.AreEqual(LocalIdentityDenial.AccessDenied, resolution.Denial);
     }
 
     [TestMethod]
-    public async Task Provisioning_EmailMatch_NeverLinksAndRequiresExplicitLinking()
+    public async Task Provisioning_UnknownIdentity_NeverAttachesToExistingLocalUser()
     {
         var store = CreateStore();
 
-        var resolution = await store.ResolveAsync(
-            Identity("unknown-subject", SampleConsumerIdentityStore.SeededEmail),
-            CancellationToken.None);
+        // The external identity carries no email, so there is no signal that
+        // could attach this login to the seeded user: it provisions its own.
+        var resolution = await store.ResolveOrProvisionAsync(
+            Identity("unknown-subject"), CancellationToken.None);
 
-        Assert.IsFalse(resolution.IsAllowed);
-        Assert.AreEqual("explicit-link-required", resolution.DenialCode);
+        Assert.IsTrue(resolution.IsAllowed);
+        Assert.AreNotEqual(
+            SampleConsumerIdentityStore.SeededLocalUserId, resolution.LocalUserId);
+    }
 
-        // The email match created no link: resolving again still denies.
-        var again = await store.ResolveAsync(
-            Identity("unknown-subject", SampleConsumerIdentityStore.SeededEmail),
-            CancellationToken.None);
-        Assert.IsFalse(again.IsAllowed);
+    [TestMethod]
+    public void ExternalIdentity_CarriesNoEmail()
+    {
+        var properties = typeof(AuthGatewayExternalIdentity)
+            .GetProperties()
+            .Select(property => property.Name)
+            .ToArray();
+
+        CollectionAssert.AreEquivalent(
+            new[] { "Issuer", "Subject", "ProviderSessionId" }, properties);
     }
 
     [TestMethod]
@@ -99,14 +106,14 @@ public sealed class ConsumerSampleHookTests
         var outcome = await store.CompleteAsync(
             transaction.Token,
             binding,
-            Identity("second-subject", SampleConsumerIdentityStore.SeededEmail, "op-session-2"),
+            Identity("second-subject", "op-session-2"),
             CancellationToken.None);
 
         Assert.AreEqual(AccountLinkOutcome.Linked, outcome);
 
         // The newly linked identity now resolves to the original local user;
         // completion itself issued no session for the linked identity.
-        var resolution = await store.ResolveAsync(
+        var resolution = await store.ResolveOrProvisionAsync(
             Identity("second-subject"), CancellationToken.None);
         Assert.IsTrue(resolution.IsAllowed);
         Assert.AreEqual(SampleConsumerIdentityStore.SeededLocalUserId, resolution.LocalUserId);
@@ -166,8 +173,8 @@ public sealed class ConsumerSampleHookTests
     public async Task Linking_IdentityLinkedToAnotherUser_IsRejected()
     {
         var store = CreateStore();
-        var other = await store.ResolveAsync(
-            Identity("other-subject", "other@example.test"), CancellationToken.None);
+        var other = await store.ResolveOrProvisionAsync(
+            Identity("other-subject"), CancellationToken.None);
         var binding = new AccountLinkBinding(
             SampleConsumerIdentityStore.SeededLocalUserId, "op-session-1");
         var transaction = await store.BeginAsync(binding, CancellationToken.None);

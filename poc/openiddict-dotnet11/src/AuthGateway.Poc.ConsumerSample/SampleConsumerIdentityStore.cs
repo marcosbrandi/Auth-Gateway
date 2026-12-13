@@ -7,21 +7,17 @@ namespace AuthGateway.Poc.ConsumerSample;
 
 // Disposable in-memory consumer used only by this sample. A real consumer
 // owns its local users, roles and linking rules in its own database; the
-// generic BFF never owns them. Email equality never links accounts here.
+// generic BFF never owns them. The external identity carries no email,
+// so email can never link accounts here.
 public sealed class SampleConsumerIdentityStore(TimeProvider timeProvider)
     : ILocalIdentityProvisioner, IAccountLinkingService
 {
     public const string SeededLocalUserId = "local-user-1";
-    public const string SeededEmail = "owner@example.test";
     public const string SeededSubject = "sample-subject-1";
 
     private static readonly TimeSpan TransactionLifetime = TimeSpan.FromMinutes(10);
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, string> _emailByLocalUserId = new(StringComparer.Ordinal)
-    {
-        [SeededLocalUserId] = SeededEmail
-    };
     private readonly Dictionary<(string Issuer, string Subject), string> _localUserByIdentity = new();
     private readonly Dictionary<string, PendingLink> _pendingByTokenHash = new(StringComparer.Ordinal);
 
@@ -35,7 +31,7 @@ public sealed class SampleConsumerIdentityStore(TimeProvider timeProvider)
         }
     }
 
-    public ValueTask<LocalIdentityResolution> ResolveAsync(
+    public ValueTask<LocalIdentityResolution> ResolveOrProvisionAsync(
         AuthGatewayExternalIdentity identity,
         CancellationToken cancellationToken)
     {
@@ -49,19 +45,13 @@ public sealed class SampleConsumerIdentityStore(TimeProvider timeProvider)
 
             if (identity.Subject.StartsWith("denied-", StringComparison.Ordinal))
             {
-                return ValueTask.FromResult(LocalIdentityResolution.Deny("access-denied"));
+                return ValueTask.FromResult(LocalIdentityResolution.Deny(LocalIdentityDenial.AccessDenied));
             }
 
-            // An email match with an existing local user is never a link:
-            // the user must complete the explicit linking flow instead.
-            if (!string.IsNullOrWhiteSpace(identity.Email) &&
-                _emailByLocalUserId.Values.Contains(identity.Email, StringComparer.OrdinalIgnoreCase))
-            {
-                return ValueTask.FromResult(LocalIdentityResolution.Deny("explicit-link-required"));
-            }
-
+            // Unknown identities provision a brand-new local user; they are
+            // never attached to an existing one without the explicit,
+            // session-bound linking transaction.
             var localUserId = $"local-user-{Guid.NewGuid():N}";
-            _emailByLocalUserId[localUserId] = identity.Email ?? string.Empty;
             _localUserByIdentity[(identity.Issuer, identity.Subject)] = localUserId;
             return ValueTask.FromResult(LocalIdentityResolution.Allow(localUserId));
         }
@@ -119,8 +109,7 @@ public sealed class SampleConsumerIdentityStore(TimeProvider timeProvider)
                         : AccountLinkOutcome.IdentityAlreadyLinked);
             }
 
-            // Email is deliberately not consulted: only the explicit,
-            // session-bound transaction creates this link.
+            // Only the explicit, session-bound transaction creates this link.
             _localUserByIdentity[(identity.Issuer, identity.Subject)] = currentBinding.LocalUserId;
             return ValueTask.FromResult(AccountLinkOutcome.Linked);
         }
