@@ -141,4 +141,44 @@ public sealed class IssuerTests
         var missingCertificates = new IssuerOptions { Uri = "https://auth.example.com/" };
         Assert.ThrowsExactly<InvalidOperationException>(() => missingCertificates.Validate(false, "Host=db"));
     }
+
+    [TestMethod]
+    public async Task Diagnostics_Probe()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        async Task Probe(string name, Func<Task<string>> action)
+        {
+            try { Console.WriteLine($"::error::PROBE {name} = {await action()}"); }
+            catch (Exception ex) { Console.WriteLine($"::error::PROBE {name} EX {ex.GetType().Name}: {ex.Message}"); }
+        }
+        await Probe("discovery", async () => await client.GetStringAsync("/.well-known/openid-configuration"));
+        await Probe("authorize", async () =>
+        {
+            var r = await client.GetAsync("/connect/authorize?client_id=sample&state=abc&code_challenge=xyz&code_challenge_method=S256");
+            return $"{(int)r.StatusCode} loc={r.Headers.Location} body={await r.Content.ReadAsStringAsync()}";
+        });
+        await Probe("token", async () => $"{(int)(await client.PostAsync("/connect/token", new StringContent(""))).StatusCode}");
+        await Probe("userinfo", async () => $"{(int)(await client.GetAsync("/connect/userinfo")).StatusCode}");
+        await Probe("logout", async () => $"{(int)(await client.GetAsync("/connect/logout")).StatusCode}");
+        await Probe("login-headers", async () =>
+        {
+            var r = await client.GetAsync("/login");
+            return string.Join(" | ", r.Headers.Select(h => $"{h.Key}={string.Join(",", h.Value)}"));
+        });
+        await Probe("schema", () =>
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+            var domainTypes = db.Model.GetEntityTypes()
+                .Where(e => e.ClrType.Namespace == typeof(Account).Namespace).ToList();
+            var fks = domainTypes.SelectMany(e => e.GetForeignKeys()).ToList();
+            var badColumns = domainTypes.SelectMany(e => e.GetProperties()
+                .Select(p => (e.ClrType.Name, p.Name, Column: p.GetColumnName())))
+                .Where(x => x.Column is null || x.Column != x.Column.ToLowerInvariant())
+                .Select(x => $"{x.Name}.{x.Item2}={x.Column ?? "null"}");
+            var grant = db.Model.FindEntityType(typeof(ClientGrant))!;
+            return Task.FromResult($"fks={fks.Count} nonRestrict={fks.Count(fk => fk.DeleteBehavior != DeleteBehavior.Restrict)} badColumns=[{string.Join(",", badColumns)}] xmin={grant.GetProperties().Any(p => p.Name == "xmin" && p.IsConcurrencyToken)} grantIndexes=[{string.Join(",", grant.GetIndexes().Select(i => $"{i.Properties.Count}:{(i.IsUnique ? "u" : "n")}"))}]");
+        });
+    }
 }
