@@ -4,7 +4,8 @@ public enum AccountStatus { Pending, Active, Suspended, Closed }
 public enum ExternalIdentityState { Active, Disabled, Unlinked }
 public enum ProviderState { Disabled, Enabled }
 public enum OidcClientType { ConfidentialBff, CredentialedSpa, Service }
-public enum OidcClientStatus { PendingApproval, Active, Blocked, Suspended }
+public enum OidcClientStatus { PendingApproval, Active, Blocked, Suspended, Rejected }
+public enum ClientAccessPolicy { Open, AssignedOnly }
 public enum AssignmentStatus { Pending, Active, Revoked, Expired }
 public enum ConsentStatus { Pending, Granted, Refused, Revoked, Expired, Invalidated }
 public enum OpSessionState { Active, Expired, Revoked }
@@ -23,6 +24,10 @@ public sealed class Account : Entity
 {
     public required string Subject { get; set; }
     public AccountStatus Status { get; set; } = AccountStatus.Active;
+    // Designated administrators only (item 6): the admin portal is outside
+    // open registration. Granted by bootstrap or another administrator.
+    public bool IsAdministrator { get; set; }
+    public DateTimeOffset? AdministratorGrantedAt { get; set; }
     public DateTimeOffset? SuspendedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
 }
@@ -39,6 +44,10 @@ public sealed class Provider : Entity
     // Write-only: only the Data Protection ciphertext is stored; the plain
     // secret is never persisted or returned by any read path (item 7).
     public string? EncryptedSecret { get; set; }
+    // Test-before-enable (item 7): enabling requires a successful discovery
+    // test recorded after the last configuration change.
+    public DateTimeOffset? LastTestedAt { get; set; }
+    public string? LastTestOutcome { get; set; }
 }
 
 public sealed class ExternalIdentity : Entity
@@ -73,6 +82,12 @@ public sealed class OidcClient : Entity
     public DateTimeOffset? PreviousSecretExpiresAt { get; set; }
     public string? BackchannelLogoutUri { get; set; }
     public bool OfflineAccessCredentialed { get; set; }
+    // One registration per environment (item 5): dev/hml/prd are separate
+    // clients with separate credentials.
+    public string Environment { get; set; } = "production";
+    public ClientAccessPolicy AccessPolicy { get; set; } = ClientAccessPolicy.Open;
+    public Guid? RequestedByAccountId { get; set; }
+    public Guid? ResponsibleAccountId { get; set; }
 }
 
 public sealed class ClientRedirectUri : Entity
@@ -256,4 +271,14 @@ public sealed class SecurityOutboxEvent : Entity
     public required string SafePayload { get; set; }
     public int PayloadVersion { get; set; } = 1;
     public DateTimeOffset? ProcessedAt { get; set; }
+}
+
+/// <summary>
+/// First-administrator bootstrap consumption (item 8F): the one-time
+/// installation secret dies forever once this row exists.
+/// </summary>
+public sealed class AdministratorBootstrap : Entity
+{
+    public Guid AccountId { get; set; }
+    public DateTimeOffset ConsumedAt { get; set; } = DateTimeOffset.UtcNow;
 }

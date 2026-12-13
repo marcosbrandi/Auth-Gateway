@@ -253,7 +253,7 @@ public static class IssuerEndpoints
             return AuthorizeError(request, Errors.AccessDenied,
                 "This account is still being verified.");
         }
-        if (!await HasClientAccessAsync(db, account, client.Id, cancellationToken))
+        if (!await HasClientAccessAsync(db, account, client, cancellationToken))
         {
             SecurityAudit.Record(db, "authorize", "access-denied",
                 accountId: account.Id, actor: account.Subject,
@@ -473,7 +473,7 @@ public static class IssuerEndpoints
         {
             return TokenError(Errors.InvalidScope, "The requested scopes exceed the grant.");
         }
-        if (!await HasClientAccessAsync(db, account, client.Id, cancellationToken))
+        if (!await HasClientAccessAsync(db, account, client, cancellationToken))
         {
             return TokenError(Errors.InvalidGrant, "This account does not have access to this client.");
         }
@@ -967,15 +967,16 @@ public static class IssuerEndpoints
     }
 
     private static async Task<bool> HasClientAccessAsync(
-        AuthGatewayDbContext db, Account account, Guid clientId, CancellationToken cancellationToken)
+        AuthGatewayDbContext db, Account account, OidcClient client, CancellationToken cancellationToken)
     {
-        // Per-client access (item 6): a client with assignments is closed;
-        // an account without an active assignment gains nothing. A
-        // quarantined (Pending) account reaches open clients only, even
-        // if an assignment somehow exists.
-        var hasAssignments = await db.ClientAssignments.AnyAsync(
-            a => a.OidcClientId == clientId, cancellationToken);
-        if (!hasAssignments)
+        // Per-client access (item 6): an assigned-only client is closed,
+        // and so is a client with assignments; an account without an
+        // active assignment gains nothing. A quarantined (Pending) account
+        // reaches open clients only, even if an assignment somehow exists.
+        var closed = client.AccessPolicy == ClientAccessPolicy.AssignedOnly ||
+            await db.ClientAssignments.AnyAsync(
+                a => a.OidcClientId == client.Id, cancellationToken);
+        if (!closed)
         {
             return true;
         }
@@ -984,7 +985,7 @@ public static class IssuerEndpoints
             return false;
         }
         return await db.ClientAssignments.AnyAsync(
-            a => a.OidcClientId == clientId && a.AccountId == account.Id &&
+            a => a.OidcClientId == client.Id && a.AccountId == account.Id &&
                  a.Status == AssignmentStatus.Active, cancellationToken);
     }
 
@@ -1103,7 +1104,7 @@ public static class IssuerEndpoints
         var account = await db.Accounts.AsNoTracking()
             .SingleOrDefaultAsync(a => a.Id == accountId, cancellationToken);
         if (account is null || account.Status == AccountStatus.Pending ||
-            !await HasClientAccessAsync(db, account, client.Id, cancellationToken) ||
+            !await HasClientAccessAsync(db, account, client, cancellationToken) ||
             !await SessionProviderAcceptedAsync(db, session, client.Id, cancellationToken))
         {
             return null;

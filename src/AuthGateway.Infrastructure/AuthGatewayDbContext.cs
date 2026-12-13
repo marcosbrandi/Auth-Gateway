@@ -27,6 +27,7 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
     public DbSet<LogoutDeliveryAttempt> LogoutDeliveryAttempts => Set<LogoutDeliveryAttempt>();
     public DbSet<SecurityAuditEvent> SecurityAuditEvents => Set<SecurityAuditEvent>();
     public DbSet<SecurityOutboxEvent> SecurityOutboxEvents => Set<SecurityOutboxEvent>();
+    public DbSet<AdministratorBootstrap> AdministratorBootstraps => Set<AdministratorBootstrap>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -133,6 +134,9 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
         ForeignKey<LogoutDelivery, OidcClient>(modelBuilder, e => e.OidcClientId);
         ForeignKey<LogoutDeliveryAttempt, LogoutDelivery>(modelBuilder, e => e.LogoutDeliveryId);
         ForeignKey<SecurityAuditEvent, Account>(modelBuilder, e => e.AccountId);
+        ForeignKey<OidcClient, Account>(modelBuilder, e => e.RequestedByAccountId);
+        ForeignKey<OidcClient, Account>(modelBuilder, e => e.ResponsibleAccountId);
+        ForeignKey<AdministratorBootstrap, Account>(modelBuilder, e => e.AccountId);
 
         modelBuilder.Entity<Account>().HasIndex(e => e.Subject).IsUnique();
         modelBuilder.Entity<Provider>().HasIndex(e => e.ProviderKey).IsUnique();
