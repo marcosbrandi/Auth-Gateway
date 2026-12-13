@@ -399,9 +399,13 @@ public sealed class PackageTests
         var authorize = await client.GetAsync(AuthorizeUrl("openid offline_access"));
         var consentLocation = authorize.Headers.Location!.ToString();
         var consentPage = await client.GetStringAsync(consentLocation);
+        // The inner authorize query stays escaped after one decode of the
+        // outer returnUrl, so the tamper must replace the escaped form.
         var tampered = ParseQuery(consentLocation)["returnUrl"]
-            .Replace(RedirectUri, "https://evil.example/callback");
-        StringAssert.Contains(tampered, "https://evil.example/callback");
+            .Replace(Uri.EscapeDataString(RedirectUri),
+                Uri.EscapeDataString("https://evil.example/callback"));
+        StringAssert.Contains(tampered,
+            Uri.EscapeDataString("https://evil.example/callback"));
         var decision = await client.PostAsync("/consent", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {

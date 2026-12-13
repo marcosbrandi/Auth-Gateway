@@ -30,6 +30,38 @@ public static class IssuerEndpoints
     private static readonly string[] SensitiveScopes = [Scopes.OfflineAccess];
     private static readonly TimeSpan RefreshAbsoluteLifetime = TimeSpan.FromDays(7);
 
+    /// <summary>
+    /// Refresh-token replay detection. OpenIddict rejects a redeemed refresh
+    /// token during request validation, before the passthrough token handler
+    /// runs, so family revocation on replay must happen in middleware ahead
+    /// of authentication/OpenIddict. The request then continues and
+    /// OpenIddict answers invalid_grant; the successor already issued from
+    /// the consumed token dies with the family (item 4, no grace window).
+    /// </summary>
+    public static async Task DetectRefreshReplayAsync(HttpContext context)
+    {
+        if (!HttpMethods.IsPost(context.Request.Method) ||
+            !context.Request.Path.Equals("/connect/token", StringComparison.OrdinalIgnoreCase) ||
+            !context.Request.HasFormContentType)
+        {
+            return;
+        }
+        context.Request.EnableBuffering();
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        context.Request.Body.Position = 0;
+        if (form["grant_type"].FirstOrDefault() != GrantTypes.RefreshToken ||
+            string.IsNullOrEmpty(form["refresh_token"].FirstOrDefault()))
+        {
+            return;
+        }
+        var db = context.RequestServices.GetRequiredService<AuthGatewayDbContext>();
+        var tokens = context.RequestServices.GetRequiredService<IOpenIddictTokenManager>();
+        var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+        await RevokeFamilyOnReplayAsync(
+            db, tokens, applications, form["refresh_token"].FirstOrDefault()!,
+            context.RequestAborted);
+    }
+
     public static void MapIssuerEndpoints(
         this WebApplication app, IssuerOptions options, bool isDevelopment)
     {
@@ -766,6 +798,12 @@ public static class IssuerEndpoints
         if (family is null)
         {
             return false;
+        }
+        if (family.State != RefreshFamilyState.Active)
+        {
+            // Already revoked/expired: replay is still rejected by
+            // OpenIddict, but do not audit the same revocation twice.
+            return true;
         }
         var grant = await db.ClientGrants.AsNoTracking()
             .SingleOrDefaultAsync(g => g.Id == family.ClientGrantId, cancellationToken);

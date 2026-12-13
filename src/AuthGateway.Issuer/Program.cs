@@ -179,6 +179,14 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Refresh replay detection must run before OpenIddict validation rejects
+// the redeemed token ahead of the passthrough token handler.
+app.Use(async (context, next) =>
+{
+    await IssuerEndpoints.DetectRefreshReplayAsync(context);
+    await next();
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
