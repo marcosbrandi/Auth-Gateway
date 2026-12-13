@@ -181,7 +181,9 @@ public sealed class TokenFlowTests
         Assert.AreEqual(1, await db.ClientGrants.CountAsync());
         Assert.AreEqual(1, await db.OpSessions.CountAsync(s => s.State == OpSessionState.Active));
         var session = await db.OpSessions.SingleAsync();
-        Assert.IsTrue(session.IdleExpiresAt - session.AuthenticatedAt <= TimeSpan.FromHours(8));
+        // Idle ceiling runs from last activity (the session was touched by the
+        // second authorize), absolute ceiling from authentication.
+        Assert.IsTrue(session.IdleExpiresAt - session.LastActivityAt <= TimeSpan.FromHours(8));
         Assert.IsTrue(session.AbsoluteExpiresAt - session.AuthenticatedAt <= TimeSpan.FromDays(7));
     }
 
