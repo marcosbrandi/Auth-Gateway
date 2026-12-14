@@ -392,3 +392,13 @@ This decision does not accept Auth-Gateway ADRs, change its generic contracts, a
   8. `BackchannelLogout.cs` / EF store: replay-marker insertion and session revocation are separate commits. Failure between them can leave an active session whose valid logout token is then rejected as replay. The contract requires one transaction, composite replay key (issuer, client, jti), and idempotent success for duplicate valid delivery (§3.3).
 - PR #26 remains open and unmerged. Do not merge until findings are addressed, tests pass on the exact new head, review is completed, and the owner explicitly authorizes merge.
 - Next work: correct the eight findings on `feat/bff-slice5`, add the specified regression tests, reconcile docs, rerun exact-head CI, then review the updated diff. No production deployment or package publication is implied.
+
+### Additional review findings — 2026-12-14
+
+The PR #26 review comment was expanded to eleven findings (same comment ID `7699357186`). Three additional findings were identified during the public API/hook and BCL reliability pass:
+
+9. `BackchannelLogout.cs`: an unknown signing key currently falls through to HTTP 400; it does not request discovery/JWKS refresh and return retryable 503 as required by the recorded BCL evidence/contract. This can strand valid logout delivery during key rotation.
+10. `Extensions.cs`: if the consumer's `IAccountLinkingService.BeginAsync` returns an expiry at or before now, the BFF replaces it with a new ten-minute expiry. Reject expired transactions and bound excessive future expiry rather than extending them.
+11. `Extensions.cs`: startup validation requires `ILocalIdentityProvisioner` but not `IAccountLinkingService`, even though the package always maps `/link/start` and resolves that service. Either require it at startup or explicitly disable/map out linking when not configured.
+
+The full eleven findings and regression-test expectations are recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). PR #26 remains unmerged pending fixes, tests, exact-head CI and explicit owner merge authorization.
