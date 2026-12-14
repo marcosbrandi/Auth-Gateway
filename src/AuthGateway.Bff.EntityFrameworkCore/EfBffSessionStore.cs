@@ -294,7 +294,7 @@ internal sealed class EfBffSessionStore(
 
     public async Task<bool> ProcessBackchannelLogoutAsync(
         string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
-        string? sessionId, string? subject, CancellationToken cancellationToken)
+        string sessionId, string? subject, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         var replayKey = ReplayKey(issuer, clientId, tokenId);
@@ -321,11 +321,9 @@ internal sealed class EfBffSessionStore(
         {
             await db.SaveChangesAsync(cancellationToken);
             var sessions = db.Sessions.Where(e =>
-                !e.Revoked && e.Issuer == issuer && e.ClientId == clientId);
-            sessions = sessionId is not null
-                ? sessions.Where(e => e.SessionId == sessionId &&
-                    (subject == null || e.Subject == subject))
-                : sessions.Where(e => e.Subject == subject);
+                !e.Revoked && e.Issuer == issuer && e.ClientId == clientId &&
+                e.SessionId == sessionId &&
+                (subject == null || e.Subject == subject));
             await sessions.ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.Revoked, true)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
