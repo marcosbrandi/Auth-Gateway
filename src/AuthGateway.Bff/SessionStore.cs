@@ -172,10 +172,18 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
                 return Task.FromResult(false);
             }
 
-            record.LastUsedAt = lastUsedAt;
-            record.IdleExpiresAt = idleExpiresAt < record.AbsoluteExpiresAt
-                ? idleExpiresAt
-                : record.AbsoluteExpiresAt;
+            if (lastUsedAt >= record.LastUsedAt)
+            {
+                record.LastUsedAt = lastUsedAt;
+                var boundedIdleExpiry = idleExpiresAt < record.AbsoluteExpiresAt
+                    ? idleExpiresAt
+                    : record.AbsoluteExpiresAt;
+                if (boundedIdleExpiry > record.IdleExpiresAt)
+                {
+                    record.IdleExpiresAt = boundedIdleExpiry;
+                }
+            }
+
             return Task.FromResult(true);
         }
     }
