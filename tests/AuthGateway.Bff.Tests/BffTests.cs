@@ -614,6 +614,65 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public async Task EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var database = Path.Combine(
+            Path.GetTempPath(), $"bff-ef-test-{Guid.NewGuid():N}.db");
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
+        services.AddAuthGatewayBffEntityFrameworkCore(
+            options => options.UseSqlite($"Data Source={database}"));
+        using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = provider.GetRequiredService<IBffSessionStore>();
+        async Task Add(string hash, string issuer, string client, string subject)
+        {
+            await store.StoreSessionAsync(new BffSessionRecord
+            {
+                HandleHash = hash,
+                ClientId = client,
+                Issuer = issuer,
+                Subject = subject,
+                SessionId = "ef-shared-sid",
+                ProtectedPayload = [1],
+                CreatedAt = now,
+                LastUsedAt = now,
+                IdleExpiresAt = now + TimeSpan.FromHours(1),
+                AbsoluteExpiresAt = now + TimeSpan.FromHours(2)
+            }, CancellationToken.None);
+        }
+
+        await Add("lease", IssuerBase, ClientId, "subject-1");
+        await Add("matching", IssuerBase, ClientId, "subject-1");
+        await Add("other-client", IssuerBase, "other-client", "subject-1");
+        await Add("other-subject", IssuerBase, ClientId, "subject-2");
+
+        var fencing = await store.TryAcquireRefreshLeaseAsync(
+            "lease", "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
+        Assert.IsNotNull(fencing);
+        time.UtcNow = now + TimeSpan.FromSeconds(31);
+        Assert.IsFalse(await store.CommitRefreshAsync(
+            "lease", "ef-owner", fencing.Value, [2], CancellationToken.None));
+
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "ef-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+            "ef-shared-sid", "subject-1", CancellationToken.None));
+        Assert.IsTrue((await store.RetrieveSessionAsync("matching", CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync("other-client", CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync("other-subject", CancellationToken.None))!.Revoked);
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "ef-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+            "ef-shared-sid", "subject-1", CancellationToken.None));
+    }
+
+    [TestMethod]
     public async Task StartupRequiresAccountLinkingHookWhenLinkEndpointIsMapped()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
