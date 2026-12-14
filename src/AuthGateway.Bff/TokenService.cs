@@ -222,15 +222,17 @@ internal sealed class BffTokenService(
             string? validatedIdToken = null;
             if (root.TryGetProperty("id_token", out var idTokenElement))
             {
-                if (idTokenElement.ValueKind != JsonValueKind.String ||
-                    string.IsNullOrWhiteSpace(idTokenElement.GetString()))
+                var rawIdToken = idTokenElement.ValueKind == JsonValueKind.String
+                    ? idTokenElement.GetString()
+                    : null;
+                if (string.IsNullOrWhiteSpace(rawIdToken))
                 {
                     return null;
                 }
 
-                validatedIdToken = idTokenElement.GetString();
+                validatedIdToken = rawIdToken;
                 var validation = await new JsonWebTokenHandler().ValidateTokenAsync(
-                    validatedIdToken,
+                    rawIdToken,
                     new TokenValidationParameters
                     {
                         ValidateIssuer = true,
