@@ -120,6 +120,31 @@ public sealed class BffTests
         }
     }
 
+    private sealed class RefreshCancellationHandler(HttpMessageHandler inner)
+        : DelegatingHandler(inner)
+    {
+        private readonly TaskCompletionSource _refreshStarted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task RefreshStarted => _refreshStarted.Task;
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null
+                ? string.Empty
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (request.RequestUri?.AbsolutePath.EndsWith("/connect/token", StringComparison.Ordinal) == true &&
+                body.Contains("grant_type=refresh_token", StringComparison.Ordinal))
+            {
+                _refreshStarted.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+
+            return await base.SendAsync(request, cancellationToken);
+        }
+    }
+
     private sealed class CookieJarHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
     {
         public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
@@ -504,6 +529,54 @@ public sealed class BffTests
             Assert.IsTrue(handler.RefreshIntercepted);
             Assert.IsNull(await store.RetrieveSessionAsync(record.HandleHash, CancellationToken.None));
         }
+    }
+
+    [TestMethod]
+    public async Task CancellationAfterRefreshDispatchRetiresTheLocalSession()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var handler = new RefreshCancellationHandler(issuerFactory.Server.CreateHandler());
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services => services.AddAuthGatewayBffInMemoryStore(), offline: true);
+        await using var appScope = app;
+        await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+        Assert.IsTrue((await consumer.GetStringAsync(ConsumerBase + "/access-token")).Length > 20);
+
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        var protector = app.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("AuthGateway.Bff.SessionPayload.v1");
+        var record = await SingleSessionAsync(store);
+        var ticket = TicketSerializer.Default.Deserialize(
+            protector.Unprotect(record.ProtectedPayload))!;
+        var tokens = ticket.Properties.GetTokens().ToList();
+        tokens.RemoveAll(t => t.Name == "expires_at");
+        tokens.Add(new AuthenticationToken
+        {
+            Name = "expires_at",
+            Value = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("o")
+        });
+        ticket.Properties.StoreTokens(tokens);
+        Assert.IsTrue(await store.RenewSessionAsync(
+            record.HandleHash,
+            protector.Protect(TicketSerializer.Default.Serialize(ticket)),
+            DateTimeOffset.UtcNow, record.IdleExpiresAt, CancellationToken.None));
+
+        using var cancellation = new CancellationTokenSource();
+        var request = consumer.GetAsync(ConsumerBase + "/access-token", cancellation.Token);
+        await handler.RefreshStarted.WaitAsync(TimeSpan.FromSeconds(10));
+        cancellation.Cancel();
+        try
+        {
+            await request;
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected: the client disconnected after the refresh reached the issuer.
+        }
+
+        Assert.IsNull(await store.RetrieveSessionAsync(record.HandleHash, CancellationToken.None));
     }
 
     [TestMethod]
