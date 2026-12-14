@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AuthGateway.Bff.EntityFrameworkCore;
@@ -14,6 +15,14 @@ namespace AuthGateway.Bff.EntityFrameworkCore;
 public sealed class AuthGatewayBffDbContext(
     DbContextOptions<AuthGatewayBffDbContext> options) : DbContext(options)
 {
+    private static readonly ValueConverter<DateTimeOffset, long> UtcTicksConverter =
+        new(value => value.UtcTicks,
+            value => new DateTimeOffset(value, TimeSpan.Zero));
+
+    private static readonly ValueConverter<DateTimeOffset?, long?> NullableUtcTicksConverter =
+        new(value => value.HasValue ? value.Value.UtcTicks : null,
+            value => value.HasValue ? new DateTimeOffset(value.Value, TimeSpan.Zero) : null);
+
     public DbSet<BffSessionEntity> Sessions => Set<BffSessionEntity>();
     public DbSet<BffLinkTransactionEntity> LinkTransactions => Set<BffLinkTransactionEntity>();
     public DbSet<BffLogoutReplayEntity> LogoutReplays => Set<BffLogoutReplayEntity>();
@@ -30,6 +39,11 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.Subject).HasMaxLength(200);
             entity.Property(e => e.SessionId).HasMaxLength(200);
             entity.Property(e => e.LocalUserId).HasMaxLength(200);
+            entity.Property(e => e.CreatedAt).HasConversion(UtcTicksConverter);
+            entity.Property(e => e.LastUsedAt).HasConversion(UtcTicksConverter);
+            entity.Property(e => e.IdleExpiresAt).HasConversion(UtcTicksConverter);
+            entity.Property(e => e.AbsoluteExpiresAt).HasConversion(UtcTicksConverter);
+            entity.Property(e => e.RefreshLeaseExpiresAt).HasConversion(NullableUtcTicksConverter);
             entity.HasIndex(e => e.SessionId);
             entity.HasIndex(e => new { e.Issuer, e.Subject });
         });
@@ -40,6 +54,7 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.TokenHash).HasMaxLength(64);
             entity.Property(e => e.LocalUserId).HasMaxLength(200);
             entity.Property(e => e.SessionId).HasMaxLength(200);
+            entity.Property(e => e.ExpiresAt).HasConversion(UtcTicksConverter);
         });
         modelBuilder.Entity<BffLogoutReplayEntity>(entity =>
         {
@@ -49,6 +64,7 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.Issuer).HasMaxLength(500);
             entity.Property(e => e.ClientId).HasMaxLength(200);
             entity.Property(e => e.TokenId).HasMaxLength(200);
+            entity.Property(e => e.ExpiresAt).HasConversion(UtcTicksConverter);
             entity.HasIndex(e => e.ExpiresAt);
         });
     }
@@ -161,8 +177,10 @@ internal sealed class EfBffSessionStore(
             .Where(e => e.HandleHash == handleHash && !e.Revoked &&
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now)
             .ExecuteUpdateAsync(setters => setters
-                .SetProperty(e => e.LastUsedAt, lastUsedAt)
-                .SetProperty(e => e.IdleExpiresAt, idleExpiresAt),
+                .SetProperty(e => e.LastUsedAt,
+                    e => e.LastUsedAt > lastUsedAt ? e.LastUsedAt : lastUsedAt)
+                .SetProperty(e => e.IdleExpiresAt,
+                    e => e.IdleExpiresAt > idleExpiresAt ? e.IdleExpiresAt : idleExpiresAt),
                 cancellationToken);
         return updated == 1;
     }
