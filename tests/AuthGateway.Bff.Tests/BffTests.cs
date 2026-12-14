@@ -1158,6 +1158,15 @@ public sealed class BffTests
             authority: authority);
         await using var appScope = app;
 
+        var oidc = app.Services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(OpenIdConnectDefaults.AuthenticationScheme);
+        var configurationManager =
+            (Microsoft.IdentityModel.Protocols.ConfigurationManager<OpenIdConnectConfiguration>)
+            oidc.ConfigurationManager!;
+        configurationManager.RefreshInterval = TimeSpan.FromSeconds(1);
+        await configurationManager.GetConfigurationAsync(CancellationToken.None);
+        await Task.Delay(TimeSpan.FromSeconds(1.1));
+
         var store = app.Services.GetRequiredService<IBffSessionStore>();
         await store.StoreSessionAsync(new BffSessionRecord
         {
@@ -1204,6 +1213,7 @@ public sealed class BffTests
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, first.StatusCode);
         Assert.IsFalse((await store.RetrieveSessionAsync(
             "rotation-session", CancellationToken.None))!.Revoked);
+        await Task.Delay(TimeSpan.FromSeconds(1.1));
 
         var retry = await SendAsync();
         Assert.AreEqual(HttpStatusCode.OK, retry.StatusCode);
