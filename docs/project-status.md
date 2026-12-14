@@ -151,13 +151,13 @@ The isolated POC's current code HEAD is [`f3c0fc9`](https://github.com/marcosbra
 
 ## Current state
 
-`master` is the canonical documentation and architecture foundation since PR #1 merged on 2026-12-12 (`ca0b31d1`); `foundation/identity-architecture` is retained history. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
+`master` remains the canonical documentation and architecture foundation; it contains issuer slices 1–4, including the OpenIddict OIDC server, PostgreSQL persistence, upstream OIDC provider integration and credentialing portal. BFF Slice 5 is a compiled consumer package candidate on `feat/bff-slice5` / PR #26 and is not yet merged. The product uses .NET 11, Clean Architecture + Vertical Slices, Aspire and Docker. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and RockPedia.
 
-The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready. Separately, an isolated OpenIddict/.NET 11 executable spike now exists on `poc/openiddict-dotnet11`; it is not merged into `master` and does not change the statement that the product implementation is not yet delivered.
+The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready. Separately, an isolated OpenIddict/.NET 11 executable spike remains on `poc/openiddict-dotnet11`; it is evidence only and is not the production product branch.
 
 ## Completed
 
-- [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. Implementation and integrated AppHost ownership remain pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
+- [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. The issuer AppHost and Docker image are implemented; integrated AppHost ownership across AI-Gateway, Auth-Gateway and RockPedia remains pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
 - [x] Repository purpose and initial README.
 - [x] Auth-Gateway versus consuming-application responsibility boundary.
 - [x] Initial Google/GitHub provider direction.
@@ -210,26 +210,26 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 | Area | Status |
 |---|---|
-| Documentation consistency | Initial review pending |
-| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
-| .NET solution/project structure | Not created |
+| Documentation consistency | Updated 2026-12-14; cross-document review remains pending |
+| Aspire + Docker DEV architecture | Accepted; issuer AppHost and Docker image implemented; integrated three-project AppHost ownership remains pending |
+| .NET solution/project structure | Implemented on master for issuer slices 1–4; BFF package candidate on PR #26 |
 | OIDC library evaluation | OpenIddict selected by the owner on 2026-12-12 (7.x, minimum 7.10.1); Duende discarded absent explicit cost approval |
-| OIDC discovery/JWKS | Not implemented |
-| Authorization Code + PKCE | Not implemented |
+| OIDC discovery/JWKS | Implemented in issuer; BFF receiver validates discovery/JWKS in PR #26 candidate |
+| Authorization Code + PKCE | Implemented in issuer and BFF candidate |
 | Google federation | Not implemented/validated in Auth-Gateway |
 | GitHub federation | Not implemented/validated in Auth-Gateway |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
-| Hosted login page | Decided as default (2026-12-12, item 7); not implemented |
+| Hosted login page | Implemented in issuer |
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
 | Reusable consumer BFF packages and `AuthGateway.Templates` | `AuthGateway.Bff` + EF Core adapter candidate implemented on PR #26 with compiled sample; not merged/published. `AuthGateway.Templates` remains proposed and unimplemented |
-| Per-client provider allowlist and generated JSON setup wizard | Decided (2026-12-12, item 7); not implemented |
-| User-level provider linking and enable/disable preferences | Decided (2026-12-12, item 7; global ∩ client ∩ user); not implemented |
+| Per-client provider allowlist and generated JSON setup wizard | Per-client allowlist implemented; generated JSON setup wizard remains pending |
+| User-level provider linking and enable/disable preferences | Provider identity preference and global ∩ client ∩ user enforcement implemented in issuer |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | Blazor WASM to BFF | .NET 11 no-JavaScript integration contract documented; real-browser automation validated in isolated POC (Gate B closed, CI #236) |
-| BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; networked OP-to-BFF delivery and two-BFF session continuity/revocation passed #175/#179/#183; two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection keys passed the BCL dispatcher failover smoke in #196/#199/#202/#204; primary killover, same-token retry by the replica and primary restart were verified. #202 proves refresh-token redemption/rotation in both issuer directions. [CI #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47681246550) proves the complete BFF-initiated login redirect and authorization flow through the issuer replica, shared session visibility from the primary BFF, and BFF failover to the surviving replica during ambiguous refresh. Concurrent outbox single-claim also passed (#192). Real-browser Blazor integration validated (Gate B closed, CI #236); product BFF Slice 5 candidate is in PR #26 and latest exact-head validation is CI #82; not merged or published |
-| PostgreSQL persistence | Not implemented |
-| Automated security tests | Product tests not implemented; isolated POC CI #236 passed all jobs (latest full validation; #204 passed all 26 PostgreSQL-backed protocol/security tests and Aspire smoke). Additional issuer grant-family isolation and other crash/failover points remain open |
-| Aspire + Docker DEV runtime | Architecture documented; isolated POC AppHost with two issuer API processes, two BFF containers and PostgreSQL passed CI #204 and, with the real-browser test, CI #236. Integrated shared AppHost ownership across all three projects remains pending |
+| BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; networked OP-to-BFF delivery and two-BFF session continuity/revocation passed #175/#179/#183; two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection keys passed the BCL dispatcher failover smoke in #196/#199/#202/#204; primary killover, same-token retry by the replica and primary restart were verified. #202 proves refresh-token redemption/rotation in both issuer directions. [CI #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47681246550) proves the complete BFF-initiated login redirect and authorization flow through the issuer replica, shared session visibility from the primary BFF, and BFF failover to the surviving replica during ambiguous refresh. Concurrent outbox single-claim also passed (#192). Real-browser Blazor integration validated (Gate B closed, CI #236); product BFF Slice 5 candidate is in PR #26 and latest exact-head validation is CI #85; not merged or published |
+| PostgreSQL persistence | Implemented for issuer; consumer-owned EF persistence candidate in PR #26 |
+| Automated security tests | 50 issuer tests pass; 19 BFF candidate tests pass on PR #26 CI #85. Isolated POC CI #236 passed all jobs; additional issuer grant-family isolation and other crash/failover points remain open |
+| Aspire + Docker DEV runtime | Issuer AppHost and Docker image implemented and validated; isolated POC AppHost with two issuer API processes, two BFF containers and PostgreSQL passed CI #204/#236. Integrated shared AppHost ownership across all three projects remains pending |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 

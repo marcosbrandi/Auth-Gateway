@@ -18,7 +18,7 @@ Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEM
 - EF timestamps are stored as UTC ticks to support portable relational comparisons for idle/absolute expiry, lease expiry, link expiry and replay retention.
 - Back-Channel Logout requires `typ=logout+jwt`, `iat` with a five-minute maximum age and 30-second clock/future skew, `jti`, empty event object, no nonce and mandatory `sid` for this confidential-client package. Unknown signing keys request metadata refresh and return retryable 503. Replay insertion and issuer/client/sid/optional-subject revocation are atomic; duplicate deliveries are idempotent. The store API requires sid and no longer exposes unscoped revocation/replay operations.
 - Account linking rejects expiry at/before now and expiry more than ten minutes ahead. Startup validates both consumer hooks without resolving scoped instances from the root provider.
-- Compiled sample: `samples/AuthGateway.Bff.Sample`. BFF test suite: 19 tests. CI #82 passed on code head `c68e70b3c7e437532a30fa27763af9e681f83edf`: Release build, 19 BFF tests, 50 issuer tests and issuer Docker image build. Docs/memory commits after that code head require their own latest-head validation. No package publication or deployment.
+- Compiled sample: `samples/AuthGateway.Bff.Sample`. BFF test suite: 19 tests. CI #85 passed on exact PR #26 head `58f1504755935cbd66e6f04be5848b58c9bb69a8`: Release build, 19/19 BFF tests, 50/50 issuer tests and issuer Docker image build. No package publication or deployment.
 
 ## Issuer slice 4 (credentialing portal) implemented on feat/issuer-slice4-admin — 2026-12-13
 
@@ -367,13 +367,16 @@ This decision does not accept Auth-Gateway ADRs, change its generic contracts, a
 
 ## PR #26 review and resolution status — 2026-12-14
 
-- PR #26: https://github.com/marcosbrandi/Auth-Gateway/pull/26. Current implementation/code head validated by CI #82 is `c68e70b3c7e437532a30fa27763af9e681f83edf`; subsequent branch commits update documentation and memory. Inspect live PR metadata for the exact current head before any action.
+- PR #26: https://github.com/marcosbrandi/Auth-Gateway/pull/26. Current PR #26 head `58f1504755935cbd66e6f04be5848b58c9bb69a8` is validated by CI #85. Inspect live PR metadata for the exact current head before any action.
 - The original eleven findings (nine high, two medium) were recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). All eleven have code changes and regression coverage on `feat/bff-slice5`: fail-closed ambiguous refresh; refreshed ID Token validation; monotonic idle sliding; lease-expiry/live-session commit predicates; strict BCL typ/iat/event/sid validation; issuer/client/sid/subject scoping; atomic replay+revocation; unknown-key refresh/503; bounded link expiry; required hook startup validation.
 - Additional hardening: EF timestamp value converters store UTC ticks for portable relational conditional updates; obsolete unscoped BFF logout store methods were removed and `ProcessBackchannelLogoutAsync` requires a non-null sid.
 - Tests added/updated: cancellation after refresh dispatch; malformed 200 refresh response; invalid refreshed ID Token; retain prior ID Token when omitted; idle sliding and absolute ceiling; expired lease commit in both stores; EF atomic client-scoped logout; malformed/missing-iat/subject-only logout token rejection; duplicate delivery idempotency; JWKS key-refresh retry; expired/overlong link rejection; missing hook startup rejection.
-- CI #82 ([run 49302779261](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49302779261)) passed at code head `c68e70b3c7e437532a30fa27763af9e681f83edf`: Release build succeeded, 19/19 BFF tests passed, 50/50 issuer tests passed, and issuer Docker image build passed. Documentation and memory commits after that code head must be validated on their exact latest SHA.
+- CI #85 ([run 49303412039](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49303412039)) passed on the exact current PR #26 head `58f1504755935cbd66e6f04be5848b58c9bb69a8`: Release build succeeded, 19/19 BFF tests passed, 50/50 issuer tests passed, and issuer Docker image build passed.
 - GitHub does not allow this account to submit a formal `REQUEST_CHANGES` review on its own PR (API 422); the findings were recorded as a PR conversation comment. PR #26 remains open/unmerged. Merge and package publication still require separate explicit owner authorization.
 
 ## Persistent-memory maintenance rule
 
 Update this file on the same branch/changeset whenever project decisions, contracts, implementation, migrations, tests/CI, PR state, security findings or operational constraints change. On cross-repository contract changes, consult and update both Auth-Gateway and RockPedia memories. Always verify live branch/PR SHAs and exact-head CI; this memory is a handoff, not a substitute for live state. Do not merge without explicit owner authorization.
+## Documentation-memory PR #27
+
+PR #27 (`docs/update-project-memory-2026-12-14` -> `master`) remains open and unmerged. It carries the persistent-memory maintenance rule and the prior handoff snapshot. PR #26 also updates `PROJECT_MEMORY.md`; if either PR is merged first, reconcile/rebase the other PR to avoid conflicting or duplicative memory edits. Inspect live PR metadata for its exact head and checks. No merge is authorized.
