@@ -305,6 +305,8 @@ internal sealed class EfBffSessionStore(
 
         db.LogoutReplays.Add(new BffLogoutReplayEntity
         {
+            Issuer = string.Empty,
+            ClientId = string.Empty,
             TokenId = tokenId,
             ExpiresAt = expiresAt
         });
