@@ -96,6 +96,13 @@ internal sealed class BffTicketStore(
             return null;
         }
 
+        var idleExpiresAt = Min(now + options.SessionIdleTimeout, record.AbsoluteExpiresAt);
+        if (!await store.TouchSessionAsync(
+                handleHash, now, idleExpiresAt, CancellationToken.None))
+        {
+            return null;
+        }
+
         ticket.Properties.Items[HandleHashItem] = handleHash;
         return ticket;
     }
