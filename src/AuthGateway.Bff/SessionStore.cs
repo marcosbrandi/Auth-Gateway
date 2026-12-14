@@ -60,8 +60,7 @@ public interface IBffSessionStore
 
     /// <summary>
     /// Atomically records a client-scoped logout replay key and revokes only
-    /// sessions matching issuer/client and sid (plus sub when supplied), or
-    /// issuer/client/sub for an explicitly subject-wide token.
+    /// sessions matching issuer/client/sid, plus sub when supplied.
     /// Returns true for both first delivery and an idempotent duplicate.
     /// </summary>
     Task<bool> ProcessBackchannelLogoutAsync(
@@ -69,13 +68,6 @@ public interface IBffSessionStore
         string? sessionId, string? subject, CancellationToken cancellationToken);
 
     Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken);
-
-    /// <summary>Revokes every session for the OP session id; returns the count.</summary>
-    Task<int> RevokeSessionsBySessionIdAsync(string sessionId, CancellationToken cancellationToken);
-
-    /// <summary>Revokes every session for the subject; returns the count.</summary>
-    Task<int> RevokeSessionsBySubjectAsync(
-        string issuer, string subject, CancellationToken cancellationToken);
 
     /// <summary>
     /// Atomically acquires the refresh lease. Returns the fencing token, or
@@ -103,12 +95,6 @@ public interface IBffSessionStore
     Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
         string tokenHash, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Records a Back-Channel Logout token id for replay protection. False
-    /// when the jti was already seen.
-    /// </summary>
-    Task<bool> TryRecordLogoutReplayAsync(
-        string tokenId, DateTimeOffset expiresAt, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -236,40 +222,6 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         return Task.CompletedTask;
     }
 
-    public Task<int> RevokeSessionsBySessionIdAsync(
-        string sessionId, CancellationToken cancellationToken)
-    {
-        lock (_gate)
-        {
-            var count = 0;
-            foreach (var record in _sessions.Values.Where(
-                         r => !r.Revoked && r.SessionId == sessionId))
-            {
-                record.Revoked = true;
-                count++;
-            }
-
-            return Task.FromResult(count);
-        }
-    }
-
-    public Task<int> RevokeSessionsBySubjectAsync(
-        string issuer, string subject, CancellationToken cancellationToken)
-    {
-        lock (_gate)
-        {
-            var count = 0;
-            foreach (var record in _sessions.Values.Where(
-                         r => !r.Revoked && r.Issuer == issuer && r.Subject == subject))
-            {
-                record.Revoked = true;
-                count++;
-            }
-
-            return Task.FromResult(count);
-        }
-    }
-
     public Task<long?> TryAcquireRefreshLeaseAsync(
         string handleHash, string owner, DateTimeOffset expiresAt,
         CancellationToken cancellationToken)
@@ -354,21 +306,6 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         {
             return Task.FromResult(
                 _links.Remove(tokenHash, out var record) ? record : null);
-        }
-    }
-
-    public Task<bool> TryRecordLogoutReplayAsync(
-        string tokenId, DateTimeOffset expiresAt, CancellationToken cancellationToken)
-    {
-        lock (_gate)
-        {
-            var now = timeProvider.GetUtcNow();
-            foreach (var stale in _replays.Where(p => p.Value <= now).Select(p => p.Key).ToList())
-            {
-                _replays.Remove(stale);
-            }
-
-            return Task.FromResult(_replays.TryAdd(tokenId, expiresAt));
         }
     }
 
