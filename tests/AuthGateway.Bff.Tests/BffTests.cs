@@ -1088,13 +1088,10 @@ public sealed class BffTests
                 Audience = ClientId,
                 SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
                 Claims = invalidClaims[index],
+                IssuedAt = DateTime.UtcNow,
                 Expires = DateTime.UtcNow + TimeSpan.FromMinutes(2),
-                TokenType = "logout+jwt"
+                TokenType = index == 2 ? "JWT" : "logout+jwt"
             };
-            if (index != 2)
-            {
-                descriptor.IssuedAt = DateTime.UtcNow;
-            }
 
             var token = new JsonWebTokenHandler().CreateToken(descriptor);
             var response = await consumer.PostAsync(
