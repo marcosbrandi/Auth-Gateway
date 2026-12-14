@@ -353,3 +353,27 @@ RockPedia's owner has explicitly selected a RockPedia-owned confidential BFF as 
 - The existing `AuthGateway.Bff` package/public API contract remains Proposed and is not frozen or published. Consumer client registration, exact token/session settings and production security gates remain open. (Real-browser Blazor integration and cookie/CSRF behavior were validated in the isolated POC, Gate B closed on CI #236.)
 
 This decision does not accept Auth-Gateway ADRs, change its generic contracts, authorize package extraction/publication or change the isolated POC's status. The consumer selection is recorded in RockPedia's `docs/architecture/auth-gateway-integration-contract.md`; no Auth-Gateway implementation change is implied.
+
+## Repository memory maintenance and current handoff — 2026-12-14
+
+### Mandatory maintenance rule
+
+- This file is the canonical durable project handoff. Update it in the same change set/branch whenever a project decision, implementation slice, contract, migration, test/CI result, PR state, security finding, or operational constraint changes.
+- Before closing any project task or proposing a merge, reconcile this file with the actual code, relevant docs, branch/PR state and exact-head CI. Record what changed, where it lives (branch/PR/commit), validation evidence, what is merged versus unmerged, and the next actionable decisions.
+- For feature-branch work, update that branch's copy of `PROJECT_MEMORY.md` as part of the same branch work; reconcile the canonical `master` copy when the change is merged or when a durable cross-branch handoff is needed. Never imply unmerged branch content is part of master.
+- Before Auth-Gateway/RockPedia integration work, consult both repositories' memories; update both owning repositories when a shared contract changes.
+- Do not rely on conversational memory as the sole project record. Verify live GitHub state and exact commit/check evidence. Never merge without the owner's explicit authorization.
+
+### Verified repository snapshot — 2026-12-14
+
+- Canonical branch: `master`. Issuer slices 1–4 are incorporated; slice 4 was merged through PR #25 with merge commit `8e43239d5175ff41a2c45d7644cabe5d3525e1c9`.
+- Slice 5 exists on `feat/bff-slice5`, commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`, parent `8e43239d5175ff41a2c45d7644cabe5d3525e1c9`. It is not merged.
+- PR #26, [BFF package with durable session store](https://github.com/marcosbrandi/Auth-Gateway/pull/26), was verified open on 2026-12-14, targeting `master`; head is exactly `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`. It is not draft, has no requested reviewers, and has 21 changed files (3,972 additions, no deletions) at this snapshot.
+- Exact-head workflow run #40 ([run 49177290028](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49177290028)) completed successfully for that exact SHA. This establishes CI success only, not architectural approval, merge approval, package publication, or production readiness.
+- Slice 5 includes `AuthGateway.Bff` and `AuthGateway.Bff.EntityFrameworkCore`, durable consumer-owned sessions, opaque cookie handle/hash-at-rest, Data-Protection-protected ticket payload, client/issuer/subject binding, idle/absolute ceilings, distributed refresh lease with fencing and conditional commit, fail-closed revocation on ambiguous refresh, pre-session consumer provisioning hook, explicit one-time account linking preserving the existing local session, login/session/csrf/logout/link/backchannel-logout endpoints, Back-Channel Logout token validation and replay protection, compiled consumer sample, and integration tests against the real issuer. Issuer-side Back-Channel Logout delivery remains a later slice.
+- PR #26 merge remains blocked on complete review and separate explicit owner authorization. Do not merge automatically even though CI is green.
+- The repository has multiple historical and feature branches; their existence does not establish current implementation status. Verify live branch heads before acting.
+- Hosting/deployment ADR-005 remains Proposed and deferred to the joint final architecture across Auth-Gateway, RockPedia and AI-Gateway. VPS/Docker Compose/Nginx/GHCR is a non-binding reference, not an approved HML/PRD deployment decision.
+- DEV baseline remains .NET Aspire for orchestration and Docker for application/infrastructure workloads. Integrated local development may share a PostgreSQL container while keeping separate databases/users per application.
+- Next primary task: review PR #26, including public API/hooks and consumer boundary; session custody and Data Protection; refresh concurrency/fencing/ambiguous outcomes; account-linking invariants; Back-Channel Logout validation/replay; tests and documentation consistency. Record findings and resulting changes here and on the affected branch before closing the task.
+
