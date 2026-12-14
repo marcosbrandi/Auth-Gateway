@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,7 +44,8 @@ public sealed class AuthGatewayBffDbContext(
         modelBuilder.Entity<BffLogoutReplayEntity>(entity =>
         {
             entity.ToTable("bff_logout_replays");
-            entity.HasKey(e => new { e.Issuer, e.ClientId, e.TokenId });
+            entity.HasKey(e => e.ReplayKey);
+            entity.Property(e => e.ReplayKey).HasMaxLength(64);
             entity.Property(e => e.Issuer).HasMaxLength(500);
             entity.Property(e => e.ClientId).HasMaxLength(200);
             entity.Property(e => e.TokenId).HasMaxLength(200);
@@ -80,6 +83,7 @@ public sealed class BffLinkTransactionEntity
 
 public sealed class BffLogoutReplayEntity
 {
+    public required string ReplayKey { get; set; }
     public required string Issuer { get; set; }
     public required string ClientId { get; set; }
     public required string TokenId { get; set; }
@@ -305,6 +309,7 @@ internal sealed class EfBffSessionStore(
 
         db.LogoutReplays.Add(new BffLogoutReplayEntity
         {
+            ReplayKey = ReplayKey(string.Empty, string.Empty, tokenId),
             Issuer = string.Empty,
             ClientId = string.Empty,
             TokenId = tokenId,
@@ -326,10 +331,9 @@ internal sealed class EfBffSessionStore(
         string? sessionId, string? subject, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
+        var replayKey = ReplayKey(issuer, clientId, tokenId);
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        if (await db.LogoutReplays.AnyAsync(e =>
-                e.Issuer == issuer && e.ClientId == clientId && e.TokenId == tokenId,
-                cancellationToken))
+        if (await db.LogoutReplays.AnyAsync(e => e.ReplayKey == replayKey, cancellationToken))
         {
             return true;
         }
@@ -339,6 +343,7 @@ internal sealed class EfBffSessionStore(
             .ExecuteDeleteAsync(cancellationToken);
         db.LogoutReplays.Add(new BffLogoutReplayEntity
         {
+            ReplayKey = replayKey,
             Issuer = issuer,
             ClientId = clientId,
             TokenId = tokenId,
@@ -367,9 +372,8 @@ internal sealed class EfBffSessionStore(
         {
             await transaction.RollbackAsync(CancellationToken.None);
             await using var check = await factory.CreateDbContextAsync(cancellationToken);
-            var duplicate = await check.LogoutReplays.AnyAsync(e =>
-                e.Issuer == issuer && e.ClientId == clientId && e.TokenId == tokenId,
-                cancellationToken);
+            var duplicate = await check.LogoutReplays.AnyAsync(
+                e => e.ReplayKey == replayKey, cancellationToken);
             if (duplicate)
             {
                 return true;
@@ -378,6 +382,10 @@ internal sealed class EfBffSessionStore(
             throw;
         }
     }
+
+    private static string ReplayKey(string issuer, string clientId, string tokenId) =>
+        Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{issuer}\n{clientId}\n{tokenId}")));
 
     private static BffSessionEntity ToEntity(BffSessionRecord record) => new()
     {
