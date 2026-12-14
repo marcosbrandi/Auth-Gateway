@@ -162,8 +162,7 @@ internal sealed class EfBffSessionStore(
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.LastUsedAt, lastUsedAt)
-                .SetProperty(e => e.IdleExpiresAt,
-                    e => idleExpiresAt < e.AbsoluteExpiresAt ? idleExpiresAt : e.AbsoluteExpiresAt),
+                .SetProperty(e => e.IdleExpiresAt, idleExpiresAt),
                 cancellationToken);
         return updated == 1;
     }
@@ -205,7 +204,7 @@ internal sealed class EfBffSessionStore(
             .Where(e => e.HandleHash == handleHash && !e.Revoked &&
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
                         (e.RefreshLeaseOwner == null || e.RefreshLeaseOwner == owner ||
-                         e.RefreshLeaseExpiresAt <= now))
+                         e.RefreshLeaseExpiresAt == null || e.RefreshLeaseExpiresAt <= now))
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.RefreshLeaseOwner, owner)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, expiresAt)
