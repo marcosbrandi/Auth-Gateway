@@ -370,10 +370,15 @@ public static class AuthGatewayBffExtensions
             }
 
             var transaction = await linking.BeginAsync(binding, context.RequestAborted);
+            var now = time.GetUtcNow();
+            if (transaction.ExpiresAt <= now ||
+                transaction.ExpiresAt > now + TimeSpan.FromMinutes(10))
+            {
+                return Results.BadRequest();
+            }
+
             var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-            var expiresAt = transaction.ExpiresAt <= time.GetUtcNow()
-                ? time.GetUtcNow() + TimeSpan.FromMinutes(10)
-                : transaction.ExpiresAt;
+            var expiresAt = transaction.ExpiresAt;
             await store.StoreLinkTransactionAsync(new BffLinkTransactionRecord
             {
                 TokenHash = HashToken(token),
@@ -422,6 +427,12 @@ public static class AuthGatewayBffExtensions
             {
                 throw new InvalidOperationException(
                     "No ILocalIdentityProvisioner registered. Register the consumer hook explicitly.");
+            }
+
+            if (services.GetService<IAccountLinkingService>() is null)
+            {
+                throw new InvalidOperationException(
+                    "No IAccountLinkingService registered. Register the consumer linking hook explicitly.");
             }
 
             return Task.CompletedTask;
