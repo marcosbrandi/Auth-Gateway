@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace AuthGateway.Bff;
 
@@ -83,14 +85,12 @@ internal sealed class BffTokenService(
             var refreshed = await RefreshAtIssuerAsync(refreshToken, cancellationToken);
             if (refreshed is null)
             {
-                // Ambiguous or rejected refresh: the consumed token may
-                // already be rotated issuer-side. Fail closed (item 9).
-                await store.RemoveSessionAsync(handleHash, cancellationToken);
+                await store.RemoveSessionAsync(handleHash, CancellationToken.None);
                 return null;
             }
 
             var record = await store.RetrieveSessionAsync(handleHash, cancellationToken);
-            if (record is null)
+            if (record is null || record.Revoked)
             {
                 return null;
             }
@@ -99,20 +99,22 @@ internal sealed class BffTokenService(
                 _protector.Unprotect(record.ProtectedPayload));
             if (ticket is null)
             {
+                await store.RemoveSessionAsync(handleHash, CancellationToken.None);
                 return null;
             }
 
             var tokens = ticket.Properties.GetTokens().ToList();
-            tokens.RemoveAll(t => t.Name is "access_token" or "refresh_token" or
-                "id_token" or "expires_at" or "token_type");
+            tokens.RemoveAll(t => t.Name is "access_token" or "expires_at" or "token_type");
             tokens.Add(new AuthenticationToken { Name = "access_token", Value = refreshed.AccessToken });
             if (refreshed.RefreshToken is not null)
             {
+                tokens.RemoveAll(t => t.Name == "refresh_token");
                 tokens.Add(new AuthenticationToken { Name = "refresh_token", Value = refreshed.RefreshToken });
             }
 
             if (refreshed.IdToken is not null)
             {
+                tokens.RemoveAll(t => t.Name == "id_token");
                 tokens.Add(new AuthenticationToken { Name = "id_token", Value = refreshed.IdToken });
             }
 
@@ -126,13 +128,25 @@ internal sealed class BffTokenService(
             var payload = _protector.Protect(TicketSerializer.Default.Serialize(ticket));
             var committed = await store.CommitRefreshAsync(
                 handleHash, owner, fencing.Value, payload, cancellationToken);
-            return committed ? refreshed.AccessToken : null;
+            if (!committed)
+            {
+                await store.RemoveSessionAsync(handleHash, CancellationToken.None);
+                return null;
+            }
+
+            return refreshed.AccessToken;
         }
-        finally
+        catch
         {
-            await store.ReleaseRefreshLeaseAsync(
-                handleHash, owner, fencing.Value, cancellationToken);
+            // Once the refresh operation may have reached the issuer, every
+            // exception (including cancellation and malformed success JSON)
+            // is ambiguous. Retire the local session before allowing another
+            // request to use the persisted refresh token. If retirement fails,
+            // let the exception escape and deliberately do not release the lease.
+            await store.RemoveSessionAsync(handleHash, CancellationToken.None);
+            return null;
         }
+
     }
 
     private sealed record RefreshedTokens(
@@ -192,20 +206,62 @@ internal sealed class BffTokenService(
             using var document = JsonDocument.Parse(
                 await response.Content.ReadAsStringAsync(cancellationToken));
             var root = document.RootElement;
-            if (!root.TryGetProperty("access_token", out var access) ||
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("access_token", out var access) ||
+                access.ValueKind != JsonValueKind.String ||
                 access.GetString() is not { Length: > 0 } accessToken)
             {
                 return null;
             }
 
             var expiresIn = root.TryGetProperty("expires_in", out var seconds) &&
-                            seconds.TryGetInt32(out var value)
+                            seconds.TryGetInt32(out var value) && value > 0
                 ? value
                 : 300;
+
+            string? validatedIdToken = null;
+            if (root.TryGetProperty("id_token", out var idTokenElement))
+            {
+                if (idTokenElement.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(idTokenElement.GetString()))
+                {
+                    return null;
+                }
+
+                validatedIdToken = idTokenElement.GetString();
+                var validation = await new JsonWebTokenHandler().ValidateTokenAsync(
+                    validatedIdToken,
+                    new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = configuration.Issuer,
+                        ValidateAudience = true,
+                        ValidAudience = options.ClientId,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKeys = configuration.SigningKeys,
+                        ValidAlgorithms =
+                        [
+                            SecurityAlgorithms.RsaSha256, SecurityAlgorithms.RsaSha384,
+                            SecurityAlgorithms.RsaSha512, SecurityAlgorithms.EcdsaSha256,
+                            SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512
+                        ],
+                        ClockSkew = TimeSpan.FromSeconds(30)
+                    });
+                if (!validation.IsValid)
+                {
+                    return null;
+                }
+            }
+
+            var replacementRefreshToken = root.TryGetProperty("refresh_token", out var refresh) &&
+                                          refresh.ValueKind == JsonValueKind.String
+                ? refresh.GetString()
+                : null;
             return new RefreshedTokens(
                 accessToken,
-                root.TryGetProperty("refresh_token", out var refresh) ? refresh.GetString() : null,
-                root.TryGetProperty("id_token", out var idToken) ? idToken.GetString() : null,
+                replacementRefreshToken,
+                validatedIdToken,
                 timeProvider.GetUtcNow() + TimeSpan.FromSeconds(expiresIn));
         }
     }
