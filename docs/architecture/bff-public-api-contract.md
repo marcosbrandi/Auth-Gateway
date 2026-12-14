@@ -290,7 +290,7 @@ Before API freeze, a compiled consumer test must prove:
 - Matching email addresses never create or authorize a link.
 - No token, raw upstream claim bag, local role or permission is leaked through the generic session DTO.
 
-These invariants are owner-decided (10F), not implemented package behavior.
+These invariants are owner-decided (10F). The current package candidate is under review in PR #26; do not treat the implementation as accepted until all review findings, regression tests and exact-head CI pass.
 
 ### 12.4 Frozen hook signatures — owner decision, 2026-12-12
 
