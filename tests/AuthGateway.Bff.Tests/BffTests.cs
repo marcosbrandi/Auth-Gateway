@@ -833,9 +833,12 @@ public sealed class BffTests
         Assert.AreEqual(HttpStatusCode.OK, replay.StatusCode);
     }
 
-    private sealed class StubAuthorityHandler(string authority, RsaSecurityKey key)
+    private sealed class StubAuthorityHandler(
+        string authority, RsaSecurityKey key, RsaSecurityKey? rotatedKey = null)
         : HttpMessageHandler
     {
+        private int _jwksRequests;
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -853,7 +856,11 @@ public sealed class BffTests
             }
             else
             {
-                var parameters = key.Rsa!.ExportParameters(false);
+                var publishedKey = rotatedKey is not null &&
+                                   Interlocked.Increment(ref _jwksRequests) > 1
+                    ? rotatedKey
+                    : key;
+                var parameters = publishedKey.Rsa!.ExportParameters(false);
                 json = JsonSerializer.Serialize(new
                 {
                     keys = new[]
@@ -861,7 +868,7 @@ public sealed class BffTests
                         new Dictionary<string, string>
                         {
                             ["kty"] = "RSA",
-                            ["kid"] = key.KeyId,
+                            ["kid"] = publishedKey.KeyId!,
                             ["use"] = "sig",
                             ["alg"] = "RS256",
                             ["n"] = Base64UrlEncoder.Encode(parameters.Modulus!),
@@ -876,6 +883,74 @@ public sealed class BffTests
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             });
         }
+    }
+
+    [TestMethod]
+    public async Task UnknownBackchannelSigningKeyRequestsRefreshAndCanRetry()
+    {
+        using var oldRsa = RSA.Create(2048);
+        using var newRsa = RSA.Create(2048);
+        var oldKey = new RsaSecurityKey(oldRsa) { KeyId = "old-key" };
+        var newKey = new RsaSecurityKey(newRsa) { KeyId = "rotated-key" };
+        var authority = "https://issuer.example";
+        var handler = new StubAuthorityHandler(authority, oldKey, newKey);
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            authority: authority);
+        await using var appScope = app;
+
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        await store.StoreSessionAsync(new BffSessionRecord
+        {
+            HandleHash = "rotation-session",
+            ClientId = ClientId,
+            Issuer = authority,
+            Subject = "subject-rotation",
+            SessionId = "sid-rotation",
+            ProtectedPayload = [1],
+            CreatedAt = DateTimeOffset.UtcNow,
+            LastUsedAt = DateTimeOffset.UtcNow,
+            IdleExpiresAt = DateTimeOffset.UtcNow + TimeSpan.FromHours(1),
+            AbsoluteExpiresAt = DateTimeOffset.UtcNow + TimeSpan.FromDays(1)
+        }, CancellationToken.None);
+
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = authority,
+            Audience = ClientId,
+            SigningCredentials = new SigningCredentials(newKey, SecurityAlgorithms.RsaSha256),
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = "subject-rotation",
+                ["sid"] = "sid-rotation",
+                ["jti"] = "rotation-jti",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object>()
+                }
+            },
+            IssuedAt = DateTime.UtcNow,
+            Expires = DateTime.UtcNow + TimeSpan.FromMinutes(2),
+            TokenType = "logout+jwt"
+        });
+        async Task<HttpResponseMessage> SendAsync() =>
+            await consumer.PostAsync(ConsumerBase + "/bff/backchannel-logout",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["logout_token"] = token
+                }));
+
+        var first = await SendAsync();
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, first.StatusCode);
+        Assert.IsFalse((await store.RetrieveSessionAsync(
+            "rotation-session", CancellationToken.None))!.Revoked);
+
+        var retry = await SendAsync();
+        Assert.AreEqual(HttpStatusCode.OK, retry.StatusCode);
+        Assert.IsTrue((await store.RetrieveSessionAsync(
+            "rotation-session", CancellationToken.None))!.Revoked);
     }
 
     [TestMethod]
