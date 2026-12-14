@@ -886,6 +886,98 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public async Task BackchannelLogoutRejectsSubjectOnlyAndMalformedClaims()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "strict-key" };
+        var authority = "https://issuer.example";
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), new StubAuthorityHandler(authority, key),
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            authority: authority);
+        await using var appScope = app;
+
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        await store.StoreSessionAsync(new BffSessionRecord
+        {
+            HandleHash = "strict-session",
+            ClientId = ClientId,
+            Issuer = authority,
+            Subject = "strict-subject",
+            SessionId = "strict-sid",
+            ProtectedPayload = [1],
+            CreatedAt = DateTimeOffset.UtcNow,
+            LastUsedAt = DateTimeOffset.UtcNow,
+            IdleExpiresAt = DateTimeOffset.UtcNow + TimeSpan.FromHours(1),
+            AbsoluteExpiresAt = DateTimeOffset.UtcNow + TimeSpan.FromDays(1)
+        }, CancellationToken.None);
+
+        var invalidClaims = new[]
+        {
+            new Dictionary<string, object>
+            {
+                ["sub"] = "strict-subject",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object>()
+                }
+            },
+            new Dictionary<string, object>
+            {
+                ["sub"] = "strict-subject",
+                ["sid"] = "strict-sid",
+                ["jti"] = "non-empty-event",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object> { ["unexpected"] = true }
+                }
+            },
+            new Dictionary<string, object>
+            {
+                ["sub"] = "strict-subject",
+                ["sid"] = "strict-sid",
+                ["jti"] = "missing-iat",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object>()
+                }
+            }
+        };
+
+        for (var index = 0; index < invalidClaims.Length; index++)
+        {
+            var descriptor = new SecurityTokenDescriptor
+            {
+                Issuer = authority,
+                Audience = ClientId,
+                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
+                Claims = invalidClaims[index],
+                Expires = DateTime.UtcNow + TimeSpan.FromMinutes(2),
+                TokenType = "logout+jwt"
+            };
+            if (index != 2)
+            {
+                descriptor.IssuedAt = DateTime.UtcNow;
+            }
+
+            var token = new JsonWebTokenHandler().CreateToken(descriptor);
+            var response = await consumer.PostAsync(
+                ConsumerBase + "/bff/backchannel-logout",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["logout_token"] = token
+                }));
+            Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.IsFalse((await store.RetrieveSessionAsync(
+            "strict-session", CancellationToken.None))!.Revoked);
+    }
+
+    [TestMethod]
     public async Task UnknownBackchannelSigningKeyRequestsRefreshAndCanRetry()
     {
         using var oldRsa = RSA.Create(2048);
