@@ -41,6 +41,7 @@ public sealed class BffTests
     private sealed class TestHooks : ILocalIdentityProvisioner, IAccountLinkingService
     {
         public bool Deny { get; set; }
+        public DateTimeOffset? LinkExpiresAt { get; set; }
         public int LinkCompletions { get; private set; }
         private readonly Dictionary<(string, string), string> _users = new();
         private readonly Dictionary<string, AccountLinkBinding> _pending = new();
@@ -68,7 +69,8 @@ public sealed class BffTests
         {
             _pending[binding.SessionId] = binding;
             return ValueTask.FromResult(
-                new AccountLinkTransaction(DateTimeOffset.UtcNow + TimeSpan.FromMinutes(10)));
+                new AccountLinkTransaction(LinkExpiresAt ??
+                    DateTimeOffset.UtcNow + TimeSpan.FromMinutes(10)));
         }
 
         public ValueTask<AccountLinkOutcome> CompleteAsync(
@@ -468,6 +470,57 @@ public sealed class BffTests
         StringAssert.Contains(body, "Linked");
         Assert.AreEqual(1, hooks.LinkCompletions);
         Assert.AreEqual(cookieBefore, jar.Cookies["authgateway-bff.session"]);
+    }
+
+    [TestMethod]
+    public async Task ExpiredAndOverlongLinkTransactionsAreRejected()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        foreach (var expiry in new[]
+                 {
+                     DateTimeOffset.UtcNow - TimeSpan.FromMinutes(1),
+                     DateTimeOffset.UtcNow + TimeSpan.FromMinutes(11)
+                 })
+        {
+            var hooks = new TestHooks { LinkExpiresAt = expiry };
+            var (app, consumer, _) = await CreateConsumerAsync(
+                hooks, issuerFactory.Server.CreateHandler(),
+                services => services.AddAuthGatewayBffInMemoryStore());
+            await using var appScope = app;
+            await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+
+            var start = new HttpRequestMessage(HttpMethod.Post, ConsumerBase + "/bff/link/start");
+            start.Headers.Add("X-CSRF-TOKEN", await CsrfTokenAsync(consumer));
+            var response = await consumer.SendAsync(start);
+            Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
+    [TestMethod]
+    public async Task StartupRequiresAccountLinkingHookWhenLinkEndpointIsMapped()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Development"
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<ILocalIdentityProvisioner, TestHooks>();
+        builder.Services.AddAuthGatewayBffInMemoryStore();
+        builder.AddAuthGatewayBff(new AuthGatewayBffOptions
+        {
+            Authority = IssuerBase,
+            ClientId = ClientId,
+            ClientSecret = ClientSecret,
+            CookieName = "authgateway-bff.session",
+            BackchannelHttpHandler = new StubAuthorityHandler(
+                IssuerBase, new RsaSecurityKey(RSA.Create(2048)) { KeyId = "startup-key" })
+        });
+        var app = builder.Build();
+        app.MapAuthGatewayBffEndpoints();
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => app.StartAsync());
+        await app.DisposeAsync();
     }
 
     [TestMethod]
