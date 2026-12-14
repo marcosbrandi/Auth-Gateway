@@ -12,8 +12,8 @@ namespace AuthGateway.Bff;
 /// Back-Channel Logout receiver (item 9E/9F): validates the Logout Token
 /// against the issuer discovery/JWKS (issuer, audience = this client,
 /// lifetime, asymmetric signature), requires the backchannel-logout event
-/// and sid or sub, rejects nonce, records jti for replay, then revokes the
-/// matching durable sessions. Central revocation proceeds even if this
+/// and sid, rejects nonce, records jti for replay, then revokes only sessions
+/// bound to this issuer/client and optional subject. Central revocation proceeds even if this
 /// consumer is down; delivery/retry is the issuer's outbox (next slice).
 /// </summary>
 internal static class BackchannelLogout
