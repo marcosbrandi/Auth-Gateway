@@ -97,6 +97,23 @@ public sealed class BffTests
         }
     }
 
+    private sealed class RotatingConfigurationManager(
+        OpenIdConnectConfiguration initial, OpenIdConnectConfiguration refreshed)
+        : Microsoft.IdentityModel.Protocols.IConfigurationManager<OpenIdConnectConfiguration>
+    {
+        private OpenIdConnectConfiguration _current = initial;
+        public int RefreshRequests { get; private set; }
+
+        public Task<OpenIdConnectConfiguration> GetConfigurationAsync(
+            CancellationToken cancellationToken) => Task.FromResult(_current);
+
+        public void RequestRefresh()
+        {
+            RefreshRequests++;
+            _current = refreshed;
+        }
+    }
+
     private sealed class RefreshResponseOverrideHandler(
         HttpMessageHandler inner, string responseBody) : DelegatingHandler(inner)
     {
@@ -1162,12 +1179,13 @@ public sealed class BffTests
 
         var oidc = app.Services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
             .Get(OpenIdConnectDefaults.AuthenticationScheme);
-        var configurationManager =
-            (Microsoft.IdentityModel.Protocols.ConfigurationManager<OpenIdConnectConfiguration>)
-            oidc.ConfigurationManager!;
-        configurationManager.RefreshInterval = TimeSpan.FromSeconds(1);
-        await configurationManager.GetConfigurationAsync(CancellationToken.None);
-        await Task.Delay(TimeSpan.FromSeconds(1.1));
+        var initialConfiguration = new OpenIdConnectConfiguration { Issuer = authority };
+        initialConfiguration.SigningKeys.Add(oldKey);
+        var refreshedConfiguration = new OpenIdConnectConfiguration { Issuer = authority };
+        refreshedConfiguration.SigningKeys.Add(newKey);
+        var configurationManager = new RotatingConfigurationManager(
+            initialConfiguration, refreshedConfiguration);
+        oidc.ConfigurationManager = configurationManager;
 
         var store = app.Services.GetRequiredService<IBffSessionStore>();
         await store.StoreSessionAsync(new BffSessionRecord
@@ -1213,9 +1231,9 @@ public sealed class BffTests
 
         var first = await SendAsync();
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, first.StatusCode);
+        Assert.AreEqual(1, configurationManager.RefreshRequests);
         Assert.IsFalse((await store.RetrieveSessionAsync(
             "rotation-session", CancellationToken.None))!.Revoked);
-        await Task.Delay(TimeSpan.FromSeconds(1.1));
 
         var retry = await SendAsync();
         Assert.AreEqual(HttpStatusCode.OK, retry.StatusCode);
