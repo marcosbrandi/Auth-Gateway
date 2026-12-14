@@ -53,6 +53,21 @@ public interface IBffSessionStore
         DateTimeOffset lastUsedAt, DateTimeOffset idleExpiresAt,
         CancellationToken cancellationToken);
 
+    /// <summary>Atomically updates activity without replacing the ticket payload.</summary>
+    Task<bool> TouchSessionAsync(
+        string handleHash, DateTimeOffset lastUsedAt, DateTimeOffset idleExpiresAt,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Atomically records a client-scoped logout replay key and revokes only
+    /// sessions matching issuer/client and sid (plus sub when supplied), or
+    /// issuer/client/sub for an explicitly subject-wide token.
+    /// Returns true for both first delivery and an idempotent duplicate.
+    /// </summary>
+    Task<bool> ProcessBackchannelLogoutAsync(
+        string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
+        string? sessionId, string? subject, CancellationToken cancellationToken);
+
     Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken);
 
     /// <summary>Revokes every session for the OP session id; returns the count.</summary>
@@ -146,6 +161,63 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         }
     }
 
+    public Task<bool> TouchSessionAsync(
+        string handleHash, DateTimeOffset lastUsedAt, DateTimeOffset idleExpiresAt,
+        CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (!_sessions.TryGetValue(handleHash, out var record) || !IsLive(record))
+            {
+                return Task.FromResult(false);
+            }
+
+            record.LastUsedAt = lastUsedAt;
+            record.IdleExpiresAt = idleExpiresAt < record.AbsoluteExpiresAt
+                ? idleExpiresAt
+                : record.AbsoluteExpiresAt;
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<bool> ProcessBackchannelLogoutAsync(
+        string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
+        string? sessionId, string? subject, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            foreach (var stale in _replays.Where(p => p.Value <= now).Select(p => p.Key).ToList())
+            {
+                _replays.Remove(stale);
+            }
+
+            var replayKey = $"{issuer}\n{clientId}\n{tokenId}";
+            if (_replays.ContainsKey(replayKey))
+            {
+                return Task.FromResult(true);
+            }
+
+            _replays.Add(replayKey, replayExpiresAt);
+            foreach (var record in _sessions.Values.Where(r =>
+                         !r.Revoked &&
+                         r.Issuer == issuer &&
+                         r.ClientId == clientId &&
+                         (sessionId is not null
+                             ? r.SessionId == sessionId &&
+                               (subject is null || r.Subject == subject)
+                             : r.Subject == subject)))
+            {
+                record.Revoked = true;
+                record.RefreshLeaseOwner = null;
+                record.RefreshLeaseExpiresAt = null;
+                record.RefreshFencingToken++;
+            }
+
+            return Task.FromResult(true);
+        }
+    }
+
     public Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -222,9 +294,12 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
     {
         lock (_gate)
         {
+            var now = timeProvider.GetUtcNow();
             if (!_sessions.TryGetValue(handleHash, out var record) || !IsLive(record) ||
                 record.RefreshLeaseOwner != owner ||
-                record.RefreshFencingToken != fencingToken)
+                record.RefreshFencingToken != fencingToken ||
+                record.RefreshLeaseExpiresAt is null ||
+                record.RefreshLeaseExpiresAt <= now)
             {
                 return Task.FromResult(false);
             }
