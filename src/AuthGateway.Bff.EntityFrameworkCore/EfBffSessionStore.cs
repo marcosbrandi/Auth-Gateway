@@ -333,7 +333,8 @@ internal sealed class EfBffSessionStore(
         var now = timeProvider.GetUtcNow();
         var replayKey = ReplayKey(issuer, clientId, tokenId);
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        if (await db.LogoutReplays.AnyAsync(e => e.ReplayKey == replayKey, cancellationToken))
+        if (await db.LogoutReplays.AnyAsync(
+                e => e.ReplayKey == replayKey && e.ExpiresAt > now, cancellationToken))
         {
             return true;
         }
