@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-14  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -8,6 +8,17 @@
 ## Cross-repository working rule
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
+
+## Slice 5 (BFF package) candidate on feat/bff-slice5 — 2026-12-14
+
+- Slice 4 (PR #25) was merged into `master` on 2026-12-13 with the owner's authorization (merge commit `8e43239d`). Slice 5 is the consumer BFF package on `feat/bff-slice5`, based on that master commit. PR #26 remains open and unmerged; do not merge without separate owner authorization.
+- `AuthGateway.Bff` provides OIDC Authorization Code + PKCE, consumer-owned pre-session identity provisioning, explicit one-time account linking, login/session/CSRF/logout/link/backchannel-logout endpoints, local-first logout, and a minimal session DTO. The consumer retains ownership of local accounts, roles, permissions and linking policy.
+- Durable session custody: the cookie carries only a high-entropy opaque handle (SHA-256 hash at rest); ticket payload is Data-Protection-protected in the consumer's own database through `AuthGateway.Bff.EntityFrameworkCore`. Consumer owns schema/migrations; no automatic production migration. Client/issuer/subject binding is rechecked. Activity slides idle expiry monotonically without rewriting ticket payload and never exceeds the absolute ceiling.
+- Refresh uses distributed leases and fencing. Commit requires a live session and unexpired lease. Any ambiguous outcome after dispatch (including cancellation, transport uncertainty or malformed success JSON) retires the local session before the lease can be released. Refreshed ID Tokens are independently validated against issuer metadata/JWKS and client audience; prior validated ID Token and refresh token are retained when replacement tokens are omitted.
+- EF timestamps are stored as UTC ticks to support portable relational comparisons for idle/absolute expiry, lease expiry, link expiry and replay retention.
+- Back-Channel Logout requires `typ=logout+jwt`, `iat` with a five-minute maximum age and 30-second clock/future skew, `jti`, empty event object, no nonce and mandatory `sid` for this confidential-client package. Unknown signing keys request metadata refresh and return retryable 503. Replay insertion and issuer/client/sid/optional-subject revocation are atomic; duplicate deliveries are idempotent. The store API requires sid and no longer exposes unscoped revocation/replay operations.
+- Account linking rejects expiry at/before now and expiry more than ten minutes ahead. Startup validates both consumer hooks without resolving scoped instances from the root provider.
+- Compiled sample: `samples/AuthGateway.Bff.Sample`. BFF test suite: 19 tests. CI #85 passed on exact PR #26 head `58f1504755935cbd66e6f04be5848b58c9bb69a8`: Release build, 19/19 BFF tests, 50/50 issuer tests and issuer Docker image build. No package publication or deployment.
 
 ## Issuer slice 4 (credentialing portal) implemented on feat/issuer-slice4-admin — 2026-12-13
 
@@ -354,56 +365,18 @@ RockPedia's owner has explicitly selected a RockPedia-owned confidential BFF as 
 
 This decision does not accept Auth-Gateway ADRs, change its generic contracts, authorize package extraction/publication or change the isolated POC's status. The consumer selection is recorded in RockPedia's `docs/architecture/auth-gateway-integration-contract.md`; no Auth-Gateway implementation change is implied.
 
-## Repository memory maintenance and current handoff — 2026-12-14
+## PR #26 review and resolution status — 2026-12-14
 
-### Mandatory maintenance rule
+- PR #26: https://github.com/marcosbrandi/Auth-Gateway/pull/26. Current PR #26 head `58f1504755935cbd66e6f04be5848b58c9bb69a8` is validated by CI #85. Inspect live PR metadata for the exact current head before any action.
+- The original eleven findings (nine high, two medium) were recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). All eleven have code changes and regression coverage on `feat/bff-slice5`: fail-closed ambiguous refresh; refreshed ID Token validation; monotonic idle sliding; lease-expiry/live-session commit predicates; strict BCL typ/iat/event/sid validation; issuer/client/sid/subject scoping; atomic replay+revocation; unknown-key refresh/503; bounded link expiry; required hook startup validation.
+- Additional hardening: EF timestamp value converters store UTC ticks for portable relational conditional updates; obsolete unscoped BFF logout store methods were removed and `ProcessBackchannelLogoutAsync` requires a non-null sid.
+- Tests added/updated: cancellation after refresh dispatch; malformed 200 refresh response; invalid refreshed ID Token; retain prior ID Token when omitted; idle sliding and absolute ceiling; expired lease commit in both stores; EF atomic client-scoped logout; malformed/missing-iat/subject-only logout token rejection; duplicate delivery idempotency; JWKS key-refresh retry; expired/overlong link rejection; missing hook startup rejection.
+- CI #85 ([run 49303412039](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49303412039)) passed on the exact current PR #26 head `58f1504755935cbd66e6f04be5848b58c9bb69a8`: Release build succeeded, 19/19 BFF tests passed, 50/50 issuer tests passed, and issuer Docker image build passed.
+- GitHub does not allow this account to submit a formal `REQUEST_CHANGES` review on its own PR (API 422); the findings were recorded as a PR conversation comment. PR #26 remains open/unmerged. Merge and package publication still require separate explicit owner authorization.
 
-- This file is the canonical durable project handoff. Update it in the same change set/branch whenever a project decision, implementation slice, contract, migration, test/CI result, PR state, security finding, or operational constraint changes.
-- Before closing any project task or proposing a merge, reconcile this file with the actual code, relevant docs, branch/PR state and exact-head CI. Record what changed, where it lives (branch/PR/commit), validation evidence, what is merged versus unmerged, and the next actionable decisions.
-- For feature-branch work, update that branch's copy of `PROJECT_MEMORY.md` as part of the same branch work; reconcile the canonical `master` copy when the change is merged or when a durable cross-branch handoff is needed. Never imply unmerged branch content is part of master.
-- Before Auth-Gateway/RockPedia integration work, consult both repositories' memories; update both owning repositories when a shared contract changes.
-- Do not rely on conversational memory as the sole project record. Verify live GitHub state and exact commit/check evidence. Never merge without the owner's explicit authorization.
+## Persistent-memory maintenance rule
 
-### Verified repository snapshot — 2026-12-14
+Update this file on the same branch/changeset whenever project decisions, contracts, implementation, migrations, tests/CI, PR state, security findings or operational constraints change. On cross-repository contract changes, consult and update both Auth-Gateway and RockPedia memories. Always verify live branch/PR SHAs and exact-head CI; this memory is a handoff, not a substitute for live state. Do not merge without explicit owner authorization.
+## Documentation-memory PR #27
 
-- Canonical branch: `master`. Issuer slices 1–4 are incorporated; slice 4 was merged through PR #25 with merge commit `8e43239d5175ff41a2c45d7644cabe5d3525e1c9`.
-- Slice 5 exists on `feat/bff-slice5`, commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`, parent `8e43239d5175ff41a2c45d7644cabe5d3525e1c9`. It is not merged.
-- PR #26, [BFF package with durable session store](https://github.com/marcosbrandi/Auth-Gateway/pull/26), remains open and unmerged, targeting `master`. The implementation/code commit reviewed is `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`; subsequent commits on `feat/bff-slice5` only update `PROJECT_MEMORY.md` and `docs/project-status.md`. Current verified PR head after those documentation commits is `a6311b959046d1f16392975aeee8caeec3462208`; no product-code fixes have been applied. It has 21 changed files (3,992 additions, no deletions) at this snapshot.
-- Workflow run #40 ([run 49177290028](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49177290028)) completed successfully for the implementation commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`. A later validation run #45 on a docs-only branch head was cancelled; the current PR #26 head is documentation-only beyond the reviewed code commit and has no confirmed green workflow result. Do not present the earlier green run as validation of the current head.
-- Slice 5 includes `AuthGateway.Bff` and `AuthGateway.Bff.EntityFrameworkCore`, durable consumer-owned sessions, opaque cookie handle/hash-at-rest, Data-Protection-protected ticket payload, client/issuer/subject binding, idle/absolute ceilings, distributed refresh lease with fencing and conditional commit, fail-closed revocation on ambiguous refresh, pre-session consumer provisioning hook, explicit one-time account linking preserving the existing local session, login/session/csrf/logout/link/backchannel-logout endpoints, Back-Channel Logout token validation and replay protection, compiled consumer sample, and integration tests against the real issuer. Issuer-side Back-Channel Logout delivery remains a later slice.
-- PR #26 merge remains blocked on complete review and separate explicit owner authorization. Do not merge automatically even though CI is green.
-- The repository has multiple historical and feature branches; their existence does not establish current implementation status. Verify live branch heads before acting.
-- Hosting/deployment ADR-005 remains Proposed and deferred to the joint final architecture across Auth-Gateway, RockPedia and AI-Gateway. VPS/Docker Compose/Nginx/GHCR is a non-binding reference, not an approved HML/PRD deployment decision.
-- DEV baseline remains .NET Aspire for orchestration and Docker for application/infrastructure workloads. Integrated local development may share a PostgreSQL container while keeping separate databases/users per application.
-- Next primary task: resolve the eleven findings recorded in PR #26 comment #7699357186, add regression tests, reconcile the BFF/logout contracts and project docs, and validate the exact resulting head. Keep PR #26 unmerged until the findings are resolved and the owner separately authorizes merge.
-
-## PR #26 review findings — 2026-12-14
-
-- Reviewed the exact implementation commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff` (Slice 5). Exact-head CI run #40 / run ID `49177290028` passed, but CI success is not sufficient for acceptance.
-- The GitHub account owning this PR cannot submit a formal `REQUEST_CHANGES` review on its own PR (GitHub API 422). The eight findings below were therefore recorded as a PR conversation comment, ID `7699357186`: https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186
-- **Blocking findings requiring fixes and regression tests:**
-  1. `TokenService.cs`: cancellation after refresh dispatch and malformed successful token responses can escape as exceptions; the finally block releases the lease while the old refresh token remains persisted, allowing a later replay after issuer-side rotation. Ambiguous outcomes must retire/revoke the local session or persist an unrecoverable state.
-  2. `TokenService.cs`: refreshed ID Token is stored without independent signature/issuer/audience/lifetime validation, contrary to `bff-public-api-contract.md` §11. Retain the previous validated ID Token when no replacement is returned.
-  3. `Extensions.cs`: `SlidingExpiration = false` prevents ordinary cookie requests from invoking `ITicketStore.RenewAsync`; `RetrieveAsync` does not touch idle activity. Consequently an active session expires at its original idle deadline. Implement atomic activity renewal without extending the absolute ceiling.
-  4. `EfBffSessionStore.CommitRefreshAsync` and `InMemoryBffSessionStore.CommitRefreshAsync`: owner/fencing checks omit lease-expiry validation (and live-session-at-commit validation). An expired owner can commit if no other request has acquired a newer fence. Add lease/session expiry predicates and regression tests.
-  5. `BackchannelLogout.cs`: validation omits required `iat` plus bounded age/future-skew, JOSE `typ=logout+jwt`, and the requirement that the backchannel-logout event value be an empty JSON object. See `bff-logout-protocol-integration.md` §3.1.
-  6. `BackchannelLogout.cs`: subject-only Logout Tokens are accepted although this package requires a confidential-client secret and the decided contract requires `sid` for confidential BFF clients; subject-only is allowed only when explicitly permitted by client registration.
-  7. `BackchannelLogout.cs` / session store: revocation by `sid` is not scoped by issuer and client, and does not verify `sub` when supplied. The decided contract requires issuer + client + sid and optional-subject consistency (§3.2).
-  8. `BackchannelLogout.cs` / EF store: replay-marker insertion and session revocation are separate commits. Failure between them can leave an active session whose valid logout token is then rejected as replay. The contract requires one transaction, composite replay key (issuer, client, jti), and idempotent success for duplicate valid delivery (§3.3).
-- PR #26 remains open and unmerged. Do not merge until findings are addressed, tests pass on the exact new head, review is completed, and the owner explicitly authorizes merge.
-- Next work: correct the eight findings on `feat/bff-slice5`, add the specified regression tests, reconcile docs, rerun exact-head CI, then review the updated diff. No production deployment or package publication is implied.
-
-### Additional review findings — 2026-12-14
-
-The PR #26 review comment was expanded to eleven findings (same comment ID `7699357186`). Three additional findings were identified during the public API/hook and BCL reliability pass:
-
-9. `BackchannelLogout.cs`: an unknown signing key currently falls through to HTTP 400; it does not request discovery/JWKS refresh and return retryable 503 as required by the recorded BCL evidence/contract. This can strand valid logout delivery during key rotation.
-10. `Extensions.cs`: if the consumer's `IAccountLinkingService.BeginAsync` returns an expiry at or before now, the BFF replaces it with a new ten-minute expiry. Reject expired transactions and bound excessive future expiry rather than extending them.
-11. `Extensions.cs`: startup validation requires `ILocalIdentityProvisioner` but not `IAccountLinkingService`, even though the package always maps `/link/start` and resolves that service. Either require it at startup or explicitly disable/map out linking when not configured.
-
-The full eleven findings and regression-test expectations are recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). PR #26 remains unmerged pending fixes, tests, exact-head CI and explicit owner merge authorization.
-
-### Documentation PR status after review — 2026-12-14
-
-- PR #27 remains open and unmerged. Its documentation branch contains the review findings and maintenance handoff; check live PR metadata for the exact current head. CI run #41 passed the original documentation commit `705495be038d8735d7585ed38dce2bdd4b9c4c4f`; no workflow result has been confirmed for the latest docs-only head.
-- The PR #26 code review comment is [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186), containing eleven findings (nine high, two medium). No implementation fixes or merges have been made.
+PR #27 (`docs/update-project-memory-2026-12-14` -> `master`) remains open and unmerged. It carries the persistent-memory maintenance rule and the prior handoff snapshot. PR #26 also updates `PROJECT_MEMORY.md`; if either PR is merged first, reconcile/rebase the other PR to avoid conflicting or duplicative memory edits. Inspect live PR metadata for its exact head and checks. No merge is authorized.
