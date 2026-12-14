@@ -65,7 +65,7 @@ public interface IBffSessionStore
     /// </summary>
     Task<bool> ProcessBackchannelLogoutAsync(
         string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
-        string? sessionId, string? subject, CancellationToken cancellationToken);
+        string sessionId, string? subject, CancellationToken cancellationToken);
 
     Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken);
 
@@ -176,7 +176,7 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
 
     public Task<bool> ProcessBackchannelLogoutAsync(
         string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
-        string? sessionId, string? subject, CancellationToken cancellationToken)
+        string sessionId, string? subject, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -197,10 +197,8 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
                          !r.Revoked &&
                          r.Issuer == issuer &&
                          r.ClientId == clientId &&
-                         (sessionId is not null
-                             ? r.SessionId == sessionId &&
-                               (subject is null || r.Subject == subject)
-                             : r.Subject == subject)))
+                         r.SessionId == sessionId &&
+                         (subject is null || r.Subject == subject)))
             {
                 record.Revoked = true;
                 record.RefreshLeaseOwner = null;
