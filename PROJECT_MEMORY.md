@@ -380,3 +380,7 @@ Update this file on the same branch/changeset whenever project decisions, contra
 ## Documentation-memory PR #27
 
 PR #27 (`docs/update-project-memory-2026-12-14` -> `master`) remains open and unmerged. It carries the persistent-memory maintenance rule and the prior handoff snapshot. PR #26 also updates `PROJECT_MEMORY.md`; if either PR is merged first, reconcile/rebase the other PR to avoid conflicting or duplicative memory edits. Inspect live PR metadata for its exact head and checks. No merge is authorized.
+
+## Cross-repository RockPedia contract sync — 2026-12-14
+
+RockPedia's [PR #32](https://github.com/marcosbrandi/Rockpedia/pull/32) records the compatibility constraints of the current Auth-Gateway BFF package candidate: mandatory sid for the confidential RockPedia client, optional-subject consistency, strict Logout Token validation/atomic replay, required consumer hooks and a maximum ten-minute link transaction expiry. It updates only RockPedia integration documentation and repository memory; it does not authorize or start RockPedia BFF implementation. PR #32 remains open/unmerged. Its exact-head CI #436 ([run 49304790419](https://github.com/marcosbrandi/Rockpedia/actions/runs/49304790419)) passed: all 32 API tests, API/Web/Aspire builds and API/Web Docker builds succeeded. Auth-Gateway PR #26 remains the package source and must be merged/released separately before RockPedia adopts it.
