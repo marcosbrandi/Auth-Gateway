@@ -917,6 +917,7 @@ public sealed class BffTests
             new Dictionary<string, object>
             {
                 ["sub"] = "strict-subject",
+                ["jti"] = "subject-only",
                 ["events"] = new Dictionary<string, object>
                 {
                     ["http://schemas.openid.net/event/backchannel-logout"] =
