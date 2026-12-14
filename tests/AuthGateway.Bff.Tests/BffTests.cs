@@ -95,6 +95,31 @@ public sealed class BffTests
         }
     }
 
+    private sealed class RefreshResponseOverrideHandler(
+        HttpMessageHandler inner, string responseBody) : DelegatingHandler(inner)
+    {
+        public bool RefreshIntercepted { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null
+                ? string.Empty
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (request.RequestUri?.AbsolutePath.EndsWith("/connect/token", StringComparison.Ordinal) == true &&
+                body.Contains("grant_type=refresh_token", StringComparison.Ordinal))
+            {
+                RefreshIntercepted = true;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(responseBody, Encoding.UTF8, "application/json")
+                };
+            }
+
+            return await base.SendAsync(request, cancellationToken);
+        }
+    }
+
     private sealed class CookieJarHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
     {
         public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
@@ -433,6 +458,97 @@ public sealed class BffTests
         var session = JsonDocument.Parse(
             await consumer.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
         Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
+    }
+
+    [TestMethod]
+    public async Task AmbiguousRefreshResponsesRetireTheLocalSession()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        foreach (var responseBody in new[]
+                 {
+                     "{",
+                     """{"access_token":"new-access","expires_in":300,"refresh_token":"new-refresh","id_token":"not-a-jwt"}"""
+                 })
+        {
+            var handler = new RefreshResponseOverrideHandler(
+                issuerFactory.Server.CreateHandler(), responseBody);
+            var (app, consumer, _) = await CreateConsumerAsync(
+                new TestHooks(), handler,
+                services => services.AddAuthGatewayBffInMemoryStore(), offline: true);
+            await using var appScope = app;
+            await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+            Assert.IsTrue((await consumer.GetStringAsync(ConsumerBase + "/access-token")).Length > 20);
+
+            var store = app.Services.GetRequiredService<IBffSessionStore>();
+            var protector = app.Services.GetRequiredService<IDataProtectionProvider>()
+                .CreateProtector("AuthGateway.Bff.SessionPayload.v1");
+            var record = await SingleSessionAsync(store);
+            var ticket = TicketSerializer.Default.Deserialize(
+                protector.Unprotect(record.ProtectedPayload))!;
+            var tokens = ticket.Properties.GetTokens().ToList();
+            tokens.RemoveAll(t => t.Name == "expires_at");
+            tokens.Add(new AuthenticationToken
+            {
+                Name = "expires_at",
+                Value = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("o")
+            });
+            ticket.Properties.StoreTokens(tokens);
+            Assert.IsTrue(await store.RenewSessionAsync(
+                record.HandleHash,
+                protector.Protect(TicketSerializer.Default.Serialize(ticket)),
+                DateTimeOffset.UtcNow, record.IdleExpiresAt, CancellationToken.None));
+
+            var refresh = await consumer.GetAsync(ConsumerBase + "/access-token");
+            Assert.AreEqual(HttpStatusCode.Unauthorized, refresh.StatusCode);
+            Assert.IsTrue(handler.RefreshIntercepted);
+            Assert.IsNull(await store.RetrieveSessionAsync(record.HandleHash, CancellationToken.None));
+        }
+    }
+
+    [TestMethod]
+    public async Task RefreshWithoutNewIdTokenRetainsPreviouslyValidatedIdToken()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var handler = new RefreshResponseOverrideHandler(
+            issuerFactory.Server.CreateHandler(),
+            """{"access_token":"new-access","expires_in":300}""");
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services => services.AddAuthGatewayBffInMemoryStore(), offline: true);
+        await using var appScope = app;
+        await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        var protector = app.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("AuthGateway.Bff.SessionPayload.v1");
+        var record = await SingleSessionAsync(store);
+        var originalTicket = TicketSerializer.Default.Deserialize(
+            protector.Unprotect(record.ProtectedPayload))!;
+        var originalIdToken = originalTicket.Properties.GetTokenValue("id_token");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(originalIdToken));
+
+        var tokens = originalTicket.Properties.GetTokens().ToList();
+        tokens.RemoveAll(t => t.Name == "expires_at");
+        tokens.Add(new AuthenticationToken
+        {
+            Name = "expires_at",
+            Value = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("o")
+        });
+        originalTicket.Properties.StoreTokens(tokens);
+        Assert.IsTrue(await store.RenewSessionAsync(
+            record.HandleHash,
+            protector.Protect(TicketSerializer.Default.Serialize(originalTicket)),
+            DateTimeOffset.UtcNow, record.IdleExpiresAt, CancellationToken.None));
+
+        var response = await consumer.GetStringAsync(ConsumerBase + "/access-token");
+        Assert.AreEqual("new-access", response);
+        Assert.IsTrue(handler.RefreshIntercepted);
+        var refreshedRecord = await store.RetrieveSessionAsync(record.HandleHash, CancellationToken.None);
+        var refreshedTicket = TicketSerializer.Default.Deserialize(
+            protector.Unprotect(refreshedRecord!.ProtectedPayload))!;
+        Assert.AreEqual(originalIdToken, refreshedTicket.Properties.GetTokenValue("id_token"));
     }
 
     private static async Task<BffSessionRecord> SingleSessionAsync(IBffSessionStore store)
