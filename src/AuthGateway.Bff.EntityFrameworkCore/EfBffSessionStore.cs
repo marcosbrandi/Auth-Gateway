@@ -163,7 +163,7 @@ internal sealed class EfBffSessionStore(
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.LastUsedAt, lastUsedAt)
                 .SetProperty(e => e.IdleExpiresAt,
-                    idleExpiresAt < e.AbsoluteExpiresAt ? idleExpiresAt : e.AbsoluteExpiresAt),
+                    e => idleExpiresAt < e.AbsoluteExpiresAt ? idleExpiresAt : e.AbsoluteExpiresAt),
                 cancellationToken);
         return updated == 1;
     }
