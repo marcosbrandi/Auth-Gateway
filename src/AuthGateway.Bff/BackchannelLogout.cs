@@ -19,6 +19,8 @@ namespace AuthGateway.Bff;
 internal static class BackchannelLogout
 {
     private const string EventUri = "http://schemas.openid.net/event/backchannel-logout";
+    private static readonly TimeSpan MaximumTokenAge = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(30);
 
     public static async Task<IResult> HandleAsync(
         HttpContext context,
@@ -68,48 +70,71 @@ internal static class BackchannelLogout
                 SecurityAlgorithms.RsaSha512, SecurityAlgorithms.EcdsaSha256,
                 SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512
             ],
-            ClockSkew = TimeSpan.FromSeconds(30)
+            ClockSkew = ClockSkew
         });
-        if (!validation.IsValid || validation.SecurityToken is not JsonWebToken jwt)
+
+        if (!validation.IsValid)
+        {
+            if (validation.Exception is SecurityTokenSignatureKeyNotFoundException)
+            {
+                oidc.ConfigurationManager!.RequestRefresh();
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            return Results.BadRequest();
+        }
+
+        if (validation.SecurityToken is not JsonWebToken jwt)
         {
             return Results.BadRequest();
         }
 
-        // OIDC Back-Channel Logout rules: events claim with the logout event,
-        // sid and/or sub present, nonce absent, jti present for replay.
-        if (Claim(jwt, "nonce") is not null ||
+        // Confidential BFF clients require sid. The optional sub is used
+        // only as an additional consistency check for sessions matching sid.
+        var issuedAtValue = Claim(jwt, "iat");
+        if (jwt.Typ != "logout+jwt" ||
+            Claim(jwt, "nonce") is not null ||
             string.IsNullOrWhiteSpace(jwt.Id) ||
+            string.IsNullOrWhiteSpace(issuedAtValue) ||
+            !long.TryParse(issuedAtValue, out var issuedAtSeconds) ||
             !HasLogoutEvent(jwt))
+        {
+            return Results.BadRequest();
+        }
+
+        DateTimeOffset issuedAt;
+        try
+        {
+            issuedAt = DateTimeOffset.FromUnixTimeSeconds(issuedAtSeconds);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return Results.BadRequest();
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (issuedAt > now + ClockSkew || now - issuedAt > MaximumTokenAge + ClockSkew)
         {
             return Results.BadRequest();
         }
 
         var sessionId = Claim(jwt, "sid");
         var subject = Claim(jwt, "sub");
-        if (string.IsNullOrWhiteSpace(sessionId) && string.IsNullOrWhiteSpace(subject))
+        if (string.IsNullOrWhiteSpace(sessionId) ||
+            (subject is not null && string.IsNullOrWhiteSpace(subject)))
         {
             return Results.BadRequest();
         }
 
-        var replayExpiry = jwt.ValidTo == DateTime.MinValue
-            ? timeProvider.GetUtcNow() + TimeSpan.FromMinutes(10)
-            : new DateTimeOffset(DateTime.SpecifyKind(jwt.ValidTo, DateTimeKind.Utc))
-                + TimeSpan.FromMinutes(5);
-        if (!await store.TryRecordLogoutReplayAsync(
-                jwt.Id, replayExpiry, context.RequestAborted))
-        {
-            return Results.BadRequest();
-        }
-
-        if (!string.IsNullOrWhiteSpace(sessionId))
-        {
-            await store.RevokeSessionsBySessionIdAsync(sessionId, context.RequestAborted);
-        }
-        else
-        {
-            await store.RevokeSessionsBySubjectAsync(
-                configuration.Issuer, subject!, context.RequestAborted);
-        }
+        var replayExpiry = issuedAt + MaximumTokenAge + ClockSkew;
+        await store.ProcessBackchannelLogoutAsync(
+            configuration.Issuer,
+            options.ClientId,
+            jwt.Id,
+            replayExpiry,
+            sessionId,
+            subject,
+            context.RequestAborted);
 
         return Results.Ok();
     }
@@ -129,7 +154,9 @@ internal static class BackchannelLogout
         {
             using var document = JsonDocument.Parse(events);
             return document.RootElement.ValueKind == JsonValueKind.Object &&
-                   document.RootElement.TryGetProperty(EventUri, out _);
+                   document.RootElement.TryGetProperty(EventUri, out var value) &&
+                   value.ValueKind == JsonValueKind.Object &&
+                   !value.EnumerateObject().Any();
         }
         catch (JsonException)
         {
