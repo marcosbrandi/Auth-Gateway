@@ -42,8 +42,11 @@ public sealed class AuthGatewayBffDbContext(
         modelBuilder.Entity<BffLogoutReplayEntity>(entity =>
         {
             entity.ToTable("bff_logout_replays");
-            entity.HasKey(e => e.TokenId);
+            entity.HasKey(e => new { e.Issuer, e.ClientId, e.TokenId });
+            entity.Property(e => e.Issuer).HasMaxLength(500);
+            entity.Property(e => e.ClientId).HasMaxLength(200);
             entity.Property(e => e.TokenId).HasMaxLength(200);
+            entity.HasIndex(e => e.ExpiresAt);
         });
     }
 }
@@ -77,6 +80,8 @@ public sealed class BffLinkTransactionEntity
 
 public sealed class BffLogoutReplayEntity
 {
+    public required string Issuer { get; set; }
+    public required string ClientId { get; set; }
     public required string TokenId { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
 }
@@ -142,6 +147,23 @@ internal sealed class EfBffSessionStore(
         return updated == 1;
     }
 
+    public async Task<bool> TouchSessionAsync(
+        string handleHash, DateTimeOffset lastUsedAt, DateTimeOffset idleExpiresAt,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var updated = await db.Sessions
+            .Where(e => e.HandleHash == handleHash && !e.Revoked &&
+                        e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.LastUsedAt, lastUsedAt)
+                .SetProperty(e => e.IdleExpiresAt,
+                    idleExpiresAt < e.AbsoluteExpiresAt ? idleExpiresAt : e.AbsoluteExpiresAt),
+                cancellationToken);
+        return updated == 1;
+    }
+
     public async Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
@@ -200,11 +222,14 @@ internal sealed class EfBffSessionStore(
         string handleHash, string owner, long fencingToken, byte[] protectedPayload,
         CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var updated = await db.Sessions
             .Where(e => e.HandleHash == handleHash && !e.Revoked &&
+                        e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
                         e.RefreshLeaseOwner == owner &&
-                        e.RefreshFencingToken == fencingToken)
+                        e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseExpiresAt > now)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.ProtectedPayload, protectedPayload)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
@@ -291,6 +316,64 @@ internal sealed class EfBffSessionStore(
         catch (DbUpdateException)
         {
             return false;
+        }
+    }
+
+    public async Task<bool> ProcessBackchannelLogoutAsync(
+        string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
+        string? sessionId, string? subject, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        if (await db.LogoutReplays.AnyAsync(e =>
+                e.Issuer == issuer && e.ClientId == clientId && e.TokenId == tokenId,
+                cancellationToken))
+        {
+            return true;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LogoutReplays.Where(e => e.ExpiresAt <= now)
+            .ExecuteDeleteAsync(cancellationToken);
+        db.LogoutReplays.Add(new BffLogoutReplayEntity
+        {
+            Issuer = issuer,
+            ClientId = clientId,
+            TokenId = tokenId,
+            ExpiresAt = replayExpiresAt
+        });
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            var sessions = db.Sessions.Where(e =>
+                !e.Revoked && e.Issuer == issuer && e.ClientId == clientId);
+            sessions = sessionId is not null
+                ? sessions.Where(e => e.SessionId == sessionId &&
+                    (subject == null || e.Subject == subject))
+                : sessions.Where(e => e.Subject == subject);
+            await sessions.ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Revoked, true)
+                .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
+                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshFencingToken, e => e.RefreshFencingToken + 1),
+                cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            await using var check = await factory.CreateDbContextAsync(cancellationToken);
+            var duplicate = await check.LogoutReplays.AnyAsync(e =>
+                e.Issuer == issuer && e.ClientId == clientId && e.TokenId == tokenId,
+                cancellationToken);
+            if (duplicate)
+            {
+                return true;
+            }
+
+            throw;
         }
     }
 
