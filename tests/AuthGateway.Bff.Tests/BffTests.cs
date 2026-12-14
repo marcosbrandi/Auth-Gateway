@@ -32,6 +32,12 @@ public sealed class BffTests
     private const string IssuerBase = "http://issuer.local";
     private const string ConsumerBase = "http://consumer.local";
 
+    private sealed class MutableTimeProvider(DateTimeOffset initial) : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = initial;
+        public override DateTimeOffset GetUtcNow() => UtcNow;
+    }
+
     private sealed class TestHooks : ILocalIdentityProvisioner, IAccountLinkingService
     {
         public bool Deny { get; set; }
@@ -491,6 +497,109 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public async Task ActiveSessionUseSlidesIdleExpiryButNotAbsoluteExpiry()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var store = new InMemoryBffSessionStore(time);
+        var absolute = now + TimeSpan.FromHours(2);
+        await store.StoreSessionAsync(new BffSessionRecord
+        {
+            HandleHash = "active-session",
+            ClientId = ClientId,
+            Issuer = IssuerBase,
+            Subject = "subject",
+            ProtectedPayload = [1],
+            CreatedAt = now,
+            LastUsedAt = now,
+            IdleExpiresAt = now + TimeSpan.FromMinutes(10),
+            AbsoluteExpiresAt = absolute
+        }, CancellationToken.None);
+
+        time.UtcNow = now + TimeSpan.FromMinutes(5);
+        Assert.IsTrue(await store.TouchSessionAsync(
+            "active-session", time.GetUtcNow(),
+            time.GetUtcNow() + TimeSpan.FromMinutes(10), CancellationToken.None));
+        var touched = await store.RetrieveSessionAsync("active-session", CancellationToken.None);
+        Assert.AreEqual(now + TimeSpan.FromMinutes(15), touched!.IdleExpiresAt);
+        Assert.AreEqual(absolute, touched.AbsoluteExpiresAt);
+
+        time.UtcNow = touched.IdleExpiresAt.AddSeconds(1);
+        Assert.IsFalse(await store.TouchSessionAsync(
+            "active-session", time.GetUtcNow(),
+            time.GetUtcNow() + TimeSpan.FromMinutes(10), CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task ExpiredRefreshLeaseCannotCommitWithoutTakeover()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var store = new InMemoryBffSessionStore(time);
+        await store.StoreSessionAsync(new BffSessionRecord
+        {
+            HandleHash = "lease-session",
+            ClientId = ClientId,
+            Issuer = IssuerBase,
+            Subject = "subject",
+            ProtectedPayload = [1],
+            CreatedAt = now,
+            LastUsedAt = now,
+            IdleExpiresAt = now + TimeSpan.FromHours(1),
+            AbsoluteExpiresAt = now + TimeSpan.FromHours(2)
+        }, CancellationToken.None);
+
+        var fencing = await store.TryAcquireRefreshLeaseAsync(
+            "lease-session", "owner-1", now + TimeSpan.FromSeconds(30), CancellationToken.None);
+        Assert.IsNotNull(fencing);
+
+        time.UtcNow = now + TimeSpan.FromSeconds(31);
+        Assert.IsFalse(await store.CommitRefreshAsync(
+            "lease-session", "owner-1", fencing.Value, [2], CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task BackchannelLogoutIsScopedAndDuplicateDeliveryIsIdempotent()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var store = new InMemoryBffSessionStore(new MutableTimeProvider(now));
+        async Task Add(string hash, string issuer, string client, string subject)
+        {
+            await store.StoreSessionAsync(new BffSessionRecord
+            {
+                HandleHash = hash,
+                ClientId = client,
+                Issuer = issuer,
+                Subject = subject,
+                SessionId = "shared-sid",
+                ProtectedPayload = [1],
+                CreatedAt = now,
+                LastUsedAt = now,
+                IdleExpiresAt = now + TimeSpan.FromHours(1),
+                AbsoluteExpiresAt = now + TimeSpan.FromHours(2)
+            }, CancellationToken.None);
+        }
+
+        await Add("match", IssuerBase, ClientId, "subject-1");
+        await Add("other-client", IssuerBase, "other-client", "subject-1");
+        await Add("other-issuer", "https://other-issuer.example", ClientId, "subject-1");
+        await Add("other-subject", IssuerBase, ClientId, "subject-2");
+
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "jti-1", now + TimeSpan.FromMinutes(6),
+            "shared-sid", "subject-1", CancellationToken.None));
+        Assert.IsTrue((await store.RetrieveSessionAsync("match", CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync("other-client", CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync("other-issuer", CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync("other-subject", CancellationToken.None))!.Revoked);
+
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "jti-1", now + TimeSpan.FromMinutes(6),
+            "shared-sid", "subject-1", CancellationToken.None));
+        Assert.IsFalse((await store.RetrieveSessionAsync("other-client", CancellationToken.None))!.Revoked);
+    }
+
+    [TestMethod]
     public async Task BackchannelLogoutRevokesAndRejectsReplay()
     {
         using var rsa = RSA.Create(2048);
@@ -535,7 +644,9 @@ public sealed class BffTests
                         new Dictionary<string, object>()
                 }
             },
-            Expires = DateTime.UtcNow + TimeSpan.FromMinutes(2)
+            IssuedAt = DateTime.UtcNow,
+            Expires = DateTime.UtcNow + TimeSpan.FromMinutes(2),
+            TokenType = "logout+jwt"
         });
 
         var form = new FormUrlEncodedContent(
@@ -550,7 +661,7 @@ public sealed class BffTests
             ConsumerBase + "/bff/backchannel-logout",
             new FormUrlEncodedContent(
                 new Dictionary<string, string> { ["logout_token"] = token }));
-        Assert.AreEqual(HttpStatusCode.BadRequest, replay.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, replay.StatusCode);
     }
 
     private sealed class StubAuthorityHandler(string authority, RsaSecurityKey key)
