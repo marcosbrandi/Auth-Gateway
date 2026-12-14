@@ -387,3 +387,7 @@ The PR #26 review comment was expanded to eleven findings (same comment ID `7699
 11. `Extensions.cs`: startup validation requires `ILocalIdentityProvisioner` but not `IAccountLinkingService`, even though the package always maps `/link/start` and resolves that service. Either require it at startup or explicitly disable/map out linking when not configured.
 
 The full eleven findings and regression-test expectations are recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). PR #26 remains unmerged pending fixes, tests, exact-head CI and explicit owner merge authorization.
+
+## Current review handoff — 2026-12-14
+
+The BFF Slice 5 implementation remains at code commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`; subsequent branch commits in this review pass are documentation-only updates to this memory and `docs/project-status.md`. PR #26 remains open/unmerged. Eleven findings (nine high, two medium) are recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). The original CI run #40 passed the implementation commit only; a later run #45 on an intermediate docs-only head was cancelled, and the latest docs-only head has no confirmed green workflow. No product-code fixes have been applied. Next task is to fix all eleven findings with regression tests and validate the resulting exact head. Always inspect live PR metadata for current SHAs; do not treat this note as a substitute for live status.
