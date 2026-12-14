@@ -192,26 +192,6 @@ internal sealed class EfBffSessionStore(
             .ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task<int> RevokeSessionsBySessionIdAsync(
-        string sessionId, CancellationToken cancellationToken)
-    {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.Sessions
-            .Where(e => !e.Revoked && e.SessionId == sessionId)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(e => e.Revoked, true), cancellationToken);
-    }
-
-    public async Task<int> RevokeSessionsBySubjectAsync(
-        string issuer, string subject, CancellationToken cancellationToken)
-    {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.Sessions
-            .Where(e => !e.Revoked && e.Issuer == issuer && e.Subject == subject)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(e => e.Revoked, true), cancellationToken);
-    }
-
     public async Task<long?> TryAcquireRefreshLeaseAsync(
         string handleHash, string owner, DateTimeOffset expiresAt,
         CancellationToken cancellationToken)
@@ -310,37 +290,6 @@ internal sealed class EfBffSessionStore(
                 ExpiresAt = entity.ExpiresAt
             }
             : null;
-    }
-
-    public async Task<bool> TryRecordLogoutReplayAsync(
-        string tokenId, DateTimeOffset expiresAt, CancellationToken cancellationToken)
-    {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var now = timeProvider.GetUtcNow();
-        await db.LogoutReplays.Where(e => e.ExpiresAt <= now)
-            .ExecuteDeleteAsync(cancellationToken);
-        if (await db.LogoutReplays.AnyAsync(e => e.TokenId == tokenId, cancellationToken))
-        {
-            return false;
-        }
-
-        db.LogoutReplays.Add(new BffLogoutReplayEntity
-        {
-            ReplayKey = ReplayKey(string.Empty, string.Empty, tokenId),
-            Issuer = string.Empty,
-            ClientId = string.Empty,
-            TokenId = tokenId,
-            ExpiresAt = expiresAt
-        });
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException)
-        {
-            return false;
-        }
     }
 
     public async Task<bool> ProcessBackchannelLogoutAsync(
