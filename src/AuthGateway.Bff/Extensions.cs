@@ -406,6 +406,7 @@ public static class AuthGatewayBffExtensions
 
     private sealed class BffStartupValidator(
         IServiceProvider services,
+        IServiceProviderIsService serviceChecker,
         IWebHostEnvironment environment) : IHostedService
     {
         public Task StartAsync(CancellationToken cancellationToken)
@@ -423,13 +424,13 @@ public static class AuthGatewayBffExtensions
                     "The in-memory BFF session store is Development/test only; production requires the durable EF Core store.");
             }
 
-            if (services.GetService<ILocalIdentityProvisioner>() is null)
+            if (!serviceChecker.IsService(typeof(ILocalIdentityProvisioner)))
             {
                 throw new InvalidOperationException(
                     "No ILocalIdentityProvisioner registered. Register the consumer hook explicitly.");
             }
 
-            if (services.GetService<IAccountLinkingService>() is null)
+            if (!serviceChecker.IsService(typeof(IAccountLinkingService)))
             {
                 throw new InvalidOperationException(
                     "No IAccountLinkingService registered. Register the consumer linking hook explicitly.");
