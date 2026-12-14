@@ -1103,6 +1103,42 @@ public sealed class BffTests
             Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
+        var header = Base64UrlEncoder.Encode(JsonSerializer.SerializeToUtf8Bytes(
+            new Dictionary<string, object>
+            {
+                ["alg"] = "RS256",
+                ["typ"] = "logout+jwt",
+                ["kid"] = key.KeyId!
+            }));
+        var payload = Base64UrlEncoder.Encode(JsonSerializer.SerializeToUtf8Bytes(
+            new Dictionary<string, object>
+            {
+                ["iss"] = authority,
+                ["aud"] = ClientId,
+                ["exp"] = DateTimeOffset.UtcNow.AddMinutes(2).ToUnixTimeSeconds(),
+                ["sub"] = "strict-subject",
+                ["sid"] = "strict-sid",
+                ["jti"] = "missing-issued-at",
+                ["events"] = new Dictionary<string, object>
+                {
+                    ["http://schemas.openid.net/event/backchannel-logout"] =
+                        new Dictionary<string, object>()
+                }
+            }));
+        var signingInput = $"{header}.{payload}";
+        var signature = key.Rsa!.SignData(
+            Encoding.ASCII.GetBytes(signingInput),
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1);
+        var tokenWithoutIssuedAt = $"{signingInput}.{Base64UrlEncoder.Encode(signature)}";
+        var missingIatResponse = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["logout_token"] = tokenWithoutIssuedAt
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, missingIatResponse.StatusCode);
+
         Assert.IsFalse((await store.RetrieveSessionAsync(
             "strict-session", CancellationToken.None))!.Revoked);
     }
