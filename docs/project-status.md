@@ -239,3 +239,7 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - Source SHA: 1c9864a8555d97b2a3554209488b93a0e1a94b25
 - Source PR: [#15](https://github.com/marcosbrandi/AI-Gateway/pull/15), open and Draft at extraction time.
 - See [AI-Gateway Extraction](research/ai-gateway-extraction.md) for exact reuse boundaries and test scenarios.
+
+## BFF Slice 5 review status — 2026-12-14
+
+PR #26 was reviewed at code commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`. CI run #40 passed, but eight blocking findings were recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186): ambiguous refresh failures can leave a replayable token; refreshed ID Tokens are not validated; idle expiration is not renewed on active requests; refresh commit ignores lease expiry; Back-Channel Logout validation omits required iat/age, typ and empty event-object checks; confidential-client sid is not mandatory; sid revocation lacks issuer/client/subject scoping; and replay insertion/revocation are not atomic or idempotent. PR #26 remains unmerged. Fix all findings with regression tests and exact-head CI before asking for merge authorization.
