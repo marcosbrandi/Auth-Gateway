@@ -240,8 +240,19 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - Source PR: [#15](https://github.com/marcosbrandi/AI-Gateway/pull/15), open and Draft at extraction time.
 - See [AI-Gateway Extraction](research/ai-gateway-extraction.md) for exact reuse boundaries and test scenarios.
 
-## BFF Slice 5 review status — 2026-12-14
+## BFF Slice 5 implementation progress — 2026-12-14
 
-PR #26 was reviewed at code commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff`. CI run #40 passed, but eight blocking findings were recorded in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186): ambiguous refresh failures can leave a replayable token; refreshed ID Tokens are not validated; idle expiration is not renewed on active requests; refresh commit ignores lease expiry; Back-Channel Logout validation omits required iat/age, typ and empty event-object checks; confidential-client sid is not mandatory; sid revocation lacks issuer/client/subject scoping; and replay insertion/revocation are not atomic or idempotent. PR #26 remains unmerged. Fix all findings with regression tests and exact-head CI before asking for merge authorization.
+PR #26 remains open and unmerged. The original review at code commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff` identified eleven findings (nine high, two medium), recorded in [PR comment #7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186).
 
-Additional review findings: unknown BCL signing keys are not refreshed/retried with 503; expired consumer link transactions are extended instead of rejected; and missing `IAccountLinkingService` is not detected at startup although the link endpoint is mapped. These are included in PR comment [#7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). Total review findings: eleven (nine high, two medium); PR #26 remains unmerged.
+The current branch contains implementation changes addressing the reviewed areas:
+- Ambiguous refresh outcomes retire the local session before the refresh lease can be released; cancellation and malformed successful responses follow the same fail-closed path.
+- Refreshed ID Tokens are independently validated against issuer metadata/JWKS and the configured client; the prior validated ID Token is retained when the refresh response omits a replacement.
+- Normal authenticated ticket retrieval touches activity without rewriting the ticket payload, sliding idle expiry while preserving the absolute ceiling.
+- Both EF and in-memory refresh commits require an unexpired lease and a live session.
+- Back-Channel Logout requires `typ=logout+jwt`, `iat` within a five-minute age/30-second skew window, `jti`, an empty event object, no nonce and mandatory `sid`; unknown signing keys request metadata refresh and return retryable 503.
+- Replay insertion and issuer/client/sid/subject-scoped session revocation are one EF transaction; duplicates return idempotent success. Replay identity is a SHA-256 digest of issuer/client/`jti`.
+- Expired or overlong account-link transactions are rejected; startup validates both required consumer hooks.
+
+Regression tests were added for idle sliding/absolute expiry, expired refresh-lease commit, logout isolation/idempotency, invalid linking expiry and missing linking-hook startup registration. The existing Back-Channel Logout test now supplies the required header type and `iat`, and expects duplicate delivery to return success.
+
+**Validation is still pending:** no workflow run or combined status is currently visible for the latest code head. These changes are not yet accepted; the remaining task is exact-head build/test/CI, resolving any failures, and reviewing the final diff. No merge or package publication is authorized.
