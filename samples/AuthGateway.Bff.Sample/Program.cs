@@ -25,6 +25,21 @@ using var keyEncryptionCertificate = builder.Environment.IsDevelopment()
             ?? throw new InvalidOperationException(
                 "AuthGateway:DataProtectionCertificatePassword is required outside Development."));
 
+var keyDecryptionCertificatePaths = builder.Configuration
+    .GetSection("AuthGateway:DataProtectionKeyDecryptionCertificatePaths")
+    .GetChildren()
+    .Select(section => section.Value)
+    .Where(path => !string.IsNullOrWhiteSpace(path))
+    .Cast<string>()
+    .ToArray();
+var keyDecryptionCertificates = keyDecryptionCertificatePaths
+    .Select(path => X509CertificateLoader.LoadPkcs12FromFile(
+        path,
+        builder.Configuration["AuthGateway:DataProtectionKeyDecryptionCertificatePassword"]
+            ?? throw new InvalidOperationException(
+                "AuthGateway:DataProtectionKeyDecryptionCertificatePassword is required when previous decryption certificate paths are configured.")))
+    .ToArray();
+
 builder.AddAuthGatewayBff(new AuthGatewayBffOptions
 {
     Authority = builder.Configuration["AuthGateway:Authority"] ?? "https://localhost:7001",
@@ -35,7 +50,8 @@ builder.AddAuthGatewayBff(new AuthGatewayBffOptions
         ? "authgateway-bff.session"
         : "__Host-authgateway.session",
     DataProtectionKeyRingPath = builder.Configuration["AuthGateway:DataProtectionKeyRingPath"],
-    DataProtectionKeyEncryptionCertificate = keyEncryptionCertificate
+    DataProtectionKeyEncryptionCertificate = keyEncryptionCertificate,
+    DataProtectionKeyDecryptionCertificates = keyDecryptionCertificates
 });
 
 var app = builder.Build();
@@ -57,7 +73,17 @@ app.MapGet("/me", (HttpContext context) => Results.Json(new
 {
     localUserId = context.User.FindFirst("local_user_id")?.Value
 })).RequireAuthorization();
-app.Run();
+try
+{
+    await app.RunAsync();
+}
+finally
+{
+    foreach (var certificate in keyDecryptionCertificates)
+    {
+        certificate.Dispose();
+    }
+}
 
 public sealed class SampleIdentityStore : ILocalIdentityProvisioner, IAccountLinkingService
 {
