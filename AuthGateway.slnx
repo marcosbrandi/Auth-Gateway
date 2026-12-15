@@ -7,5 +7,6 @@
   <Project Path="src/AuthGateway.Issuer/AuthGateway.Issuer.csproj" />
   <Project Path="samples/AuthGateway.Bff.Sample/AuthGateway.Bff.Sample.csproj" />
   <Project Path="tests/AuthGateway.Bff.Tests/AuthGateway.Bff.Tests.csproj" />
+  <Project Path="tests/AuthGateway.Bff.PostgreSql.Tests/AuthGateway.Bff.PostgreSql.Tests.csproj" />
   <Project Path="tests/AuthGateway.Issuer.Tests/AuthGateway.Issuer.Tests.csproj" />
 </Solution>
