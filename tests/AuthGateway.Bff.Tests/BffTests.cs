@@ -173,6 +173,8 @@ public sealed class BffTests
         private readonly IDataProtector _protector =
             dataProtection.CreateProtector("AuthGateway.Bff.SessionPayload.v1");
 
+        public InMemoryBffSessionStore Inner => inner;
+
         public async Task<long?> TryAcquireRefreshLeaseAsync(
             string handleHash, string owner, DateTimeOffset expiresAt,
             CancellationToken cancellationToken)
@@ -824,7 +826,8 @@ public sealed class BffTests
         var field = typeof(InMemoryBffSessionStore).GetField(
             "_sessions", System.Reflection.BindingFlags.NonPublic |
                          System.Reflection.BindingFlags.Instance)!;
-        var sessions = (Dictionary<string, BffSessionRecord>)field.GetValue(store)!;
+        var target = store is RefreshTokenSwapStore swap ? swap.Inner : store;
+        var sessions = (Dictionary<string, BffSessionRecord>)field.GetValue(target)!;
         return await Task.FromResult(sessions.Values.Single());
     }
 
