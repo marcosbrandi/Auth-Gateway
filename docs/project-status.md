@@ -530,3 +530,12 @@ The initial test commit referenced a nonexistent MutableTimeProvider.Advance API
 ## PostgreSQL readiness test follow-up — exact-head CI required
 
 CI #312 (run `49657366650`) failed on `9400f458b93b14aa850283d80c6eff8376c911a4`: Release build succeeded, BFF **32/32** and Issuer **50/50** passed, PostgreSQL **23/24** passed. The single readiness-test failure was test-container setup: its ServiceCollection lacked logging required by `DefaultHealthCheckService`. Added `services.AddLogging()` in commit `55e1a8c6410586ff06295faef06aee08fbd1c55d`; the implementation under test was not changed. Exact-head CI for this correction is required before validation can be claimed. PR #32 remains open/unmerged.
+
+
+## Durable consumer-restart test isolation — exact-head CI required
+
+Exact-head CI #314 (run `49657774046`) failed on `7c934bbc5fedb08f56bdfff9e350b97e8ac0c7c9`: BFF **31/32**, PostgreSQL integration **24/24**, Issuer **50/50**. The failure was in `DurableSessionSurvivesConsumerRestart`: its `EnsureCreatedAsync()` ran against a shared CI database, where tables in another schema caused EF's database-wide existence check to skip table creation; a subsequent CREATE collided with an existing relation.
+
+The test now creates a unique PostgreSQL schema, sets Npgsql `SearchPath` to that schema, creates only the mapped tables through `IRelationalDatabaseCreator.CreateTablesAsync()`, and drops the generated schema in `finally`. This is test isolation only; no production BFF behavior changed. Commits: `1db4620`, `e718d0f`, `bb402b0`.
+
+A new exact-head CI run is required before validation can be claimed. PR #32 remains open/unmerged.
