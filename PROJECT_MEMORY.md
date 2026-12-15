@@ -461,3 +461,5 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Current master at plan creation: `f67c23191c775b89c07b599205b95907fe938388`. New branch head after the plan document: `ae9614d213fa025492d5b82e44d8fdcb5eaafc2a`.
 - PR #29 remains open/unmerged on `docs/record-pr28-merge-2026-12-15`, head `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba`. Workflow #135 (run `49581858457`) completed successfully for that exact SHA; this does not authorize merge. Do not merge without explicit owner authorization.
 - RockPedia `PROJECT_MEMORY.md` was consulted. This operational test-plan change does not alter any shared identity/OIDC/BFF consumer contract, so no RockPedia update is required.
+
+- Documentation PR #30 opened: https://github.com/marcosbrandi/Auth-Gateway/pull/30, targeting `master`, branch `ops/bff-postgresql-validation-plan-2026-12-15`, head `058387432c4a6f06448a0e6a6693f94090a5826e`. It is open and unmerged. CI had not yet reported a run at the time of this note; recheck exact-head validation before considering it eligible for review. No merge authorization has been given.
