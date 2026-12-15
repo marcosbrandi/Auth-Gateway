@@ -337,7 +337,8 @@ public sealed class PostgreSqlSessionStoreTests
                 grant_types_supported = new[] { "authorization_code", "refresh_token" }
             }));
             application.MapGet("/.well-known/jwks", () => Results.Json(new { keys = Array.Empty<object>() }));
-            application.MapPost("/connect/token", server.HandleTokenRequestAsync);
+            application.MapPost("/connect/token", async (HttpContext context) =>
+                await server.HandleTokenRequestAsync(context));
 
             await application.StartAsync();
             return server;
