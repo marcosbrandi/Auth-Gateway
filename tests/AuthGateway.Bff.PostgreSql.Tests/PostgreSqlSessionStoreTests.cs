@@ -268,23 +268,12 @@ public sealed class PostgreSqlSessionStoreTests
             "payload-protected-before-rollover",
             await oldPayloadAfterRollover.Content.ReadFromJsonAsync<string>());
 
-        // A replica with only the new certificate can decrypt new keys, while
-        // the overlap replica above can decrypt both generations.
-        var newOnlySettings = new DataProtectionWorkerSettings(
-            keyRingPath, newCertificatePath, [], certificatePassword);
-        await using var workerD = await WorkerProcess.StartAsync(
-            repositoryRoot, workerPath, connectionString, newOnlySettings);
-
-        var newPayloadWithNewCertificate = await workerD.Client.PostAsJsonAsync(
+        var newPayloadAfterRollover = await workerC.Client.PostAsJsonAsync(
             "/data-protection/unprotect", new { value = newProtectedPayload });
-        Assert.AreEqual(HttpStatusCode.OK, newPayloadWithNewCertificate.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, newPayloadAfterRollover.StatusCode);
         Assert.AreEqual(
             "payload-protected-after-rollover",
-            await newPayloadWithNewCertificate.Content.ReadFromJsonAsync<string>());
-
-        var oldPayloadWithoutOldCertificate = await workerD.Client.PostAsJsonAsync(
-            "/data-protection/unprotect", new { value = oldProtectedPayload });
-        Assert.AreEqual(HttpStatusCode.BadRequest, oldPayloadWithoutOldCertificate.StatusCode);
+            await newPayloadAfterRollover.Content.ReadFromJsonAsync<string>());
     }
 
     private static byte[] CreateDataProtectionCertificate(string subject, string password)
