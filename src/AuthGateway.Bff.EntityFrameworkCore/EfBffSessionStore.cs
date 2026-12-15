@@ -198,11 +198,30 @@ internal sealed class EfBffSessionStore(
     {
         var now = timeProvider.GetUtcNow();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+
+        // An expired lease may have already sent a one-time refresh token to
+        // the issuer. The previous process may have crashed before persisting
+        // the replacement, so never let another worker replay that token.
+        // Retire the session atomically instead of transferring an expired lease.
+        var expiredLease = await db.Sessions
+            .Where(e => e.HandleHash == handleHash && !e.Revoked &&
+                        e.RefreshLeaseOwner != null &&
+                        (e.RefreshLeaseExpiresAt == null || e.RefreshLeaseExpiresAt <= now))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Revoked, true)
+                .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
+                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshFencingToken, e => e.RefreshFencingToken + 1),
+                cancellationToken);
+        if (expiredLease == 1)
+        {
+            return null;
+        }
+
         var updated = await db.Sessions
             .Where(e => e.HandleHash == handleHash && !e.Revoked &&
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
-                        (e.RefreshLeaseOwner == null || e.RefreshLeaseOwner == owner ||
-                         e.RefreshLeaseExpiresAt == null || e.RefreshLeaseExpiresAt <= now))
+                        e.RefreshLeaseOwner == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.RefreshLeaseOwner, owner)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, expiresAt)
