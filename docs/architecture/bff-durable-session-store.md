@@ -189,3 +189,13 @@ The EF adapter:
 The in-memory store implements the same eligibility rules. Cleanup is explicit: the package does not start a hosted worker, timer or scheduler. Consumers own cadence, retention durations, pacing, alerting and database migrations. The [session retention and cleanup runbook](../operations/bff-session-retention.md) documents the operational contract.
 
 PostgreSQL integration coverage validates bounded batches, idle/absolute expiry, stale pre-dispatch cleanup, active lease and ambiguous dispatch preservation, unexpired session preservation and invalid batch-size rejection. This is implementation/test evidence, not a production cleanup SLA or an approved retention duration.
+
+## 12. Readiness and safe observability — 2026-12-15
+
+The core BFF package exposes an opt-in `AddAuthGatewayBffReadinessChecks()` registration. It adds the `authgateway-bff-session-store` health check tagged `ready`; it does not map an HTTP endpoint. Exactly one `IBffSessionStoreHealthProbe` must be registered or the check fails closed. The in-memory implementation reports ready; the EF adapter verifies database connectivity and executes a minimal query against `bff_sessions` without reading ticket payloads.
+
+The health result contains only fixed generic descriptions and does not attach provider exceptions. Consumers own endpoint mapping, exposure policy, liveness separation, probe cadence and schema provisioning. The probe does not validate issuer availability, every optional BFF table, certificate/key-ring health or end-to-end authentication.
+
+The BFF also exposes ActivitySource and Meter names `AuthGateway.Bff`, and counter `authgateway.bff.access_token.requests`. Access-token retrieval activities and metrics contain no tags/labels. Existing refresh warnings remain metadata-only; do not log tokens, cookies, session handles/hashes, identifiers, authorization codes, request/response bodies, protected ticket data or connection details. See [BFF readiness and safe observability](../operations/bff-readiness-observability.md).
+
+The new readiness and diagnostics implementation requires exact-head CI validation; this section documents the intended contract, not production monitoring or an availability SLO.
