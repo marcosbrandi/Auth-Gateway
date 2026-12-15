@@ -12,7 +12,7 @@ The review covered the compiled BFF's OIDC configuration and refresh path, token
 
 The token endpoint from discovery is now required to use the same scheme, IDN host and port as the configured issuer authority. User-info and fragments are rejected. This prevents a compromised or misconfigured discovery document from redirecting the BFF's refresh token and confidential-client secret to an unrelated origin.
 
-The refresh path reuses the OIDC handler's managed Backchannel instead of allocating a new HttpClient/handler for each refresh. It applies a 10-second linked cancellation deadline and caps the response body at 64 KiB, including responses without a Content-Length header.
+The refresh path reuses the OIDC handler's managed Backchannel instead of allocating a new HttpClient/handler for each refresh. It applies a 10-second linked cancellation deadline and caps the response body at 64 KiB, including responses without a Content-Length header. The default OIDC backchannel disables automatic redirects; supplied HttpClientHandler and SocketsHttpHandler instances are also configured not to redirect. Other custom handler types must honor the documented no-redirect contract. The final response URI is checked against the issuer origin as defense in depth.
 
 ### Issuer authority validation
 
@@ -41,22 +41,23 @@ The anonymous receiver:
 
 ## Residual findings and follow-up
 
-1. **Back-Channel Logout endpoint rate limiting is consumer-owned.** The package maps an anonymous protocol endpoint but does not impose a host-specific rate-limit policy or network ACL. Consumers must restrict exposure and configure rate limiting at the host/proxy boundary.
-2. **Production operational controls remain consumer-owned:** secret/certificate provisioning and rotation, database/schema migrations, backup/restore drills and objectives, endpoint exposure, telemetry exporters/retention, dashboards/alerts, cleanup scheduling and restore of the certificate private key.
-3. **Broader review remains outstanding:** real deployment configuration, reverse-proxy/TLS and security headers, threat modeling, dependency/vulnerability review, independent penetration testing and any additional issuer-side durable logout delivery work.
+1. **Custom backchannel handlers are consumer-owned.** A custom handler type other than HttpClientHandler or SocketsHttpHandler must not automatically follow redirects; the package cannot introspect arbitrary custom transport behavior. Consumers must preserve the no-redirect contract because refresh POST bodies contain a one-time refresh token and confidential-client secret.
+2. **Back-Channel Logout endpoint rate limiting is consumer-owned.** The package maps an anonymous protocol endpoint but does not impose a host-specific rate-limit policy or network ACL. Consumers must restrict exposure and configure rate limiting at the host/proxy boundary.
+3. **Production operational controls remain consumer-owned:** secret/certificate provisioning and rotation, database/schema migrations, backup/restore drills and objectives, endpoint exposure, telemetry exporters/retention, dashboards/alerts, cleanup scheduling and restore of the certificate private key.
+4. **Broader review remains outstanding:** real deployment configuration, reverse-proxy/TLS and security headers, threat modeling, dependency/vulnerability review, independent penetration testing and any additional issuer-side durable logout delivery work.
 
 The previously identified unbounded replay-row sweep and missing expired-link cleanup path have been addressed by DeleteExpiredAuxiliaryRecordsAsync. It removes bounded, expiry-checked batches from each table. The Back-Channel Logout request path only removes a prior expired row for the exact replay key being processed; it no longer sweeps the entire replay table.
 
 ## Validation evidence
 
-Exact-head CI #270 (run 49652616282) passed on e50d02249281cbf6fe0660b54f5a18880899f2e5:
-- BFF tests: **28/28**;
-- PostgreSQL integration tests: **21/21**;
+Exact-head CI #289 (run 49654167185) passed on 0251cc3823559b41017c044f1380974fc5817703:
+- BFF tests: **30/30**;
+- PostgreSQL integration tests: **22/22**;
 - Issuer tests: **50/50**;
 - locked restore and Release build;
 - Markdown-link validation;
 - issuer Docker image build.
 
-The new tests cover cross-origin token endpoint rejection, ambiguous authority rejection, and oversized/duplicate/malformed Back-Channel Logout input. CI evidence validates the reviewed code paths, not the residual operational findings above.
+The tests cover cross-origin token endpoint rejection, ambiguous authority rejection, redirect prevention, oversized/duplicate/malformed Back-Channel Logout input, bounded auxiliary cleanup and expired-record retention. CI evidence validates the reviewed code paths, not the residual operational findings above.
 
 PR #32 remains open and unmerged. No NuGet publication, deployment, production migration or RockPedia adoption is included.
