@@ -60,9 +60,7 @@ internal sealed class BffTokenService(
             return accessToken;
         }
 
-        var refreshToken = result.Properties.GetTokenValue("refresh_token");
-        if (refreshToken is null ||
-            !result.Properties.Items.TryGetValue(BffTicketStore.HandleHashItem, out var handleHash) ||
+        if (!result.Properties.Items.TryGetValue(BffTicketStore.HandleHashItem, out var handleHash) ||
             handleHash is null)
         {
             // No offline grant: renewal inside the central ceiling is silent
@@ -107,6 +105,8 @@ internal sealed class BffTokenService(
                     options.Authority) ||
                 currentRecord.Subject != (result.Principal?.FindFirst("sub")?.Value ?? string.Empty))
             {
+                await store.ReleaseRefreshLeaseAsync(
+                    handleHash, owner, fencing.Value, CancellationToken.None);
                 return null;
             }
 
@@ -122,9 +122,27 @@ internal sealed class BffTokenService(
                 return null;
             }
 
-            var currentRefreshToken = currentTicket?.Properties.GetTokenValue("refresh_token");
-            if (currentTicket is null || string.IsNullOrWhiteSpace(currentRefreshToken))
+            if (currentTicket is null)
             {
+                await store.RemoveSessionAsync(handleHash, CancellationToken.None);
+                return null;
+            }
+
+            var latestAccessToken = currentTicket.Properties.GetTokenValue("access_token");
+            var latestExpiry = ParseExpiry(currentTicket.Properties.GetTokenValue("expires_at"));
+            if (latestAccessToken is not null &&
+                latestExpiry > timeProvider.GetUtcNow() + ExpirySkew)
+            {
+                await store.ReleaseRefreshLeaseAsync(
+                    handleHash, owner, fencing.Value, CancellationToken.None);
+                return latestAccessToken;
+            }
+
+            var currentRefreshToken = currentTicket.Properties.GetTokenValue("refresh_token");
+            if (string.IsNullOrWhiteSpace(currentRefreshToken))
+            {
+                await store.ReleaseRefreshLeaseAsync(
+                    handleHash, owner, fencing.Value, CancellationToken.None);
                 return null;
             }
 
