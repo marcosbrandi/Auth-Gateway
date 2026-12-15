@@ -159,6 +159,8 @@ public sealed class PostgreSqlSessionCleanupTests
         var cleanup = store.DeleteExpiredSessionsAsync(
             now, batchSize: 1, CancellationToken.None);
         var waitingForDelete = false;
+        var transactionCommitted = false;
+        var renewedExpiry = now.AddMinutes(10);
         try
         {
             await using var observer = new NpgsqlConnection(observerConnection.ConnectionString);
@@ -190,7 +192,6 @@ public sealed class PostgreSqlSessionCleanupTests
             Assert.IsTrue(waitingForDelete,
                 "Cleanup should reach its DELETE and wait on the row lock after selecting the expired candidate.");
 
-            var renewedExpiry = now.AddMinutes(10);
             await using (var renewCommand = new NpgsqlCommand(
                 "UPDATE bff_sessions SET \"IdleExpiresAt\" = @expiry WHERE \"HandleHash\" = @handle",
                 locker, transaction))
@@ -201,12 +202,18 @@ public sealed class PostgreSqlSessionCleanupTests
             }
 
             await transaction.CommitAsync();
+            transactionCommitted = true;
         }
         finally
         {
-            if (!waitingForDelete)
+            if (!transactionCommitted)
             {
                 await transaction.RollbackAsync();
+            }
+
+            if (!cleanup.IsCompleted)
+            {
+                await cleanup;
             }
         }
 
