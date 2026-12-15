@@ -314,3 +314,16 @@ PR #32 remains open and unmerged. No production schema migration, package public
 Remaining production gates include coordinated database + key-ring backup/restore (the current backup test covers the key ring only), session retention/cleanup, monitoring/readiness, broader security review and any remaining crash boundaries.
 
 **Latest exact-head CI:** #206 (run `49602625960`) passed on `f738e27479ad12f7470bfacbd328ea39942c82c3`: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+
+## BFF PostgreSQL integration — exact-head reconciliation — 2026-12-15
+
+PR #32 remains open and unmerged on `test/bff-postgresql-integration-2026-12-15` at exact head `be38bee8530d0140f1560140c6d401413876755e`. Exact-head CI #207 (run `49603084898`) passed: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+The two-process end-to-end refresh single-flight test now passes against a fake OIDC issuer: exactly one BFF process redeems the shared one-time refresh token and both processes can read the committed replacement access token. The earlier test-harness JSON response parsing failure is resolved; production validation was not weakened.
+
+SQLite has been removed from the compiled BFF sample and BFF EF tests, including executable source and lock files. They use Npgsql/PostgreSQL; the sample includes PostgreSQL 17 Docker Compose and Development-only connection settings. Npgsql remains confined to sample/test projects, and the reusable EF adapter remains provider-agnostic.
+
+The PostgreSQL suite additionally covers process restart, lease arbitration/fencing, dispatch-marker crash safety, logout revocation, shared Data Protection key-ring behavior, certificate rollover, key-ring backup/restore and fail-closed behavior after key loss. The dispatch-marker property requires a consumer-owned schema migration before production use; none is included here.
+
+**Remaining production gates:** coordinated database + key-ring backup/restore, session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. PR #32 is not merged; no NuGet publication, deployment or RockPedia adoption is included.
