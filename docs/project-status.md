@@ -510,3 +510,10 @@ Added `AuthGateway.Bff` ActivitySource/Meter, `bff.get_access_token` activity an
 Added a PostgreSQL integration test using a unique schema to verify empty-table readiness and missing-table failure without exception disclosure. Added [BFF readiness and observability runbook](operations/bff-health-observability.md).
 
 CI #300 (run `49656188218`) passed on previous exact head `fec4efbce5a624a5b47384b674d020c3fbadab4b`: BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image build. This does not include the new dedicated readiness integration test and documentation commits. Exact current-head CI remains pending. PR #32 remains open/unmerged.
+
+
+## Account-link expiry enforcement follow-up — 2026-12-15
+
+A static review found that the account-link persistence method could consume an expired transaction when invoked directly or when the expiry boundary passed after the initial lookup. PR #32 now checks expiry in both in-memory and EF stores. The EF implementation filters the read and repeats the expiry predicate in the atomic DELETE; expired entries are rejected and the exact expired hash is opportunistically removed. Added BFF unit and PostgreSQL integration tests. Bulk retention remains handled by DeleteExpiredAuxiliaryRecordsAsync.
+
+The initial test commit referenced a nonexistent MutableTimeProvider.Advance API; this was corrected to set UtcNow. Exact-head CI must validate the latest branch head before this follow-up is considered complete.
