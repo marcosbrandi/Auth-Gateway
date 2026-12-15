@@ -402,3 +402,7 @@ Added ActivitySource/Meter names `AuthGateway.Bff` and counter `authgateway.bff.
 The health check does not map an endpoint. Consumers own endpoint exposure, liveness separation, telemetry exporters, retention, dashboards and alert thresholds. This is not an availability SLO or production-readiness approval. Exact-head CI for the readiness implementation is pending; prior CI #229 validated cleanup only, and CI #230 validated a documentation-only follow-up.
 
 PR #32 remains open and unmerged. No production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+### Readiness test host correction
+
+The first exact-head readiness CI #240 built successfully but five new tests failed during HealthCheckService activation because their isolated ServiceCollections omitted logging registrations. Existing PostgreSQL tests were 16/16 and issuer tests 50/50. The test hosts now register logging; exact-head CI is pending. CI #240 is not a successful readiness validation.
