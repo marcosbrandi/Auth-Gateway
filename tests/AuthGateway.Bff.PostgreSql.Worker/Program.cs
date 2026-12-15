@@ -152,6 +152,17 @@ app.MapPost("/sessions/{handleHash}/lease", async (
     return Results.Json(new { fencingToken = lease });
 });
 
+app.MapPost("/sessions/{handleHash}/dispatch", async (
+    string handleHash,
+    DispatchRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var marked = await store.MarkRefreshDispatchStartedAsync(
+        handleHash, request.Owner, request.FencingToken, cancellationToken);
+    return Results.Ok(marked);
+});
+
 app.MapPost("/sessions/{handleHash}/commit", async (
     string handleHash,
     CommitRequest request,
@@ -227,6 +238,7 @@ await app.RunAsync();
 
 internal sealed record ProtectionRequest(string Value);
 internal sealed record LeaseRequest(string Owner, DateTimeOffset ExpiresAt);
+internal sealed record DispatchRequest(string Owner, long FencingToken);
 internal sealed record CommitRequest(string Owner, long FencingToken, byte[] ProtectedPayload);
 internal sealed record RenewRequest(byte[] ProtectedPayload, DateTimeOffset LastUsedAt, DateTimeOffset IdleExpiresAt);
 internal sealed record LogoutRequest(
