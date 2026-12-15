@@ -12,6 +12,14 @@ docker compose up -d
 
 The Compose file starts PostgreSQL 17 and persists its data in a named Docker volume. The development connection string is in `appsettings.Development.json`; override it with `ConnectionStrings__BffSessions` when needed.
 
+## Liveness and readiness
+
+The sample exposes:
+- `/health/live`: process-only liveness; it does not depend on PostgreSQL.
+- `/health/ready`: the opt-in BFF session-store readiness check, which verifies database connectivity and the required session table without returning session data or provider exceptions.
+
+The readiness response is deliberately limited to the generic status and uses `Cache-Control: no-store`. Restrict readiness to the orchestrator/internal probe network; do not expose operational health endpoints publicly by default. Keep liveness separate so a temporary database outage does not trigger unnecessary process restarts.
+
 ## Back-Channel Logout rate limiting
 
 The sample applies a per-source-IP fixed-window policy to the anonymous `/bff/backchannel-logout` endpoint (30 requests per minute, no queue). The BFF package exposes a `configureBackchannelLogout` endpoint convention callback so each consumer can attach its own host-specific rate-limit policy without imposing a package-wide default.
