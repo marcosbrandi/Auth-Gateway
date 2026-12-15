@@ -301,10 +301,23 @@ public sealed class PostgreSqlSessionCleanupTests
 
         await using (var db = await factory.CreateDbContextAsync())
         {
-            Assert.AreEqual(2, await db.LinkTransactions.CountAsync());
-            Assert.AreEqual(2, await db.LogoutReplays.CountAsync());
-            Assert.IsTrue(await db.LinkTransactions.AllAsync(e => e.ExpiresAt > now));
-            Assert.IsTrue(await db.LogoutReplays.AllAsync(e => e.ExpiresAt > now));
+            var activeLinkHashes = activeLinks.Select(record => record.TokenHash).ToArray();
+            var expiredLinkHashes = expiredLinks.Select(record => record.TokenHash).ToArray();
+            var activeReplayKeys = activeReplays.Select(record => record.ReplayKey).ToArray();
+            var expiredReplayKeys = expiredReplays.Select(record => record.ReplayKey).ToArray();
+
+            Assert.AreEqual(2, await db.LinkTransactions.CountAsync(
+                e => activeLinkHashes.Contains(e.TokenHash)));
+            Assert.AreEqual(0, await db.LinkTransactions.CountAsync(
+                e => expiredLinkHashes.Contains(e.TokenHash)));
+            Assert.AreEqual(2, await db.LogoutReplays.CountAsync(
+                e => activeReplayKeys.Contains(e.ReplayKey)));
+            Assert.AreEqual(0, await db.LogoutReplays.CountAsync(
+                e => expiredReplayKeys.Contains(e.ReplayKey)));
+            Assert.IsTrue(await db.LinkTransactions.Where(
+                e => activeLinkHashes.Contains(e.TokenHash)).AllAsync(e => e.ExpiresAt > now));
+            Assert.IsTrue(await db.LogoutReplays.Where(
+                e => activeReplayKeys.Contains(e.ReplayKey)).AllAsync(e => e.ExpiresAt > now));
         }
     }
 
