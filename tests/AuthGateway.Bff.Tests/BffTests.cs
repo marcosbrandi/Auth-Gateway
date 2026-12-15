@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -1384,6 +1385,36 @@ public sealed class BffTests
             "rotation-session", CancellationToken.None))!.Revoked);
     }
 
+    private static X509Certificate2 CreateDataProtectionCertificate()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=AuthGateway BFF test key protection",
+            rsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1);
+        return request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddMinutes(-1),
+            DateTimeOffset.UtcNow.AddDays(1));
+    }
+
+    [TestMethod]
+    public void ProductionWithoutKeyEncryptionCertificateFailsClosed()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Production"
+        });
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            builder.AddAuthGatewayBff(new AuthGatewayBffOptions
+            {
+                Authority = "https://identity.example",
+                ClientId = ClientId,
+                ClientSecret = ClientSecret,
+                DataProtectionKeyRingPath = Path.GetTempPath()
+            }));
+    }
+
     [TestMethod]
     public void ProductionWithoutKeyRingFailsClosed()
     {
@@ -1411,12 +1442,14 @@ public sealed class BffTests
         builder.Services.AddSingleton(new TestHooks());
         builder.Services.AddAuthGatewayBffHooks<TestHooks>(ServiceLifetime.Singleton);
         builder.Services.AddAuthGatewayBffInMemoryStore();
+        using var certificate = CreateDataProtectionCertificate();
         builder.AddAuthGatewayBff(new AuthGatewayBffOptions
         {
             Authority = "https://identity.example",
             ClientId = ClientId,
             ClientSecret = ClientSecret,
-            DataProtectionKeyRingPath = Path.GetTempPath()
+            DataProtectionKeyRingPath = Path.GetTempPath(),
+            DataProtectionKeyEncryptionCertificate = certificate
         });
         var app = builder.Build();
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(
