@@ -517,3 +517,11 @@ CI #300 (run `49656188218`) passed on previous exact head `fec4efbce5a624a5b4738
 A static review found that the account-link persistence method could consume an expired transaction when invoked directly or when the expiry boundary passed after the initial lookup. PR #32 now checks expiry in both in-memory and EF stores. The EF implementation filters the read and repeats the expiry predicate in the atomic DELETE; expired entries are rejected and the exact expired hash is opportunistically removed. Added BFF unit and PostgreSQL integration tests. Bulk retention remains handled by DeleteExpiredAuxiliaryRecordsAsync.
 
 The initial test commit referenced a nonexistent MutableTimeProvider.Advance API; this was corrected to set UtcNow. Exact-head CI must validate the latest branch head before this follow-up is considered complete.
+
+
+## PR #32 validation and account-link expiry follow-up — 2026-12-15
+
+- Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`: Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. This validates the readiness, bounded auxiliary cleanup and static security-review changes on that exact head.
+- Subsequent commits added persistence-boundary expiry enforcement for one-time account-link transactions, with in-memory and PostgreSQL regression tests. EF consumption now uses a fresh timestamp for the conditional DELETE, so a transaction expiring after the initial read is still rejected.
+- CI #309 (run `49656851258`) was triggered on documentation/test head `11953dccc5d6b4472d762cce7ea5de75cb44d331`; it does not include the subsequent EF timestamp correction `093752fc1d3192d510ba182cf6e2fe69ef4e3900`. Exact-head validation of `093752f` is still required.
+- PR #32 remains open and unmerged. PR #31 remains open; its provider tests are included in #32, but no lifecycle action has been taken. No NuGet publication, deployment, production migration or RockPedia adoption.
