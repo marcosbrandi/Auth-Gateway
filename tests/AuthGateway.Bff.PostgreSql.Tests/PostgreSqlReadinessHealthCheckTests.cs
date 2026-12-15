@@ -29,6 +29,12 @@ public sealed class PostgreSqlReadinessHealthCheckTests
         await using (var db = await factory.CreateDbContextAsync())
         {
             await db.Database.EnsureCreatedAsync();
+            Assert.IsTrue(await db.Database.CanConnectAsync(),
+                "The PostgreSQL readiness fixture must be reachable.");
+            _ = await db.Sessions.AsNoTracking()
+                .Select(session => session.HandleHash)
+                .Take(1)
+                .AnyAsync();
         }
 
         var report = await provider.GetRequiredService<HealthCheckService>()
