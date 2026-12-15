@@ -266,3 +266,5 @@ On `feat/bff-slice5`, the follow-up review corrected the refresh race by loading
 Outside Development, BFF configuration now requires a persistent Data Protection key ring and a certificate with a private key; the key ring is encrypted with that certificate. The compiled sample loads the certificate from a consumer-controlled PFX path/password supplied through configuration/secret management. Certificate rotation, multiple decryption certificates and backup/restore remain operational gates.
 
 Regression coverage added for stale pre-lease tickets, refreshed ID Token subject/`azp` binding, production key-encryption certificate requirements, and local-first RP logout. Exact-head CI for the final follow-up commit is pending; do not infer validation from earlier green runs.
+
+CI #110 (`49451467012`) on PR #26 head `b6be39b66f52cb8f617b32ec4dcc03b2d7b606b3` failed during compilation: the new `azp` helper treated `JsonWebToken.GetClaim` as a string rather than a `Claim`. The implementation now reads the claim's `.Value` in commit `c161aa21b3f994c2564c242a337df0217773b310`; exact-head CI must be rerun before validation can be claimed.
