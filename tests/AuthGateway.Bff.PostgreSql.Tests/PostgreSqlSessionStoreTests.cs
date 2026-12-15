@@ -64,6 +64,8 @@ public sealed class PostgreSqlSessionStoreTests
         var fencingToken = leaseResults[winningIndex]!.Value;
         var winningStore = winningIndex == 0 ? storeA : storeB;
 
+        Assert.IsTrue(await winningStore.MarkRefreshDispatchStartedAsync(
+            handleHash, owner, fencingToken, CancellationToken.None));
         Assert.IsTrue(await winningStore.CommitRefreshAsync(
             handleHash, owner, fencingToken, [9, 8, 7, 6], CancellationToken.None));
 
@@ -225,6 +227,11 @@ public sealed class PostgreSqlSessionStoreTests
         var winningIndex = Array.FindIndex(leaseTokens, token => token.HasValue);
         var winningWorker = winningIndex == 0 ? workerA : workerB;
         var winningOwner = winningIndex == 0 ? "process-a" : "process-b";
+        var dispatchMarked = await winningWorker.Client.PostAsJsonAsync(
+            $"/sessions/{handleHash}/dispatch",
+            new { owner = winningOwner, fencingToken = leaseTokens[winningIndex]!.Value });
+        Assert.IsTrue(await dispatchMarked.Content.ReadFromJsonAsync<bool>());
+
         var committed = await winningWorker.Client.PostAsJsonAsync(
             $"/sessions/{handleHash}/commit",
             new
