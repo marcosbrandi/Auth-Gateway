@@ -428,3 +428,7 @@ Added PostgreSQL coverage for the safe pre-dispatch crash boundary. A worker acq
 **Exact-head CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`:** Release build, BFF **25/25**, PostgreSQL **20/20**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
 
 Together with the dispatched-crash test, the suite now covers safe takeover before dispatch and fail-closed retirement after dispatch. This is not exhaustive crash-state proof; remaining deterministic crash/fencing cases and broad security review remain open.
+
+### Issuer-success / commit-crash test correction
+
+CI #258 (run `49650952391`) passed build, BFF 25/25, Issuer 50/50 and 20/21 PostgreSQL tests. The new crash test observed the refresh commit waiting on a row lock and killed the BFF, but PostgreSQL could still complete the blocked statement after detecting the client disconnect; the replacement process consequently saw the committed ticket. The test now captures and explicitly terminates the blocked PostgreSQL backend while the lock is held, then verifies the dispatch marker survives before retry. This removes reliance on TCP disconnect timing. Exact-head CI is pending; #258 is not a successful validation.
