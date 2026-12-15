@@ -406,3 +406,9 @@ PR #32 remains open and unmerged. No production migration, NuGet publication, de
 ### Readiness test host correction
 
 The first exact-head readiness CI #240 built successfully but five new tests failed during HealthCheckService activation because their isolated ServiceCollections omitted logging registrations. Existing PostgreSQL tests were 16/16 and issuer tests 50/50. The test hosts now register logging; exact-head CI is pending. CI #240 is not a successful readiness validation.
+
+### PostgreSQL readiness test isolation correction
+
+CI #242 (run `49648123441`) built successfully, BFF tests passed **25/25**, and Issuer tests passed **50/50**. One PostgreSQL readiness test failed because it ran `EnsureCreatedAsync` against the shared CI database concurrently with another test, causing a duplicate relation/type. The readiness probe returned unhealthy as designed; the issue was test isolation, not a health-check exception or production behavior.
+
+The PostgreSQL readiness test now provisions a uniquely named disposable database and drops only that generated database in `finally`; the unavailable-endpoint test also uses a unique database name. Exact-head CI for commit `726471a9ce3295952259d3e5646217231d598fbd` is pending. CI #242 is not a successful exact-head validation.
