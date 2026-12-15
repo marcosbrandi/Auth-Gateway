@@ -1,7 +1,9 @@
 using System.Security.Cryptography.X509Certificates;
+using System.Threading.RateLimiting;
 using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 
 // Compiled consumer example for the BFF package (slice 5). A real consumer
 // owns its local users/roles in its own database; this sample keeps an
@@ -14,6 +16,24 @@ builder.Services.AddAuthGatewayBffEntityFrameworkCore(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("BffSessions")
         ?? throw new InvalidOperationException(
             "ConnectionStrings:BffSessions must point to the consumer-owned PostgreSQL database.")));
+
+// The anonymous Back-Channel Logout endpoint needs host-level abuse
+// protection. This sample uses a conservative per-source-IP policy;
+// production hosts behind a proxy must configure trusted forwarded headers.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("bff-backchannel-logout", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 using var keyEncryptionCertificate = builder.Environment.IsDevelopment()
     ? null
@@ -66,9 +86,11 @@ if (app.Environment.IsDevelopment())
     await db.Database.EnsureCreatedAsync();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapAuthGatewayBffEndpoints();
+app.MapAuthGatewayBffEndpoints(backchannelLogout =>
+    backchannelLogout.RequireRateLimiting("bff-backchannel-logout"));
 app.MapGet("/me", (HttpContext context) => Results.Json(new
 {
     localUserId = context.User.FindFirst("local_user_id")?.Value
