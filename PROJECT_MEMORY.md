@@ -603,3 +603,9 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The test verifies the stale owner cannot subsequently mark dispatch, commit replacement ticket state, or release the new owner's lease; the replacement owner can mark dispatch and commit successfully.
 - **Exact-head CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`:** Release build, BFF tests **25/25**, PostgreSQL integration tests **20/20**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 - Combined with the existing dispatched-crash test, this covers both sides of the dispatch ambiguity boundary: pre-dispatch expired lease takeover is safe; post-dispatch expired lease is retired and never replayed. This remains automated test evidence, not a claim of exhaustive crash-state coverage.
+
+### Issuer-success / commit-crash test correction — 2026-12-15
+
+- First attempt CI #258 (run `49650952391`) built successfully and passed BFF 25/25, Issuer 50/50, and 20/21 PostgreSQL tests. The new test correctly observed a blocked refresh-commit UPDATE and killed the BFF worker, but the subsequent retry returned the committed token. PostgreSQL may continue a blocked statement after the client process disappears until the server notices the disconnect; therefore process kill alone did not deterministically cancel the backend statement in this test.
+- Hardened the test to capture the exact blocked PostgreSQL backend PID and explicitly terminate that backend with `pg_terminate_backend` while the row lock is still held, before releasing the lock. It now also asserts that the dispatch marker and lease remain persisted after the simulated crash. This makes the test's rollback boundary deterministic instead of relying on timing of TCP disconnect detection.
+- Exact-head CI for the corrected test is pending. CI #258 is a failed historical attempt and must not be cited as validation.
