@@ -370,6 +370,7 @@ internal sealed class EfBffSessionStore(
                 .SetProperty(e => e.Revoked, true)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, (DateTimeOffset?)null)
                 .SetProperty(e => e.RefreshFencingToken, e => e.RefreshFencingToken + 1),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
