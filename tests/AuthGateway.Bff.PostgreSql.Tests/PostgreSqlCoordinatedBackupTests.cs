@@ -87,6 +87,10 @@ public sealed class PostgreSqlCoordinatedBackupTests
                 "--file=/backup/authgateway.dump", "--dbname=" + database.Database);
             CopyDirectory(keyRing, keyRingBackup);
 
+            // Disposed EF providers may leave physical connections in Npgsql's
+            // pool. Clear them before DROP DATABASE WITH (FORCE), otherwise a
+            // later operation can pick up a connector terminated by PostgreSQL.
+            NpgsqlConnection.ClearAllPools();
             await DropDatabaseAsync(database);
             await CreateDatabaseAsync(database);
             Directory.Delete(keyRing, recursive: true);
@@ -132,6 +136,7 @@ public sealed class PostgreSqlCoordinatedBackupTests
         }
         finally
         {
+            NpgsqlConnection.ClearAllPools();
             await DropDatabaseAsync(database);
             if (Directory.Exists(root))
             {
