@@ -732,3 +732,10 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - PR #31 remains open and unmerged, but its five provider-focused tests are already reconciled into #32. It is redundant in implementation scope; no close/merge action has been taken.
 - PR #29 remains a documentation-only record of PR #28's merge. PR #30 remains the PostgreSQL/two-process operational validation plan; its scope is not replaced by #32's automated integration suite.
 - No PR was merged or closed. No NuGet publication, deployment, production migration or RockPedia integration occurred.
+
+
+## PR #31 lifecycle decision — 2026-12-15
+
+- After exact-head CI #318 passed on PR #32 implementation head and exact-head CI #319 passed on the documentation-synchronized head, PR #31 was closed as superseded.
+- PR #31 was not merged. Its five provider-focused tests are already present in PR #32 and passed as part of PostgreSQL suite 24/24 in CI #318.
+- PR #32 remains open and unmerged. PRs #29 and #30 remain open; no lifecycle changes were made to them.
