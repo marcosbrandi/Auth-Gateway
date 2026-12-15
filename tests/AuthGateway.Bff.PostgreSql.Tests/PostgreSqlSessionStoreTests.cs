@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
@@ -255,7 +256,8 @@ public sealed class PostgreSqlSessionStoreTests
 
         issuer.ReleaseRefresh();
         var firstWave = await Task.WhenAll(requestA, requestB);
-        Assert.AreEqual(1, firstWave.Count(response => response.IsSuccessStatusCode));
+        Assert.AreEqual(1, firstWave.Count(response => response.IsSuccessStatusCode),
+            $"Exactly one worker should complete the refresh.\nWorker A logs:\n{workerA.Logs}\nWorker B logs:\n{workerB.Logs}");
         foreach (var response in firstWave)
         {
             if (response.IsSuccessStatusCode)
@@ -534,6 +536,7 @@ public sealed class PostgreSqlSessionStoreTests
     private sealed class WorkerProcess : IAsyncDisposable
     {
         private readonly Process _process;
+        private readonly ConcurrentQueue<string> _logs = new();
         private bool _disposed;
 
         private WorkerProcess(Process process, HttpClient client)
@@ -543,6 +546,7 @@ public sealed class PostgreSqlSessionStoreTests
         }
 
         public HttpClient Client { get; }
+        public string Logs => string.Join(Environment.NewLine, _logs);
 
         public static async Task<WorkerProcess> StartAsync(
             string repositoryRoot,
@@ -557,7 +561,9 @@ public sealed class PostgreSqlSessionStoreTests
                 FileName = "dotnet",
                 WorkingDirectory = repositoryRoot,
                 UseShellExecute = false,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
             };
             startInfo.ArgumentList.Add(workerPath);
             startInfo.Environment["ASPNETCORE_URLS"] = address.ToString().TrimEnd('/');
@@ -593,6 +599,22 @@ public sealed class PostgreSqlSessionStoreTests
             var client = new HttpClient(new HttpClientHandler { UseCookies = false })
             { BaseAddress = address, Timeout = TimeSpan.FromSeconds(5) };
             var worker = new WorkerProcess(process, client);
+            process.OutputDataReceived += (_, eventArgs) =>
+            {
+                if (eventArgs.Data is not null)
+                {
+                    worker._logs.Enqueue(eventArgs.Data);
+                }
+            };
+            process.ErrorDataReceived += (_, eventArgs) =>
+            {
+                if (eventArgs.Data is not null)
+                {
+                    worker._logs.Enqueue(eventArgs.Data);
+                }
+            };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
 
             try
             {
