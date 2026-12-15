@@ -292,3 +292,5 @@ Added a dedicated `AuthGateway.Bff.PostgreSql.Tests` project to the solution. It
 CI now provisions a disposable PostgreSQL 17 service for the suite. The package lock file is being bootstrapped through CI and must be committed before removing the temporary lock-generation step.
 
 **Evidence boundary:** this first slice uses two independent service providers in one process, not two OS processes. It is not evidence of multi-process/restart behavior or production readiness. Exact-head CI is pending; no local .NET/Docker runtime was available for execution. Crash-boundary, issuer refresh single-flight, Data Protection key sharing/rotation/restore, cleanup, and monitoring remain open.
+
+The first CI attempt successfully provisioned PostgreSQL 17 and generated the NuGet lock file, but the build failed on three stale variable names before tests executed. The references were corrected, the generated lock file was committed, and the temporary lock-generation/upload steps were removed. The next exact-head CI run must validate both locked restore and the PostgreSQL integration test. No PostgreSQL assertion has yet been confirmed green.
