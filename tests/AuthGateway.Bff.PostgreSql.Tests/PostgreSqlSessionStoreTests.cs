@@ -773,6 +773,197 @@ public sealed class PostgreSqlSessionStoreTests
         return certificate.Export(X509ContentType.Pfx, password);
     }
 
+    [TestMethod]
+    public async Task Session_lifecycle_round_trips_timestamps_and_nullable_refresh_fields()
+    {
+        var connectionString = GetConnectionString();
+        await using var services = CreateServices(connectionString);
+        var factory = services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = services.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var record = CreateSession($"bff-timestamp-{Guid.NewGuid():N}", now);
+        record.RefreshLeaseOwner = "worker-a";
+        record.RefreshLeaseExpiresAt = now.AddSeconds(30);
+        record.RefreshFencingToken = 7;
+
+        await store.StoreSessionAsync(record, CancellationToken.None);
+        var loaded = await store.RetrieveSessionAsync(record.HandleHash, CancellationToken.None);
+
+        Assert.IsNotNull(loaded);
+        Assert.AreEqual(record.CreatedAt.UtcTicks, loaded.CreatedAt.UtcTicks);
+        Assert.AreEqual(record.LastUsedAt.UtcTicks, loaded.LastUsedAt.UtcTicks);
+        Assert.AreEqual(record.IdleExpiresAt.UtcTicks, loaded.IdleExpiresAt.UtcTicks);
+        Assert.AreEqual(record.AbsoluteExpiresAt.UtcTicks, loaded.AbsoluteExpiresAt.UtcTicks);
+        Assert.AreEqual(record.RefreshLeaseExpiresAt.Value.UtcTicks,
+            loaded.RefreshLeaseExpiresAt!.Value.UtcTicks);
+        Assert.AreEqual(record.RefreshLeaseOwner, loaded.RefreshLeaseOwner);
+        Assert.AreEqual(record.RefreshFencingToken, loaded.RefreshFencingToken);
+        Assert.IsNull(loaded.RefreshLeaseDispatchStartedAt);
+    }
+
+    [TestMethod]
+    public async Task Refresh_lease_is_exclusive_and_fencing_rejects_stale_commit()
+    {
+        var connectionString = GetConnectionString();
+        await using var services = CreateServices(connectionString);
+        var factory = services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = services.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var record = CreateSession($"bff-lease-{Guid.NewGuid():N}", now);
+        await store.StoreSessionAsync(record, CancellationToken.None);
+
+        var firstLease = await store.TryAcquireRefreshLeaseAsync(
+            record.HandleHash, "worker-a", now.AddMinutes(1), CancellationToken.None);
+        Assert.IsNotNull(firstLease);
+
+        var blockedLease = await store.TryAcquireRefreshLeaseAsync(
+            record.HandleHash, "worker-b", now.AddMinutes(1), CancellationToken.None);
+        Assert.IsNull(blockedLease);
+
+        await store.ReleaseRefreshLeaseAsync(
+            record.HandleHash, "worker-a", firstLease.Value, CancellationToken.None);
+
+        var secondLease = await store.TryAcquireRefreshLeaseAsync(
+            record.HandleHash, "worker-b", now.AddMinutes(1), CancellationToken.None);
+        Assert.IsNotNull(secondLease);
+        Assert.IsTrue(secondLease.Value > firstLease.Value);
+        Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
+            record.HandleHash, "worker-b", secondLease.Value, CancellationToken.None));
+
+        var staleCommit = await store.CommitRefreshAsync(
+            record.HandleHash, "worker-a", firstLease.Value,
+            RandomNumberGenerator.GetBytes(64), CancellationToken.None);
+        Assert.IsFalse(staleCommit);
+
+        var expectedPayload = RandomNumberGenerator.GetBytes(80);
+        Assert.IsTrue(await store.CommitRefreshAsync(
+            record.HandleHash, "worker-b", secondLease.Value,
+            expectedPayload, CancellationToken.None));
+
+        var loaded = await store.RetrieveSessionAsync(record.HandleHash, CancellationToken.None);
+        Assert.IsNotNull(loaded);
+        CollectionAssert.AreEqual(expectedPayload, loaded.ProtectedPayload);
+        Assert.IsNull(loaded.RefreshLeaseOwner);
+        Assert.IsNull(loaded.RefreshLeaseExpiresAt);
+        Assert.IsNull(loaded.RefreshLeaseDispatchStartedAt);
+    }
+
+    [TestMethod]
+    public async Task Renewal_rejects_revoked_and_expired_sessions()
+    {
+        var connectionString = GetConnectionString();
+        await using var services = CreateServices(connectionString);
+        var factory = services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = services.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var expired = CreateSession($"bff-expired-{Guid.NewGuid():N}", now);
+        expired.IdleExpiresAt = now.AddMinutes(-1);
+        var revoked = CreateSession($"bff-revoked-{Guid.NewGuid():N}", now);
+        revoked.Revoked = true;
+
+        await store.StoreSessionAsync(expired, CancellationToken.None);
+        await store.StoreSessionAsync(revoked, CancellationToken.None);
+
+        var payload = RandomNumberGenerator.GetBytes(64);
+        Assert.IsFalse(await store.RenewSessionAsync(
+            expired.HandleHash, payload, now, now.AddHours(1), CancellationToken.None));
+        Assert.IsFalse(await store.RenewSessionAsync(
+            revoked.HandleHash, payload, now, now.AddHours(1), CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task Backchannel_logout_is_atomic_idempotent_and_client_session_scoped()
+    {
+        var connectionString = GetConnectionString();
+        await using var services = CreateServices(connectionString);
+        var factory = services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = services.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var matching = CreateSession($"bff-logout-match-{Guid.NewGuid():N}", now);
+        var otherClient = CreateSession($"bff-logout-client-{Guid.NewGuid():N}", now);
+        otherClient.ClientId = "other-client";
+        var otherSession = CreateSession($"bff-logout-session-{Guid.NewGuid():N}", now);
+        otherSession.SessionId = "other-session";
+        var otherSubject = CreateSession($"bff-logout-subject-{Guid.NewGuid():N}", now);
+        otherSubject.Subject = "other-subject";
+
+        foreach (var record in new[] { matching, otherClient, otherSession, otherSubject })
+        {
+            await store.StoreSessionAsync(record, CancellationToken.None);
+        }
+
+        var tokenId = $"logout-{Guid.NewGuid():N}";
+        var replayExpiry = now.AddHours(1);
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            matching.Issuer, matching.ClientId, tokenId, replayExpiry,
+            matching.SessionId!, matching.Subject, CancellationToken.None));
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            matching.Issuer, matching.ClientId, tokenId, replayExpiry,
+            matching.SessionId!, matching.Subject, CancellationToken.None));
+
+        Assert.IsTrue((await store.RetrieveSessionAsync(
+            matching.HandleHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(
+            otherClient.HandleHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(
+            otherSession.HandleHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(
+            otherSubject.HandleHash, CancellationToken.None))!.Revoked);
+    }
+
+    [TestMethod]
+    public async Task Account_link_transaction_is_consumed_once()
+    {
+        var connectionString = GetConnectionString();
+        await using var services = CreateServices(connectionString);
+        var factory = services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = services.GetRequiredService<IBffSessionStore>();
+        var transaction = new BffLinkTransactionRecord
+        {
+            TokenHash = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+            LocalUserId = $"local-{Guid.NewGuid():N}",
+            SessionId = $"sid-{Guid.NewGuid():N}",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        };
+
+        await store.StoreLinkTransactionAsync(transaction, CancellationToken.None);
+
+        var first = await store.ConsumeLinkTransactionAsync(
+            transaction.TokenHash, CancellationToken.None);
+        var replay = await store.ConsumeLinkTransactionAsync(
+            transaction.TokenHash, CancellationToken.None);
+
+        Assert.IsNotNull(first);
+        Assert.AreEqual(transaction.LocalUserId, first.LocalUserId);
+        Assert.AreEqual(transaction.SessionId, first.SessionId);
+        Assert.IsNull(replay);
+    }
+
     private static string GetConnectionString()
     {
         var connectionString =
