@@ -495,3 +495,13 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The durable refresh-dispatch marker adds a session-store schema property. No production migration is included; each consumer owns schema provisioning and must include the new property before future production use.
 - Remaining production gates: coordinated database + key-ring backup/restore (only key-ring backup/restore is currently tested), session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. Issuer-side durable Back-Channel Logout delivery remains a later slice.
 - No NuGet publication, deployment, production migration or RockPedia adoption is included. PR #31 remains an earlier, separate provider-validation PR; PRs #29 and #30 also remain open/unmerged. Do not merge or close any of them without explicit authorization.
+
+
+## PR #31 PostgreSQL coverage reconciled into PR #32 — 2026-12-15
+
+- Reconciled the five provider-focused PostgreSQL tests from PR #31 into the dedicated `tests/AuthGateway.Bff.PostgreSql.Tests` suite on PR #32. The added cases cover timestamp/nullable-field round-tripping, exclusive refresh lease and stale fencing rejection, renewal rejection for expired/revoked sessions, client/session-scoped idempotent Back-Channel Logout, and one-time account-link transaction consumption.
+- Adapted the refresh test to the current dispatch-marker contract: a successful refresh commit requires `MarkRefreshDispatchStartedAsync` before `CommitRefreshAsync`. The stale owner remains unable to commit.
+- PR #32 now has 13 PostgreSQL integration test methods (8 existing process/provider/Data Protection tests + 5 reconciled provider tests). This is source-level coverage only until exact-head CI completes.
+- The reconciled test change is commit `c19569b5d029f306a49a83f0d53c564bf9494849` on `test/bff-postgresql-integration-2026-12-15`. Do not cite the earlier 8/8 CI as validation of this new commit; wait for exact-head CI.
+- PR #31 remains open and unmerged for now; its five test cases have been ported to PR #32, but the PR lifecycle has not been changed. No merge or close action was taken. PRs #29, #30 and #32 remain open/unmerged.
+- No production migration, package publication, deployment or RockPedia adoption is included. The production-readiness gates remain coordinated database + key-ring backup/restore, retention/cleanup, monitoring/readiness and broader security review.
