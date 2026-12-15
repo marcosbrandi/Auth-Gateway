@@ -39,6 +39,7 @@ public sealed class PostgreSqlReadinessTests
         try
         {
             var services = new ServiceCollection();
+            services.AddLogging();
             services.AddAuthGatewayBffEntityFrameworkCore(
                 options => options.UseNpgsql(connection.ConnectionString));
             services.AddAuthGatewayBffReadinessChecks();
