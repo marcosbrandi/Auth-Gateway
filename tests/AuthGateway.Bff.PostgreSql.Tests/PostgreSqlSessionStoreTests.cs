@@ -10,7 +10,7 @@ namespace AuthGateway.Bff.PostgreSql.Tests;
 public sealed class PostgreSqlSessionStoreTests
 {
     [TestMethod]
-    public async Task Two_independent_stores_share_durable_sessions_and_fenced_refresh_state()
+    public async Task Two_independent_service_providers_share_durable_sessions_and_fenced_refresh_state()
     {
         var connectionString =
             Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION");
@@ -18,8 +18,8 @@ public sealed class PostgreSqlSessionStoreTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(connectionString),
             "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
 
-        await using var processA = CreateServices(connectionString!);
-        await using var processB = CreateServices(connectionString!);
+        await using var servicesA = CreateServices(connectionString!);
+        await using var servicesB = CreateServices(connectionString!);
 
         var factoryA = processA.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factoryA.CreateDbContextAsync())
