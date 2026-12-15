@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -21,6 +22,8 @@ internal static class BackchannelLogout
     private const string EventUri = "http://schemas.openid.net/event/backchannel-logout";
     private static readonly TimeSpan MaximumTokenAge = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(30);
+    private const long MaximumRequestBytes = 32 * 1024;
+    private const int MaximumLogoutTokenLength = 16 * 1024;
 
     public static async Task<IResult> HandleAsync(
         HttpContext context,
@@ -30,17 +33,38 @@ internal static class BackchannelLogout
         TimeProvider timeProvider)
     {
         context.Response.Headers.CacheControl = "no-store";
-        if (!context.Request.HasFormContentType)
+        if (!context.Request.HasFormContentType ||
+            context.Request.ContentLength is > MaximumRequestBytes)
         {
             return Results.BadRequest();
         }
 
-        var form = await context.Request.ReadFormAsync(context.RequestAborted);
-        var logoutToken = form["logout_token"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(logoutToken))
+        var requestSizeLimit = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (requestSizeLimit is { IsReadOnly: false })
+        {
+            requestSizeLimit.MaxRequestBodySize = MaximumRequestBytes;
+        }
+
+        IFormCollection form;
+        try
+        {
+            form = await context.Request.ReadFormAsync(context.RequestAborted);
+        }
+        catch (Exception exception) when (
+            exception is InvalidDataException or BadHttpRequestException)
         {
             return Results.BadRequest();
         }
+
+        var logoutTokens = form["logout_token"];
+        if (logoutTokens.Count != 1 ||
+            string.IsNullOrWhiteSpace(logoutTokens[0]) ||
+            logoutTokens[0]!.Length > MaximumLogoutTokenLength)
+        {
+            return Results.BadRequest();
+        }
+
+        var logoutToken = logoutTokens[0]!;
 
         var oidc = oidcOptions.Get(OpenIdConnectDefaults.AuthenticationScheme);
         OpenIdConnectConfiguration configuration;
@@ -55,23 +79,33 @@ internal static class BackchannelLogout
         }
 
         var handler = new JsonWebTokenHandler();
-        var validation = await handler.ValidateTokenAsync(logoutToken, new TokenValidationParameters
+        TokenValidationResult validation;
+        try
         {
-            ValidateIssuer = true,
-            ValidIssuer = configuration.Issuer,
-            ValidateAudience = true,
-            ValidAudience = options.ClientId,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKeys = configuration.SigningKeys,
-            ValidAlgorithms =
-            [
-                SecurityAlgorithms.RsaSha256, SecurityAlgorithms.RsaSha384,
-                SecurityAlgorithms.RsaSha512, SecurityAlgorithms.EcdsaSha256,
-                SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512
-            ],
-            ClockSkew = ClockSkew
-        });
+            validation = await handler.ValidateTokenAsync(logoutToken, new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = configuration.Issuer,
+                ValidateAudience = true,
+                ValidAudience = options.ClientId,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKeys = configuration.SigningKeys,
+                ValidAlgorithms =
+                [
+                    SecurityAlgorithms.RsaSha256, SecurityAlgorithms.RsaSha384,
+                    SecurityAlgorithms.RsaSha512, SecurityAlgorithms.EcdsaSha256,
+                    SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512
+                ],
+                ClockSkew = ClockSkew
+            });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Malformed/hostile token input is a client error, not an
+            // unhandled exception or a diagnostic data leak.
+            return Results.BadRequest();
+        }
 
         if (!validation.IsValid)
         {
