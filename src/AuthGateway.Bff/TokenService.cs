@@ -104,7 +104,7 @@ internal sealed class BffTokenService(
             if (currentRecord is null || currentRecord.Revoked ||
                 currentRecord.ClientId != options.ClientId ||
                 currentRecord.Issuer != (result.Principal?.FindFirst("iss")?.Value ??
-                    options.Authority.TrimEnd('/')) ||
+                    options.Authority) ||
                 currentRecord.Subject != (result.Principal?.FindFirst("sub")?.Value ?? string.Empty))
             {
                 return null;
@@ -116,7 +116,7 @@ internal sealed class BffTokenService(
                 currentTicket = TicketSerializer.Default.Deserialize(
                     _protector.Unprotect(currentRecord.ProtectedPayload));
             }
-            catch (CryptographicException)
+            catch (System.Security.Cryptography.CryptographicException)
             {
                 await store.RemoveSessionAsync(handleHash, CancellationToken.None);
                 return null;
