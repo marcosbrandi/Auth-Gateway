@@ -342,7 +342,8 @@ public static class AuthGatewayBffExtensions
     /// under the configured route prefix (principle 10B).
     /// </summary>
     public static IEndpointRouteBuilder MapAuthGatewayBffEndpoints(
-        this IEndpointRouteBuilder endpoints)
+        this IEndpointRouteBuilder endpoints,
+        Action<RouteHandlerBuilder>? configureBackchannelLogout = null)
     {
         var options = endpoints.ServiceProvider.GetRequiredService<AuthGatewayBffOptions>();
         var prefix = options.RoutePrefix.TrimEnd('/');
@@ -472,8 +473,10 @@ public static class AuthGatewayBffExtensions
         endpoints.MapGet($"{prefix}/link/result", (string? outcome) =>
             Results.Json(new { outcome = outcome ?? "unknown" })).RequireAuthorization();
 
-        endpoints.MapPost($"{prefix}/backchannel-logout", BackchannelLogout.HandleAsync)
+        var backchannelLogout = endpoints
+            .MapPost($"{prefix}/backchannel-logout", BackchannelLogout.HandleAsync)
             .AllowAnonymous();
+        configureBackchannelLogout?.Invoke(backchannelLogout);
 
         return endpoints;
     }
