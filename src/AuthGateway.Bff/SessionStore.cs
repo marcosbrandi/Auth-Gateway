@@ -21,6 +21,7 @@ public sealed class BffSessionRecord
     public bool Revoked { get; set; }
     public string? RefreshLeaseOwner { get; set; }
     public DateTimeOffset? RefreshLeaseExpiresAt { get; set; }
+    public DateTimeOffset? RefreshLeaseDispatchStartedAt { get; set; }
     public long RefreshFencingToken { get; set; }
 }
 
@@ -79,9 +80,18 @@ public interface IBffSessionStore
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Persistently marks that the refresh-token request may now be dispatched.
+    /// After this marker is set, an expired lease must fail closed rather than
+    /// allowing another process to reuse the same refresh token.
+    /// </summary>
+    Task<bool> MarkRefreshDispatchStartedAsync(
+        string handleHash, string owner, long fencingToken,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Commits a refreshed payload only for the current lease owner/fencing
-    /// token on a live session; false means the commit lost and the caller
-    /// must not use the refreshed tokens.
+    /// token on a live session; a successful commit clears the dispatch marker.
+    /// False means the commit lost and the caller must not use refreshed tokens.
     /// </summary>
     Task<bool> CommitRefreshAsync(
         string handleHash, string owner, long fencingToken, byte[] protectedPayload,
@@ -204,6 +214,7 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
                 record.Revoked = true;
                 record.RefreshLeaseOwner = null;
                 record.RefreshLeaseExpiresAt = null;
+                record.RefreshLeaseDispatchStartedAt = null;
                 record.RefreshFencingToken++;
             }
 
@@ -256,6 +267,28 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         }
     }
 
+    public Task<bool> MarkRefreshDispatchStartedAsync(
+        string handleHash, string owner, long fencingToken,
+        CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            if (!_sessions.TryGetValue(handleHash, out var record) || !IsLive(record) ||
+                record.RefreshLeaseOwner != owner ||
+                record.RefreshFencingToken != fencingToken ||
+                record.RefreshLeaseExpiresAt is null ||
+                record.RefreshLeaseExpiresAt <= now ||
+                record.RefreshLeaseDispatchStartedAt is not null)
+            {
+                return Task.FromResult(false);
+            }
+
+            record.RefreshLeaseDispatchStartedAt = now;
+            return Task.FromResult(true);
+        }
+    }
+
     public Task<bool> CommitRefreshAsync(
         string handleHash, string owner, long fencingToken, byte[] protectedPayload,
         CancellationToken cancellationToken)
@@ -275,6 +308,7 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
             record.ProtectedPayload = protectedPayload;
             record.RefreshLeaseOwner = null;
             record.RefreshLeaseExpiresAt = null;
+            record.RefreshLeaseDispatchStartedAt = null;
             return Task.FromResult(true);
         }
     }
@@ -339,6 +373,7 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         Revoked = record.Revoked,
         RefreshLeaseOwner = record.RefreshLeaseOwner,
         RefreshLeaseExpiresAt = record.RefreshLeaseExpiresAt,
+        RefreshLeaseDispatchStartedAt = record.RefreshLeaseDispatchStartedAt,
         RefreshFencingToken = record.RefreshFencingToken
     };
 }
