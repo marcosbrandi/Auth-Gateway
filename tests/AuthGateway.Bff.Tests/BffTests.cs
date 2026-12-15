@@ -1537,7 +1537,7 @@ public sealed class BffTests
                 ClientId = ClientId,
                 ClientSecret = ClientSecret,
                 DataProtectionKeyRingPath = "/tmp/authgateway-test-keyring",
-                DataProtectionKeyEncryptionCertificate = CreateCertificate()
+                DataProtectionKeyEncryptionCertificate = CreateDataProtectionCertificate()
             };
 
             Assert.ThrowsExactly<InvalidOperationException>(() => options.Validate(isDevelopment: false));
