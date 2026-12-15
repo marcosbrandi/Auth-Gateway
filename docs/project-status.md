@@ -392,3 +392,13 @@ CI #220 (run `49644105887`) passed on the previous exact PR #32 head `fa8092ce53
 The first exact-head run #227 (run `49645938432`) failed at compilation because the selected MSTest package does not expose `Assert.ThrowsExceptionAsync`. Both assertions were changed to `Assert.ThrowsExactlyAsync` in commit `8b31522eb45ff46b5c16471aab47f30339007a2e`. Awaiting CI on that corrected head; no successful validation claim is made yet.
 
 **Exact-head validation:** CI #229 (run `49646224008`) passed on `1f8ac421d3d158ed966684978efbf34ffc60bcbb`: locked restore, Release solution build, PostgreSQL integration tests **16/16**, BFF tests **22/22**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build. The initial cleanup CI #227 failed only because the chosen MSTest async exception assertion was unavailable; the test was corrected to the supported API and this exact-head run passed.
+
+## BFF readiness and safe observability — implementation pending exact-head CI (2026-12-15)
+
+PR #32 now includes an opt-in readiness check registration, `AddAuthGatewayBffReadinessChecks()`, tagged `ready`. The EF probe verifies database connectivity and queryability of `bff_sessions` without reading ticket payloads; missing/ambiguous probes and provider errors fail closed with fixed generic descriptions and no attached exception. The in-memory probe supports Development/test.
+
+Added ActivitySource/Meter names `AuthGateway.Bff` and counter `authgateway.bff.access_token.requests`, without high-cardinality tags. Added unit tests for health result behavior and exception redaction, plus PostgreSQL tests for reachable and unavailable database cases. Added [BFF readiness and safe observability runbook](operations/bff-readiness-observability.md) and updated the durable-store architecture document.
+
+The health check does not map an endpoint. Consumers own endpoint exposure, liveness separation, telemetry exporters, retention, dashboards and alert thresholds. This is not an availability SLO or production-readiness approval. Exact-head CI for the readiness implementation is pending; prior CI #229 validated cleanup only, and CI #230 validated a documentation-only follow-up.
+
+PR #32 remains open and unmerged. No production migration, NuGet publication, deployment or RockPedia adoption is included.
