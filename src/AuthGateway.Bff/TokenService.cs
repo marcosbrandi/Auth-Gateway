@@ -294,79 +294,79 @@ internal sealed class BffTokenService(
             }
 
             using (document)
-            {
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object ||
-                !root.TryGetProperty("access_token", out var access) ||
-                access.ValueKind != JsonValueKind.String ||
-                access.GetString() is not { Length: > 0 } accessToken)
-            {
-                return null;
-            }
-
-            var expiresIn = root.TryGetProperty("expires_in", out var seconds) &&
-                            seconds.TryGetInt32(out var value) && value > 0
-                ? value
-                : 300;
-
-            string? validatedIdToken = null;
-            if (root.TryGetProperty("id_token", out var idTokenElement))
-            {
-                var rawIdToken = idTokenElement.ValueKind == JsonValueKind.String
-                    ? idTokenElement.GetString()
-                    : null;
-                if (string.IsNullOrWhiteSpace(rawIdToken))
+                {
+                var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object ||
+                    !root.TryGetProperty("access_token", out var access) ||
+                    access.ValueKind != JsonValueKind.String ||
+                    access.GetString() is not { Length: > 0 } accessToken)
                 {
                     return null;
                 }
-
-                validatedIdToken = rawIdToken;
-                var validation = await new JsonWebTokenHandler().ValidateTokenAsync(
-                    rawIdToken,
-                    new TokenValidationParameters
+    
+                var expiresIn = root.TryGetProperty("expires_in", out var seconds) &&
+                                seconds.TryGetInt32(out var value) && value > 0
+                    ? value
+                    : 300;
+    
+                string? validatedIdToken = null;
+                if (root.TryGetProperty("id_token", out var idTokenElement))
+                {
+                    var rawIdToken = idTokenElement.ValueKind == JsonValueKind.String
+                        ? idTokenElement.GetString()
+                        : null;
+                    if (string.IsNullOrWhiteSpace(rawIdToken))
                     {
-                        ValidateIssuer = true,
-                        ValidIssuer = configuration.Issuer,
-                        ValidateAudience = true,
-                        ValidAudience = options.ClientId,
-                        ValidateLifetime = true,
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKeys = configuration.SigningKeys,
-                        ValidAlgorithms =
-                        [
-                            SecurityAlgorithms.RsaSha256, SecurityAlgorithms.RsaSha384,
-                            SecurityAlgorithms.RsaSha512, SecurityAlgorithms.EcdsaSha256,
-                            SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512
-                        ],
-                        ClockSkew = TimeSpan.FromSeconds(30)
-                    });
-                if (!validation.IsValid ||
-                    validation.SecurityToken is not JsonWebToken validatedToken ||
-                    !string.Equals(validatedToken.Subject, expectedSubject, StringComparison.Ordinal))
-                {
-                    // OIDC refresh must preserve the subject of the original
-                    // authentication. A correctly signed token for another
-                    // subject is still not the identity bound to this session.
-                    return null;
+                        return null;
+                    }
+    
+                    validatedIdToken = rawIdToken;
+                    var validation = await new JsonWebTokenHandler().ValidateTokenAsync(
+                        rawIdToken,
+                        new TokenValidationParameters
+                        {
+                            ValidateIssuer = true,
+                            ValidIssuer = configuration.Issuer,
+                            ValidateAudience = true,
+                            ValidAudience = options.ClientId,
+                            ValidateLifetime = true,
+                            ValidateIssuerSigningKey = true,
+                            IssuerSigningKeys = configuration.SigningKeys,
+                            ValidAlgorithms =
+                            [
+                                SecurityAlgorithms.RsaSha256, SecurityAlgorithms.RsaSha384,
+                                SecurityAlgorithms.RsaSha512, SecurityAlgorithms.EcdsaSha256,
+                                SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512
+                            ],
+                            ClockSkew = TimeSpan.FromSeconds(30)
+                        });
+                    if (!validation.IsValid ||
+                        validation.SecurityToken is not JsonWebToken validatedToken ||
+                        !string.Equals(validatedToken.Subject, expectedSubject, StringComparison.Ordinal))
+                    {
+                        // OIDC refresh must preserve the subject of the original
+                        // authentication. A correctly signed token for another
+                        // subject is still not the identity bound to this session.
+                        return null;
+                    }
+    
+                    if (!IsRefreshedIdTokenBoundToSession(
+                            validatedToken, expectedSubject, options.ClientId))
+                    {
+                        return null;
+                    }
                 }
-
-                if (!IsRefreshedIdTokenBoundToSession(
-                        validatedToken, expectedSubject, options.ClientId))
-                {
-                    return null;
+    
+                var replacementRefreshToken = root.TryGetProperty("refresh_token", out var refresh) &&
+                                              refresh.ValueKind == JsonValueKind.String
+                    ? refresh.GetString()
+                    : null;
+                return new RefreshedTokens(
+                    accessToken,
+                    replacementRefreshToken,
+                    validatedIdToken,
+                    timeProvider.GetUtcNow() + TimeSpan.FromSeconds(expiresIn));
                 }
-            }
-
-            var replacementRefreshToken = root.TryGetProperty("refresh_token", out var refresh) &&
-                                          refresh.ValueKind == JsonValueKind.String
-                ? refresh.GetString()
-                : null;
-            return new RefreshedTokens(
-                accessToken,
-                replacementRefreshToken,
-                validatedIdToken,
-                timeProvider.GetUtcNow() + TimeSpan.FromSeconds(expiresIn));
-            }
         }
     }
 
