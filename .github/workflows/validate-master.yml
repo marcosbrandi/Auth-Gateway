@@ -20,7 +20,21 @@ jobs:
   validate:
     name: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: authgateway_bff_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d authgateway_bff_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -107,11 +121,16 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      - name: Generate PostgreSQL integration-test lock file
+        if: steps.detect.outputs.has_dotnet == 'true'
+        run: dotnet restore tests/AuthGateway.Bff.PostgreSql.Tests/AuthGateway.Bff.PostgreSql.Tests.csproj --force-evaluate
+
       - name: Build and test product .NET projects
         if: steps.detect.outputs.has_dotnet == 'true'
         shell: bash
         env:
           SOLUTION: ${{ steps.detect.outputs.solution }}
+          AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=localhost;Port=5432;Database=authgateway_bff_test;Username=postgres;Password=postgres
         run: |
           set -euo pipefail
           if [[ -n "$SOLUTION" ]]; then
@@ -134,6 +153,15 @@ jobs:
       - name: Docs-only validation
         if: steps.detect.outputs.has_dotnet != 'true'
         run: echo "No product solution or .csproj found outside poc/; Markdown link validation is the complete check for this docs-only tree."
+
+      - name: Upload generated PostgreSQL integration-test lock file
+        if: steps.detect.outputs.has_dotnet == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bff-postgresql-test-lock
+          path: tests/AuthGateway.Bff.PostgreSql.Tests/packages.lock.json
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Build issuer Docker image
         if: steps.detect.outputs.has_dotnet == 'true'
