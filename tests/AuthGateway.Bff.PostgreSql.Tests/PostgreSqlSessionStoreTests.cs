@@ -214,19 +214,12 @@ public sealed class PostgreSqlSessionStoreTests
         var oldCertificatePath = Path.Combine(directory.FullName, "old-certificate.pfx");
         var newCertificatePath = Path.Combine(directory.FullName, "new-certificate.pfx");
 
-        using (var oldCertificate = CreateDataProtectionCertificate("CN=AuthGateway BFF old test key"))
-        {
-            await File.WriteAllBytesAsync(
-                oldCertificatePath,
-                oldCertificate.Export(X509ContentType.Pfx, certificatePassword));
-        }
-
-        using (var newCertificate = CreateDataProtectionCertificate("CN=AuthGateway BFF new test key"))
-        {
-            await File.WriteAllBytesAsync(
-                newCertificatePath,
-                newCertificate.Export(X509ContentType.Pfx, certificatePassword));
-        }
+        await File.WriteAllBytesAsync(
+            oldCertificatePath,
+            CreateDataProtectionCertificate("CN=AuthGateway BFF old test key", certificatePassword));
+        await File.WriteAllBytesAsync(
+            newCertificatePath,
+            CreateDataProtectionCertificate("CN=AuthGateway BFF new test key", certificatePassword));
 
         var oldCertificateSettings = new DataProtectionWorkerSettings(
             keyRingPath, oldCertificatePath, [], certificatePassword);
@@ -294,14 +287,15 @@ public sealed class PostgreSqlSessionStoreTests
         Assert.AreEqual(HttpStatusCode.BadRequest, oldPayloadWithoutOldCertificate.StatusCode);
     }
 
-    private static X509Certificate2 CreateDataProtectionCertificate(string subject)
+    private static byte[] CreateDataProtectionCertificate(string subject, string password)
     {
         using var rsa = RSA.Create(2048);
         var request = new CertificateRequest(
             subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        return request.CreateSelfSigned(
+        using var certificate = request.CreateSelfSigned(
             DateTimeOffset.UtcNow.AddMinutes(-5),
             DateTimeOffset.UtcNow.AddDays(30));
+        return certificate.Export(X509ContentType.Pfx, password);
     }
 
     private static string GetConnectionString()
