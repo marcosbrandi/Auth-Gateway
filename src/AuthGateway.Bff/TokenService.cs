@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -35,7 +36,8 @@ internal sealed class BffTokenService(
     IDataProtectionProvider dataProtection,
     AuthGatewayBffOptions options,
     IOptionsMonitor<OpenIdConnectOptions> oidcOptions,
-    TimeProvider timeProvider) : IAuthGatewayBffTokenService
+    TimeProvider timeProvider,
+    ILogger<BffTokenService> logger) : IAuthGatewayBffTokenService
 {
     private static readonly TimeSpan LeaseLifetime = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ExpirySkew = TimeSpan.FromSeconds(60);
@@ -150,6 +152,8 @@ internal sealed class BffTokenService(
                 currentRefreshToken, configuration, currentRecord.Subject, cancellationToken);
             if (refreshed is null)
             {
+                logger.LogWarning(
+                    "BFF refresh did not produce a valid token response; retiring the local session.");
                 await store.RemoveSessionAsync(handleHash, CancellationToken.None);
                 return null;
             }
@@ -195,6 +199,8 @@ internal sealed class BffTokenService(
                 handleHash, owner, fencing.Value, payload, cancellationToken);
             if (!committed)
             {
+                logger.LogWarning(
+                    "BFF refresh result failed the lease/fencing commit; retiring the local session.");
                 await store.RemoveSessionAsync(handleHash, CancellationToken.None);
                 return null;
             }
@@ -250,6 +256,9 @@ internal sealed class BffTokenService(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            logger.LogWarning(
+                "BFF token endpoint request failed with {FailureType}.",
+                ex.GetType().Name);
             return null;
         }
 
@@ -257,6 +266,9 @@ internal sealed class BffTokenService(
         {
             if (!response.IsSuccessStatusCode)
             {
+                logger.LogWarning(
+                    "BFF token endpoint returned HTTP {StatusCode}.",
+                    (int)response.StatusCode);
                 return null;
             }
 
