@@ -14,9 +14,10 @@ The Compose file starts PostgreSQL 17 and persists its data in a named Docker vo
 
 ## Run the sample
 
-Configure the issuer settings and the required `AuthGateway:ClientSecret`, then run:
+Configure the issuer settings and the required `AuthGateway:ClientSecret`, then run (the sample's Development settings contain the local Docker PostgreSQL connection):
 
 ```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet run
 ```
 
@@ -29,3 +30,13 @@ docker compose down
 ```
 
 Add `-v` only when you intentionally want to delete the sample database volume.
+
+## Run the BFF EF integration tests
+
+The BFF EF tests use the same PostgreSQL provider as the sample. Start the sample PostgreSQL service, then from the repository root set the test connection string and run the suite:
+
+```powershell
+docker compose -f samples/AuthGateway.Bff.Sample/docker-compose.yml up -d
+$env:AUTHGATEWAY_POSTGRES_TEST_CONNECTION = "Host=localhost;Port=5432;Database=authgateway_bff_sample;Username=postgres;Password=postgres"
+dotnet test tests/AuthGateway.Bff.Tests/AuthGateway.Bff.Tests.csproj --configuration Release
+```
