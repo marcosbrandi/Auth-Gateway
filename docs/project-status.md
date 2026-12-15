@@ -388,3 +388,5 @@ Live refresh leases, ambiguous dispatched refreshes and incomplete lease state a
 Added PostgreSQL integration coverage for batch limits, idle/absolute expiry, lease/dispatch preservation, active sessions, revoked-session expiry and invalid batch sizes. Added [BFF session retention and cleanup runbook](operations/bff-session-retention.md). Cleanup is caller-driven: the package does not add a hosted worker or scheduler. Consumers own cadence, retention duration, pacing, monitoring and alerting.
 
 CI #220 (run `49644105887`) passed on the previous exact PR #32 head `fa8092ce53a58e0a9d5d3a9785b48acee36fda13`; it does not validate the cleanup commits. Exact-head CI for the current branch is pending. PR #32 remains open/unmerged; no production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+The first exact-head run #227 (run `49645938432`) failed at compilation because the selected MSTest package does not expose `Assert.ThrowsExceptionAsync`. Both assertions were changed to `Assert.ThrowsExactlyAsync` in commit `8b31522eb45ff46b5c16471aab47f30339007a2e`. Awaiting CI on that corrected head; no successful validation claim is made yet.
