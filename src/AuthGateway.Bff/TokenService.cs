@@ -305,6 +305,14 @@ internal sealed class BffTokenService(
 
         using (response)
         {
+            if (response.RequestMessage?.RequestUri is { } responseUri &&
+                !IsTrustedTokenEndpoint(options.Authority, responseUri.AbsoluteUri))
+            {
+                logger.LogWarning(
+                    "BFF refresh was refused because the token endpoint response came from an untrusted origin.");
+                return null;
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning(
