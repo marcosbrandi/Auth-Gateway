@@ -58,6 +58,7 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.LocalUserId).HasMaxLength(200);
             entity.Property(e => e.SessionId).HasMaxLength(200);
             entity.Property(e => e.ExpiresAt).HasConversion(UtcTicksConverter);
+            entity.HasIndex(e => e.ExpiresAt);
         });
         modelBuilder.Entity<BffLogoutReplayEntity>(entity =>
         {
@@ -365,6 +366,46 @@ internal sealed class EfBffSessionStore(
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null),
                 cancellationToken);
+    }
+
+    public async Task<BffExpiredAuxiliaryCleanupResult> DeleteExpiredAuxiliaryRecordsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Auxiliary cleanup batch size must be between 1 and 500.");
+        }
+
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+
+        var expiredLinkHashes = await db.LinkTransactions.AsNoTracking()
+            .Where(e => e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .ThenBy(e => e.TokenHash)
+            .Select(e => e.TokenHash)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        var linksDeleted = expiredLinkHashes.Count == 0
+            ? 0
+            : await db.LinkTransactions
+                .Where(e => expiredLinkHashes.Contains(e.TokenHash) && e.ExpiresAt <= now)
+                .ExecuteDeleteAsync(cancellationToken);
+
+        var expiredReplayKeys = await db.LogoutReplays.AsNoTracking()
+            .Where(e => e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .ThenBy(e => e.ReplayKey)
+            .Select(e => e.ReplayKey)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        var replaysDeleted = expiredReplayKeys.Count == 0
+            ? 0
+            : await db.LogoutReplays
+                .Where(e => expiredReplayKeys.Contains(e.ReplayKey) && e.ExpiresAt <= now)
+                .ExecuteDeleteAsync(cancellationToken);
+
+        return new BffExpiredAuxiliaryCleanupResult(linksDeleted, replaysDeleted);
     }
 
     public async Task StoreLinkTransactionAsync(
