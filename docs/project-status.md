@@ -472,3 +472,13 @@ Added explicit bounded cleanup for expired account-link transactions and Back-Ch
 Added PostgreSQL integration coverage for bounded per-table batches and preservation of unexpired records. Updated the [session retention runbook](operations/bff-session-retention.md) and [partial BFF security review](security/bff-security-review-2026-12-15.md). The previous residual findings for replay-table sweep and abandoned link transaction cleanup are addressed in code; consumer-owned BCL rate limiting remains open.
 
 CI #270 predates this implementation. Exact current-head CI is pending; PR #32 remains open/unmerged.
+
+### Bounded auxiliary retention and redirect hardening — exact-head validation
+
+Added `DeleteExpiredAuxiliaryRecordsAsync` for expired account-link transactions and Back-Channel Logout replay records. Each table is independently capped at 500 rows per call, with expiry rechecked during deletion and per-table result counts. Added the missing link-transaction expiry index. The anonymous logout request path no longer sweeps the entire replay table; it only removes a prior expired row for the exact replay key.
+
+The default OIDC backchannel disables automatic redirects. Supplied `HttpClientHandler` and `SocketsHttpHandler` instances are also configured not to redirect; other custom handlers must honor the documented no-redirect contract. Refresh responses are checked for a final issuer-origin URI.
+
+**Exact-head CI #289 (run `49654167185`) passed on `0251cc3823559b41017c044f1380974fc5817703`:** Release build, BFF **30/30**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Cleanup cadence/retention duration, anonymous endpoint rate limiting/network ACLs, custom-handler behavior, production telemetry/alerts, restore drills and broader independent security review remain consumer or follow-up responsibilities. No hosted cleanup worker, production migration, deployment or package publication is included.
