@@ -25,6 +25,14 @@ public sealed class BffSessionRecord
     public long RefreshFencingToken { get; set; }
 }
 
+/// <summary>Counts of expired auxiliary records removed by one bounded cleanup pass.</summary>
+public sealed record BffExpiredAuxiliaryCleanupResult(
+    int LinkTransactionsDeleted,
+    int LogoutReplaysDeleted)
+{
+    public int TotalDeleted => LinkTransactionsDeleted + LogoutReplaysDeleted;
+}
+
 /// <summary>A one-time, expiring account-linking transaction (hash only).</summary>
 public sealed class BffLinkTransactionRecord
 {
@@ -109,6 +117,14 @@ public interface IBffSessionStore
 
     Task ReleaseRefreshLeaseAsync(
         string handleHash, string owner, long fencingToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes expired account-link transactions and Back-Channel Logout replay
+    /// records. Each table is independently limited to <paramref name="batchSize"/>
+    /// rows per call (1–500), and expiry is rechecked by the persistence operation.
+    /// </summary>
+    Task<BffExpiredAuxiliaryCleanupResult> DeleteExpiredAuxiliaryRecordsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
     Task StoreLinkTransactionAsync(BffLinkTransactionRecord record, CancellationToken cancellationToken);
 
@@ -394,6 +410,47 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task<BffExpiredAuxiliaryCleanupResult> DeleteExpiredAuxiliaryRecordsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Auxiliary cleanup batch size must be between 1 and 500.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            var expiredLinks = _links.Values
+                .Where(record => record.ExpiresAt <= now)
+                .OrderBy(record => record.ExpiresAt)
+                .ThenBy(record => record.TokenHash, StringComparer.Ordinal)
+                .Take(batchSize)
+                .Select(record => record.TokenHash)
+                .ToArray();
+            foreach (var tokenHash in expiredLinks)
+            {
+                _links.Remove(tokenHash);
+            }
+
+            var expiredReplays = _replays
+                .Where(record => record.Value <= now)
+                .OrderBy(record => record.Value)
+                .ThenBy(record => record.Key, StringComparer.Ordinal)
+                .Take(batchSize)
+                .Select(record => record.Key)
+                .ToArray();
+            foreach (var replayKey in expiredReplays)
+            {
+                _replays.Remove(replayKey);
+            }
+
+            return Task.FromResult(new BffExpiredAuxiliaryCleanupResult(
+                expiredLinks.Length, expiredReplays.Length));
+        }
     }
 
     public Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
