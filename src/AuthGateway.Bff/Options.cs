@@ -1,3 +1,5 @@
+using System.Security.Cryptography.X509Certificates;
+
 namespace AuthGateway.Bff;
 
 /// <summary>
@@ -43,6 +45,13 @@ public sealed class AuthGatewayBffOptions
     /// every durable session payload.
     /// </summary>
     public string? DataProtectionKeyRingPath { get; set; }
+
+    /// <summary>
+    /// Certificate with a private key used to encrypt the persisted Data
+    /// Protection key ring. Required outside Development; obtain it from a
+    /// consumer-controlled certificate/secret store, never from source code.
+    /// </summary>
+    public X509Certificate2? DataProtectionKeyEncryptionCertificate { get; set; }
 
     /// <summary>Route prefix for the BFF endpoints.</summary>
     public string RoutePrefix { get; set; } = "/bff";
@@ -103,6 +112,14 @@ public sealed class AuthGatewayBffOptions
         {
             throw new InvalidOperationException(
                 "AuthGatewayBffOptions.DataProtectionKeyRingPath is required outside Development; durable sessions need a persistent key ring.");
+        }
+
+        if (!isDevelopment &&
+            (DataProtectionKeyEncryptionCertificate is null ||
+             !DataProtectionKeyEncryptionCertificate.HasPrivateKey))
+        {
+            throw new InvalidOperationException(
+                "AuthGatewayBffOptions.DataProtectionKeyEncryptionCertificate with a private key is required outside Development.");
         }
 
         if (CookieName.StartsWith("__Host-", StringComparison.Ordinal) && isDevelopment &&
