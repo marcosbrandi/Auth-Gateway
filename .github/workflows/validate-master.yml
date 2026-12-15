@@ -20,7 +20,23 @@ jobs:
   validate:
     name: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: authgateway_bff_tests
+          POSTGRES_USER: authgateway_test
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U authgateway_test -d authgateway_bff_tests"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AUTHGATEWAY_POSTGRES_TEST_CONNECTION: "Host=localhost;Port=5432;Database=authgateway_bff_tests;Username=authgateway_test;Password=test-only-password"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
