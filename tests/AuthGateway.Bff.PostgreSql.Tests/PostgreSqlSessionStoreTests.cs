@@ -21,14 +21,14 @@ public sealed class PostgreSqlSessionStoreTests
         await using var servicesA = CreateServices(connectionString!);
         await using var servicesB = CreateServices(connectionString!);
 
-        var factoryA = processA.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        var factoryA = servicesA.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factoryA.CreateDbContextAsync())
         {
             await db.Database.EnsureCreatedAsync();
         }
 
-        var storeA = processA.GetRequiredService<IBffSessionStore>();
-        var storeB = processB.GetRequiredService<IBffSessionStore>();
+        var storeA = servicesA.GetRequiredService<IBffSessionStore>();
+        var storeB = servicesB.GetRequiredService<IBffSessionStore>();
         var now = DateTimeOffset.UtcNow;
         const string handleHash = "bff-test-handle-hash-0001";
 
