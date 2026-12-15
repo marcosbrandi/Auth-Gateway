@@ -458,10 +458,17 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
     public Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
         string tokenHash, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_gate)
         {
-            return Task.FromResult(
-                _links.Remove(tokenHash, out var record) ? record : null);
+            if (!_links.TryGetValue(tokenHash, out var record))
+            {
+                return Task.FromResult<BffLinkTransactionRecord?>(null);
+            }
+
+            _links.Remove(tokenHash);
+            return Task.FromResult<BffLinkTransactionRecord?>(
+                record.ExpiresAt > timeProvider.GetUtcNow() ? record : null);
         }
     }
 
