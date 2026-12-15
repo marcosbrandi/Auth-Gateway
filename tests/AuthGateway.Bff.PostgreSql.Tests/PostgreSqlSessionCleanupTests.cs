@@ -122,9 +122,9 @@ public sealed class PostgreSqlSessionCleanupTests
         await using var provider = services.BuildServiceProvider(validateScopes: true);
         var store = provider.GetRequiredService<IBffSessionStore>();
 
-        await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() =>
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() =>
             store.DeleteExpiredSessionsAsync(DateTimeOffset.UtcNow, 0, CancellationToken.None));
-        await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() =>
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() =>
             store.DeleteExpiredSessionsAsync(DateTimeOffset.UtcNow, 501, CancellationToken.None));
     }
 
