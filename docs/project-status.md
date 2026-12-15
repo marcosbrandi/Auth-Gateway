@@ -336,3 +336,14 @@ The five PostgreSQL provider-focused tests originally isolated in PR #31 have be
 The refresh test follows the current dispatch-marker protocol by persisting the marker before a successful commit. PR #32 now contains 13 PostgreSQL integration test methods. The reconciliation commit is `c19569b5d029f306a49a83f0d53c564bf9494849`; exact-head CI is pending, so the prior 8/8 PostgreSQL result does not validate these additions.
 
 PR #31 remains open and unmerged pending the exact-head validation and a separate PR-lifecycle decision. No PR was merged or closed. No production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+
+## Coordinated PostgreSQL + Data Protection recovery — 2026-12-15
+
+PR #32 adds an integration test that captures a PostgreSQL custom-format dump and the complete Data Protection key ring while its writers are quiesced, restores both into a clean recovery point and proves that a persisted BFF session ticket is decryptable. It also checks that restoring the database without the matching key ring fails closed with a cryptographic error. The test uses its own uniquely named disposable database and ephemeral test certificate; it does not drop the CI-provided database.
+
+Added [BFF backup and restore runbook](operations/bff-backup-restore.md). It requires all BFF writers to be stopped during capture, treats the database and key ring as one recovery unit, and documents the separate private-certificate-key dependency. No online distributed snapshot coordinator is implemented.
+
+The first test commit's CI #212 failed to compile due to a PostgreSQL identifier-quoting API mismatch. The correction is commit `b6af392328f9109099b73e850de3b30956377f07`; CI #213 (run `49642723243`) was still running when this status was written. The documentation and memory updates have not yet been validated on their final combined head.
+
+PR #32 remains open and unmerged. Coordinated operational quiescence, certificate-key recovery, restore drills, retention, monitoring/readiness and broader security review remain production gates.
