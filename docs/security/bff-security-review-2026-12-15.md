@@ -41,11 +41,11 @@ The anonymous receiver:
 
 ## Residual findings and follow-up
 
-1. **Expired replay-record purge is unbounded.** ProcessBackchannelLogoutAsync currently deletes all expired replay rows inside each incoming logout transaction. Move this to an explicit bounded maintenance operation, or otherwise cap deletion work without weakening replay protection.
-2. **Expired link transactions lack a cleanup path.** Transactions are consumed once when used, but abandoned/expired rows can accumulate. Add a bounded cleanup operation with expiry rechecks and concurrency-safe semantics.
-3. **Back-Channel Logout endpoint rate limiting is consumer-owned.** The package maps an anonymous protocol endpoint but does not impose a host-specific rate-limit policy or network ACL. Consumers must restrict exposure and configure rate limiting at the host/proxy boundary.
-4. **Production operational controls remain consumer-owned:** secret/certificate provisioning and rotation, database/schema migrations, backup/restore drills and objectives, endpoint exposure, telemetry exporters/retention, dashboards/alerts, cleanup scheduling and restore of the certificate private key.
-5. **Broader review remains outstanding:** real deployment configuration, reverse-proxy/TLS and security headers, threat modeling, dependency/vulnerability review, independent penetration testing and any additional issuer-side durable logout delivery work.
+1. **Back-Channel Logout endpoint rate limiting is consumer-owned.** The package maps an anonymous protocol endpoint but does not impose a host-specific rate-limit policy or network ACL. Consumers must restrict exposure and configure rate limiting at the host/proxy boundary.
+2. **Production operational controls remain consumer-owned:** secret/certificate provisioning and rotation, database/schema migrations, backup/restore drills and objectives, endpoint exposure, telemetry exporters/retention, dashboards/alerts, cleanup scheduling and restore of the certificate private key.
+3. **Broader review remains outstanding:** real deployment configuration, reverse-proxy/TLS and security headers, threat modeling, dependency/vulnerability review, independent penetration testing and any additional issuer-side durable logout delivery work.
+
+The previously identified unbounded replay-row sweep and missing expired-link cleanup path have been addressed by DeleteExpiredAuxiliaryRecordsAsync. It removes bounded, expiry-checked batches from each table. The Back-Channel Logout request path only removes a prior expired row for the exact replay key being processed; it no longer sweeps the entire replay table.
 
 ## Validation evidence
 
