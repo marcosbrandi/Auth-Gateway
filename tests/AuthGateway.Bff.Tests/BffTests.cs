@@ -35,6 +35,11 @@ public sealed class BffTests
     private const string IssuerBase = "http://issuer.local";
     private const string ConsumerBase = "http://consumer.local";
 
+    private static string PostgreSqlConnectionString =>
+        Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION")
+        ?? throw new InvalidOperationException(
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
+
     private sealed class MutableTimeProvider(DateTimeOffset initial) : TimeProvider
     {
         public DateTimeOffset UtcNow { get; set; } = initial;
@@ -526,11 +531,11 @@ public sealed class BffTests
         var issuer = IssuerClient(issuerFactory);
         var directory = Directory.CreateDirectory(
             Path.Combine(Path.GetTempPath(), $"bff-test-{Guid.NewGuid():N}"));
-        var database = Path.Combine(directory.FullName, "bff.db");
         var keyRing = Path.Combine(directory.FullName, "keys");
+        var testStartedAt = DateTimeOffset.UtcNow;
         void RegisterStore(IServiceCollection services) =>
             services.AddAuthGatewayBffEntityFrameworkCore(
-                options => options.UseSqlite($"Data Source={database}"));
+                options => options.UseNpgsql(PostgreSqlConnectionString));
 
         var hooks = new TestHooks();
         var (app1, consumer1, jar1) = await CreateConsumerAsync(
@@ -558,9 +563,20 @@ public sealed class BffTests
         Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
         Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
 
-        // Payload at rest is protected: no JWT plaintext in the database file.
-        var bytes = await File.ReadAllBytesAsync(database);
-        Assert.IsFalse(Encoding.ASCII.GetString(bytes).Contains("eyJ", StringComparison.Ordinal));
+        // Payload at rest is protected: the database stores encrypted bytes,
+        // not a plaintext JWT. The query is scoped to this test's newly-created session.
+        var factory2 = app2.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using var verificationDb = await factory2.CreateDbContextAsync();
+        var persistedSessions = await verificationDb.Sessions.AsNoTracking()
+            .Where(session => session.LocalUserId == "local-user-1" &&
+                              session.CreatedAt >= testStartedAt.AddSeconds(-1))
+            .ToListAsync();
+        Assert.IsTrue(persistedSessions.Count > 0,
+            "The session must be persisted by the PostgreSQL provider.");
+        Assert.IsTrue(persistedSessions.All(session =>
+                !Encoding.ASCII.GetString(session.ProtectedPayload)
+                    .Contains("eyJ", StringComparison.Ordinal)),
+            "The persisted session payload must not contain a plaintext JWT.");
     }
 
     [TestMethod]
@@ -887,12 +903,12 @@ public sealed class BffTests
     {
         var now = DateTimeOffset.UtcNow;
         var time = new MutableTimeProvider(now);
-        var database = Path.Combine(
-            Path.GetTempPath(), $"bff-ef-test-{Guid.NewGuid():N}.db");
+        var keyPrefix = $"ef-{Guid.NewGuid():N}";
+        var sessionId = $"ef-session-{Guid.NewGuid():N}";
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(time);
         services.AddAuthGatewayBffEntityFrameworkCore(
-            options => options.UseSqlite($"Data Source={database}"));
+            options => options.UseNpgsql(PostgreSqlConnectionString));
         using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
@@ -909,7 +925,7 @@ public sealed class BffTests
                 ClientId = client,
                 Issuer = issuer,
                 Subject = subject,
-                SessionId = "ef-shared-sid",
+                SessionId = sessionId,
                 ProtectedPayload = [1],
                 CreatedAt = now,
                 LastUsedAt = now,
@@ -918,27 +934,31 @@ public sealed class BffTests
             }, CancellationToken.None);
         }
 
-        await Add("lease", IssuerBase, ClientId, "subject-1");
-        await Add("matching", IssuerBase, ClientId, "subject-1");
-        await Add("other-client", IssuerBase, "other-client", "subject-1");
-        await Add("other-subject", IssuerBase, ClientId, "subject-2");
+        var leaseHash = $"{keyPrefix}-lease";
+        var matchingHash = $"{keyPrefix}-matching";
+        var otherClientHash = $"{keyPrefix}-other-client";
+        var otherSubjectHash = $"{keyPrefix}-other-subject";
+        await Add(leaseHash, IssuerBase, ClientId, "subject-1");
+        await Add(matchingHash, IssuerBase, ClientId, "subject-1");
+        await Add(otherClientHash, IssuerBase, "other-client", "subject-1");
+        await Add(otherSubjectHash, IssuerBase, ClientId, "subject-2");
 
         var fencing = await store.TryAcquireRefreshLeaseAsync(
-            "lease", "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
+            leaseHash, "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
         Assert.IsNotNull(fencing);
         time.UtcNow = now + TimeSpan.FromSeconds(31);
         Assert.IsFalse(await store.CommitRefreshAsync(
-            "lease", "ef-owner", fencing.Value, [2], CancellationToken.None));
+            leaseHash, "ef-owner", fencing.Value, [2], CancellationToken.None));
 
         Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
-            IssuerBase, ClientId, "ef-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
-            "ef-shared-sid", "subject-1", CancellationToken.None));
-        Assert.IsTrue((await store.RetrieveSessionAsync("matching", CancellationToken.None))!.Revoked);
-        Assert.IsFalse((await store.RetrieveSessionAsync("other-client", CancellationToken.None))!.Revoked);
-        Assert.IsFalse((await store.RetrieveSessionAsync("other-subject", CancellationToken.None))!.Revoked);
+            IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+            sessionId, "subject-1", CancellationToken.None));
+        Assert.IsTrue((await store.RetrieveSessionAsync(matchingHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(otherClientHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(otherSubjectHash, CancellationToken.None))!.Revoked);
         Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
-            IssuerBase, ClientId, "ef-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
-            "ef-shared-sid", "subject-1", CancellationToken.None));
+            IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+            sessionId, "subject-1", CancellationToken.None));
     }
 
     [TestMethod]
