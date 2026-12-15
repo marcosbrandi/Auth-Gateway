@@ -341,3 +341,16 @@ Principles 10A–10F are decided (section 0) and the hook signatures are frozen 
 - Whether BFF serves Blazor WASM assets or sits behind a same-origin reverse proxy.
 
 No package implementation, database schema, migration, non-hook public API freeze or NuGet publication is authorized by this record.
+
+## Back-Channel Logout endpoint convention
+
+`MapAuthGatewayBffEndpoints(Action<RouteHandlerBuilder>? configureBackchannelLogout = null)` accepts an optional host convention callback. It is applied only to the anonymous `{RoutePrefix}/backchannel-logout` endpoint. Consumers can use it to attach host-specific metadata such as ASP.NET Core rate limiting; the package deliberately does not impose a universal rate-limit policy.
+
+Example:
+
+```csharp
+app.MapAuthGatewayBffEndpoints(endpoint =>
+    endpoint.RequireRateLimiting("bff-backchannel-logout"));
+```
+
+The consumer must register the named policy and middleware, configure trusted forwarded headers when deployed behind a proxy, and tune limits/network ACLs for the issuer's delivery behavior. The callback does not change the endpoint's anonymous protocol status or its JWT validation requirements.
