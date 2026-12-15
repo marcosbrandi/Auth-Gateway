@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-14  
+**Last updated:** 2026-12-15  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -420,3 +420,11 @@ The earlier review summary in this file stating that the entire refresh/ID-token
 - CI is not evidence of production readiness. Still open: real PostgreSQL/two-process concurrency and crash-boundary validation for the BFF store; certificate rollover/multiple decryption certificates and key-ring backup/restore; operational retention/cleanup and monitoring; issuer-side durable Back-Channel Logout delivery remains a later slice. The sample's SQLite provider is not proof for a consumer's production provider.
 - PR #27 (`docs/update-project-memory-2026-12-14`) remains open/unmerged at head `b7017b4b27a4923d7c09b3a2d7b713ce02e706cc`; its `PROJECT_MEMORY.md` snapshot does not contain this 2026-12-15 follow-up. Reconcile the two memory branches deliberately before merging either PR. Do not overwrite PR #27 or merge either PR without separate authorization.
 - No package was published, no deployment occurred, and RockPedia has not adopted the BFF package. The RockPedia consumer boundary remains unchanged.
+
+
+### Documentation synchronization head after PR #26 follow-up — 2026-12-15
+
+- After the implementation validation on `f12b1734bcbb699861bc2ee1d4b31f691f1f949a`, the branch received documentation-only commits: `4a5d1816c551887fa068730b9b784c3b07e09781` (this memory) and `3c9a5127491b4553914dd956c47b648a26f10458` (`docs/project-status.md`). The latter was the branch head at the start of this entry.
+- CI #119 passed on the implementation SHA as detailed above. CI #121 (run `49526939634`) was triggered for documentation head `3c9a5127491b4553914dd956c47b648a26f10458` and was still in progress at this snapshot; do not describe it as passed. The memory commit containing this note will itself advance the branch and may trigger another PR validation run.
+- Live PR #26 was rechecked: open, unmerged, targeting `master`; live mergeability reported true. PR description now distinguishes the implementation SHA with green CI from the subsequent documentation-only head awaiting CI.
+- PR #27 remains open on `docs/update-project-memory-2026-12-14` at `b7017b4b27a4923d7c09b3a2d7b713ce02e706cc`; its memory snapshot predates this follow-up. Reconcile before merging either PR. No PR merge, package publication, deployment or RockPedia adoption occurred.
