@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-15
 
 ## Slice 5 (BFF package) implemented on feat/bff-slice5 — 2026-12-13
 
@@ -272,3 +272,14 @@ CI #110 (`49451467012`) on PR #26 head `b6be39b66f52cb8f617b32ec4dcc03b2d7b606b3
 CI #113 (`49451654044`) compiled the BFF production projects and sample, but the test project failed to compile due to over-escaped JSON in the new JWT helper. The test payload was corrected in commit `d7848540413427689d32c1385fe6bbac76985b8e`. Markdown-link validation passed; exact-head .NET tests and Docker validation are still pending.
 
 CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF tests passed. Two new BFF tests exposed an absent-`azp` lookup exception and a test-only decorator enumeration issue. Both were corrected in commits `8694ece040a8d77294863839a2b5083624e87942` and `339690e5fda8f10144d98893037267d24f0eb467`; exact-head CI remains pending.
+
+
+## PR #26 follow-up validation — 2026-12-15
+
+- PR #26 remains open and unmerged on `feat/bff-slice5`. Implementation head `f12b1734bcbb699861bc2ee1d4b31f691f1f949a` passed GitHub Actions #119 (run `49452048950`) on that exact PR head.
+- All validation jobs passed: Markdown-link validation, Release build, 22/22 BFF tests, 50/50 issuer tests, and issuer Docker image build.
+- The validated follow-up covers durable ticket reload after refresh-lease acquisition, refreshed ID Token subject and authorized-party checks, local-first RP-Initiated Logout with an explicit local-only endpoint, and mandatory production Data Protection key encryption certificate.
+- Logout is local-first. When the user completes the OP confirmation, the issuer revokes the matching client/OP-session refresh family. If OP confirmation is unavailable or incomplete, only local session revocation is guaranteed.
+- CI success is not production acceptance. PostgreSQL/two-process concurrency and crash-boundary validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. SQLite sample tests do not validate an arbitrary consumer's production database provider.
+- The subsequent memory-only commit `4a5d1816c551887fa068730b9b784c3b07e09781` records this exact-head evidence in `PROJECT_MEMORY.md`; this status update follows on the same branch. PR #27 remains open with an older competing memory snapshot and must be reconciled before either documentation branch is merged.
+- No merge, package publication, deployment or RockPedia adoption is included.
