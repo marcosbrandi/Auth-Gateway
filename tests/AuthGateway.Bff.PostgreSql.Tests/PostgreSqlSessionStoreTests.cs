@@ -6,6 +6,9 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -192,6 +195,187 @@ public sealed class PostgreSqlSessionStoreTests
     }
 
     [TestMethod]
+    public async Task Two_bff_processes_redeem_one_refresh_token_and_share_the_committed_ticket()
+    {
+        var connectionString = GetConnectionString();
+        await using var schemaServices = CreateServices(connectionString);
+        var factory = schemaServices.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        await using var issuer = await FakeIssuerServer.StartAsync();
+        var repositoryRoot = FindRepositoryRoot();
+        var workerPath = Path.Combine(
+            repositoryRoot,
+            "tests",
+            "AuthGateway.Bff.PostgreSql.Worker",
+            "bin",
+            "Release",
+            "net11.0",
+            "AuthGateway.Bff.PostgreSql.Worker.dll");
+        Assert.IsTrue(File.Exists(workerPath), $"The worker executable was not built: {workerPath}");
+
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"bff-refresh-process-{Guid.NewGuid():N}"));
+        var keyRingPath = Path.Combine(directory.FullName, "shared-key-ring");
+        Directory.CreateDirectory(keyRingPath);
+        var settings = new DataProtectionWorkerSettings(
+            keyRingPath,
+            string.Empty,
+            [],
+            string.Empty,
+            issuer.Authority,
+            "postgresql-refresh-client",
+            EnableRefreshProbe: true);
+
+        await using var workerA = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, settings);
+        await using var workerB = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, settings);
+
+        var seeded = await workerA.Client.PostAsync("/test/seed-session", content: null);
+        Assert.AreEqual(HttpStatusCode.NoContent, seeded.StatusCode);
+        Assert.IsTrue(seeded.Headers.TryGetValues("Set-Cookie", out var cookieHeaders));
+        var cookie = cookieHeaders!
+            .Single(value => value.StartsWith("authgateway.bff.session=", StringComparison.Ordinal))
+            .Split(';', 2)[0];
+
+        var requestA = SendAccessTokenRequestAsync(workerA.Client, cookie);
+        var requestB = SendAccessTokenRequestAsync(workerB.Client, cookie);
+
+        await issuer.WaitForRefreshStartedAsync();
+        var earlyRequest = await Task.WhenAny(requestA, requestB)
+            .WaitAsync(TimeSpan.FromSeconds(15));
+        var earlyResponse = await earlyRequest;
+        Assert.AreEqual(HttpStatusCode.Unauthorized, earlyResponse.StatusCode,
+            "The process that does not own the refresh lease must not redeem the same refresh token.");
+        Assert.AreEqual(1, issuer.RefreshCount);
+
+        issuer.ReleaseRefresh();
+        var firstWave = await Task.WhenAll(requestA, requestB);
+        Assert.AreEqual(1, firstWave.Count(response => response.IsSuccessStatusCode));
+        foreach (var response in firstWave)
+        {
+            if (response.IsSuccessStatusCode)
+            {
+                Assert.AreEqual("fresh-access-token",
+                    await response.Content.ReadFromJsonAsync<string>());
+            }
+            else
+            {
+                Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+            }
+
+            response.Dispose();
+        }
+
+        // Both independent BFF processes must now observe the committed ticket.
+        var retryA = await SendAccessTokenRequestAsync(workerA.Client, cookie);
+        var retryB = await SendAccessTokenRequestAsync(workerB.Client, cookie);
+        Assert.AreEqual(HttpStatusCode.OK, retryA.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, retryB.StatusCode);
+        Assert.AreEqual("fresh-access-token", await retryA.Content.ReadFromJsonAsync<string>());
+        Assert.AreEqual("fresh-access-token", await retryB.Content.ReadFromJsonAsync<string>());
+        Assert.AreEqual(1, issuer.RefreshCount,
+            "A retry on either process must reuse the committed access token, not redeem the refresh token again.");
+    }
+
+    private static async Task<HttpResponseMessage> SendAccessTokenRequestAsync(
+        HttpClient client, string cookie)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/access-token");
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        return await client.SendAsync(request);
+    }
+
+    private static int ReserveLoopbackPortForTest()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private sealed class FakeIssuerServer : IAsyncDisposable
+    {
+        private readonly WebApplication _application;
+        private readonly TaskCompletionSource _refreshStarted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _releaseRefresh =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _refreshCount;
+
+        private FakeIssuerServer(WebApplication application, string authority)
+        {
+            _application = application;
+            Authority = authority;
+        }
+
+        public string Authority { get; }
+        public int RefreshCount => Volatile.Read(ref _refreshCount);
+
+        public static async Task<FakeIssuerServer> StartAsync()
+        {
+            var authority = $"http://127.0.0.1:{ReserveLoopbackPortForTest()}";
+            var builder = WebApplication.CreateBuilder();
+            builder.WebHost.UseUrls(authority);
+            var application = builder.Build();
+            var server = new FakeIssuerServer(application, authority);
+
+            application.MapGet("/.well-known/openid-configuration", () => Results.Json(new
+            {
+                issuer = authority,
+                authorization_endpoint = $"{authority}/connect/authorize",
+                token_endpoint = $"{authority}/connect/token",
+                jwks_uri = $"{authority}/.well-known/jwks",
+                response_types_supported = new[] { "code" },
+                subject_types_supported = new[] { "public" },
+                id_token_signing_alg_values_supported = new[] { "RS256" },
+                scopes_supported = new[] { "openid", "profile", "offline_access" },
+                token_endpoint_auth_methods_supported = new[] { "client_secret_post" },
+                grant_types_supported = new[] { "authorization_code", "refresh_token" }
+            }));
+            application.MapGet("/.well-known/jwks", () => Results.Json(new { keys = Array.Empty<object>() }));
+            application.MapPost("/connect/token", server.HandleTokenRequestAsync);
+
+            await application.StartAsync();
+            return server;
+        }
+
+        public Task WaitForRefreshStartedAsync() =>
+            _refreshStarted.Task.WaitAsync(TimeSpan.FromSeconds(15));
+
+        public void ReleaseRefresh() => _releaseRefresh.TrySetResult();
+
+        private async Task<IResult> HandleTokenRequestAsync(HttpContext context)
+        {
+            var form = await context.Request.ReadFormAsync();
+            if (form["grant_type"] != "refresh_token" ||
+                form["refresh_token"] != "shared-refresh-token" ||
+                form["client_id"] != "postgresql-refresh-client" ||
+                form["client_secret"] != "test-only-worker-secret")
+            {
+                return Results.Unauthorized();
+            }
+
+            Interlocked.Increment(ref _refreshCount);
+            _refreshStarted.TrySetResult();
+            await _releaseRefresh.Task.WaitAsync(context.RequestAborted);
+
+            return Results.Json(new
+            {
+                access_token = "fresh-access-token",
+                refresh_token = "fresh-refresh-token",
+                expires_in = 3600,
+                token_type = "Bearer"
+            });
+        }
+
+        public async ValueTask DisposeAsync() => await _application.DisposeAsync();
+    }
+
+    [TestMethod]
     public async Task DataProtectionKeyRingSupportsCrossProcessCertificateRollover()
     {
         var connectionString = GetConnectionString();
@@ -341,7 +525,10 @@ public sealed class PostgreSqlSessionStoreTests
         string KeyRingPath,
         string EncryptionCertificatePath,
         IReadOnlyList<string> DecryptionCertificatePaths,
-        string CertificatePassword);
+        string CertificatePassword,
+        string? Authority = null,
+        string? ClientId = null,
+        bool EnableRefreshProbe = false);
 
     private sealed class WorkerProcess : IAsyncDisposable
     {
@@ -384,6 +571,20 @@ public sealed class PostgreSqlSessionStoreTests
                     string.Join(Path.PathSeparator, dataProtection.DecryptionCertificatePaths);
                 startInfo.Environment["AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD"] =
                     dataProtection.CertificatePassword;
+                if (!string.IsNullOrWhiteSpace(dataProtection.Authority))
+                {
+                    startInfo.Environment["AUTHGATEWAY_TEST_ISSUER_AUTHORITY"] = dataProtection.Authority;
+                }
+
+                if (!string.IsNullOrWhiteSpace(dataProtection.ClientId))
+                {
+                    startInfo.Environment["AUTHGATEWAY_TEST_BFF_CLIENT_ID"] = dataProtection.ClientId;
+                }
+
+                if (dataProtection.EnableRefreshProbe)
+                {
+                    startInfo.Environment["AUTHGATEWAY_TEST_ENABLE_REFRESH_PROBE"] = "true";
+                }
             }
 
             var process = Process.Start(startInfo)
