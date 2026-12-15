@@ -634,3 +634,14 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Added tests for cross-origin/ambiguous token endpoints, ambiguous issuer authorities, and oversized/duplicate/malformed back-channel logout inputs.
 - **Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`:** Release build, BFF tests **28/28**, PostgreSQL integration tests **21/21**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 - Security review follow-ups remain: verify redirect behavior of the OIDC backchannel transport (a same-origin token endpoint may issue a cross-origin redirect unless the handler forbids it), complete broader endpoint/configuration review, and validate provider/custom-handler constraints. No production security certification is implied.
+
+## Partial BFF static security review — 2026-12-15
+
+- Added `docs/security/bff-security-review-2026-12-15.md`. This is a partial static review, not a penetration test or production approval.
+- Refresh token endpoint is constrained to the configured issuer origin (same scheme, IDN host and port; no user-info or fragment), preventing discovery metadata from redirecting the BFF's refresh token/client secret to an unrelated origin. The refresh path reuses the OIDC managed Backchannel rather than allocating a new HttpClient/handler each time, applies a 10-second linked timeout and bounds the token response to 64 KiB even without Content-Length.
+- AuthGatewayBffOptions now rejects authority user-info, query and fragment.
+- Back-Channel Logout input now rejects declared bodies over 32 KiB, caps logout_token at 16 KiB, requires exactly one form value, applies IHttpMaxRequestBodySizeFeature when writable and maps malformed form/JWT exceptions to generic 400 responses.
+- Added regression tests for same-origin token endpoint policy, ambiguous authority rejection, oversized/duplicate/malformed logout token input.
+- Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`: BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, locked restore/Release build, Markdown-link validation and issuer Docker image.
+- Residual findings from the static review: expired logout replay rows are deleted unbounded on every BCL request; expired account-link transaction rows have no cleanup path; anonymous BCL endpoint has no built-in rate-limit policy. Consumer-owned network exposure/rate limiting and broader production security review remain open.
+- Next focused task: add bounded, explicit cleanup for expired link transactions and logout replay records, avoiding unbounded deletion inside the BCL request transaction. Do not remove active/replay-protection rows prematurely.
