@@ -622,10 +622,12 @@ public sealed class BffTests
     [TestMethod]
     public async Task BackchannelLogoutEndpointExposesConsumerConventionHook()
     {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "convention-test-key" };
         var configured = false;
         var (app, _, _) = await CreateConsumerAsync(
             new TestHooks(),
-            new StubAuthorityHandler(IssuerBase, CreateSigningKey()),
+            new StubAuthorityHandler(IssuerBase, key),
             services => services.AddAuthGatewayBffInMemoryStore(),
             configureBackchannelLogout: endpoint =>
             {
