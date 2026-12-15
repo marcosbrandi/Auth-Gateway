@@ -1152,6 +1152,53 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public async Task InMemoryAuxiliaryCleanupDeletesExpiredLinkAndReplayRecordsOnly()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var store = new InMemoryBffSessionStore(time);
+        var expiredLink = new BffLinkTransactionRecord
+        {
+            TokenHash = "expired-link-hash",
+            LocalUserId = "cleanup-user",
+            SessionId = "cleanup-session",
+            ExpiresAt = now.AddSeconds(-1)
+        };
+        var activeLink = new BffLinkTransactionRecord
+        {
+            TokenHash = "active-link-hash",
+            LocalUserId = "cleanup-user",
+            SessionId = "cleanup-session",
+            ExpiresAt = now.AddMinutes(5)
+        };
+        await store.StoreLinkTransactionAsync(expiredLink, CancellationToken.None);
+        await store.StoreLinkTransactionAsync(activeLink, CancellationToken.None);
+
+        await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "active-replay", now.AddMinutes(5),
+            "unused-session", null, CancellationToken.None);
+        await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "expired-replay", now.AddSeconds(-1),
+            "unused-session", null, CancellationToken.None);
+
+        var deleted = await store.DeleteExpiredAuxiliaryRecordsAsync(
+            now, batchSize: 1, CancellationToken.None);
+
+        Assert.AreEqual(1, deleted.LinkTransactionsDeleted);
+        Assert.AreEqual(1, deleted.LogoutReplaysDeleted);
+        Assert.AreEqual(2, deleted.TotalDeleted);
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expiredLink.TokenHash, CancellationToken.None));
+        Assert.IsNotNull(await store.ConsumeLinkTransactionAsync(
+            activeLink.TokenHash, CancellationToken.None));
+
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "active-replay", now.AddMinutes(5),
+            "unused-session", null, CancellationToken.None),
+            "An unexpired logout replay marker must remain present after cleanup.");
+    }
+
+    [TestMethod]
     public async Task BackchannelLogoutRevokesAndRejectsReplay()
     {
         using var rsa = RSA.Create(2048);
