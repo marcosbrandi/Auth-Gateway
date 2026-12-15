@@ -432,3 +432,7 @@ Together with the dispatched-crash test, the suite now covers safe takeover befo
 ### Issuer-success / commit-crash test correction
 
 CI #258 (run `49650952391`) passed build, BFF 25/25, Issuer 50/50 and 20/21 PostgreSQL tests. The new crash test observed the refresh commit waiting on a row lock and killed the BFF, but PostgreSQL could still complete the blocked statement after detecting the client disconnect; the replacement process consequently saw the committed ticket. The test now captures and explicitly terminates the blocked PostgreSQL backend while the lock is held, then verifies the dispatch marker survives before retry. This removes reliance on TCP disconnect timing. Exact-head CI is pending; #258 is not a successful validation.
+
+### Issuer-success / database-commit crash boundary — exact-head validation
+
+CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`: BFF **25/25**, PostgreSQL **21/21**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image. The new deterministic test holds the session row lock while the fake issuer returns a successful replacement refresh token, waits for the BFF commit UPDATE to block, kills the BFF and terminates the blocked PostgreSQL backend before releasing the lock. It verifies the dispatch marker survives and the replacement process retires the session without replaying the old refresh token. CI #258 was a failed earlier draft; #261 validates the corrected test.
