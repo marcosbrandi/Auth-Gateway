@@ -500,3 +500,13 @@ The PostgreSQL sample now registers the opt-in BFF readiness check and maps:
 The sample README instructs consumers to restrict readiness to internal/orchestrator probes and keep liveness separate to avoid restart loops during database outages.
 
 **Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`:** Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+## BFF readiness and observability — exact-head CI pending
+
+Added opt-in BFF session-store readiness registration. The EF probe verifies DB connectivity and the required `bff_sessions` table, treats an empty table as healthy, and hides provider exceptions behind generic status. The package does not map a health endpoint; the sample separates process-only liveness from DB-aware readiness, returns generic status and disables caching.
+
+Added `AuthGateway.Bff` ActivitySource/Meter, `bff.get_access_token` activity and `authgateway.bff.access_token.requests` counter. No sensitive dimensions are attached. Consumers own exporter configuration, sampling, retention, dashboards, alerts and health-route exposure.
+
+Added a PostgreSQL integration test using a unique schema to verify empty-table readiness and missing-table failure without exception disclosure. Added [BFF readiness and observability runbook](operations/bff-health-observability.md).
+
+CI #300 (run `49656188218`) passed on previous exact head `fec4efbce5a624a5b47384b674d020c3fbadab4b`: BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image build. This does not include the new dedicated readiness integration test and documentation commits. Exact current-head CI remains pending. PR #32 remains open/unmerged.
