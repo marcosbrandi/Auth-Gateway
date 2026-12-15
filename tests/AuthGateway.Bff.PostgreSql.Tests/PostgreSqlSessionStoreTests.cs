@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using AuthGateway.Bff;
@@ -189,6 +191,119 @@ public sealed class PostgreSqlSessionStoreTests
         Assert.IsFalse(await renewal.Content.ReadFromJsonAsync<bool>());
     }
 
+    [TestMethod]
+    public async Task DataProtectionKeyRingSupportsCrossProcessCertificateRollover()
+    {
+        var connectionString = GetConnectionString();
+        var repositoryRoot = FindRepositoryRoot();
+        var workerPath = Path.Combine(
+            repositoryRoot,
+            "tests",
+            "AuthGateway.Bff.PostgreSql.Worker",
+            "bin",
+            "Release",
+            "net11.0",
+            "AuthGateway.Bff.PostgreSql.Worker.dll");
+        Assert.IsTrue(File.Exists(workerPath), $"The worker executable was not built: {workerPath}");
+
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"bff-dp-rollover-{Guid.NewGuid():N}"));
+        var keyRingPath = Path.Combine(directory.FullName, "shared-key-ring");
+        Directory.CreateDirectory(keyRingPath);
+        const string certificatePassword = "test-only-dp-password";
+        var oldCertificatePath = Path.Combine(directory.FullName, "old-certificate.pfx");
+        var newCertificatePath = Path.Combine(directory.FullName, "new-certificate.pfx");
+
+        using (var oldCertificate = CreateDataProtectionCertificate("CN=AuthGateway BFF old test key"))
+        {
+            await File.WriteAllBytesAsync(
+                oldCertificatePath,
+                oldCertificate.Export(X509ContentType.Pfx, certificatePassword));
+        }
+
+        using (var newCertificate = CreateDataProtectionCertificate("CN=AuthGateway BFF new test key"))
+        {
+            await File.WriteAllBytesAsync(
+                newCertificatePath,
+                newCertificate.Export(X509ContentType.Pfx, certificatePassword));
+        }
+
+        var oldCertificateSettings = new DataProtectionWorkerSettings(
+            keyRingPath, oldCertificatePath, [], certificatePassword);
+        await using var workerA = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, oldCertificateSettings);
+
+        var oldProtectionResponse = await workerA.Client.PostAsJsonAsync(
+            "/data-protection/protect", new { value = "payload-protected-before-rollover" });
+        Assert.AreEqual(HttpStatusCode.OK, oldProtectionResponse.StatusCode);
+        var oldProtectedPayload = await oldProtectionResponse.Content.ReadFromJsonAsync<string>();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(oldProtectedPayload));
+
+        await workerA.DisposeAsync();
+
+        var rolloverSettings = new DataProtectionWorkerSettings(
+            keyRingPath, newCertificatePath, [oldCertificatePath], certificatePassword);
+        await using var workerB = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, rolloverSettings);
+
+        var oldPayloadResponse = await workerB.Client.PostAsJsonAsync(
+            "/data-protection/unprotect", new { value = oldProtectedPayload });
+        Assert.AreEqual(HttpStatusCode.OK, oldPayloadResponse.StatusCode);
+        Assert.AreEqual(
+            "payload-protected-before-rollover",
+            await oldPayloadResponse.Content.ReadFromJsonAsync<string>());
+
+        var rotation = await workerB.Client.PostAsync("/data-protection/rotate", content: null);
+        Assert.AreEqual(HttpStatusCode.OK, rotation.StatusCode);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(
+            await rotation.Content.ReadFromJsonAsync<string>()));
+
+        await workerB.DisposeAsync();
+
+        await using var workerC = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, rolloverSettings);
+        var newProtectionResponse = await workerC.Client.PostAsJsonAsync(
+            "/data-protection/protect", new { value = "payload-protected-after-rollover" });
+        Assert.AreEqual(HttpStatusCode.OK, newProtectionResponse.StatusCode);
+        var newProtectedPayload = await newProtectionResponse.Content.ReadFromJsonAsync<string>();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(newProtectedPayload));
+
+        var oldPayloadAfterRollover = await workerC.Client.PostAsJsonAsync(
+            "/data-protection/unprotect", new { value = oldProtectedPayload });
+        Assert.AreEqual(HttpStatusCode.OK, oldPayloadAfterRollover.StatusCode);
+        Assert.AreEqual(
+            "payload-protected-before-rollover",
+            await oldPayloadAfterRollover.Content.ReadFromJsonAsync<string>());
+
+        // A replica with only the new certificate can decrypt new keys, while
+        // the overlap replica above can decrypt both generations.
+        var newOnlySettings = new DataProtectionWorkerSettings(
+            keyRingPath, newCertificatePath, [], certificatePassword);
+        await using var workerD = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, newOnlySettings);
+
+        var newPayloadWithNewCertificate = await workerD.Client.PostAsJsonAsync(
+            "/data-protection/unprotect", new { value = newProtectedPayload });
+        Assert.AreEqual(HttpStatusCode.OK, newPayloadWithNewCertificate.StatusCode);
+        Assert.AreEqual(
+            "payload-protected-after-rollover",
+            await newPayloadWithNewCertificate.Content.ReadFromJsonAsync<string>());
+
+        var oldPayloadWithoutOldCertificate = await workerD.Client.PostAsJsonAsync(
+            "/data-protection/unprotect", new { value = oldProtectedPayload });
+        Assert.AreEqual(HttpStatusCode.BadRequest, oldPayloadWithoutOldCertificate.StatusCode);
+    }
+
+    private static X509Certificate2 CreateDataProtectionCertificate(string subject)
+    {
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest(
+            subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddMinutes(-5),
+            DateTimeOffset.UtcNow.AddDays(30));
+    }
+
     private static string GetConnectionString()
     {
         var connectionString =
@@ -239,6 +354,11 @@ public sealed class PostgreSqlSessionStoreTests
     }
 
     private sealed record LeaseResponse(long? FencingToken);
+    private sealed record DataProtectionWorkerSettings(
+        string KeyRingPath,
+        string EncryptionCertificatePath,
+        IReadOnlyList<string> DecryptionCertificatePaths,
+        string CertificatePassword);
 
     private sealed class WorkerProcess : IAsyncDisposable
     {
@@ -254,7 +374,10 @@ public sealed class PostgreSqlSessionStoreTests
         public HttpClient Client { get; }
 
         public static async Task<WorkerProcess> StartAsync(
-            string repositoryRoot, string workerPath, string connectionString)
+            string repositoryRoot,
+            string workerPath,
+            string connectionString,
+            DataProtectionWorkerSettings? dataProtection = null)
         {
             var port = ReserveLoopbackPort();
             var address = new Uri($"http://127.0.0.1:{port}");
@@ -269,6 +392,16 @@ public sealed class PostgreSqlSessionStoreTests
             startInfo.Environment["ASPNETCORE_URLS"] = address.ToString().TrimEnd('/');
             startInfo.Environment["AUTHGATEWAY_POSTGRES_TEST_CONNECTION"] = connectionString;
             startInfo.Environment["DOTNET_ENVIRONMENT"] = "Development";
+            if (dataProtection is not null)
+            {
+                startInfo.Environment["AUTHGATEWAY_TEST_DP_KEY_RING_PATH"] = dataProtection.KeyRingPath;
+                startInfo.Environment["AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH"] =
+                    dataProtection.EncryptionCertificatePath;
+                startInfo.Environment["AUTHGATEWAY_TEST_DP_DECRYPTION_CERT_PATHS"] =
+                    string.Join(Path.PathSeparator, dataProtection.DecryptionCertificatePaths);
+                startInfo.Environment["AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD"] =
+                    dataProtection.CertificatePassword;
+            }
 
             var process = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("Could not start the PostgreSQL worker process.");
