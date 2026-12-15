@@ -122,12 +122,27 @@ public interface IBffSessionStore
 /// In-memory store for tests and Development only. Registration outside
 /// Development fails closed at startup (durable store is mandatory, 10C).
 /// </summary>
-public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSessionStore
+/// <summary>
+/// Non-invasive readiness probe for the configured BFF session persistence.
+/// Implementations must not return or log connection details or session data.
+/// </summary>
+public interface IBffSessionStoreHealthProbe
+{
+    Task<bool> CheckHealthAsync(CancellationToken cancellationToken);
+}
+
+public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSessionStore, IBffSessionStoreHealthProbe
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, BffSessionRecord> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BffLinkTransactionRecord> _links = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateTimeOffset> _replays = new(StringComparer.Ordinal);
+
+    public Task<bool> CheckHealthAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(true);
+    }
 
     public Task StoreSessionAsync(BffSessionRecord record, CancellationToken cancellationToken)
     {
