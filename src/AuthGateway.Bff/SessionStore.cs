@@ -315,7 +315,8 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
         {
             if (_sessions.TryGetValue(handleHash, out var record) &&
                 record.RefreshLeaseOwner == owner &&
-                record.RefreshFencingToken == fencingToken)
+                record.RefreshFencingToken == fencingToken &&
+                record.RefreshLeaseDispatchStartedAt is null)
             {
                 record.RefreshLeaseOwner = null;
                 record.RefreshLeaseExpiresAt = null;
