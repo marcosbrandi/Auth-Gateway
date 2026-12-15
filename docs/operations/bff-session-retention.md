@@ -18,7 +18,21 @@ The adapter preserves:
 
 A stale pre-dispatch lease whose lease expiry is already at/before the cutoff may be cleaned because the durable dispatch marker proves the one-time token was not sent. Revoked sessions remain until their normal idle/absolute expiry; once expired, they may be purged if no ambiguous dispatch marker remains.
 
-The cleanup operation does not delete link transactions or logout replay records; those have separate expiry/lifecycle rules.
+Account-link transactions and Back-Channel Logout replay records have a separate bounded cleanup operation. It deletes at most the requested batch size from each table per call and rechecks expiry in the DELETE statement. Expired replay-key reuse during a new Back-Channel Logout delivery removes only the expired row for that exact replay key; the request path no longer sweeps the entire replay table.
+
+```csharp
+var auxiliary = await sessionStore.DeleteExpiredAuxiliaryRecordsAsync(
+    timeProvider.GetUtcNow(), batchSize: 100, cancellationToken);
+
+while (auxiliary.TotalDeleted > 0)
+{
+    // Apply consumer-specific pacing/metrics between bounded passes.
+    auxiliary = await sessionStore.DeleteExpiredAuxiliaryRecordsAsync(
+        timeProvider.GetUtcNow(), batchSize: 100, cancellationToken);
+}
+```
+
+Each call returns separate link-transaction and logout-replay deletion counts. Consumers own cadence, retention policy, pacing and alerting. The package does not start a worker or scheduler.
 
 ## Bounded execution
 
@@ -54,6 +68,7 @@ The PostgreSQL integration suite verifies:
 - retention of incomplete future lease metadata;
 - retention of unexpired sessions;
 - eventual purge of expired revoked sessions;
-- invalid batch-size rejection.
+- invalid batch-size rejection;
+- bounded cleanup of expired account-link transactions and logout replay records, preserving unexpired records.
 
 The adapter does not choose retention durations, schedule execution, expose metrics, or claim a production cleanup SLA. Consumers must choose those operational policies and validate them against their legal, security and recovery requirements.
