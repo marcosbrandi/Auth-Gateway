@@ -1,6 +1,8 @@
 using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -46,7 +48,8 @@ public sealed class PostgreSqlReadinessTests
                 var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
                 await using (var db = await factory.CreateDbContextAsync())
                 {
-                    await db.Database.EnsureCreatedAsync();
+                    await db.Database.OpenConnectionAsync();
+                    await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
                     Assert.AreEqual(0, await db.Sessions.CountAsync(),
                         "The isolated readiness schema must start with an empty session table.");
                 }
