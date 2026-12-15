@@ -464,3 +464,11 @@ Implemented: same-origin OIDC token endpoint validation; reuse of the managed OI
 CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`: BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, locked restore/Release build, Markdown-link validation and issuer Docker image.
 
 Residual findings: expired logout replay rows are purged with an unbounded delete during each BCL request; expired account-link transactions have no cleanup path; anonymous BCL endpoint has no package-provided rate limit. Consumer-owned endpoint exposure/rate limiting and broader deployment/security review remain open. Next focused task is bounded explicit cleanup for expired link/replay rows.
+
+## Bounded auxiliary record cleanup — implementation pending exact-head CI
+
+Added explicit bounded cleanup for expired account-link transactions and Back-Channel Logout replay rows through `DeleteExpiredAuxiliaryRecordsAsync`. Each table is independently capped at 1–500 records per call, uses stable ordering and rechecks expiry in the delete statement. The EF model already indexes both expiry columns. The BCL request path no longer globally sweeps expired replay rows; it only removes a previous expired row for the exact replay key being processed.
+
+Added PostgreSQL integration coverage for bounded per-table batches and preservation of unexpired records. Updated the [session retention runbook](operations/bff-session-retention.md) and [partial BFF security review](../security/bff-security-review-2026-12-15.md). The previous residual findings for replay-table sweep and abandoned link transaction cleanup are addressed in code; consumer-owned BCL rate limiting remains open.
+
+CI #270 predates this implementation. Exact current-head CI is pending; PR #32 remains open/unmerged.
