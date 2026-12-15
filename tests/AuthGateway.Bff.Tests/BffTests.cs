@@ -227,6 +227,9 @@ public sealed class BffTests
         public Task<int> DeleteExpiredSessionsAsync(DateTimeOffset now, int batchSize,
             CancellationToken cancellationToken) =>
             inner.DeleteExpiredSessionsAsync(now, batchSize, cancellationToken);
+        public Task<BffExpiredAuxiliaryCleanupResult> DeleteExpiredAuxiliaryRecordsAsync(
+            DateTimeOffset now, int batchSize, CancellationToken cancellationToken) =>
+            inner.DeleteExpiredAuxiliaryRecordsAsync(now, batchSize, cancellationToken);
         public Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken) =>
             inner.RemoveSessionAsync(handleHash, cancellationToken);
         public Task<bool> MarkRefreshDispatchStartedAsync(string handleHash, string owner, long fencingToken,
