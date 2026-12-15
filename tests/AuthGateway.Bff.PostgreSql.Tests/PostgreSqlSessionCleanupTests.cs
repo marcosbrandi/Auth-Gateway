@@ -30,38 +30,38 @@ public sealed class PostgreSqlSessionCleanupTests
 
         var store = provider.GetRequiredService<IBffSessionStore>();
         var now = DateTimeOffset.UtcNow;
-        var expiredIdle = CreateSession("cleanup-expired-idle", now);
+        var expiredIdle = CreateSession($"cleanup-expired-idle-{Guid.NewGuid():N}", now);
         expiredIdle.IdleExpiresAt = now.AddMinutes(-10);
 
-        var expiredAbsolute = CreateSession("cleanup-expired-absolute", now);
+        var expiredAbsolute = CreateSession($"cleanup-expired-absolute-{Guid.NewGuid():N}", now);
         // Deliberately inconsistent timestamps prove absolute expiry is an
         // independent deletion condition rather than relying on idle expiry.
         expiredAbsolute.IdleExpiresAt = now.AddMinutes(10);
         expiredAbsolute.AbsoluteExpiresAt = now.AddMinutes(-1);
 
-        var expiredPreDispatchLease = CreateSession("cleanup-expired-pre-dispatch", now);
+        var expiredPreDispatchLease = CreateSession($"cleanup-expired-pre-dispatch-{Guid.NewGuid():N}", now);
         expiredPreDispatchLease.IdleExpiresAt = now.AddMinutes(-5);
         expiredPreDispatchLease.RefreshLeaseOwner = "stale-worker";
         expiredPreDispatchLease.RefreshLeaseExpiresAt = now.AddMinutes(-1);
 
-        var expiredRevoked = CreateSession("cleanup-expired-revoked", now);
+        var expiredRevoked = CreateSession($"cleanup-expired-revoked-{Guid.NewGuid():N}", now);
         expiredRevoked.IdleExpiresAt = now.AddMinutes(-4);
         expiredRevoked.Revoked = true;
 
-        var active = CreateSession("cleanup-active", now);
+        var active = CreateSession($"cleanup-active-{Guid.NewGuid():N}", now);
 
-        var expiredWithLiveLease = CreateSession("cleanup-live-lease", now);
+        var expiredWithLiveLease = CreateSession($"cleanup-live-lease-{Guid.NewGuid():N}", now);
         expiredWithLiveLease.IdleExpiresAt = now.AddMinutes(-3);
         expiredWithLiveLease.RefreshLeaseOwner = "active-worker";
         expiredWithLiveLease.RefreshLeaseExpiresAt = now.AddMinutes(1);
 
-        var expiredWithAmbiguousDispatch = CreateSession("cleanup-dispatched", now);
+        var expiredWithAmbiguousDispatch = CreateSession($"cleanup-dispatched-{Guid.NewGuid():N}", now);
         expiredWithAmbiguousDispatch.IdleExpiresAt = now.AddMinutes(-2);
         expiredWithAmbiguousDispatch.RefreshLeaseOwner = "crashed-worker";
         expiredWithAmbiguousDispatch.RefreshLeaseExpiresAt = now.AddMinutes(-1);
         expiredWithAmbiguousDispatch.RefreshLeaseDispatchStartedAt = now.AddMinutes(-2);
 
-        var expiredWithOrphanFutureLease = CreateSession("cleanup-orphan-future-lease", now);
+        var expiredWithOrphanFutureLease = CreateSession($"cleanup-orphan-future-lease-{Guid.NewGuid():N}", now);
         expiredWithOrphanFutureLease.IdleExpiresAt = now.AddMinutes(-2);
         expiredWithOrphanFutureLease.RefreshLeaseExpiresAt = now.AddMinutes(1);
 
