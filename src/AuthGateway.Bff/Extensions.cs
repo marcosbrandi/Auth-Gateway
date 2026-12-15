@@ -85,6 +85,22 @@ public static class AuthGatewayBffExtensions
         return services;
     }
 
+    internal static HttpMessageHandler CreateBackchannelHandler(HttpMessageHandler? configuredHandler)
+    {
+        var handler = configuredHandler ?? new HttpClientHandler();
+        switch (handler)
+        {
+            case HttpClientHandler httpClientHandler:
+                httpClientHandler.AllowAutoRedirect = false;
+                break;
+            case SocketsHttpHandler socketsHttpHandler:
+                socketsHttpHandler.AllowAutoRedirect = false;
+                break;
+        }
+
+        return handler;
+    }
+
     internal sealed record BffStoreMarker(bool IsDurable);
 
     /// <summary>
@@ -201,12 +217,13 @@ public static class AuthGatewayBffExtensions
                     NameClaimType = "name",
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
-                if (options.BackchannelHttpHandler is not null)
-                {
-                    oidc.BackchannelHttpHandler = options.BackchannelHttpHandler;
-                    oidc.Backchannel = new HttpClient(
-                        options.BackchannelHttpHandler, disposeHandler: false);
-                }
+                // A refresh request carries both a one-time refresh token and
+                // the confidential-client secret. Never let the default HTTP
+                // handler forward that POST body through an automatic redirect.
+                var backchannelHandler = CreateBackchannelHandler(options.BackchannelHttpHandler);
+                oidc.BackchannelHttpHandler = backchannelHandler;
+                oidc.Backchannel = new HttpClient(
+                    backchannelHandler, disposeHandler: false);
 
                 oidc.CorrelationCookie.HttpOnly = true;
                 oidc.CorrelationCookie.SameSite = SameSiteMode.Lax;
