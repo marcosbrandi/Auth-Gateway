@@ -284,3 +284,11 @@ CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF
 - CI success is not production acceptance. PostgreSQL/two-process concurrency and crash-boundary validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. SQLite sample tests do not validate an arbitrary consumer's production database provider.
 - The subsequent memory-only commit `4a5d1816c551887fa068730b9b784c3b07e09781` records this exact-head evidence in `PROJECT_MEMORY.md`; this status update follows on the same branch. PR #27 remains open with an older competing memory snapshot and must be reconciled before either documentation branch is merged.
 - No merge, package publication, deployment or RockPedia adoption is included.
+
+## PostgreSQL integration-test foundation — in progress (2026-12-15)
+
+Added a dedicated `AuthGateway.Bff.PostgreSql.Tests` project to the solution. It uses the Npgsql EF Core 11 provider only in tests, leaving the reusable BFF EF adapter provider-agnostic. The initial acceptance test covers PostgreSQL persistence round-trip, independent service-provider visibility, atomic competing refresh leases, refresh commit, and logout revocation/idempotency.
+
+CI now provisions a disposable PostgreSQL 17 service for the suite. The package lock file is being bootstrapped through CI and must be committed before removing the temporary lock-generation step.
+
+**Evidence boundary:** this first slice uses two independent service providers in one process, not two OS processes. It is not evidence of multi-process/restart behavior or production readiness. Exact-head CI is pending; no local .NET/Docker runtime was available for execution. Crash-boundary, issuer refresh single-flight, Data Protection key sharing/rotation/restore, cleanup, and monitoring remain open.
