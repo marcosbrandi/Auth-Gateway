@@ -1206,7 +1206,7 @@ public sealed class BffTests
         };
         await store.StoreLinkTransactionAsync(expired, CancellationToken.None);
 
-        time.Advance(TimeSpan.FromSeconds(2));
+        time.UtcNow = now.AddSeconds(2);
 
         Assert.IsNull(await store.ConsumeLinkTransactionAsync(
             expired.TokenHash, CancellationToken.None));
