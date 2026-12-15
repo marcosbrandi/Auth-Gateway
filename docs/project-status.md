@@ -270,3 +270,5 @@ Regression coverage added for stale pre-lease tickets, refreshed ID Token subjec
 CI #110 (`49451467012`) on PR #26 head `b6be39b66f52cb8f617b32ec4dcc03b2d7b606b3` failed during compilation: the new `azp` helper treated `JsonWebToken.GetClaim` as a string rather than a `Claim`. The implementation now reads the claim's `.Value` in commit `c161aa21b3f994c2564c242a337df0217773b310`; exact-head CI must be rerun before validation can be claimed.
 
 CI #113 (`49451654044`) compiled the BFF production projects and sample, but the test project failed to compile due to over-escaped JSON in the new JWT helper. The test payload was corrected in commit `d7848540413427689d32c1385fe6bbac76985b8e`. Markdown-link validation passed; exact-head .NET tests and Docker validation are still pending.
+
+CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF tests passed. Two new BFF tests exposed an absent-`azp` lookup exception and a test-only decorator enumeration issue. Both were corrected in commits `8694ece040a8d77294863839a2b5083624e87942` and `339690e5fda8f10144d98893037267d24f0eb467`; exact-head CI remains pending.
