@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -543,50 +544,78 @@ public sealed class BffTests
             Path.Combine(Path.GetTempPath(), $"bff-test-{Guid.NewGuid():N}"));
         var keyRing = Path.Combine(directory.FullName, "keys");
         var testStartedAt = DateTimeOffset.UtcNow;
-        void RegisterStore(IServiceCollection services) =>
-            services.AddAuthGatewayBffEntityFrameworkCore(
-                options => options.UseNpgsql(PostgreSqlConnectionString));
-
-        var hooks = new TestHooks();
-        var (app1, consumer1, jar1) = await CreateConsumerAsync(
-            hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
-            keyRingPath: keyRing);
-        var factory1 = app1.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
-        await using (var db = await factory1.CreateDbContextAsync())
+        var schema = "bff_restart_" + Guid.NewGuid().ToString("N");
+        var connection = new NpgsqlConnectionStringBuilder(PostgreSqlConnectionString)
         {
-            await db.Database.EnsureCreatedAsync();
+            SearchPath = schema,
+            ApplicationName = "bff-restart-" + Guid.NewGuid().ToString("N")
+        };
+
+        await using (var admin = new NpgsqlConnection(PostgreSqlConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var createSchema = new NpgsqlCommand(
+                $"CREATE SCHEMA \\"{schema}\\"", admin);
+            await createSchema.ExecuteNonQueryAsync();
         }
 
-        await BrowseAsync(consumer1, issuer, ConsumerBase + "/bff/login");
-        var cookie = jar1.Cookies["authgateway-bff.session"];
-        await app1.StopAsync();
-        await app1.DisposeAsync();
+        try
+        {
+            void RegisterStore(IServiceCollection services) =>
+                services.AddAuthGatewayBffEntityFrameworkCore(
+                    options => options.UseNpgsql(connection.ConnectionString));
 
-        // Second host, same database + key ring: the session is still there.
-        var (app2, consumer2, jar2) = await CreateConsumerAsync(
-            hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
-            keyRingPath: keyRing);
-        await using var _ = app2;
-        jar2.Cookies["authgateway-bff.session"] = cookie;
-        var session = JsonDocument.Parse(
-            await consumer2.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
-        Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
-        Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
+            var hooks = new TestHooks();
+            var (app1, consumer1, jar1) = await CreateConsumerAsync(
+                hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
+                keyRingPath: keyRing);
+            var factory1 = app1.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+            await using (var db = await factory1.CreateDbContextAsync())
+            {
+                await db.Database.OpenConnectionAsync();
+                await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+            }
 
-        // Payload at rest is protected: the database stores encrypted bytes,
-        // not a plaintext JWT. The query is scoped to this test's newly-created session.
-        var factory2 = app2.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
-        await using var verificationDb = await factory2.CreateDbContextAsync();
-        var persistedSessions = await verificationDb.Sessions.AsNoTracking()
-            .Where(session => session.LocalUserId == "local-user-1" &&
-                              session.CreatedAt >= testStartedAt.AddSeconds(-1))
-            .ToListAsync();
-        Assert.IsTrue(persistedSessions.Count > 0,
-            "The session must be persisted by the PostgreSQL provider.");
-        Assert.IsTrue(persistedSessions.All(session =>
-                !Encoding.ASCII.GetString(session.ProtectedPayload)
-                    .Contains("eyJ", StringComparison.Ordinal)),
-            "The persisted session payload must not contain a plaintext JWT.");
+            await BrowseAsync(consumer1, issuer, ConsumerBase + "/bff/login");
+            var cookie = jar1.Cookies["authgateway-bff.session"];
+            await app1.StopAsync();
+            await app1.DisposeAsync();
+
+            // Second host, same isolated schema + key ring: the session is still there.
+            var (app2, consumer2, jar2) = await CreateConsumerAsync(
+                hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
+                keyRingPath: keyRing);
+            await using var _ = app2;
+            jar2.Cookies["authgateway-bff.session"] = cookie;
+            var session = JsonDocument.Parse(
+                await consumer2.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+            Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
+            Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
+
+            // Payload at rest is protected: the database stores encrypted bytes,
+            // not a plaintext JWT. The query is scoped to this test's newly-created session.
+            var factory2 = app2.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+            await using var verificationDb = await factory2.CreateDbContextAsync();
+            var persistedSessions = await verificationDb.Sessions.AsNoTracking()
+                .Where(session => session.LocalUserId == "local-user-1" &&
+                                  session.CreatedAt >= testStartedAt.AddSeconds(-1))
+                .ToListAsync();
+            Assert.IsTrue(persistedSessions.Count > 0,
+                "The session must be persisted by the PostgreSQL provider.");
+            Assert.IsTrue(persistedSessions.All(session =>
+                    !Encoding.ASCII.GetString(session.ProtectedPayload)
+                        .Contains("eyJ", StringComparison.Ordinal)),
+                "The persisted session payload must not contain a plaintext JWT.");
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var admin = new NpgsqlConnection(PostgreSqlConnectionString);
+            await admin.OpenAsync();
+            await using var dropSchema = new NpgsqlCommand(
+                $"DROP SCHEMA IF EXISTS \\"{schema}\\" CASCADE", admin);
+            await dropSchema.ExecuteNonQueryAsync();
+        }
     }
 
     [TestMethod]
