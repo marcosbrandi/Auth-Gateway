@@ -139,6 +139,98 @@ public sealed class BffTests
         }
     }
 
+    private sealed class RefreshTokenCaptureHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public string? PresentedRefreshToken { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null
+                ? string.Empty
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (request.RequestUri?.AbsolutePath.EndsWith("/connect/token", StringComparison.Ordinal) == true &&
+                body.Contains("grant_type=refresh_token", StringComparison.Ordinal))
+            {
+                PresentedRefreshToken = System.Web.HttpUtility.ParseQueryString(body)["refresh_token"];
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """{"access_token":"fresh-access-token","expires_in":300}""",
+                        Encoding.UTF8, "application/json")
+                };
+            }
+
+            return await base.SendAsync(request, cancellationToken);
+        }
+    }
+
+    private sealed class RefreshTokenSwapStore(
+        InMemoryBffSessionStore inner,
+        IDataProtectionProvider dataProtection) : IBffSessionStore
+    {
+        private readonly IDataProtector _protector =
+            dataProtection.CreateProtector("AuthGateway.Bff.SessionPayload.v1");
+
+        public async Task<long?> TryAcquireRefreshLeaseAsync(
+            string handleHash, string owner, DateTimeOffset expiresAt,
+            CancellationToken cancellationToken)
+        {
+            // Simulate the first concurrent request having committed a rotated
+            // refresh token after this request authenticated its stale cookie
+            // ticket but before it acquired the lease.
+            var record = await inner.RetrieveSessionAsync(handleHash, cancellationToken);
+            if (record is not null)
+            {
+                var ticket = TicketSerializer.Default.Deserialize(
+                    _protector.Unprotect(record.ProtectedPayload))!;
+                var tokens = ticket.Properties.GetTokens().ToList();
+                tokens.RemoveAll(t => t.Name == "refresh_token");
+                tokens.Add(new AuthenticationToken
+                {
+                    Name = "refresh_token",
+                    Value = "already-rotated-refresh-token"
+                });
+                ticket.Properties.StoreTokens(tokens);
+                await inner.RenewSessionAsync(
+                    handleHash,
+                    _protector.Protect(TicketSerializer.Default.Serialize(ticket)),
+                    record.LastUsedAt, record.IdleExpiresAt, cancellationToken);
+            }
+
+            return await inner.TryAcquireRefreshLeaseAsync(
+                handleHash, owner, expiresAt, cancellationToken);
+        }
+
+        public Task StoreSessionAsync(BffSessionRecord record, CancellationToken cancellationToken) =>
+            inner.StoreSessionAsync(record, cancellationToken);
+        public Task<BffSessionRecord?> RetrieveSessionAsync(string handleHash, CancellationToken cancellationToken) =>
+            inner.RetrieveSessionAsync(handleHash, cancellationToken);
+        public Task<bool> RenewSessionAsync(string handleHash, byte[] protectedPayload,
+            DateTimeOffset lastUsedAt, DateTimeOffset idleExpiresAt, CancellationToken cancellationToken) =>
+            inner.RenewSessionAsync(handleHash, protectedPayload, lastUsedAt, idleExpiresAt, cancellationToken);
+        public Task<bool> TouchSessionAsync(string handleHash, DateTimeOffset lastUsedAt,
+            DateTimeOffset idleExpiresAt, CancellationToken cancellationToken) =>
+            inner.TouchSessionAsync(handleHash, lastUsedAt, idleExpiresAt, cancellationToken);
+        public Task<bool> ProcessBackchannelLogoutAsync(string issuer, string clientId, string tokenId,
+            DateTimeOffset replayExpiresAt, string sessionId, string? subject, CancellationToken cancellationToken) =>
+            inner.ProcessBackchannelLogoutAsync(issuer, clientId, tokenId, replayExpiresAt,
+                sessionId, subject, cancellationToken);
+        public Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken) =>
+            inner.RemoveSessionAsync(handleHash, cancellationToken);
+        public Task<bool> CommitRefreshAsync(string handleHash, string owner, long fencingToken,
+            byte[] protectedPayload, CancellationToken cancellationToken) =>
+            inner.CommitRefreshAsync(handleHash, owner, fencingToken, protectedPayload, cancellationToken);
+        public Task ReleaseRefreshLeaseAsync(string handleHash, string owner, long fencingToken,
+            CancellationToken cancellationToken) =>
+            inner.ReleaseRefreshLeaseAsync(handleHash, owner, fencingToken, cancellationToken);
+        public Task StoreLinkTransactionAsync(BffLinkTransactionRecord record, CancellationToken cancellationToken) =>
+            inner.StoreLinkTransactionAsync(record, cancellationToken);
+        public Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(string tokenHash,
+            CancellationToken cancellationToken) =>
+            inner.ConsumeLinkTransactionAsync(tokenHash, cancellationToken);
+    }
+
     private sealed class RefreshCancellationHandler(HttpMessageHandler inner)
         : DelegatingHandler(inner)
     {
@@ -461,6 +553,52 @@ public sealed class BffTests
         // Payload at rest is protected: no JWT plaintext in the database file.
         var bytes = await File.ReadAllBytesAsync(database);
         Assert.IsFalse(Encoding.ASCII.GetString(bytes).Contains("eyJ", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task RefreshReloadsPersistedRotatedTokenAfterAcquiringLease()
+    {
+        using var issuerFactory = CreateIssuerFactory();
+        var issuer = IssuerClient(issuerFactory);
+        var handler = new RefreshTokenCaptureHandler(issuerFactory.Server.CreateHandler());
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services =>
+            {
+                services.AddAuthGatewayBffInMemoryStore();
+                services.AddSingleton<IBffSessionStore>(provider =>
+                    new RefreshTokenSwapStore(
+                        provider.GetRequiredService<InMemoryBffSessionStore>(),
+                        provider.GetRequiredService<IDataProtectionProvider>()));
+            },
+            offline: true);
+        await using var appScope = app;
+
+        await BrowseAsync(consumer, issuer, ConsumerBase + "/bff/login");
+        Assert.IsTrue((await consumer.GetStringAsync(ConsumerBase + "/access-token")).Length > 20);
+
+        var store = app.Services.GetRequiredService<IBffSessionStore>();
+        var protector = app.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("AuthGateway.Bff.SessionPayload.v1");
+        var record = await SingleSessionAsync(store);
+        var ticket = TicketSerializer.Default.Deserialize(
+            protector.Unprotect(record.ProtectedPayload))!;
+        var tokens = ticket.Properties.GetTokens().ToList();
+        tokens.RemoveAll(t => t.Name == "expires_at");
+        tokens.Add(new AuthenticationToken
+        {
+            Name = "expires_at",
+            Value = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("o")
+        });
+        ticket.Properties.StoreTokens(tokens);
+        Assert.IsTrue(await store.RenewSessionAsync(
+            record.HandleHash,
+            protector.Protect(TicketSerializer.Default.Serialize(ticket)),
+            DateTimeOffset.UtcNow, record.IdleExpiresAt, CancellationToken.None));
+
+        var refreshed = await consumer.GetStringAsync(ConsumerBase + "/access-token");
+        Assert.AreEqual("fresh-access-token", refreshed);
+        Assert.AreEqual("already-rotated-refresh-token", handler.PresentedRefreshToken);
     }
 
     [TestMethod]
