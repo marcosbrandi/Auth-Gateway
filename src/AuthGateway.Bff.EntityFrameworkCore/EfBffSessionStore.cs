@@ -44,6 +44,7 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.IdleExpiresAt).HasConversion(UtcTicksConverter);
             entity.Property(e => e.AbsoluteExpiresAt).HasConversion(UtcTicksConverter);
             entity.Property(e => e.RefreshLeaseExpiresAt).HasConversion(NullableUtcTicksConverter);
+            entity.Property(e => e.RefreshLeaseDispatchStartedAt).HasConversion(NullableUtcTicksConverter);
             entity.HasIndex(e => e.SessionId);
             entity.HasIndex(e => new { e.Issuer, e.Subject });
         });
@@ -86,6 +87,7 @@ public sealed class BffSessionEntity
     public bool Revoked { get; set; }
     public string? RefreshLeaseOwner { get; set; }
     public DateTimeOffset? RefreshLeaseExpiresAt { get; set; }
+    public DateTimeOffset? RefreshLeaseDispatchStartedAt { get; set; }
     public long RefreshFencingToken { get; set; }
 }
 
@@ -211,6 +213,7 @@ internal sealed class EfBffSessionStore(
                 .SetProperty(e => e.Revoked, true)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, (DateTimeOffset?)null)
                 .SetProperty(e => e.RefreshFencingToken, e => e.RefreshFencingToken + 1),
                 cancellationToken);
         if (expiredLease == 1)
@@ -238,6 +241,25 @@ internal sealed class EfBffSessionStore(
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<bool> MarkRefreshDispatchStartedAsync(
+        string handleHash, string owner, long fencingToken,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var updated = await db.Sessions
+            .Where(e => e.HandleHash == handleHash && !e.Revoked &&
+                        e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
+                        e.RefreshLeaseOwner == owner &&
+                        e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseExpiresAt > now &&
+                        e.RefreshLeaseDispatchStartedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, now),
+                cancellationToken);
+        return updated == 1;
+    }
+
     public async Task<bool> CommitRefreshAsync(
         string handleHash, string owner, long fencingToken, byte[] protectedPayload,
         CancellationToken cancellationToken)
@@ -253,7 +275,8 @@ internal sealed class EfBffSessionStore(
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.ProtectedPayload, protectedPayload)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
-                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null),
+                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, (DateTimeOffset?)null),
                 cancellationToken);
         return updated == 1;
     }
@@ -387,6 +410,7 @@ internal sealed class EfBffSessionStore(
         Revoked = record.Revoked,
         RefreshLeaseOwner = record.RefreshLeaseOwner,
         RefreshLeaseExpiresAt = record.RefreshLeaseExpiresAt,
+        RefreshLeaseDispatchStartedAt = record.RefreshLeaseDispatchStartedAt,
         RefreshFencingToken = record.RefreshFencingToken
     };
 
@@ -406,6 +430,7 @@ internal sealed class EfBffSessionStore(
         Revoked = entity.Revoked,
         RefreshLeaseOwner = entity.RefreshLeaseOwner,
         RefreshLeaseExpiresAt = entity.RefreshLeaseExpiresAt,
+        RefreshLeaseDispatchStartedAt = entity.RefreshLeaseDispatchStartedAt,
         RefreshFencingToken = entity.RefreshFencingToken
     };
 }
