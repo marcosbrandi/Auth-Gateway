@@ -378,3 +378,13 @@ A test failure caused by a stale pooled Npgsql connection after database recreat
 The [BFF backup and restore runbook](operations/bff-backup-restore.md) requires all BFF writers to be quiesced during capture, treats PostgreSQL and the key ring as one recovery unit, and documents checksum validation plus the separate private-certificate-key dependency. This is an offline operational baseline; no distributed online snapshot coordinator is implemented.
 
 PR #32 remains open and unmerged. Retention/cleanup, monitoring/readiness, restore drills/recovery objectives and broader security review remain production gates. No production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+## BFF bounded expired-session cleanup — implementation pending exact-head CI (2026-12-15)
+
+PR #32 now includes an explicit bounded cleanup operation on `IBffSessionStore`, implemented by the in-memory and EF Core stores. Each invocation deletes at most 500 eligible sessions. Eligibility is idle expiry OR absolute expiry at/before the supplied cutoff. The EF implementation rechecks eligibility in the DELETE statement after selecting an ordered candidate batch.
+
+Live refresh leases, ambiguous dispatched refreshes and incomplete lease state are preserved. Expired pre-dispatch leases can be removed after lease expiry. Revoked sessions remain until their normal expiry. EF indexes were added for both expiry columns; consumers own schema/index migrations.
+
+Added PostgreSQL integration coverage for batch limits, idle/absolute expiry, lease/dispatch preservation, active sessions, revoked-session expiry and invalid batch sizes. Added [BFF session retention and cleanup runbook](operations/bff-session-retention.md). Cleanup is caller-driven: the package does not add a hosted worker or scheduler. Consumers own cadence, retention duration, pacing, monitoring and alerting.
+
+CI #220 (run `49644105887`) passed on the previous exact PR #32 head `fa8092ce53a58e0a9d5d3a9785b48acee36fda13`; it does not validate the cleanup commits. Exact-head CI for the current branch is pending. PR #32 remains open/unmerged; no production migration, NuGet publication, deployment or RockPedia adoption is included.
