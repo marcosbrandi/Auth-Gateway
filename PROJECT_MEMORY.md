@@ -558,3 +558,5 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Added `docs/operations/bff-session-retention.md` and updated `docs/architecture/bff-durable-session-store.md`. Cleanup is explicit; no hosted worker, timer or scheduler is added to the package. Consumers own cleanup cadence, retention duration, pacing, monitoring and alerting.
 - The code/doc commits are on the PR #32 branch. Exact current head and CI must be re-fetched after all updates; do not infer validation from CI #220 because it predates this feature.
 - No merge, production migration, NuGet publication, deployment or RockPedia adoption is included. RockPedia's current memory was consulted; its integration state and contracts are unchanged.
+
+- Exact-head CI #227 (run `49645938432`) exposed a compile-time MSTest API mismatch in the new cleanup validation (`ThrowsExceptionAsync` is unavailable in the repository's MSTest version). Corrected both assertions to `ThrowsExactlyAsync` in commit `8b31522eb45ff46b5c16471aab47f30339007a2e`. A new exact-head CI run is required; the cleanup feature is not yet validated.
