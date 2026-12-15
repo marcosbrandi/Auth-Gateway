@@ -42,7 +42,7 @@ The anonymous receiver:
 ## Residual findings and follow-up
 
 1. **Custom backchannel handlers are consumer-owned.** A custom handler type other than HttpClientHandler or SocketsHttpHandler must not automatically follow redirects; the package cannot introspect arbitrary custom transport behavior. Consumers must preserve the no-redirect contract because refresh POST bodies contain a one-time refresh token and confidential-client secret.
-2. **Back-Channel Logout endpoint rate limiting is consumer-owned.** The package maps an anonymous protocol endpoint but does not impose a host-specific rate-limit policy or network ACL. Consumers must restrict exposure and configure rate limiting at the host/proxy boundary.
+2. **Back-Channel Logout endpoint rate limiting is consumer-owned.** The package exposes a route convention hook; the sample demonstrates a 30/minute per-source-IP policy with HTTP 429. Production consumers must tune the policy and restrict network exposure. Behind a reverse proxy, trust only explicitly configured forwarded-header proxies/networks.
 3. **Production operational controls remain consumer-owned:** secret/certificate provisioning and rotation, database/schema migrations, backup/restore drills and objectives, endpoint exposure, telemetry exporters/retention, dashboards/alerts, cleanup scheduling and restore of the certificate private key.
 4. **Broader review remains outstanding:** real deployment configuration, reverse-proxy/TLS and security headers, threat modeling, dependency/vulnerability review, independent penetration testing and any additional issuer-side durable logout delivery work.
 
@@ -50,14 +50,14 @@ The previously identified unbounded replay-row sweep and missing expired-link cl
 
 ## Validation evidence
 
-Exact-head CI #289 (run 49654167185) passed on 0251cc3823559b41017c044f1380974fc5817703:
-- BFF tests: **30/30**;
+Exact-head CI #296 (run 49655285842) passed on 263cce9535dd8d3fcaa9d155f158832c34d64520:
+- BFF tests: **31/31**;
 - PostgreSQL integration tests: **22/22**;
 - Issuer tests: **50/50**;
 - locked restore and Release build;
 - Markdown-link validation;
 - issuer Docker image build.
 
-The tests cover cross-origin token endpoint rejection, ambiguous authority rejection, redirect prevention, oversized/duplicate/malformed Back-Channel Logout input, bounded auxiliary cleanup and expired-record retention. CI evidence validates the reviewed code paths, not the residual operational findings above.
+The tests cover cross-origin token endpoint rejection, ambiguous authority rejection, redirect prevention, oversized/duplicate/malformed Back-Channel Logout input, bounded auxiliary cleanup and expired-record retention. The sample rate-limit convention hook is also covered. CI evidence validates the reviewed code paths, not the residual operational findings above.
 
 PR #32 remains open and unmerged. No NuGet publication, deployment, production migration or RockPedia adoption is included.
