@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,17 @@ builder.Services.AddAuthGatewayBffHooks<SampleIdentityStore>(ServiceLifetime.Sin
 builder.Services.AddAuthGatewayBffEntityFrameworkCore(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("BffSessions")
         ?? "Data Source=authgateway-bff-sample.db"));
+
+using var keyEncryptionCertificate = builder.Environment.IsDevelopment()
+    ? null
+    : X509CertificateLoader.LoadPkcs12FromFile(
+        builder.Configuration["AuthGateway:DataProtectionCertificatePath"]
+            ?? throw new InvalidOperationException(
+                "AuthGateway:DataProtectionCertificatePath is required outside Development."),
+        builder.Configuration["AuthGateway:DataProtectionCertificatePassword"]
+            ?? throw new InvalidOperationException(
+                "AuthGateway:DataProtectionCertificatePassword is required outside Development."));
+
 builder.AddAuthGatewayBff(new AuthGatewayBffOptions
 {
     Authority = builder.Configuration["AuthGateway:Authority"] ?? "https://localhost:7001",
@@ -21,7 +33,8 @@ builder.AddAuthGatewayBff(new AuthGatewayBffOptions
     CookieName = builder.Environment.IsDevelopment()
         ? "authgateway-bff.session"
         : "__Host-authgateway.session",
-    DataProtectionKeyRingPath = builder.Configuration["AuthGateway:DataProtectionKeyRingPath"]
+    DataProtectionKeyRingPath = builder.Configuration["AuthGateway:DataProtectionKeyRingPath"],
+    DataProtectionKeyEncryptionCertificate = keyEncryptionCertificate
 });
 
 var app = builder.Build();
