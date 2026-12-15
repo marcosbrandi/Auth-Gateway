@@ -145,10 +145,13 @@ internal sealed class EfBffSessionStoreHealthProbe(
             return false;
         }
 
-        return await db.Sessions.AsNoTracking()
+        // Execute the query to prove the table is present, but do not
+        // interpret an empty session table as an unhealthy store.
+        _ = await db.Sessions.AsNoTracking()
             .Select(session => session.HandleHash)
             .Take(1)
             .AnyAsync(cancellationToken);
+        return true;
     }
 }
 
