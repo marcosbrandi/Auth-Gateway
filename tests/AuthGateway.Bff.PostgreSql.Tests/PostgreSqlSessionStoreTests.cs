@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Npgsql;
 
 [assembly: DoNotParallelize]
 
@@ -457,6 +458,171 @@ public sealed class PostgreSqlSessionStoreTests
             Assert.IsNull(await db.Sessions.AsNoTracking()
                 .SingleOrDefaultAsync(session => session.HandleHash == handleHash),
                 "The ambiguous session must be retired and require reauthentication.");
+        }
+    }
+
+    [TestMethod]
+    public async Task Crash_after_issuer_response_before_refresh_commit_retires_session_without_replay()
+    {
+        var connectionString = GetConnectionString();
+        await using var schemaServices = CreateServices(connectionString);
+        var factory = schemaServices.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        await using var issuer = await FakeIssuerServer.StartAsync();
+        var repositoryRoot = FindRepositoryRoot();
+        var workerPath = Path.Combine(
+            repositoryRoot,
+            "tests",
+            "AuthGateway.Bff.PostgreSql.Worker",
+            "bin",
+            "Release",
+            "net11.0",
+            "AuthGateway.Bff.PostgreSql.Worker.dll");
+        Assert.IsTrue(File.Exists(workerPath), $"The worker executable was not built: {workerPath}");
+
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"bff-refresh-commit-crash-{Guid.NewGuid():N}"));
+        var keyRingPath = Path.Combine(directory.FullName, "shared-key-ring");
+        Directory.CreateDirectory(keyRingPath);
+        var settings = new DataProtectionWorkerSettings(
+            keyRingPath,
+            string.Empty,
+            [],
+            string.Empty,
+            issuer.Authority,
+            "postgresql-refresh-client",
+            EnableRefreshProbe: true);
+
+        var applicationName = "bff-commit-crash-" + Guid.NewGuid().ToString("N");
+        var workerConnection = new NpgsqlConnectionStringBuilder(connectionString)
+        {
+            ApplicationName = applicationName
+        }.ConnectionString;
+        var observerConnection = new NpgsqlConnectionStringBuilder(connectionString)
+        {
+            ApplicationName = applicationName + "-observer"
+        }.ConnectionString;
+
+        await using var workerA = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, workerConnection, settings);
+        await using var workerB = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, settings);
+
+        var seeded = await workerA.Client.PostAsync("/test/seed-session", content: null);
+        Assert.AreEqual(HttpStatusCode.NoContent, seeded.StatusCode);
+        Assert.IsTrue(seeded.Headers.TryGetValues("Set-Cookie", out var cookieHeaders));
+        var cookie = cookieHeaders!
+            .Single(value => value.StartsWith("authgateway.bff.session=", StringComparison.Ordinal))
+            .Split(';', 2)[0];
+
+        var inFlightRequest = SendAccessTokenRequestAsync(workerA.Client, cookie);
+        await issuer.WaitForRefreshStartedAsync();
+
+        var testStartedAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+        string handleHash;
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            handleHash = await db.Sessions.AsNoTracking()
+                .Where(session => session.Subject == "process-refresh-subject" &&
+                                  session.CreatedAt >= testStartedAt)
+                .Select(session => session.HandleHash)
+                .SingleAsync();
+        }
+
+        await using var locker = new NpgsqlConnection(connectionString);
+        await locker.OpenAsync();
+        await using var transaction = await locker.BeginTransactionAsync();
+        await using (var lockCommand = new NpgsqlCommand(
+            "SELECT \"HandleHash\" FROM bff_sessions WHERE \"HandleHash\" = @handle FOR UPDATE",
+            locker, transaction))
+        {
+            lockCommand.Parameters.AddWithValue("handle", handleHash);
+            Assert.AreEqual(handleHash, await lockCommand.ExecuteScalarAsync() as string);
+        }
+
+        issuer.ReleaseRefresh();
+
+        var commitWaiting = false;
+        var transactionReleased = false;
+        try
+        {
+            await using var observer = new NpgsqlConnection(observerConnection);
+            await observer.OpenAsync();
+            var stopwatch = Stopwatch.StartNew();
+            while (stopwatch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await using var waitCommand = new NpgsqlCommand(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM pg_stat_activity
+                        WHERE application_name = @application
+                          AND wait_event_type = 'Lock'
+                          AND query ILIKE 'UPDATE%'
+                    )
+                    """,
+                    observer);
+                waitCommand.Parameters.AddWithValue("application", applicationName);
+                commitWaiting = (bool)(await waitCommand.ExecuteScalarAsync() ?? false);
+                if (commitWaiting)
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(20));
+            }
+
+            Assert.IsTrue(commitWaiting,
+                "The issuer response should have returned and the BFF should be blocked committing the refreshed ticket.");
+
+            // The issuer has already returned the one-time replacement token.
+            // Killing the process while the database commit is blocked models
+            // the lost-response window after upstream success but before durable commit.
+            await workerA.CrashAsync();
+            try
+            {
+                using var abandonedResponse = await inFlightRequest;
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException or TaskCanceledException)
+            {
+                // Expected: the client connection is interrupted by process death.
+            }
+
+            await transaction.RollbackAsync();
+            transactionReleased = true;
+        }
+        finally
+        {
+            if (!transactionReleased)
+            {
+                await transaction.RollbackAsync();
+            }
+        }
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            var updated = await db.Sessions
+                .Where(session => session.HandleHash == handleHash)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(session => session.RefreshLeaseExpiresAt,
+                        DateTimeOffset.UtcNow.AddSeconds(-1)));
+            Assert.AreEqual(1, updated);
+        }
+
+        var retry = await SendAccessTokenRequestAsync(workerB.Client, cookie);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, retry.StatusCode);
+        Assert.AreEqual(1, issuer.RefreshCount,
+            "A new process must not redeem the old refresh token after the issuer already returned a replacement.");
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            Assert.IsNull(await db.Sessions.AsNoTracking()
+                .SingleOrDefaultAsync(session => session.HandleHash == handleHash),
+                "The ambiguous refresh session must be retired and require reauthentication.");
         }
     }
 
