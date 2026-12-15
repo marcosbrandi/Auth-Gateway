@@ -720,3 +720,15 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Corrected the BFF restart test to create a unique per-test PostgreSQL schema, set Npgsql `SearchPath` to it, create mapped tables directly through `IRelationalDatabaseCreator.CreateTablesAsync()`, and drop only that generated schema in `finally`. This follows the isolation pattern already used by the PostgreSQL readiness test and avoids database-wide `EnsureCreatedAsync()` behavior.
 - Commits: `1db4620b2675d6666ce4323c29a7c784cb3a863c` (schema isolation), `e718d0f2b130dc0472ea4bd43e7b8c49b078db08` (C# identifier quoting), `bb402b0873e33d518cead7ac32d65e7b6edae440` (EF relational API imports).
 - Exact-head CI for `bb402b0` is required. Do not claim PR #32 validation until that run passes. PR #32 remains open/unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration.
+
+
+## PR #32 — latest exact-head validation and review — 2026-12-15
+
+- Revalidated live GitHub state: PR #32 remains open, unmerged, mergeable, based on `master`, at head `9d57a8634f664fdf32f1b60839f9b8f2715bf5e9`.
+- Exact-head GitHub Actions run #318 (run `49659912368`) completed successfully for that exact commit. The `validate` job passed Markdown-link validation, .NET Release build and tests, and Issuer Docker image build. Test totals: BFF **32/32**, PostgreSQL integration **24/24**, Issuer **50/50**.
+- This supersedes the earlier pending-validation notes above for PR #32's current head, including the CI #312 and #314 failure handoffs. Those failures remain as historical diagnostics; their fixes are validated by #318.
+- Final review found no submitted PR reviews, inline review threads or PR comments on #32. The current patch includes bounded session/link/replay cleanup, expiry rechecks, refresh dispatch ambiguity/fencing, PostgreSQL two-process and crash-boundary tests, coordinated offline DB + Data Protection key-ring recovery, opt-in readiness, low-cardinality diagnostics, and the partial static security review.
+- Documentation caveat: this CI validates implementation/build/test gates only. It does not establish production readiness, production schema migrations, online distributed backup coordination, restore objectives/drills, consumer cleanup scheduling, production telemetry/alerting, deployment security review or penetration testing.
+- PR #31 remains open and unmerged, but its five provider-focused tests are already reconciled into #32. It is redundant in implementation scope; no close/merge action has been taken.
+- PR #29 remains a documentation-only record of PR #28's merge. PR #30 remains the PostgreSQL/two-process operational validation plan; its scope is not replaced by #32's automated integration suite.
+- No PR was merged or closed. No NuGet publication, deployment, production migration or RockPedia integration occurred.
