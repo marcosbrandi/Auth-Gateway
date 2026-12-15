@@ -4,6 +4,7 @@ using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 // Compiled consumer example for the BFF package (slice 5). A real consumer
 // owns its local users/roles in its own database; this sample keeps an
@@ -16,6 +17,8 @@ builder.Services.AddAuthGatewayBffEntityFrameworkCore(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("BffSessions")
         ?? throw new InvalidOperationException(
             "ConnectionStrings:BffSessions must point to the consumer-owned PostgreSQL database.")));
+
+builder.Services.AddAuthGatewayBffReadinessChecks();
 
 // The anonymous Back-Channel Logout endpoint needs host-level abuse
 // protection. This sample uses a conservative per-source-IP policy;
@@ -91,6 +94,20 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapAuthGatewayBffEndpoints(backchannelLogout =>
     backchannelLogout.RequireRateLimiting("bff-backchannel-logout"));
+
+// Liveness is process-only; readiness checks the BFF session database.
+// Expose readiness only on the deployment's internal probe network.
+app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.ContentType = "text/plain";
+        await context.Response.WriteAsync(report.Status.ToString());
+    }
+});
 app.MapGet("/me", (HttpContext context) => Results.Json(new
 {
     localUserId = context.User.FindFirst("local_user_id")?.Value
