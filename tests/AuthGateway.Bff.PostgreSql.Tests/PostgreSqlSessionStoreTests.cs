@@ -589,7 +589,8 @@ public sealed class PostgreSqlSessionStoreTests
 
             var process = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("Could not start the PostgreSQL worker process.");
-            var client = new HttpClient { BaseAddress = address, Timeout = TimeSpan.FromSeconds(5) };
+            var client = new HttpClient(new HttpClientHandler { UseCookies = false })
+            { BaseAddress = address, Timeout = TimeSpan.FromSeconds(5) };
             var worker = new WorkerProcess(process, client);
 
             try
