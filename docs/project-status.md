@@ -327,3 +327,12 @@ SQLite has been removed from the compiled BFF sample and BFF EF tests, including
 The PostgreSQL suite additionally covers process restart, lease arbitration/fencing, dispatch-marker crash safety, logout revocation, shared Data Protection key-ring behavior, certificate rollover, key-ring backup/restore and fail-closed behavior after key loss. The dispatch-marker property requires a consumer-owned schema migration before production use; none is included here.
 
 **Remaining production gates:** coordinated database + key-ring backup/restore, session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. PR #32 is not merged; no NuGet publication, deployment or RockPedia adoption is included.
+
+
+## PostgreSQL provider-test reconciliation — 2026-12-15
+
+The five PostgreSQL provider-focused tests originally isolated in PR #31 have been ported into PR #32's dedicated `AuthGateway.Bff.PostgreSql.Tests` project. They add explicit coverage for timestamp/nullable-field persistence, exclusive lease and stale fencing rejection, expired/revoked renewal rejection, idempotent client/session-scoped Back-Channel Logout, and one-time account-link transaction consumption.
+
+The refresh test follows the current dispatch-marker protocol by persisting the marker before a successful commit. PR #32 now contains 13 PostgreSQL integration test methods. The reconciliation commit is `c19569b5d029f306a49a83f0d53c564bf9494849`; exact-head CI is pending, so the prior 8/8 PostgreSQL result does not validate these additions.
+
+PR #31 remains open and unmerged pending the exact-head validation and a separate PR-lifecycle decision. No PR was merged or closed. No production migration, NuGet publication, deployment or RockPedia adoption is included.
