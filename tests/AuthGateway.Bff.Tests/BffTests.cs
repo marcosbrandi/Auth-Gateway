@@ -619,6 +619,24 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public void DefaultBackchannelHandlerDoesNotFollowRedirects()
+    {
+        using var defaultHandler = AuthGatewayBffExtensions.CreateBackchannelHandler(null);
+        Assert.IsInstanceOfType<HttpClientHandler>(defaultHandler);
+        Assert.IsFalse(((HttpClientHandler)defaultHandler).AllowAutoRedirect);
+
+        using var configuredHandler = new HttpClientHandler { AllowAutoRedirect = true };
+        var selected = AuthGatewayBffExtensions.CreateBackchannelHandler(configuredHandler);
+        Assert.AreSame(configuredHandler, selected);
+        Assert.IsFalse(configuredHandler.AllowAutoRedirect,
+            "A supplied HttpClientHandler must be hardened before it is used by the OIDC backchannel.");
+
+        using var socketsHandler = new SocketsHttpHandler { AllowAutoRedirect = true };
+        _ = AuthGatewayBffExtensions.CreateBackchannelHandler(socketsHandler);
+        Assert.IsFalse(socketsHandler.AllowAutoRedirect);
+    }
+
+    [TestMethod]
     public void RefreshTokenEndpointMustRemainOnConfiguredIssuerOrigin()
     {
         Assert.IsTrue(BffTokenService.IsTrustedTokenEndpoint(
