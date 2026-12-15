@@ -173,3 +173,19 @@ The PostgreSQL integration worker validates this with independent processes: pro
 The PostgreSQL integration suite now exercises the BFF token service end to end rather than testing only the lease store. Two independent worker processes share one PostgreSQL database and one Data Protection key ring. A separate fake OIDC issuer exposes discovery/JWKS and a refresh-token endpoint whose response is held while both workers request an access token for the same expired session.
 
 The test verifies that the non-owner cannot redeem the refresh token while the winning process is in flight, exactly one request reaches the fake issuer token endpoint, and both workers can read the committed access token on retry. The fake issuer is a test harness, not a production dependency. Token-response diagnostics log only safe metadata (failure type, HTTP status, content type/length and JSON position); token values, cookies and protected ticket contents are never logged.
+
+## 11. Implemented bounded expired-session cleanup — 2026-12-15
+
+The current BFF store contract now exposes an explicit `DeleteExpiredSessionsAsync(now, batchSize, cancellationToken)` operation. It deletes no more than 500 rows per call and treats a session as expired when either idle or absolute expiry is at/before the supplied cutoff.
+
+The EF adapter:
+- selects a stable ordered candidate batch;
+- repeats every expiry/lease predicate in the DELETE statement so a concurrent renewal or live lease acquisition is re-evaluated before deletion;
+- preserves active refresh leases, dispatched/ambiguous refreshes and incomplete owner-without-expiry lease state;
+- allows cleanup of stale pre-dispatch leases only after their lease expiry;
+- retains revoked sessions until their ordinary expiry, then permits purge;
+- adds indexes on idle and absolute expiry.
+
+The in-memory store implements the same eligibility rules. Cleanup is explicit: the package does not start a hosted worker, timer or scheduler. Consumers own cadence, retention durations, pacing, alerting and database migrations. The [session retention and cleanup runbook](../operations/bff-session-retention.md) documents the operational contract.
+
+PostgreSQL integration coverage validates bounded batches, idle/absolute expiry, stale pre-dispatch cleanup, active lease and ambiguous dispatch preservation, unexpired session preservation and invalid batch-size rejection. This is implementation/test evidence, not a production cleanup SLA or an approved retention duration.
