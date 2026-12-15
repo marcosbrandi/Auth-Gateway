@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-14  
+**Last updated:** 2026-12-15  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -391,3 +391,40 @@ RockPedia's [PR #32](https://github.com/marcosbrandi/Rockpedia/pull/32) records 
 - Auth-Gateway persistent-memory PR #27 branch snapshot `d04de7a1bd02389d01f760faac64703fdbc51793` passed CI #91 ([run 49305273846](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49305273846)). PR #27 remains open/unmerged; reconcile it with PR #26 before merging either because both carry memory changes.
 - RockPedia documentation PR #32 branch snapshot `e225c22adafa92dfd160ca7e93f431e9a91bbe35` passed CI #436 ([run 49304790419](https://github.com/marcosbrandi/Rockpedia/actions/runs/49304790419)): 32 API tests, API/Web/Aspire builds and API/Web Docker builds. PR #32 remains open/unmerged and does not authorize RockPedia BFF implementation.
 - No PR was merged, no package was published, and no deployment was performed. Recheck live PR heads/checks before future actions; the following memory-only reconciliation does not change product code.
+
+## PR #26 follow-up corrections — 2026-12-14
+
+The earlier review summary in this file stating that the entire refresh/ID-token/logout/key-protection review was resolved was inaccurate for the live PR head `3a5af90e6f3e1cf4571b471f460558814d5959be`. Re-inspection of that exact source found additional defects; this section supersedes any earlier blanket statement that these areas were fully resolved.
+
+- Refresh race: `BffTokenService` previously used the refresh token captured by `AuthenticateAsync` before acquiring the distributed lease. It now resolves discovery before the lease, acquires the lease, reloads the durable session/ticket, verifies client/issuer/subject binding, and uses the currently persisted refresh token. If another request already committed a usable access token, it releases the lease and returns that token rather than performing a second refresh. Discovery is outside the 30-second lease; the token HTTP request timeout is 10 seconds.
+- Refreshed ID Token: after signature/issuer/audience/lifetime validation, the refreshed token's `sub` must equal the session-bound subject. For multiple audiences `azp` is mandatory and must equal the client ID; if `azp` is present for a single audience it must also match. Regression tests cover subject mismatch, missing `azp` with multiple audiences, wrong `azp`, and the valid multi-audience case.
+- RP-Initiated Logout: `POST /bff/logout` now validates antiforgery, captures the validated ID Token hint, removes the local durable session first, then invokes the OIDC sign-out handler and configured `SignedOutCallbackPath`. The issuer confirmation flow terminates the current OP session/client grant and refresh-token family. `POST /bff/logout/local` is the explicit local-only operation. If the OP is unavailable or the user does not complete its confirmation, only local revocation is guaranteed; central revocation is not claimed.
+- Data Protection: outside Development, options now require both a persistent key-ring path and a certificate with a private key. The BFF calls `ProtectKeysWithCertificate`; the compiled sample loads a PFX using consumer-supplied configuration values that must be provided through secret/certificate management. Certificate rotation, multi-certificate decryption, backup and restore remain operational gates.
+- Tests added on the branch: `RefreshReloadsPersistedRotatedTokenAfterAcquiringLease`, `RefreshedIdTokenMustPreserveSubjectAndAuthorizedParty`, and `ProductionWithoutKeyEncryptionCertificateFailsClosed`; the existing full logout test now asserts local cookie/session removal before the RP redirect. Test count is 22, subject to exact-head CI.
+- Related implementation/docs commits in this follow-up include `f57b81f`/`409c7c7` (refresh reload and issuer binding), `60b1e7d`/`c92d1dc`/`3b6867a`/`c05fb86` (regression tests), `379ccaf`/`3e319c2` (RP logout), `00f4d3b`/`a716bba`/`11e3146`/`e336109` (Data Protection certificate), `b2499aa` (logout contract), and `419b7df` (project status). The latest code/test head before this memory update is `419b7dfd83d8ea297838d8c6f9a9bdab6b9d7c40`; verify the live PR head and exact-SHA CI after this commit.
+- PR #26 remains open and unmerged. No package was published and no RockPedia integration was started. The branch remains a candidate pending exact-head CI, independent review and separate merge authorization.
+
+- CI follow-up: workflow #110 (`49451467012`) ran on PR merge ref `922715d76155f4b85ddc8b59189feb91e940d534` for PR head `b6be39b66f52cb8f617b32ec4dcc03b2d7b606b3`. Markdown-link validation passed, but the .NET build failed because `JsonWebToken.GetClaim("azp")` returns a `Claim`, not a string. Corrected the helper to read `.Value` in commit `c161aa21b3f994c2564c242a337df0217773b310`. Re-run CI on the new exact head; do not treat #110 as passed.
+
+- CI follow-up: workflow #113 (`49451654044`) on PR merge ref for head `a7a061901063fefbbcb983894189592b1d86f462` compiled the BFF production projects and sample, but the test project failed to compile because the JSON string in the new unsigned-JWT helper was over-escaped. Corrected the test string in commit `d7848540413427689d32c1385fe6bbac76985b8e`. Markdown link validation passed in #113; all .NET tests and Docker validation remain pending a new exact-head run.
+
+- CI follow-up: workflow #116 (`49451808274`) on PR head `e16f3882c622a053bb458e21b97b22810330cd9b` compiled successfully and ran 22 BFF tests plus 50 issuer tests; 20 BFF tests and all 50 issuer tests passed, while two new regression tests failed. `JsonWebToken.GetClaim("azp")` throws when the optional claim is absent, so the implementation now safely searches `token.Claims` in commit `8694ece040a8d77294863839a2b5083624e87942`. The refresh-race test's helper enumerated a concrete in-memory store and did not unwrap its decorator; the test helper now unwraps it in commit `339690e5fda8f10144d98893037267d24f0eb467`. Re-run exact-head CI; #116 is not a pass.
+
+
+## PR #26 follow-up validation — 2026-12-15
+
+- Live PR #26 remains open and unmerged on `feat/bff-slice5`. The validated branch head is `f12b1734bcbb699861bc2ee1d4b31f691f1f949a`.
+- GitHub Actions workflow #119 (run `49452048950`) completed successfully for that exact PR head. Job `validate` succeeded: Markdown-link validation, Release build, **22/22 BFF tests**, **50/50 issuer tests**, and issuer Docker image build all passed. This supersedes the pending/failing CI notes for earlier intermediate heads (#110, #113 and #116); those historical failures remain recorded above.
+- The follow-up implementation at this head includes the stale-ticket refresh reload after lease acquisition, refreshed ID Token `sub`/multi-audience `azp` binding, local-first RP-Initiated Logout plus explicit `/bff/logout/local`, and mandatory production Data Protection key-ring encryption certificate. The regression tests and sample are included in the successful #119 run.
+- Logout semantics: the BFF removes its durable local session before redirecting to the OP. If the user completes the issuer confirmation, the issuer's app-only logout path revokes the refresh-token family for the matching client and OP session. If the OP is unavailable or confirmation is not completed, only local revocation is guaranteed. Do not describe this as unconditional central revocation.
+- CI is not evidence of production readiness. Still open: real PostgreSQL/two-process concurrency and crash-boundary validation for the BFF store; certificate rollover/multiple decryption certificates and key-ring backup/restore; operational retention/cleanup and monitoring; issuer-side durable Back-Channel Logout delivery remains a later slice. The sample's SQLite provider is not proof for a consumer's production provider.
+- PR #27 (`docs/update-project-memory-2026-12-14`) remains open/unmerged at head `b7017b4b27a4923d7c09b3a2d7b713ce02e706cc`; its `PROJECT_MEMORY.md` snapshot does not contain this 2026-12-15 follow-up. Reconcile the two memory branches deliberately before merging either PR. Do not overwrite PR #27 or merge either PR without separate authorization.
+- No package was published, no deployment occurred, and RockPedia has not adopted the BFF package. The RockPedia consumer boundary remains unchanged.
+
+
+### Documentation synchronization head after PR #26 follow-up — 2026-12-15
+
+- After the implementation validation on `f12b1734bcbb699861bc2ee1d4b31f691f1f949a`, the branch received documentation-only commits: `4a5d1816c551887fa068730b9b784c3b07e09781` (this memory) and `3c9a5127491b4553914dd956c47b648a26f10458` (`docs/project-status.md`). The latter was the branch head at the start of this entry.
+- CI #119 passed on the implementation SHA as detailed above. CI #121 (run `49526939634`) was triggered for documentation head `3c9a5127491b4553914dd956c47b648a26f10458` and was still in progress at this snapshot; do not describe it as passed. The memory commit containing this note will itself advance the branch and may trigger another PR validation run.
+- Live PR #26 was rechecked: open, unmerged, targeting `master`; live mergeability reported true. PR description now distinguishes the implementation SHA with green CI from the subsequent documentation-only head awaiting CI.
+- PR #27 remains open on `docs/update-project-memory-2026-12-14` at `b7017b4b27a4923d7c09b3a2d7b713ce02e706cc`; its memory snapshot predates this follow-up. Reconcile before merging either PR. No PR merge, package publication, deployment or RockPedia adoption occurred.
