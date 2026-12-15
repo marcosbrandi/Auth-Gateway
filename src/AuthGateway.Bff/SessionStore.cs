@@ -293,6 +293,7 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
             if (!_sessions.TryGetValue(handleHash, out var record) || !IsLive(record) ||
                 record.RefreshLeaseOwner != owner ||
                 record.RefreshFencingToken != fencingToken ||
+                record.RefreshLeaseDispatchStartedAt is null ||
                 record.RefreshLeaseExpiresAt is null ||
                 record.RefreshLeaseExpiresAt <= now)
             {
