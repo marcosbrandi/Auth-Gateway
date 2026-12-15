@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -48,6 +49,10 @@ internal sealed class BffTokenService(
     public async Task<string?> GetAccessTokenAsync(
         HttpContext context, CancellationToken cancellationToken)
     {
+        using var activity = AuthGatewayBffDiagnostics.ActivitySource
+            .StartActivity("bff.get_access_token");
+        AuthGatewayBffDiagnostics.AccessTokenRequests.Add(1);
+
         var result = await context.AuthenticateAsync(
             CookieAuthenticationDefaults.AuthenticationScheme);
         if (!result.Succeeded || result.Properties is null)
