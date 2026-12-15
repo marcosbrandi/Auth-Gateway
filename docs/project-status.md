@@ -444,3 +444,13 @@ Added a deterministic PostgreSQL multi-process test for the gap after the issuer
 The test verifies the durable dispatch marker/lease remain, the old ticket payload is unchanged, another process does not redeem the refresh token again, and the ambiguous session is retired.
 
 **Exact-head CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`:** Release build, BFF **25/25**, PostgreSQL **21/21**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. CI #258 was a failed initial attempt (20/21 PostgreSQL) and is not success evidence.
+
+### BFF security hardening — exact-head validation
+
+Added refresh-token endpoint origin validation against the configured issuer's scheme/host/port; rejected endpoint user-info and fragments. Refresh now reuses the OIDC backchannel, applies a 10-second timeout, reads headers first and caps the token response at 64 KiB with bounded streaming. Issuer authority configuration rejects user-info/query/fragment components.
+
+Back-channel logout now caps request/token size, requires exactly one logout_token form value and maps malformed form/JWT input to a generic 400 response. Added tests for cross-origin endpoint rejection, ambiguous authority values, oversized/duplicate/malformed logout input.
+
+**Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`:** Release build, BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Security follow-up remains: inspect/disable cross-origin HTTP redirects on the OIDC backchannel before any refresh token can be forwarded; complete broad endpoint/configuration review. This is not a security certification.
