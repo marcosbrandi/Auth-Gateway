@@ -69,6 +69,16 @@ public interface IBffSessionStore
         string issuer, string clientId, string tokenId, DateTimeOffset replayExpiresAt,
         string sessionId, string? subject, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Deletes at most <paramref name="batchSize"/> expired sessions. A session
+    /// is expired when its idle or absolute expiry is at/before <paramref name="now"/>.
+    /// Active refresh leases and ambiguous dispatched refreshes are preserved.
+    /// Implementations must recheck eligibility when deleting to avoid racing renewal.
+    /// Batch size must be between 1 and 500.
+    /// </summary>
+    Task<int> DeleteExpiredSessionsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
     Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken);
 
     /// <summary>
@@ -219,6 +229,40 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
             }
 
             return Task.FromResult(true);
+        }
+    }
+
+    public Task<int> DeleteExpiredSessionsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Session cleanup batch size must be between 1 and 500.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            var expired = _sessions.Values
+                .Where(record =>
+                    (record.IdleExpiresAt <= now || record.AbsoluteExpiresAt <= now) &&
+                    record.RefreshLeaseDispatchStartedAt is null &&
+                    ((record.RefreshLeaseOwner is null && record.RefreshLeaseExpiresAt is null) ||
+                     (record.RefreshLeaseExpiresAt is not null && record.RefreshLeaseExpiresAt <= now)))
+                .OrderBy(record => record.IdleExpiresAt)
+                .ThenBy(record => record.AbsoluteExpiresAt)
+                .ThenBy(record => record.HandleHash, StringComparer.Ordinal)
+                .Take(batchSize)
+                .Select(record => record.HandleHash)
+                .ToArray();
+
+            foreach (var handleHash in expired)
+            {
+                _sessions.Remove(handleHash);
+            }
+
+            return Task.FromResult(expired.Length);
         }
     }
 
