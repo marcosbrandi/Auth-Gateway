@@ -90,7 +90,20 @@ internal sealed class BffTokenService(
             handleHash, owner, timeProvider.GetUtcNow() + LeaseLifetime, cancellationToken);
         if (fencing is null)
         {
-            // Another replica is refreshing; never race the rotation.
+            // A process may have crashed after persisting that dispatch could
+            // have occurred. Once that lease expires, never reuse its refresh
+            // token; retire the session and require a new authentication.
+            var pending = await store.RetrieveSessionAsync(handleHash, cancellationToken);
+            if (pending?.RefreshLeaseDispatchStartedAt is not null &&
+                (pending.RefreshLeaseExpiresAt is null ||
+                 pending.RefreshLeaseExpiresAt <= timeProvider.GetUtcNow()))
+            {
+                logger.LogWarning(
+                    "Expired refresh lease has an ambiguous dispatch marker; retiring the local session.");
+                await store.RemoveSessionAsync(handleHash, CancellationToken.None);
+            }
+
+            // Another replica may still be refreshing; do not race the rotation.
             return null;
         }
 
@@ -142,6 +155,18 @@ internal sealed class BffTokenService(
 
             var currentRefreshToken = currentTicket.Properties.GetTokenValue("refresh_token");
             if (string.IsNullOrWhiteSpace(currentRefreshToken))
+            {
+                await store.ReleaseRefreshLeaseAsync(
+                    handleHash, owner, fencing.Value, CancellationToken.None);
+                return null;
+            }
+
+            // Persist the ambiguity boundary before the network call. If this
+            // process dies after this point, a later owner must reauthenticate
+            // instead of trying the same refresh token again.
+            var dispatchMarked = await store.MarkRefreshDispatchStartedAsync(
+                handleHash, owner, fencing.Value, cancellationToken);
+            if (!dispatchMarked)
             {
                 await store.ReleaseRefreshLeaseAsync(
                     handleHash, owner, fencing.Value, CancellationToken.None);
