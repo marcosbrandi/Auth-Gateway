@@ -562,6 +562,35 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public void RefreshedIdTokenMustPreserveSubjectAndAuthorizedParty()
+    {
+        static JsonWebToken CreateToken(string subject, string audiences, string? azp)
+        {
+            var header = Base64UrlEncoder.Encode(
+                Encoding.UTF8.GetBytes("""{"alg":"none","typ":"JWT"}"""));
+            var payload = $"""{"sub":"{{subject}}","aud":{{audiences}}{{(azp is null ? string.Empty : $",\"azp\":\"{azp}\"")}}}""";
+            return new JsonWebToken(
+                $"{header}.{Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(payload))}.");
+        }
+
+        Assert.IsFalse(BffTokenService.IsRefreshedIdTokenBoundToSession(
+            CreateToken("different-subject", """["dev-client"]""", null),
+            "session-subject", ClientId));
+
+        Assert.IsFalse(BffTokenService.IsRefreshedIdTokenBoundToSession(
+            CreateToken("session-subject", """["dev-client","other-client"]""", null),
+            "session-subject", ClientId));
+
+        Assert.IsFalse(BffTokenService.IsRefreshedIdTokenBoundToSession(
+            CreateToken("session-subject", """["dev-client"]""", "other-client"),
+            "session-subject", ClientId));
+
+        Assert.IsTrue(BffTokenService.IsRefreshedIdTokenBoundToSession(
+            CreateToken("session-subject", """["dev-client","other-client"]""", ClientId),
+            "session-subject", ClientId));
+    }
+
+    [TestMethod]
     public async Task RefreshReloadsPersistedRotatedTokenAfterAcquiringLease()
     {
         using var issuerFactory = CreateIssuerFactory();
