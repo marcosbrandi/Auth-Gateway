@@ -155,7 +155,7 @@ jobs:
         run: echo "No product solution or .csproj found outside poc/; Markdown link validation is the complete check for this docs-only tree."
 
       - name: Upload generated PostgreSQL integration-test lock file
-        if: steps.detect.outputs.has_dotnet == 'true'
+        if: always() && steps.detect.outputs.has_dotnet == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bff-postgresql-test-lock
