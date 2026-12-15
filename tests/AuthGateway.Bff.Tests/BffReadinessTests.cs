@@ -27,6 +27,7 @@ public sealed class BffReadinessTests
     public async Task Readiness_check_reports_healthy_when_exactly_one_probe_is_healthy()
     {
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddSingleton<IBffSessionStoreHealthProbe>(new FixedHealthProbe(true));
         services.AddAuthGatewayBffReadinessChecks();
         await using var provider = services.BuildServiceProvider();
@@ -42,6 +43,7 @@ public sealed class BffReadinessTests
     public async Task Readiness_check_fails_closed_when_probe_is_missing_or_ambiguous()
     {
         var missingServices = new ServiceCollection();
+        missingServices.AddLogging();
         missingServices.AddAuthGatewayBffReadinessChecks();
         await using var missingProvider = missingServices.BuildServiceProvider();
 
@@ -50,6 +52,7 @@ public sealed class BffReadinessTests
         Assert.AreEqual(HealthStatus.Unhealthy, missingReport.Status);
 
         var duplicateServices = new ServiceCollection();
+        duplicateServices.AddLogging();
         duplicateServices.AddSingleton<IBffSessionStoreHealthProbe>(new FixedHealthProbe(true));
         duplicateServices.AddSingleton<IBffSessionStoreHealthProbe>(new FixedHealthProbe(true));
         duplicateServices.AddAuthGatewayBffReadinessChecks();
@@ -65,6 +68,7 @@ public sealed class BffReadinessTests
     {
         const string sensitiveConnectionDetail = "Host=db.internal;Password=do-not-disclose";
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddSingleton<IBffSessionStoreHealthProbe>(
             new FixedHealthProbe(false, new InvalidOperationException(sensitiveConnectionDetail)));
         services.AddAuthGatewayBffReadinessChecks();
