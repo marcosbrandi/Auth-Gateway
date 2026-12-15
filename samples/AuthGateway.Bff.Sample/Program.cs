@@ -11,8 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<SampleIdentityStore>();
 builder.Services.AddAuthGatewayBffHooks<SampleIdentityStore>(ServiceLifetime.Singleton);
 builder.Services.AddAuthGatewayBffEntityFrameworkCore(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("BffSessions")
-        ?? "Data Source=authgateway-bff-sample.db"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("BffSessions")
+        ?? throw new InvalidOperationException(
+            "ConnectionStrings:BffSessions must point to the consumer-owned PostgreSQL database.")));
 
 using var keyEncryptionCertificate = builder.Environment.IsDevelopment()
     ? null
