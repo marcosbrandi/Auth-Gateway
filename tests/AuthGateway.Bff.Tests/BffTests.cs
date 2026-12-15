@@ -226,6 +226,9 @@ public sealed class BffTests
                 sessionId, subject, cancellationToken);
         public Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken) =>
             inner.RemoveSessionAsync(handleHash, cancellationToken);
+        public Task<bool> MarkRefreshDispatchStartedAsync(string handleHash, string owner, long fencingToken,
+            CancellationToken cancellationToken) =>
+            inner.MarkRefreshDispatchStartedAsync(handleHash, owner, fencingToken, cancellationToken);
         public Task<bool> CommitRefreshAsync(string handleHash, string owner, long fencingToken,
             byte[] protectedPayload, CancellationToken cancellationToken) =>
             inner.CommitRefreshAsync(handleHash, owner, fencingToken, protectedPayload, cancellationToken);
@@ -946,6 +949,8 @@ public sealed class BffTests
         var fencing = await store.TryAcquireRefreshLeaseAsync(
             leaseHash, "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
         Assert.IsNotNull(fencing);
+        Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
+            leaseHash, "ef-owner", fencing.Value, CancellationToken.None));
         time.UtcNow = now + TimeSpan.FromSeconds(31);
         Assert.IsFalse(await store.CommitRefreshAsync(
             leaseHash, "ef-owner", fencing.Value, [2], CancellationToken.None));
@@ -1069,6 +1074,8 @@ public sealed class BffTests
         var fencing = await store.TryAcquireRefreshLeaseAsync(
             "lease-session", "owner-1", now + TimeSpan.FromSeconds(30), CancellationToken.None);
         Assert.IsNotNull(fencing);
+        Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
+            "lease-session", "owner-1", fencing.Value, CancellationToken.None));
 
         time.UtcNow = now + TimeSpan.FromSeconds(31);
         Assert.IsFalse(await store.CommitRefreshAsync(
