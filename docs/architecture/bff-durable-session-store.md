@@ -188,7 +188,7 @@ The EF adapter:
 
 The in-memory store implements the same eligibility rules. Cleanup is explicit: the package does not start a hosted worker, timer or scheduler. Consumers own cadence, retention durations, pacing, alerting and database migrations. The [session retention and cleanup runbook](../operations/bff-session-retention.md) documents the operational contract.
 
-PostgreSQL integration coverage validates bounded batches, idle/absolute expiry, stale pre-dispatch cleanup, active lease and ambiguous dispatch preservation, unexpired session preservation and invalid batch-size rejection. This is implementation/test evidence, not a production cleanup SLA or an approved retention duration.
+PostgreSQL integration coverage validates bounded batches, idle/absolute expiry, stale pre-dispatch cleanup, active lease and ambiguous dispatch preservation, unexpired session preservation and invalid batch-size rejection. It also deterministically blocks the cleanup DELETE on a row lock, commits a concurrent renewal, and proves the DELETE re-evaluates expiry rather than removing the renewed session. This is implementation/test evidence, not a production cleanup SLA or an approved retention duration.
 
 ## 12. Readiness and safe observability — 2026-12-15
 
