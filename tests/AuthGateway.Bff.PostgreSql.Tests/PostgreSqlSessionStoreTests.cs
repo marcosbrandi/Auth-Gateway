@@ -126,9 +126,10 @@ public sealed class PostgreSqlSessionStoreTests
                 $"/sessions/{handleHash}/lease",
                 new { owner = "process-b", expiresAt = now.AddMinutes(2) }));
 
-        var leaseTokens = await Task.WhenAll(
-            leaseResponses[0].Content.ReadFromJsonAsync<long?>(),
-            leaseResponses[1].Content.ReadFromJsonAsync<long?>());
+        var leaseResults = await Task.WhenAll(
+            leaseResponses[0].Content.ReadFromJsonAsync<LeaseResponse>(),
+            leaseResponses[1].Content.ReadFromJsonAsync<LeaseResponse>());
+        var leaseTokens = leaseResults.Select(result => result?.FencingToken).ToArray();
 
         Assert.AreEqual(1, leaseTokens.Count(token => token.HasValue),
             "Exactly one OS process may acquire the shared refresh lease.");
@@ -236,6 +237,8 @@ public sealed class PostgreSqlSessionStoreTests
         Assert.IsNotNull(directory, "Could not locate the Auth-Gateway repository root.");
         return directory!.FullName;
     }
+
+    private sealed record LeaseResponse(long? FencingToken);
 
     private sealed class WorkerProcess : IAsyncDisposable
     {
