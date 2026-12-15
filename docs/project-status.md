@@ -490,3 +490,13 @@ Added an optional endpoint convention callback to `MapAuthGatewayBffEndpoints`, 
 **Exact-head CI #296 (run `49655285842`) passed on `263cce9535dd8d3fcaa9d155f158832c34d64520`:** Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
 
 Production consumers still own proxy trust, rate-limit tuning, network ACLs, telemetry and monitoring. The package has no default rate-limit policy.
+
+### Sample readiness/liveness demonstration — exact-head validation
+
+The PostgreSQL sample now registers the opt-in BFF readiness check and maps:
+- `/health/live` as process-only liveness, independent of PostgreSQL;
+- `/health/ready` as session-store/database readiness, returning only generic status and `Cache-Control: no-store`.
+
+The sample README instructs consumers to restrict readiness to internal/orchestrator probes and keep liveness separate to avoid restart loops during database outages.
+
+**Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`:** Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
