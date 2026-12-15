@@ -91,6 +91,47 @@ public sealed class PostgreSqlSessionStoreTests
     }
 
     [TestMethod]
+    public async Task Expired_lease_takeover_fences_a_stale_worker_commit()
+    {
+        var connectionString = GetConnectionString();
+        await using var servicesA = CreateServices(connectionString);
+        await using var servicesB = CreateServices(connectionString);
+        var factory = servicesA.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var storeA = servicesA.GetRequiredService<IBffSessionStore>();
+        var storeB = servicesB.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var handleHash = $"bff-stale-worker-{Guid.NewGuid():N}";
+        await storeA.StoreSessionAsync(CreateSession(handleHash, now), CancellationToken.None);
+
+        var staleFencingToken = await storeA.TryAcquireRefreshLeaseAsync(
+            handleHash, "stale-worker", now.AddSeconds(-1), CancellationToken.None);
+        Assert.IsNotNull(staleFencingToken);
+
+        var currentFencingToken = await storeB.TryAcquireRefreshLeaseAsync(
+            handleHash, "current-worker", now.AddMinutes(2), CancellationToken.None);
+        Assert.IsNotNull(currentFencingToken);
+        Assert.IsTrue(currentFencingToken.Value > staleFencingToken.Value);
+
+        Assert.IsFalse(await storeA.CommitRefreshAsync(
+            handleHash, "stale-worker", staleFencingToken.Value,
+            [1, 1, 1], CancellationToken.None),
+            "A worker whose lease expired must not overwrite the newer owner's commit.");
+
+        Assert.IsTrue(await storeB.CommitRefreshAsync(
+            handleHash, "current-worker", currentFencingToken.Value,
+            [2, 2, 2], CancellationToken.None));
+
+        var committed = await storeA.RetrieveSessionAsync(handleHash, CancellationToken.None);
+        Assert.IsNotNull(committed);
+        CollectionAssert.AreEqual(new byte[] { 2, 2, 2 }, committed.ProtectedPayload);
+    }
+
+    [TestMethod]
     public async Task Two_os_processes_share_postgresql_sessions_leases_and_logout_state_across_restart()
     {
         var connectionString = GetConnectionString();
@@ -461,6 +502,95 @@ public sealed class PostgreSqlSessionStoreTests
         Assert.AreEqual(
             "payload-protected-after-rollover",
             await newPayloadAfterRollover.Content.ReadFromJsonAsync<string>());
+    }
+
+    [TestMethod]
+    public async Task DataProtectionKeyRingBackupRestoreRecoversTicketsAndMissingKeyRingFailsClosed()
+    {
+        var connectionString = GetConnectionString();
+        var repositoryRoot = FindRepositoryRoot();
+        var workerPath = Path.Combine(
+            repositoryRoot,
+            "tests",
+            "AuthGateway.Bff.PostgreSql.Worker",
+            "bin",
+            "Release",
+            "net11.0",
+            "AuthGateway.Bff.PostgreSql.Worker.dll");
+        Assert.IsTrue(File.Exists(workerPath), $"The PostgreSQL worker executable was not built: {workerPath}");
+
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"bff-dp-backup-restore-{Guid.NewGuid():N}"));
+        var keyRingPath = Path.Combine(directory.FullName, "active-key-ring");
+        var backupPath = Path.Combine(directory.FullName, "backup-key-ring");
+        const string certificatePassword = "test-only-dp-backup-password";
+        var certificatePath = Path.Combine(directory.FullName, "key-encryption-certificate.pfx");
+        await File.WriteAllBytesAsync(
+            certificatePath,
+            CreateDataProtectionCertificate("CN=AuthGateway BFF backup test key", certificatePassword));
+
+        var settings = new DataProtectionWorkerSettings(
+            keyRingPath, certificatePath, [], certificatePassword);
+
+        try
+        {
+            string protectedPayload;
+            await using (var workerA = await WorkerProcess.StartAsync(
+                repositoryRoot, workerPath, connectionString, settings))
+            {
+                var protect = await workerA.Client.PostAsJsonAsync(
+                    "/data-protection/protect", new { value = "payload-before-backup" });
+                Assert.AreEqual(HttpStatusCode.OK, protect.StatusCode);
+                protectedPayload = await protect.Content.ReadFromJsonAsync<string>()
+                    ?? throw new AssertFailedException("The worker returned no protected payload.");
+            }
+
+            CopyDirectory(keyRingPath, backupPath);
+
+            // Simulate restoring the key ring from the retained backup copy.
+            Directory.Delete(keyRingPath, recursive: true);
+            CopyDirectory(backupPath, keyRingPath);
+
+            await using (var restoredWorker = await WorkerProcess.StartAsync(
+                repositoryRoot, workerPath, connectionString, settings))
+            {
+                var unprotect = await restoredWorker.Client.PostAsJsonAsync(
+                    "/data-protection/unprotect", new { value = protectedPayload });
+                Assert.AreEqual(HttpStatusCode.OK, unprotect.StatusCode);
+                Assert.AreEqual(
+                    "payload-before-backup",
+                    await unprotect.Content.ReadFromJsonAsync<string>());
+            }
+
+            // Losing the key ring must not silently recreate access to old tickets.
+            Directory.Delete(keyRingPath, recursive: true);
+            Directory.CreateDirectory(keyRingPath);
+            await using var emptyKeyRingWorker = await WorkerProcess.StartAsync(
+                repositoryRoot, workerPath, connectionString, settings);
+            var failedUnprotect = await emptyKeyRingWorker.Client.PostAsJsonAsync(
+                "/data-protection/unprotect", new { value = protectedPayload });
+            Assert.AreEqual(HttpStatusCode.BadRequest, failedUnprotect.StatusCode);
+        }
+        finally
+        {
+            Directory.Delete(directory.FullName, recursive: true);
+        }
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: true);
+        }
+
+        foreach (var subdirectory in Directory.EnumerateDirectories(source))
+        {
+            CopyDirectory(
+                subdirectory,
+                Path.Combine(destination, Path.GetFileName(subdirectory)));
+        }
     }
 
     private static byte[] CreateDataProtectionCertificate(string subject, string password)
