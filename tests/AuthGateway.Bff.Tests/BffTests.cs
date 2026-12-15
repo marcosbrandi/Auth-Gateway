@@ -1266,6 +1266,44 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public async Task BackchannelLogoutRejectsOversizedDuplicateAndMalformedTokenInputs()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
+        var authority = "https://issuer.example";
+        var handler = new StubAuthorityHandler(authority, key);
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            authority: authority);
+        await using var appScope = app;
+
+        var oversized = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["logout_token"] = new string('a', 16 * 1024 + 1)
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, oversized.StatusCode);
+
+        using var duplicateContent = new StringContent(
+            "logout_token=first&logout_token=second",
+            Encoding.UTF8,
+            "application/x-www-form-urlencoded");
+        var duplicate = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout", duplicateContent);
+        Assert.AreEqual(HttpStatusCode.BadRequest, duplicate.StatusCode);
+
+        var malformed = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["logout_token"] = "not-a-valid-jwt"
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, malformed.StatusCode);
+    }
+
+    [TestMethod]
     public async Task BackchannelLogoutRejectsSubjectOnlyAndMalformedClaims()
     {
         using var rsa = RSA.Create(2048);
