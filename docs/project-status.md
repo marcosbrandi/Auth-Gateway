@@ -454,3 +454,13 @@ Back-channel logout now caps request/token size, requires exactly one logout_tok
 **Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`:** Release build, BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
 
 Security follow-up remains: inspect/disable cross-origin HTTP redirects on the OIDC backchannel before any refresh token can be forwarded; complete broad endpoint/configuration review. This is not a security certification.
+
+## Partial BFF static security review — 2026-12-15
+
+Added [BFF Security Review](security/bff-security-review-2026-12-15.md). This is a partial static review, not a penetration test or production approval.
+
+Implemented: same-origin OIDC token endpoint validation; reuse of the managed OIDC Backchannel; 10-second refresh deadline and 64 KiB bounded response body; issuer Authority rejects user-info/query/fragment; Back-Channel Logout rejects request bodies above 32 KiB, token values above 16 KiB and duplicate token fields, and maps malformed validation input to generic 400 responses.
+
+CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`: BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, locked restore/Release build, Markdown-link validation and issuer Docker image.
+
+Residual findings: expired logout replay rows are purged with an unbounded delete during each BCL request; expired account-link transactions have no cleanup path; anonymous BCL endpoint has no package-provided rate limit. Consumer-owned endpoint exposure/rate limiting and broader deployment/security review remain open. Next focused task is bounded explicit cleanup for expired link/replay rows.
