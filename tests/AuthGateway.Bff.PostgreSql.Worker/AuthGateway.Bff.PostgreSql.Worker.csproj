@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\\..\\src\\AuthGateway.Bff\\AuthGateway.Bff.csproj" />
+    <ProjectReference Include="..\\..\\src\\AuthGateway.Bff.EntityFrameworkCore\\AuthGateway.Bff.EntityFrameworkCore.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+  </ItemGroup>
+</Project>
