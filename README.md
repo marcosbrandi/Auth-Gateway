@@ -6,7 +6,7 @@ Auth-Gateway is intended to provide one trusted authentication authority for app
 
 Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** production OIDC issuer, consumer packages, public registration and upstream-provider federation are not yet delivered. The ADR-003 OIDC core was accepted on 2026-12-12; enabled providers are a usage decision, not fixed by the architecture. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its latest full CI validation is #237, following #236 (Gate B closed: real Chromium Blazor/BFF login, antiforgery, refresh renewing the same server-side session, reload and logout), following #204, which validated 26 protocol/security tests, two issuer API processes sharing credentials and Data Protection keys, the complete BFF-initiated login redirect and authorization flow through the issuer replica, bidirectional refresh-token redemption/rotation across issuer replicas, issuer BCL dispatcher failover after primary process kill, and BFF failover to the surviving replica during an ambiguous refresh with shared session invalidation. This is isolated POC evidence, not production code or an accepted architecture decision. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
+> **Current state:** the .NET 11/OpenIddict OIDC issuer and the `AuthGateway.Bff` package implementation are integrated into `master`. The BFF implementation includes durable EF-backed sessions, distributed refresh coordination, RP-Initiated Logout and Back-Channel Logout reception. The package has **not** been published, its public API contract is not frozen, and neither the issuer nor BFF has been declared production-ready. PostgreSQL/two-instance operational validation, crash-boundary testing, Data Protection certificate rollover, key-ring backup/restore, retention and monitoring remain open. The reusable Blazor component and `AuthGateway.Templates` package are still planned. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its browser and multi-process results are isolated POC evidence, not production acceptance. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
 ## What Auth-Gateway provides
 
@@ -15,7 +15,7 @@ Auth-Gateway centralizes **authentication and identity**. Each consuming applica
 - A standard OpenID Connect (OIDC) issuer for registered client applications.
 - A hosted sign-in experience that can be used by applications regardless of their UI technology.
 - A planned reusable Blazor component package for applications that want to render the provider choices inside their own Blazor page.
-- A proposed reusable ASP.NET Core BFF integration and consumer-oriented .NET templates, so applications can reuse secure server-side OIDC/session handling without sharing a BFF or sessions.
+- An implemented but unpublished reusable ASP.NET Core BFF package candidate (`AuthGateway.Bff` plus its optional EF Core adapter). Its public API contract remains proposed/not frozen; `AuthGateway.Templates` is still planned.
 - Stable consumer identity based on the OIDC `iss` (issuer) and `sub` (subject) claims.
 
 Auth-Gateway is the identity provider **for consuming applications**. Upstream providers are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
@@ -356,12 +356,12 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | Stable external identity key (`iss` + `sub`) | Accepted direction |
 | Multiple external identities per Auth-Gateway account | Cardinality and core linking invariants accepted |
 | Consumer-owned local profiles and authorization | Accepted direction |
-| OIDC issuer and Authorization Code + PKCE | ADR-003 core Accepted 2026-12-12; not implemented |
-| Dynamic external provider administration and generic OIDC adapter | Decided (2026-12-12, ADR-006 Accepted); not implemented |
-| Auth-Gateway-hosted sign-in and per-client provider allowlist | ADR-003 core Accepted 2026-12-12; not implemented |
-| Reusable `AuthGateway.Blazor` component / NuGet package | Required integration direction; API and implementation still proposed |
+| OIDC issuer and Authorization Code + PKCE | Implemented in `master`; production rollout and operational acceptance remain open |
+| Dynamic external provider administration and generic OIDC adapter | Implemented in `master`; production provider configuration/validation remains an operational gate |
+| Auth-Gateway-hosted sign-in and per-client provider allowlist | Implemented in `master`; production rollout remains open |
+| Reusable `AuthGateway.Blazor` component / NuGet package | Planned; API and implementation not yet delivered |
 | OpenIddict selection | Selected by the owner on 2026-12-12 (7.x, minimum 7.10.1), after extensive POC exercise; Duende discarded absent explicit cost approval |
-| Token, session, refresh, logout and revocation policy | Open |
+| Token, session, refresh, logout and revocation policy | Implemented in issuer/BFF code; production operational validation remains open |
 | Registration and consumer client access policy | Open registration via upstream providers decided 2026-12-12; per-client access and anti-abuse details remain Proposed |
 | Native mobile integration details | Open |
 | Machine-to-machine authentication | Deferred; not in initial approved scope |
