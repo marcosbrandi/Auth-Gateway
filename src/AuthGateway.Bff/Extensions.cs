@@ -116,6 +116,12 @@ public static class AuthGatewayBffExtensions
                 new DirectoryInfo(options.DataProtectionKeyRingPath));
         }
 
+        if (options.DataProtectionKeyEncryptionCertificate is not null)
+        {
+            dataProtection.ProtectKeysWithCertificate(
+                options.DataProtectionKeyEncryptionCertificate);
+        }
+
         services.AddAntiforgery(antiforgery =>
         {
             antiforgery.HeaderName = "X-CSRF-TOKEN";
