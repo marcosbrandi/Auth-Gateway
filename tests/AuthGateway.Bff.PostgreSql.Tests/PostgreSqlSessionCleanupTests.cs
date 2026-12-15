@@ -27,7 +27,7 @@ public sealed class PostgreSqlSessionCleanupTests
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
         {
-            await db.Database.EnsureCreatedAsync();
+            await PostgreSqlTestDatabase.EnsureTablesCreatedInCurrentSchemaAsync(db);
         }
 
         var store = provider.GetRequiredService<IBffSessionStore>();
@@ -135,7 +135,7 @@ public sealed class PostgreSqlSessionCleanupTests
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var schema = await factory.CreateDbContextAsync())
         {
-            await schema.Database.EnsureCreatedAsync();
+            await PostgreSqlTestDatabase.EnsureTablesCreatedInCurrentSchemaAsync(schema);
         }
 
         var store = provider.GetRequiredService<IBffSessionStore>();
@@ -241,7 +241,7 @@ public sealed class PostgreSqlSessionCleanupTests
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
         {
-            await db.Database.EnsureCreatedAsync();
+            await PostgreSqlTestDatabase.EnsureTablesCreatedInCurrentSchemaAsync(db);
         }
 
         var store = provider.GetRequiredService<IBffSessionStore>();
@@ -337,7 +337,7 @@ public sealed class PostgreSqlSessionCleanupTests
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
         {
-            await db.Database.EnsureCreatedAsync();
+            await PostgreSqlTestDatabase.EnsureTablesCreatedInCurrentSchemaAsync(db);
         }
 
         var store = provider.GetRequiredService<IBffSessionStore>();
