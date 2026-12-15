@@ -166,3 +166,10 @@ A safe rollover is an overlap, not an instantaneous replacement:
 The BFF does not silently re-encrypt every historical key-ring entry during rollover. Removing a required old private key makes tickets protected by those keys unreadable; fail closed and require reauthentication rather than accepting a partially readable key ring. All replicas must use the same BFF client/application name, shared key ring, and overlapping certificate set during the transition.
 
 The PostgreSQL integration worker validates this with independent processes: process A creates a key protected by the old certificate; a later process configured with old+new certificates decrypts the existing payload, creates a new key using the new encryption certificate, and then decrypts payloads protected by both key generations. Every replica must retain the old decryption certificate while any key-ring entry still depends on it; a new-certificate-only replica cannot load a key ring that still contains entries encrypted with the old certificate.
+
+
+## 10. Cross-process refresh single-flight validation
+
+The PostgreSQL integration suite now exercises the BFF token service end to end rather than testing only the lease store. Two independent worker processes share one PostgreSQL database and one Data Protection key ring. A separate fake OIDC issuer exposes discovery/JWKS and a refresh-token endpoint whose response is held while both workers request an access token for the same expired session.
+
+The test verifies that the non-owner cannot redeem the refresh token while the winning process is in flight, exactly one request reaches the fake issuer token endpoint, and both workers can read the committed access token on retry. The fake issuer is a test harness, not a production dependency. Token-response diagnostics log only safe metadata (failure type, HTTP status, content type/length and JSON position); token values, cookies and protected ticket contents are never logged.
