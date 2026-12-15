@@ -256,3 +256,13 @@ Implementation changes:
 Regression coverage includes cancellation after refresh dispatch, malformed refresh responses, invalid refreshed ID Tokens, retention when the refreshed response omits an ID Token, active idle sliding/absolute ceiling, expired lease commits in both stores, EF atomic logout and session scoping, duplicate replay delivery, malformed/missing-`iat`/subject-only Logout Tokens, key-refresh retry, invalid link expiry and missing linking-hook startup registration.
 
 **Exact-head validation:** CI run #82 ([run 49302779261](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49302779261)) passed on code head `c68e70b3c7e437532a30fa27763af9e681f83edf`: Release build succeeded, all 19 BFF tests and 50 issuer tests passed, and the issuer Docker image build passed. The latest branch commits after the original implementation are fixes/tests/docs only; no merge or package publication is authorized. A final review of the current diff and memory synchronization remains before asking for a separate merge decision.
+
+## PR #26 follow-up hardening — 2026-12-14
+
+On `feat/bff-slice5`, the follow-up review corrected the refresh race by loading the durable ticket only after acquiring the refresh lease, using its latest refresh token, and returning a newer committed access token without refreshing again. Discovery is resolved before the 30-second lease; the token request has a 10-second timeout. Refreshed ID Tokens must retain the session-bound `sub`; multi-audience tokens require `azp` to equal the client ID, and any supplied `azp` must match.
+
+`POST /bff/logout` now performs RP-Initiated Logout: it removes the local durable session before redirecting through the OIDC sign-out handler with the validated ID Token hint and configured signed-out callback. The issuer confirmation flow performs central client/session refresh-family revocation. `POST /bff/logout/local` is the explicit local-only alternative. If the OP is unavailable or confirmation is not completed, only local revocation is guaranteed.
+
+Outside Development, BFF configuration now requires a persistent Data Protection key ring and a certificate with a private key; the key ring is encrypted with that certificate. The compiled sample loads the certificate from a consumer-controlled PFX path/password supplied through configuration/secret management. Certificate rotation, multiple decryption certificates and backup/restore remain operational gates.
+
+Regression coverage added for stale pre-lease tickets, refreshed ID Token subject/`azp` binding, production key-encryption certificate requirements, and local-first RP logout. Exact-head CI for the final follow-up commit is pending; do not infer validation from earlier green runs.
