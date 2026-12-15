@@ -224,6 +224,9 @@ public sealed class BffTests
             DateTimeOffset replayExpiresAt, string sessionId, string? subject, CancellationToken cancellationToken) =>
             inner.ProcessBackchannelLogoutAsync(issuer, clientId, tokenId, replayExpiresAt,
                 sessionId, subject, cancellationToken);
+        public Task<int> DeleteExpiredSessionsAsync(DateTimeOffset now, int batchSize,
+            CancellationToken cancellationToken) =>
+            inner.DeleteExpiredSessionsAsync(now, batchSize, cancellationToken);
         public Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken) =>
             inner.RemoveSessionAsync(handleHash, cancellationToken);
         public Task<bool> MarkRefreshDispatchStartedAsync(string handleHash, string owner, long fencingToken,
