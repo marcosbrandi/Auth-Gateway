@@ -300,3 +300,15 @@ PR #32 remains open and unmerged. No package publication, deployment or RockPedi
 **Latest exact-head CI:** #172 (run `49596515464`) passed on `0f5a56f94ce67238ba024b43ee895688c4fe2486`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. PostgreSQL coverage now includes two independent OS processes, process restart/session durability, refresh lease arbitration, logout revocation, and Data Protection shared key-ring/certificate rollover. SQLite references have been removed from executable sample/test code and lock files.
 
 **Current exact-head CI:** #175 (run `49597114419`) passed on `af1013d636ff74c4d2bef09ac3436127539ba68b`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. This run validates the documentation/memory synchronization as well as the executable changes.
+
+## BFF refresh dispatch crash-safety — 2026-12-15
+
+The durable session record now carries a dispatch marker written before the BFF sends a one-time refresh token to the issuer. A live commit requires the matching owner/fencing token and marker. An expired lease without a dispatch marker can be transferred safely; an expired lease with a marker is ambiguous and retires the session instead of replaying the previous refresh token. A dispatched lease cannot be released as though no request had been sent.
+
+The PostgreSQL suite includes a real process-kill boundary: the issuer holds a refresh request, the test verifies the marker was persisted, kills the BFF process, expires the lease, then confirms the surviving process does not redeem the old token again and the ambiguous session is retired.
+
+**Exact-head CI:** #205 (run `49602051701`) passed on `fe8c7e671fbffeb7d99bfbbfb8c29b6c77945e30`: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+PR #32 remains open and unmerged. No production schema migration, package publication, deployment or RockPedia adoption is included. The dispatch-marker column must be included in a consumer-owned migration before any future production use.
+
+Remaining production gates include coordinated database + key-ring backup/restore (the current backup test covers the key ring only), session retention/cleanup, monitoring/readiness, broader security review and any remaining crash boundaries.
