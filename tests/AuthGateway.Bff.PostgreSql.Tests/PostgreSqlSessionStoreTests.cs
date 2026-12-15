@@ -278,6 +278,112 @@ public sealed class PostgreSqlSessionStoreTests
     }
 
     [TestMethod]
+    public async Task Crash_after_refresh_dispatch_retires_session_without_redeeming_the_token_again()
+    {
+        var connectionString = GetConnectionString();
+        await using var schemaServices = CreateServices(connectionString);
+        var factory = schemaServices.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        await using var issuer = await FakeIssuerServer.StartAsync();
+        var repositoryRoot = FindRepositoryRoot();
+        var workerPath = Path.Combine(
+            repositoryRoot,
+            "tests",
+            "AuthGateway.Bff.PostgreSql.Worker",
+            "bin",
+            "Release",
+            "net11.0",
+            "AuthGateway.Bff.PostgreSql.Worker.dll");
+        Assert.IsTrue(File.Exists(workerPath), $"The worker executable was not built: {workerPath}");
+
+        var testStartedAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"bff-refresh-crash-{Guid.NewGuid():N}"));
+        var keyRingPath = Path.Combine(directory.FullName, "shared-key-ring");
+        Directory.CreateDirectory(keyRingPath);
+        var settings = new DataProtectionWorkerSettings(
+            keyRingPath,
+            string.Empty,
+            [],
+            string.Empty,
+            issuer.Authority,
+            "postgresql-refresh-client",
+            EnableRefreshProbe: true);
+
+        await using var workerA = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, settings);
+        await using var workerB = await WorkerProcess.StartAsync(
+            repositoryRoot, workerPath, connectionString, settings);
+
+        var seeded = await workerA.Client.PostAsync("/test/seed-session", content: null);
+        Assert.AreEqual(HttpStatusCode.NoContent, seeded.StatusCode);
+        Assert.IsTrue(seeded.Headers.TryGetValues("Set-Cookie", out var cookieHeaders));
+        var cookie = cookieHeaders!
+            .Single(value => value.StartsWith("authgateway.bff.session=", StringComparison.Ordinal))
+            .Split(';', 2)[0];
+
+        var inFlightRequest = SendAccessTokenRequestAsync(workerA.Client, cookie);
+        await issuer.WaitForRefreshStartedAsync();
+
+        string handleHash;
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            handleHash = await db.Sessions.AsNoTracking()
+                .Where(session => session.Subject == "process-refresh-subject" &&
+                                  session.CreatedAt >= testStartedAt)
+                .Select(session => session.HandleHash)
+                .SingleAsync();
+            var pending = await db.Sessions.AsNoTracking()
+                .SingleAsync(session => session.HandleHash == handleHash);
+            Assert.IsNotNull(pending.RefreshLeaseDispatchStartedAt,
+                "The dispatch marker must be durable before the issuer request begins.");
+        }
+
+        // Kill the BFF process while its issuer request is in flight. No catch
+        // block or graceful cleanup can retire the session for this crash case.
+        await workerA.CrashAsync();
+        try
+        {
+            using var abandonedResponse = await inFlightRequest;
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or TaskCanceledException)
+        {
+            // Expected: the client connection is interrupted by process death.
+        }
+
+        issuer.ReleaseRefresh();
+
+        // Move the persisted lease expiry forward deterministically instead of
+        // sleeping for the production 30-second lease duration.
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            var updated = await db.Sessions
+                .Where(session => session.HandleHash == handleHash)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(session => session.RefreshLeaseExpiresAt,
+                        DateTimeOffset.UtcNow.AddSeconds(-1)));
+            Assert.AreEqual(1, updated);
+        }
+
+        var retry = await SendAccessTokenRequestAsync(workerB.Client, cookie);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, retry.StatusCode);
+        Assert.AreEqual(1, issuer.RefreshCount,
+            "A new process must not redeem the refresh token again after dispatch may have occurred.");
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            Assert.IsNull(await db.Sessions.AsNoTracking()
+                .SingleOrDefaultAsync(session => session.HandleHash == handleHash),
+                "The ambiguous session must be retired and require reauthentication.");
+        }
+    }
+
+    [TestMethod]
     public async Task Two_bff_processes_redeem_one_refresh_token_and_share_the_committed_ticket()
     {
         var connectionString = GetConnectionString();
@@ -446,7 +552,14 @@ public sealed class PostgreSqlSessionStoreTests
 
             Interlocked.Increment(ref _refreshCount);
             _refreshStarted.TrySetResult();
-            await _releaseRefresh.Task.WaitAsync(context.RequestAborted);
+            try
+            {
+                await _releaseRefresh.Task.WaitAsync(context.RequestAborted);
+            }
+            catch (OperationCanceledException)
+            {
+                return Results.StatusCode(499);
+            }
 
             return Results.Json(new
             {
@@ -821,6 +934,24 @@ public sealed class PostgreSqlSessionStoreTests
                 await worker.DisposeAsync();
                 throw;
             }
+        }
+
+        public async ValueTask CrashAsync()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            if (!_process.HasExited)
+            {
+                _process.Kill(entireProcessTree: true);
+            }
+
+            await _process.WaitForExitAsync();
+            Client.Dispose();
+            _process.Dispose();
         }
 
         public async ValueTask DisposeAsync()
