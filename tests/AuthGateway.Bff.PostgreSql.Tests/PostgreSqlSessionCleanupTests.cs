@@ -322,6 +322,46 @@ public sealed class PostgreSqlSessionCleanupTests
     }
 
     [TestMethod]
+    public async Task Expired_account_link_transaction_cannot_be_consumed()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(connectionString),
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
+
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        services.AddAuthGatewayBffEntityFrameworkCore(
+            options => options.UseNpgsql(connectionString));
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = provider.GetRequiredService<IBffSessionStore>();
+        var expired = new BffLinkTransactionRecord
+        {
+            TokenHash = Convert.ToHexString(
+                System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            LocalUserId = "expired-link-user",
+            SessionId = "expired-link-session",
+            ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-1)
+        };
+        await store.StoreLinkTransactionAsync(expired, CancellationToken.None);
+
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expired.TokenHash, CancellationToken.None));
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expired.TokenHash, CancellationToken.None));
+
+        await using var verification = await factory.CreateDbContextAsync();
+        Assert.IsFalse(await verification.LinkTransactions.AnyAsync(
+            e => e.TokenHash == expired.TokenHash));
+    }
+
+    [TestMethod]
     public async Task Cleanup_rejects_unbounded_or_empty_batch_sizes()
     {
         var connectionString = Environment.GetEnvironmentVariable(
