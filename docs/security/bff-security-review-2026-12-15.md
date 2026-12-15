@@ -61,3 +61,9 @@ Exact-head CI #296 (run 49655285842) passed on 263cce9535dd8d3fcaa9d155f158832c3
 The tests cover cross-origin token endpoint rejection, ambiguous authority rejection, redirect prevention, oversized/duplicate/malformed Back-Channel Logout input, bounded auxiliary cleanup and expired-record retention. The sample rate-limit convention hook is also covered. CI evidence validates the reviewed code paths, not the residual operational findings above.
 
 PR #32 remains open and unmerged. No NuGet publication, deployment, production migration or RockPedia adoption is included.
+
+## Account-link expiry enforcement follow-up
+
+A review of the one-time account-link transaction store found that the endpoint checked the transaction lifetime, but the persistence contract itself could still consume an expired record if called directly or if time crossed the expiry boundary between layers. PR #32 now enforces expiry in both in-memory and EF stores. EF consumption filters by expiry on read and repeats the expiry predicate in the atomic DELETE; expired rows are rejected and removed individually. Regression coverage exists for both in-memory and PostgreSQL stores.
+
+This closes the expired-transaction consumption gap; it does not replace the bounded auxiliary cleanup operation, which remains responsible for bulk retention.
