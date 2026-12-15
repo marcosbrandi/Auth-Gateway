@@ -16,41 +16,40 @@ namespace AuthGateway.Bff.PostgreSql.Tests;
 public sealed class PostgreSqlCoordinatedBackupTests
 {
     [TestMethod]
-    public async Task Coordinated_database_and_data_protection_backup_restores_existing_bff_ticket()
+    public async Task Coordinated_database_and_key_ring_backup_restores_existing_bff_ticket()
     {
-        var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION");
-        Assert.IsFalse(string.IsNullOrWhiteSpace(connectionString),
-            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL 17 test database.");
+        var configuredConnection = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(configuredConnection),
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL 17 test server.");
 
-        var database = new NpgsqlConnectionStringBuilder(connectionString);
-        Assert.IsTrue(
-            database.Host is "localhost" or "127.0.0.1" or "::1",
-            "The backup integration test expects PostgreSQL to be published on the local host so Docker can reach it.");
-        Assert.IsTrue(database.Port > 0);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(database.Database));
-        Assert.IsFalse(string.IsNullOrWhiteSpace(database.Username));
+        var database = new NpgsqlConnectionStringBuilder(configuredConnection);
+        Assert.IsTrue(database.Host is "localhost" or "127.0.0.1" or "::1",
+            "The test expects PostgreSQL to be published on the local host so Docker can reach it.");
 
-        var root = Path.Combine(Path.GetTempPath(), $"authgateway-coordinated-backup-{Guid.NewGuid():N}");
+        // Never drop or recreate the database supplied by the test runner.
+        // Each execution owns a fresh database with a unique, generated name.
+        database.Database = "authgateway_backup_" + Guid.NewGuid().ToString("N");
+        var root = Path.Combine(Path.GetTempPath(), "authgateway-coordinated-backup-" + Guid.NewGuid().ToString("N"));
         var keyRing = Path.Combine(root, "active-key-ring");
         var keyRingBackup = Path.Combine(root, "backup", "key-ring");
+        var emptyKeyRing = Path.Combine(root, "empty-key-ring");
         var dumpPath = Path.Combine(root, "backup", "authgateway.dump");
-        Directory.CreateDirectory(root);
         Directory.CreateDirectory(keyRing);
         Directory.CreateDirectory(Path.GetDirectoryName(dumpPath)!);
 
         using var certificate = CreateEncryptionCertificate();
         try
         {
-            var services = CreateDataProtectionServices(keyRing, certificate);
-            string protectedTicket;
-            var handle = $"coordinated-backup-{Guid.NewGuid():N}";
-            try
+            await CreateDatabaseAsync(database);
+            string handle;
+            using (var dataProtection = CreateDataProtectionServices(keyRing, certificate))
             {
-                var protector = services.GetRequiredService<IDataProtectionProvider>()
+                var protector = dataProtection.GetRequiredService<IDataProtectionProvider>()
                     .CreateProtector("AuthGateway.Bff.PostgreSql.CoordinatedBackup");
-                protectedTicket = protector.Protect("ticket-payload-before-disaster");
+                var protectedTicket = protector.Protect("ticket-payload-before-disaster");
+                handle = "coordinated-backup-" + Guid.NewGuid().ToString("N");
 
-                await using var provider = CreateSessionServices(connectionString!);
+                await using var provider = CreateSessionServices(database.ConnectionString);
                 var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
                 await using (var db = await factory.CreateDbContextAsync())
                 {
@@ -58,83 +57,72 @@ public sealed class PostgreSqlCoordinatedBackupTests
                 }
 
                 var now = DateTimeOffset.UtcNow;
-                var store = provider.GetRequiredService<IBffSessionStore>();
-                await store.StoreSessionAsync(new BffSessionRecord
-                {
-                    HandleHash = handle,
-                    ClientId = "coordinated-backup-client",
-                    Issuer = "https://issuer.integration.test",
-                    Subject = "coordinated-backup-subject",
-                    SessionId = "coordinated-backup-session",
-                    LocalUserId = "coordinated-backup-user",
-                    ProtectedPayload = Encoding.UTF8.GetBytes(protectedTicket),
-                    CreatedAt = now,
-                    LastUsedAt = now,
-                    IdleExpiresAt = now.AddMinutes(30),
-                    AbsoluteExpiresAt = now.AddHours(8),
-                    Revoked = false,
-                    RefreshLeaseOwner = null,
-                    RefreshLeaseExpiresAt = null,
-                    RefreshFencingToken = 0
-                }, CancellationToken.None);
-            }
-            finally
-            {
-                await services.DisposeAsync();
+                await provider.GetRequiredService<IBffSessionStore>().StoreSessionAsync(
+                    new BffSessionRecord
+                    {
+                        HandleHash = handle,
+                        ClientId = "coordinated-backup-client",
+                        Issuer = "https://issuer.integration.test",
+                        Subject = "coordinated-backup-subject",
+                        SessionId = "coordinated-backup-session",
+                        LocalUserId = "coordinated-backup-user",
+                        ProtectedPayload = Encoding.UTF8.GetBytes(protectedTicket),
+                        CreatedAt = now,
+                        LastUsedAt = now,
+                        IdleExpiresAt = now.AddMinutes(30),
+                        AbsoluteExpiresAt = now.AddHours(8),
+                        Revoked = false,
+                        RefreshLeaseOwner = null,
+                        RefreshLeaseExpiresAt = null,
+                        RefreshLeaseDispatchStartedAt = null,
+                        RefreshFencingToken = 0
+                    },
+                    CancellationToken.None);
             }
 
-            // The test has quiesced all writers before taking both halves of the
-            // recovery point: a PostgreSQL custom-format dump and the DP key ring.
-            await RunPostgresToolAsync(database, "pg_dump",
-                "--format=custom",
-                "--no-owner",
-                "--no-acl",
-                "--file=/backup/authgateway.dump");
+            // Quiescence is explicit: all writers/providers are disposed before
+            // the DB dump and key-ring copy form one recovery point.
+            await RunPostgresToolAsync(database, Path.GetDirectoryName(dumpPath)!, "pg_dump",
+                "--format=custom", "--no-owner", "--no-acl",
+                "--file=/backup/authgateway.dump", "--dbname=" + database.Database);
             CopyDirectory(keyRing, keyRingBackup);
 
-            // Simulate loss of both the database and the live key ring.
-            await RecreateDatabaseAsync(database);
+            await DropDatabaseAsync(database);
+            await CreateDatabaseAsync(database);
             Directory.Delete(keyRing, recursive: true);
             Directory.CreateDirectory(keyRing);
 
-            // Restore both artifacts from the same recovery point before
-            // allowing a BFF worker to read any persisted ticket.
-            await RunPostgresToolAsync(database, "pg_restore",
-                "--exit-on-error",
-                "--no-owner",
-                "--no-acl",
-                "--dbname=" + database.Database,
-                "/backup/authgateway.dump");
+            await RunPostgresToolAsync(database, Path.GetDirectoryName(dumpPath)!, "pg_restore",
+                "--exit-on-error", "--no-owner", "--no-acl",
+                "--dbname=" + database.Database, "/backup/authgateway.dump");
+
+            await using var restoredProvider = CreateSessionServices(database.ConnectionString);
+            var restored = await restoredProvider.GetRequiredService<IBffSessionStore>()
+                .RetrieveSessionAsync(handle, CancellationToken.None);
+            Assert.IsNotNull(restored, "The BFF session row must be recovered from PostgreSQL.");
+
+            // A database-only/partial restore must fail closed: the persisted
+            // ticket is not accepted until its matching key ring is restored.
+            Directory.CreateDirectory(emptyKeyRing);
+            using (var missingKeys = CreateDataProtectionServices(emptyKeyRing, certificate))
+            {
+                var missingKeyProtector = missingKeys.GetRequiredService<IDataProtectionProvider>()
+                    .CreateProtector("AuthGateway.Bff.PostgreSql.CoordinatedBackup");
+                Assert.ThrowsException<CryptographicException>(() =>
+                    missingKeyProtector.Unprotect(Encoding.UTF8.GetString(restored!.ProtectedPayload)));
+            }
+
             Directory.Delete(keyRing, recursive: true);
             CopyDirectory(keyRingBackup, keyRing);
-
-            await using var restoredServices = CreateSessionServices(connectionString!);
-            var restoredStore = restoredServices.GetRequiredService<IBffSessionStore>();
-            var restored = await restoredStore.RetrieveSessionAsync(handle, CancellationToken.None);
-            Assert.IsNotNull(restored, "The BFF session row must be recovered from the PostgreSQL backup.");
-            Assert.AreEqual("coordinated-backup-subject", restored.Subject);
-
             using var restoredDataProtection = CreateDataProtectionServices(keyRing, certificate);
             var restoredProtector = restoredDataProtection.GetRequiredService<IDataProtectionProvider>()
                 .CreateProtector("AuthGateway.Bff.PostgreSql.CoordinatedBackup");
-            var restoredTicket = Encoding.UTF8.GetString(restored.ProtectedPayload);
-            Assert.AreEqual(
-                "ticket-payload-before-disaster",
-                restoredProtector.Unprotect(restoredTicket),
-                "The restored database ticket must remain decryptable with the key ring from the same backup point.");
+            Assert.AreEqual("ticket-payload-before-disaster",
+                restoredProtector.Unprotect(Encoding.UTF8.GetString(restored!.ProtectedPayload)));
         }
         finally
         {
-            try
-            {
-                await RecreateDatabaseAsync(database);
-            }
-            catch
-            {
-                // Preserve the original assertion/process failure; the test
-                // database is isolated and the CI service is discarded per run.
-            }
-
+            await DropDatabaseAsync(database);
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
@@ -170,33 +158,32 @@ public sealed class PostgreSqlCoordinatedBackupTests
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1);
         using var generated = request.CreateSelfSigned(
-            DateTimeOffset.UtcNow.AddMinutes(-5),
-            DateTimeOffset.UtcNow.AddDays(7));
-        return X509CertificateLoader.LoadPkcs12(
-            generated.Export(X509ContentType.Pfx),
-            password: null);
+            DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(7));
+        return X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pfx), password: null);
     }
 
-    private static async Task RecreateDatabaseAsync(NpgsqlConnectionStringBuilder database)
+    private static async Task CreateDatabaseAsync(NpgsqlConnectionStringBuilder database)
     {
-        var maintenance = new NpgsqlConnectionStringBuilder(database.ConnectionString)
-        {
-            Database = "postgres"
-        };
+        var maintenance = new NpgsqlConnectionStringBuilder(database.ConnectionString) { Database = "postgres" };
         await using var connection = new NpgsqlConnection(maintenance.ConnectionString);
         await connection.OpenAsync();
-        var quotedDatabase = NpgsqlCommandBuilder.QuoteIdentifier(database.Database);
-        await using (var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {quotedDatabase} WITH (FORCE)", connection))
-        {
-            await drop.ExecuteNonQueryAsync();
-        }
+        await using var command = new NpgsqlCommand("CREATE DATABASE " + database.Database, connection);
+        await command.ExecuteNonQueryAsync();
+    }
 
-        await using var create = new NpgsqlCommand($"CREATE DATABASE {quotedDatabase}", connection);
-        await create.ExecuteNonQueryAsync();
+    private static async Task DropDatabaseAsync(NpgsqlConnectionStringBuilder database)
+    {
+        var maintenance = new NpgsqlConnectionStringBuilder(database.ConnectionString) { Database = "postgres" };
+        await using var connection = new NpgsqlConnection(maintenance.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "DROP DATABASE IF EXISTS " + database.Database + " WITH (FORCE)", connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     private static async Task RunPostgresToolAsync(
         NpgsqlConnectionStringBuilder database,
+        string backupDirectory,
         string tool,
         params string[] arguments)
     {
@@ -214,31 +201,19 @@ public sealed class PostgreSqlCoordinatedBackupTests
         start.ArgumentList.Add("PGPASSWORD");
         start.Environment["PGPASSWORD"] = database.Password;
         start.ArgumentList.Add("--volume");
-        start.ArgumentList.Add($"{Path.GetFullPath(Path.GetTempPath())}:/host-temp");
-        // Use the dedicated test directory mounted at /backup. The caller's
-        // dump path is fixed under the unique temporary directory.
-        var backupDirectory = Directory.GetDirectories(Path.GetTempPath(), "authgateway-coordinated-backup-*")
-            .OrderByDescending(Directory.GetLastWriteTimeUtc)
-            .FirstOrDefault()
-            ?? throw new DirectoryNotFoundException("The coordinated backup directory was not found.");
-        start.ArgumentList[start.ArgumentList.Count - 1] = $"{backupDirectory}:/backup";
+        start.ArgumentList.Add(Path.GetFullPath(backupDirectory) + ":/backup");
         start.ArgumentList.Add("postgres:17-alpine");
         start.ArgumentList.Add(tool);
         start.ArgumentList.Add("--host=host.docker.internal");
-        start.ArgumentList.Add($"--port={database.Port}");
-        start.ArgumentList.Add($"--username={database.Username}");
-        if (tool == "pg_dump")
-        {
-            start.ArgumentList.Add($"--dbname={database.Database}");
-        }
-
+        start.ArgumentList.Add("--port=" + database.Port);
+        start.ArgumentList.Add("--username=" + database.Username);
         foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
 
         using var process = Process.Start(start)
-            ?? throw new InvalidOperationException($"Could not start Docker to run {tool}.");
+            ?? throw new InvalidOperationException("Could not start Docker PostgreSQL client.");
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -249,7 +224,7 @@ public sealed class PostgreSqlCoordinatedBackupTests
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"{tool} did not finish within two minutes.");
+            throw new TimeoutException(tool + " did not finish within two minutes.");
         }
 
         var output = await stdout;
@@ -257,7 +232,7 @@ public sealed class PostgreSqlCoordinatedBackupTests
         if (process.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"Dockerized {tool} failed with exit code {process.ExitCode}. Output: {output} {error}");
+                "Dockerized " + tool + " failed with exit code " + process.ExitCode + ". " + output + " " + error);
         }
     }
 
