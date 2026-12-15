@@ -539,3 +539,18 @@ Exact-head CI #314 (run `49657774046`) failed on `7c934bbc5fedb08f56bdfff9e350b9
 The test now creates a unique PostgreSQL schema, sets Npgsql `SearchPath` to that schema, creates only the mapped tables through `IRelationalDatabaseCreator.CreateTablesAsync()`, and drops the generated schema in `finally`. This is test isolation only; no production BFF behavior changed. Commits: `1db4620`, `e718d0f`, `bb402b0`.
 
 A new exact-head CI run is required before validation can be claimed. PR #32 remains open/unmerged.
+
+
+## PR #32 — latest exact-head validation — 2026-12-15
+
+PR #32 remains open and unmerged at head `9d57a8634f664fdf32f1b60839f9b8f2715bf5e9`. Exact-head GitHub Actions CI #318 (run `49659912368`) passed on that exact commit:
+- BFF tests: **32/32**;
+- PostgreSQL integration tests: **24/24**;
+- Issuer tests: **50/50**;
+- Release build, Markdown-link validation and Issuer Docker image build: passed.
+
+This validates the latest account-link expiry enforcement, readiness test setup, PostgreSQL schema-isolated durable-session restart test and the previously consolidated implementation on the PR head. The failures in CI #312 and #314 are historical and their corrections are covered by #318.
+
+Review found no submitted PR reviews, inline review threads or PR comments on #32. PR #31 remains open but its five provider tests are included in #32; it is redundant in implementation scope, pending an explicit lifecycle decision. PR #29 remains the PR #28 memory record; PR #30 remains the operational acceptance plan and is not replaced by automated test coverage.
+
+The CI result is not production approval. Consumer-owned migrations/index rollout, online backup coordination, production restore drills/objectives, cleanup scheduling/retention policy, telemetry exporters/alerts, endpoint/network policy and independent security testing remain outside this validation. No merge/close, NuGet publication, deployment, production migration or RockPedia integration was performed.
