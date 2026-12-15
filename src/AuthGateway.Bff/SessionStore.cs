@@ -37,9 +37,10 @@ public sealed class BffLinkTransactionRecord
 /// Durable BFF persistence (item 9): sessions, linking transactions and
 /// Back-Channel Logout replay records, in the consumer's own database.
 /// Implementations must make lease acquisition, refresh commit and
-/// transaction consumption atomic (conditional update / compare-and-swap):
-/// an expired lease never authorizes token reuse, and a revoked session is
-/// never resurrected by a concurrent renewal.
+/// transaction consumption atomic (conditional update / compare-and-swap).
+/// An expired lease with an owner is ambiguous: the refresh request may have
+/// reached the issuer before the owner crashed. The session must be retired,
+/// never transferred to another owner for replay of the old refresh token.
 /// </summary>
 public interface IBffSessionStore
 {
@@ -232,10 +233,19 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
             }
 
             var now = timeProvider.GetUtcNow();
-            if (record.RefreshLeaseOwner is not null &&
-                record.RefreshLeaseOwner != owner &&
-                record.RefreshLeaseExpiresAt > now)
+            if (record.RefreshLeaseOwner is not null)
             {
+                if (record.RefreshLeaseExpiresAt is null ||
+                    record.RefreshLeaseExpiresAt <= now)
+                {
+                    // The old owner may have dispatched a one-time refresh
+                    // token before crashing. Fail closed; never transfer it.
+                    record.Revoked = true;
+                    record.RefreshLeaseOwner = null;
+                    record.RefreshLeaseExpiresAt = null;
+                    record.RefreshFencingToken++;
+                }
+
                 return Task.FromResult<long?>(null);
             }
 
