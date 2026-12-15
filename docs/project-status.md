@@ -365,3 +365,16 @@ This test establishes automated recovery-path coverage, not a production restore
 CI #213 (run 49642723243) was cancelled as the branch advanced. CI #216 (run 49642916803) failed at compile time because the installed MSTest Assert API did not expose ThrowsException; the PostgreSQL test suite did not execute. The missing-key-ring check was changed to an explicit CryptographicException try/catch and Assert.IsTrue in commit 1b827b177f7ba9b2bc1d961b3d12990043d760dd.
 
 Exact-head CI #217 (run 49643152894) is running against that fix. Do not claim the consolidated 14-test PostgreSQL suite or coordinated recovery test is validated until it completes successfully. PR #32 remains open/unmerged; PR #31 remains open and superseded in implementation scope. No merge, close, package publication, deployment or RockPedia adoption.
+
+
+## Coordinated BFF database + Data Protection recovery — exact-head validation — 2026-12-15
+
+PR #32 now includes an end-to-end PostgreSQL recovery test that captures a custom-format database dump and the complete Data Protection key ring after disposing/quiescing its writers, restores both, and verifies a persisted BFF session ticket remains decryptable. It also verifies that a database-only restore without the matching key ring fails closed. The test uses a uniquely named disposable database and an ephemeral certificate; it never drops the CI-provided test database.
+
+A test failure caused by a stale pooled Npgsql connection after database recreation was corrected by clearing Npgsql pools before database replacement and cleanup.
+
+**Exact-head CI #219 (run `49643657166`) passed on `b87b03917285e5d3eff8b425f272e1cd57839b4d`:** locked restore, Release build, PostgreSQL integration tests **14/14**, BFF tests **22/22**, issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
+
+The [BFF backup and restore runbook](operations/bff-backup-restore.md) requires all BFF writers to be quiesced during capture, treats PostgreSQL and the key ring as one recovery unit, and documents checksum validation plus the separate private-certificate-key dependency. This is an offline operational baseline; no distributed online snapshot coordinator is implemented.
+
+PR #32 remains open and unmerged. Retention/cleanup, monitoring/readiness, restore drills/recovery objectives and broader security review remain production gates. No production migration, NuGet publication, deployment or RockPedia adoption is included.
