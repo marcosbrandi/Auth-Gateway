@@ -18,7 +18,7 @@ The adapter preserves:
 
 A stale pre-dispatch lease whose lease expiry is already at/before the cutoff may be cleaned because the durable dispatch marker proves the one-time token was not sent. Revoked sessions remain until their normal idle/absolute expiry; once expired, they may be purged if no ambiguous dispatch marker remains.
 
-Account-link transactions and Back-Channel Logout replay records have a separate bounded cleanup operation. It deletes at most the requested batch size from each table per call and rechecks expiry in the DELETE statement. Expired replay-key reuse during a new Back-Channel Logout delivery removes only the expired row for that exact replay key; the request path no longer sweeps the entire replay table.
+Account-link transactions and Back-Channel Logout replay records have a separate bounded cleanup operation. It deletes at most the requested batch size from each table per call and rechecks expiry in the DELETE statement. Account-link transaction consumption independently checks the expiry boundary and atomically deletes only a still-valid transaction; an expired transaction is rejected even if the maintenance cleanup has not run yet. Expired replay-key reuse during a new Back-Channel Logout delivery removes only the expired row for that exact replay key; the request path no longer sweeps the entire replay table.
 
 ```csharp
 var auxiliary = await sessionStore.DeleteExpiredAuxiliaryRecordsAsync(
