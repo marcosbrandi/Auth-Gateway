@@ -556,6 +556,7 @@ public sealed class PostgreSqlSessionStoreTests
         issuer.ReleaseRefresh();
 
         var commitWaiting = false;
+        var blockedBackendPid = 0;
         var transactionReleased = false;
         try
         {
@@ -566,19 +567,20 @@ public sealed class PostgreSqlSessionStoreTests
             {
                 await using var waitCommand = new NpgsqlCommand(
                     """
-                    SELECT EXISTS (
-                        SELECT 1
-                        FROM pg_stat_activity
-                        WHERE application_name = @application
-                          AND wait_event_type = 'Lock'
-                          AND query ILIKE '%RefreshLeaseDispatchStartedAt%'
-                    )
+                    SELECT pid
+                    FROM pg_stat_activity
+                    WHERE application_name = @application
+                      AND wait_event_type = 'Lock'
+                      AND query ILIKE '%RefreshLeaseDispatchStartedAt%'
+                    LIMIT 1
                     """,
                     observer);
                 waitCommand.Parameters.AddWithValue("application", applicationName);
-                commitWaiting = (bool)(await waitCommand.ExecuteScalarAsync() ?? false);
-                if (commitWaiting)
+                var backend = await waitCommand.ExecuteScalarAsync();
+                if (backend is int pid)
                 {
+                    blockedBackendPid = pid;
+                    commitWaiting = true;
                     break;
                 }
 
@@ -589,9 +591,17 @@ public sealed class PostgreSqlSessionStoreTests
                 "The issuer response should have returned and the BFF should be blocked committing the refreshed ticket.");
 
             // The issuer has already returned the one-time replacement token.
-            // Killing the process while the database commit is blocked models
-            // the lost-response window after upstream success but before durable commit.
+            // Kill the BFF and its blocked PostgreSQL backend before releasing
+            // the row lock, so the UPDATE cannot commit after client disconnect.
             await workerA.CrashAsync();
+            await using (var terminateCommand = new NpgsqlCommand(
+                "SELECT pg_terminate_backend(@pid)", observer))
+            {
+                terminateCommand.Parameters.AddWithValue("pid", blockedBackendPid);
+                Assert.IsTrue((bool)(await terminateCommand.ExecuteScalarAsync() ?? false),
+                    "The blocked PostgreSQL command must be terminated before the row lock is released.");
+            }
+
             try
             {
                 using var abandonedResponse = await inFlightRequest;
