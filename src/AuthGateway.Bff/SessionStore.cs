@@ -244,22 +244,16 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
             }
 
             var now = timeProvider.GetUtcNow();
-            if (record.RefreshLeaseOwner is not null)
+            if (record.RefreshLeaseDispatchStartedAt is not null ||
+                (record.RefreshLeaseOwner is not null &&
+                 record.RefreshLeaseExpiresAt > now))
             {
-                if (record.RefreshLeaseExpiresAt is null ||
-                    record.RefreshLeaseExpiresAt <= now)
-                {
-                    // The old owner may have dispatched a one-time refresh
-                    // token before crashing. Fail closed; never transfer it.
-                    record.Revoked = true;
-                    record.RefreshLeaseOwner = null;
-                    record.RefreshLeaseExpiresAt = null;
-                    record.RefreshFencingToken++;
-                }
-
                 return Task.FromResult<long?>(null);
             }
 
+            // An expired lease without a dispatch marker is safe to transfer:
+            // the previous process durably recorded that it had not sent the
+            // one-time refresh token to the issuer.
             record.RefreshLeaseOwner = owner;
             record.RefreshLeaseExpiresAt = expiresAt;
             record.RefreshFencingToken++;
@@ -277,7 +271,6 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
             if (!_sessions.TryGetValue(handleHash, out var record) || !IsLive(record) ||
                 record.RefreshLeaseOwner != owner ||
                 record.RefreshFencingToken != fencingToken ||
-                record.RefreshLeaseDispatchStartedAt is null ||
                 record.RefreshLeaseExpiresAt is null ||
                 record.RefreshLeaseExpiresAt <= now ||
                 record.RefreshLeaseDispatchStartedAt is not null)
