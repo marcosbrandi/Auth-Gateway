@@ -91,6 +91,45 @@ public sealed class PostgreSqlSessionStoreTests
     }
 
     [TestMethod]
+    public async Task Expired_refresh_lease_is_retired_instead_of_replayed_by_a_new_worker()
+    {
+        var connectionString = GetConnectionString();
+        await using var servicesA = CreateServices(connectionString);
+        await using var servicesB = CreateServices(connectionString);
+        var factory = servicesA.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var storeA = servicesA.GetRequiredService<IBffSessionStore>();
+        var storeB = servicesB.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var handleHash = $"bff-crashed-refresh-{Guid.NewGuid():N}";
+        await storeA.StoreSessionAsync(CreateSession(handleHash, now), CancellationToken.None);
+
+        // Model a process that acquired a lease and may have dispatched the
+        // one-time refresh token, then crashed before committing the response.
+        var crashedWorkerToken = await storeA.TryAcquireRefreshLeaseAsync(
+            handleHash, "crashed-worker", now.AddSeconds(-1), CancellationToken.None);
+        Assert.IsNotNull(crashedWorkerToken);
+
+        var replacementToken = await storeB.TryAcquireRefreshLeaseAsync(
+            handleHash, "replacement-worker", now.AddMinutes(2), CancellationToken.None);
+        Assert.IsNull(replacementToken,
+            "An expired in-flight refresh lease must never be transferred to another worker.");
+
+        var retired = await storeB.RetrieveSessionAsync(handleHash, CancellationToken.None);
+        Assert.IsNotNull(retired);
+        Assert.IsTrue(retired.Revoked);
+        Assert.IsNull(retired.RefreshLeaseOwner);
+        Assert.IsNull(retired.RefreshLeaseExpiresAt);
+        Assert.IsTrue(retired.RefreshFencingToken > crashedWorkerToken.Value);
+        Assert.IsFalse(await storeB.RenewSessionAsync(
+            handleHash, [9, 9, 9], now, now.AddMinutes(10), CancellationToken.None));
+    }
+
+    [TestMethod]
     public async Task Expired_lease_takeover_fences_a_stale_worker_commit()
     {
         var connectionString = GetConnectionString();
@@ -109,8 +148,10 @@ public sealed class PostgreSqlSessionStoreTests
         await storeA.StoreSessionAsync(CreateSession(handleHash, now), CancellationToken.None);
 
         var staleFencingToken = await storeA.TryAcquireRefreshLeaseAsync(
-            handleHash, "stale-worker", now.AddSeconds(-1), CancellationToken.None);
+            handleHash, "stale-worker", now.AddMinutes(2), CancellationToken.None);
         Assert.IsNotNull(staleFencingToken);
+        await storeA.ReleaseRefreshLeaseAsync(
+            handleHash, "stale-worker", staleFencingToken.Value, CancellationToken.None);
 
         var currentFencingToken = await storeB.TryAcquireRefreshLeaseAsync(
             handleHash, "current-worker", now.AddMinutes(2), CancellationToken.None);
@@ -120,7 +161,7 @@ public sealed class PostgreSqlSessionStoreTests
         Assert.IsFalse(await storeA.CommitRefreshAsync(
             handleHash, "stale-worker", staleFencingToken.Value,
             [1, 1, 1], CancellationToken.None),
-            "A worker whose lease expired must not overwrite the newer owner's commit.");
+            "A stale worker must not overwrite a newer owner's commit after its lease was released and replaced.");
 
         Assert.IsTrue(await storeB.CommitRefreshAsync(
             handleHash, "current-worker", currentFencingToken.Value,
