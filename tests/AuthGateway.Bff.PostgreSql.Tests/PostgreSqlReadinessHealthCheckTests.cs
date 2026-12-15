@@ -19,6 +19,7 @@ public sealed class PostgreSqlReadinessHealthCheckTests
     public async Task Readiness_check_verifies_postgres_connectivity_and_session_table()
     {
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddAuthGatewayBffEntityFrameworkCore(
             options => options.UseNpgsql(ConnectionString));
         services.AddAuthGatewayBffReadinessChecks();
@@ -51,6 +52,7 @@ public sealed class PostgreSqlReadinessHealthCheckTests
         }.ConnectionString;
 
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddAuthGatewayBffEntityFrameworkCore(
             options => options.UseNpgsql(unavailable));
         services.AddAuthGatewayBffReadinessChecks();
