@@ -47,7 +47,7 @@ app.MapPost("/sessions/{handleHash}/lease", async (
 {
     var lease = await store.TryAcquireRefreshLeaseAsync(
         handleHash, request.Owner, request.ExpiresAt, cancellationToken);
-    return Results.Ok(lease);
+    return Results.Json(new { fencingToken = lease });
 });
 
 app.MapPost("/sessions/{handleHash}/commit", async (
