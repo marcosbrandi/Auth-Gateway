@@ -428,3 +428,17 @@ The earlier review summary in this file stating that the entire refresh/ID-token
 - CI #119 passed on the implementation SHA as detailed above. CI #121 (run `49526939634`) was triggered for documentation head `3c9a5127491b4553914dd956c47b648a26f10458` and was still in progress at this snapshot; do not describe it as passed. The memory commit containing this note will itself advance the branch and may trigger another PR validation run.
 - Live PR #26 was rechecked: open, unmerged, targeting `master`; live mergeability reported true. PR description now distinguishes the implementation SHA with green CI from the subsequent documentation-only head awaiting CI.
 - PR #27 remains open on `docs/update-project-memory-2026-12-14` at `b7017b4b27a4923d7c09b3a2d7b713ce02e706cc`; its memory snapshot predates this follow-up. Reconcile before merging either PR. No PR merge, package publication, deployment or RockPedia adoption occurred.
+
+
+## PR #27 and PR #26 integrated — 2026-12-15
+
+This section is the authoritative post-merge status and supersedes earlier statements in this file that PR #26 or PR #27 remained open/unmerged or still required merge authorization.
+
+- PR #27 (documentation-memory reconciliation) was squash-merged first into `master`: merge commit `1c6e076ea7cc4e8721e355ac61cc9fd6bdf7471a`.
+- PR #26 (BFF slice 5 implementation) was squash-merged second into `master`: merge commit `2df7218bb936cfa8009cbe4b6d9340c1a11bb902`. The `master` branch now points to this commit.
+- Exact-head validation before merge: PR #26 head `31bc2b19cfd744e3ae6b332103e59e2e82b0ed93`, workflow #126 (run `49544968486`) succeeded, including Release build, 22/22 BFF tests, 50/50 issuer tests, Markdown-link validation and issuer Docker image build. PR #27 head `a5f2476c9db9affdee0dd5ffefc69b87819460fe`, workflow #127 (run `49544984672`) succeeded.
+- A new push validation for the resulting `master` merge commit was created as workflow #129 (run `49577735868`) and was queued at the time of this update. Do not treat that post-merge run as passed until its exact result is checked.
+- Both PRs are closed and merged. Their branches were not deleted. No package was published, no deployment occurred, and RockPedia has not adopted the BFF package.
+- Remaining operational gates before production use: PostgreSQL validation with two independent application instances, concurrency and crash-boundary testing; Data Protection certificate rollover including multi-certificate decryption; key-ring backup/restore; retention/cleanup and monitoring. Issuer-side durable Back-Channel Logout delivery remains a later slice.
+- RockPedia's existing consumer boundary remains unchanged. Do not begin RockPedia package adoption or publish a NuGet package without a separate explicit decision. The merged BFF implementation is available in Auth-Gateway `master`, but merge alone is not production-readiness evidence.
+
