@@ -671,3 +671,10 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Added BFF test coverage proving the endpoint convention callback is invoked. The package itself still does not impose a default rate limit or trust proxy headers.
 - **Exact-head CI #296 (run `49655285842`) passed on `263cce9535dd8d3fcaa9d155f158832c34d64520`:** Release build, BFF tests **31/31**, PostgreSQL integration tests **22/22**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 - Consumer-owned follow-up remains: configure trusted proxy forwarding, network ACLs, production rate-limit policy/telemetry, and tune per issuer behavior. No default package-level policy is applied.
+
+### Sample readiness/liveness mapping — exact-head validation
+
+- The PostgreSQL BFF sample now registers `AddAuthGatewayBffReadinessChecks()`, exposes process-only `/health/live` separately from DB-dependent `/health/ready`, and returns only a generic status with `Cache-Control: no-store`.
+- The README documents that readiness must be restricted to the orchestrator/internal probe network and that liveness should not depend on PostgreSQL, preventing unnecessary restarts during a database outage.
+- **Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`:** Release build, BFF tests **31/31**, PostgreSQL integration tests **22/22**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
+- Consumers still own internal endpoint exposure, proxy/network restrictions and deployment-specific health-check thresholds.
