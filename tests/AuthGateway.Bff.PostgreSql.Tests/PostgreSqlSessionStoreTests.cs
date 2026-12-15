@@ -113,8 +113,14 @@ public sealed class PostgreSqlSessionStoreTests
         // Model a process that acquired a lease and may have dispatched the
         // one-time refresh token, then crashed before committing the response.
         var crashedWorkerToken = await storeA.TryAcquireRefreshLeaseAsync(
-            handleHash, "crashed-worker", now.AddSeconds(-1), CancellationToken.None);
+            handleHash, "crashed-worker", now.AddMilliseconds(500), CancellationToken.None);
         Assert.IsNotNull(crashedWorkerToken);
+        Assert.IsTrue(await storeA.MarkRefreshDispatchStartedAsync(
+            handleHash, "crashed-worker", crashedWorkerToken.Value, CancellationToken.None));
+
+        // The process may die after the dispatch marker but before receiving
+        // or committing the issuer response.
+        await Task.Delay(TimeSpan.FromMilliseconds(650));
 
         var replacementToken = await storeB.TryAcquireRefreshLeaseAsync(
             handleHash, "replacement-worker", now.AddMinutes(2), CancellationToken.None);
@@ -159,6 +165,8 @@ public sealed class PostgreSqlSessionStoreTests
             handleHash, "current-worker", now.AddMinutes(2), CancellationToken.None);
         Assert.IsNotNull(currentFencingToken);
         Assert.IsTrue(currentFencingToken.Value > staleFencingToken.Value);
+        Assert.IsTrue(await storeB.MarkRefreshDispatchStartedAsync(
+            handleHash, "current-worker", currentFencingToken.Value, CancellationToken.None));
 
         Assert.IsFalse(await storeA.CommitRefreshAsync(
             handleHash, "stale-worker", staleFencingToken.Value,
