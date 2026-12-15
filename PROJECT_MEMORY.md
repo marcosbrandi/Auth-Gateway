@@ -645,3 +645,12 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`: BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, locked restore/Release build, Markdown-link validation and issuer Docker image.
 - Residual findings from the static review: expired logout replay rows are deleted unbounded on every BCL request; expired account-link transaction rows have no cleanup path; anonymous BCL endpoint has no built-in rate-limit policy. Consumer-owned network exposure/rate limiting and broader production security review remain open.
 - Next focused task: add bounded, explicit cleanup for expired link transactions and logout replay records, avoiding unbounded deletion inside the BCL request transaction. Do not remove active/replay-protection rows prematurely.
+
+## Bounded auxiliary record cleanup — 2026-12-15
+
+- Added explicit `IBffSessionStore.DeleteExpiredAuxiliaryRecordsAsync(now, batchSize, cancellationToken)`, returning separate counts for link transactions and logout replay rows. Each table is independently limited to 1–500 rows per call.
+- Both EF and in-memory adapters select a stable ordered candidate batch and recheck expiry when deleting. EF already has expiry indexes for both auxiliary tables.
+- Removed the global expired-replay sweep from the Back-Channel Logout request transaction. A new delivery only deletes a prior expired row for the exact replay key being processed, then inserts the new replay marker. Bulk retention is consumer-scheduled and bounded.
+- PostgreSQL integration test `Cleanup_deletes_expired_link_transactions_and_logout_replays_in_bounded_batches` validates per-table batch limits, repeat-until-empty and preservation of unexpired records. The BFF unit-test store decorator forwards the new contract.
+- Security review residual findings for unbounded replay purge and missing abandoned link-transaction cleanup are now addressed in code; rate limiting remains consumer-owned. Updated `docs/operations/bff-session-retention.md` and `docs/security/bff-security-review-2026-12-15.md`.
+- This implementation and docs are newer than CI #270. Exact current PR #32 head and CI are pending; do not cite #270 as validation for auxiliary cleanup.
