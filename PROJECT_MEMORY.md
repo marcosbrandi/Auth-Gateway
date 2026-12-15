@@ -697,3 +697,11 @@ This section is the authoritative post-merge status and supersedes earlier state
 PR #32 follow-up: account-link transaction consumption now rejects expired records at the persistence boundary, not only at the HTTP/OIDC flow. The in-memory store checks expiry while holding its lock and removes expired entries without returning them. The EF store filters the initial read by expiry, rechecks expiry in the atomic DELETE, and opportunistically removes only the exact expired token hash. This prevents consumption if the expiry boundary passes between lookup and deletion. Added BFF unit and PostgreSQL integration regression tests. The separate bounded auxiliary cleanup remains responsible for bulk retention of expired link transactions and logout replay records.
 
 The initial implementation test used a nonexistent MutableTimeProvider.Advance method; corrected to set its UtcNow property directly before CI. Exact-head validation is pending for the resulting branch head. No merge, package publication, deployment, production migration or RockPedia adoption.
+
+
+## PR #32 validation and account-link expiry follow-up — 2026-12-15
+
+- Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`: Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. This validates the readiness, bounded auxiliary cleanup and static security-review changes on that exact head.
+- Subsequent commits added persistence-boundary expiry enforcement for one-time account-link transactions, with in-memory and PostgreSQL regression tests. EF consumption now uses a fresh timestamp for the conditional DELETE, so a transaction expiring after the initial read is still rejected.
+- CI #309 (run `49656851258`) was triggered on documentation/test head `11953dccc5d6b4472d762cce7ea5de75cb44d331`; it does not include the subsequent EF timestamp correction `093752fc1d3192d510ba182cf6e2fe69ef4e3900`. Exact-head validation of `093752f` is still required.
+- PR #32 remains open and unmerged. PR #31 remains open; its provider tests are included in #32, but no lifecycle action has been taken. No NuGet publication, deployment, production migration or RockPedia adoption.
