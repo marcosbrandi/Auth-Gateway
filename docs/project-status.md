@@ -416,3 +416,7 @@ The readiness/diagnostics implementation is validated on this exact SHA. Consume
 ### Exact-head readiness and cleanup concurrency validation
 
 CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`: BFF 25/25, PostgreSQL 18/18, Issuer 50/50, Release build and issuer Docker image. CI #249 (run `49649680174`) passed on `9f4430db3fee65aba1ebe90e46b174a962ccf322`: BFF 25/25, PostgreSQL **19/19**, Issuer 50/50, Release build and issuer Docker image. The latter adds a deterministic cleanup-vs-renewal race test: candidate selection completes, DELETE waits on a row lock, a concurrent renewal commits, and the DELETE correctly preserves the renewed session after re-evaluating eligibility. The readiness probe is also validated for empty-but-valid session tables, connected PostgreSQL and unavailable PostgreSQL with generic output.
+
+### Pre-dispatch crash/fencing boundary — exact-head validation
+
+CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`: BFF **25/25**, PostgreSQL **20/20**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image. Added deterministic coverage for the crash window after lease acquisition but before dispatch marker: expired pre-dispatch lease can be taken over with a higher fencing token, while the stale owner cannot mark dispatch, commit or release the replacement lease. The replacement owner commits successfully.
