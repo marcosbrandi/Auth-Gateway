@@ -206,9 +206,9 @@ internal sealed class EfBffSessionStore(
         // crashed. Retire the session instead of transferring that lease.
         var expiredLease = await db.Sessions
             .Where(e => e.HandleHash == handleHash && !e.Revoked &&
-                        e.RefreshLeaseOwner != null &&
                         e.RefreshLeaseDispatchStartedAt != null &&
-                        (e.RefreshLeaseExpiresAt == null || e.RefreshLeaseExpiresAt <= now))
+                        (e.RefreshLeaseOwner == null || e.RefreshLeaseExpiresAt == null ||
+                         e.RefreshLeaseExpiresAt <= now))
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.Revoked, true)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
@@ -291,7 +291,8 @@ internal sealed class EfBffSessionStore(
         await db.Sessions
             .Where(e => e.HandleHash == handleHash &&
                         e.RefreshLeaseOwner == owner &&
-                        e.RefreshFencingToken == fencingToken)
+                        e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseDispatchStartedAt == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null),
