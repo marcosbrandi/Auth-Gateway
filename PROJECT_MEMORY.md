@@ -705,3 +705,10 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Subsequent commits added persistence-boundary expiry enforcement for one-time account-link transactions, with in-memory and PostgreSQL regression tests. EF consumption now uses a fresh timestamp for the conditional DELETE, so a transaction expiring after the initial read is still rejected.
 - CI #309 (run `49656851258`) was triggered on documentation/test head `11953dccc5d6b4472d762cce7ea5de75cb44d331`; it does not include the subsequent EF timestamp correction `093752fc1d3192d510ba182cf6e2fe69ef4e3900`. Exact-head validation of `093752f` is still required.
 - PR #32 remains open and unmerged. PR #31 remains open; its provider tests are included in #32, but no lifecycle action has been taken. No NuGet publication, deployment, production migration or RockPedia adoption.
+
+
+## PostgreSQL readiness test follow-up — 2026-12-15
+
+- Exact-head CI #312 (run `49657366650`) failed on `9400f458b93b14aa850283d80c6eff8376c911a4`: Release build succeeded; BFF tests **32/32** and Issuer tests **50/50** passed; PostgreSQL tests **23/24** passed. The remaining readiness test failed while resolving `ILogger<DefaultHealthCheckService>` because its isolated ServiceCollection omitted logging registration.
+- Added `services.AddLogging()` to the dedicated PostgreSQL readiness test in commit `55e1a8c6410586ff06295faef06aee08fbd1c55d`. This is a test-host dependency fix; production readiness implementation is unchanged.
+- A new exact-head CI is required. Do not treat CI #312 as validation of the corrected test. PR #32 remains open/unmerged; no merge, package publication, deployment or RockPedia integration.
