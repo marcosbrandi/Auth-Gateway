@@ -149,3 +149,20 @@ The ADR is **Accepted** (2026-12-12, item 9). It clarifies that:
 - revocation and expiry must win over concurrent refresh commits.
 
 No schema, migration, production key-management provider or implementation is approved by this documentation.
+
+
+## 9. Data Protection key-encryption certificate rollover
+
+The BFF uses `DataProtectionKeyEncryptionCertificate` to encrypt newly generated key-ring entries. `DataProtectionKeyDecryptionCertificates` supplies previous certificates that remain necessary to decrypt older entries during rollover. The current encryption certificate is automatically included in the decryption set.
+
+A safe rollover is an overlap, not an instantaneous replacement:
+
+1. Distribute the new certificate to every replica while retaining the old private certificate.
+2. Configure the new certificate for encryption and both old/new certificates for decryption on every replica.
+3. Verify cross-replica protection/unprotection with the shared key ring.
+4. Keep the old private certificate available until no retained key-ring entry requires it (including any backup/restore retention window).
+5. Only then remove the old certificate from the decryption set and retire its private key according to the consumer's certificate lifecycle policy.
+
+The BFF does not silently re-encrypt every historical key-ring entry during rollover. Removing a required old private key makes tickets protected by those keys unreadable; fail closed and require reauthentication rather than accepting a partially readable key ring. All replicas must use the same BFF client/application name, shared key ring, and overlapping certificate set during the transition.
+
+The PostgreSQL integration worker validates this with independent processes: process A creates a key protected by the old certificate; a later process configured with old+new certificates decrypts it and creates a new key; a replica with only the new certificate can decrypt data protected after rollover but cannot decrypt data protected by the old key.
