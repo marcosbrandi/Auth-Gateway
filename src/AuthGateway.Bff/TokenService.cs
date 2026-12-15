@@ -95,12 +95,13 @@ internal sealed class BffTokenService(
             // token; retire the session and require a new authentication.
             var pending = await store.RetrieveSessionAsync(handleHash, cancellationToken);
             if (pending is not null &&
-                pending.RefreshLeaseDispatchStartedAt is not null &&
-                (pending.RefreshLeaseExpiresAt is null ||
-                 pending.RefreshLeaseExpiresAt <= timeProvider.GetUtcNow()))
+                (pending.Revoked ||
+                 (pending.RefreshLeaseDispatchStartedAt is not null &&
+                  (pending.RefreshLeaseExpiresAt is null ||
+                   pending.RefreshLeaseExpiresAt <= timeProvider.GetUtcNow()))))
             {
                 logger.LogWarning(
-                    "Expired refresh lease has an ambiguous dispatch marker; retiring the local session.");
+                    "Refresh lease is revoked or has an expired ambiguous dispatch marker; retiring the local session.");
                 await store.RemoveSessionAsync(handleHash, CancellationToken.None);
             }
 
