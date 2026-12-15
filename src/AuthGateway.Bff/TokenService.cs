@@ -94,7 +94,8 @@ internal sealed class BffTokenService(
             // have occurred. Once that lease expires, never reuse its refresh
             // token; retire the session and require a new authentication.
             var pending = await store.RetrieveSessionAsync(handleHash, cancellationToken);
-            if (pending?.RefreshLeaseDispatchStartedAt is not null &&
+            if (pending is not null &&
+                pending.RefreshLeaseDispatchStartedAt is not null &&
                 (pending.RefreshLeaseExpiresAt is null ||
                  pending.RefreshLeaseExpiresAt <= timeProvider.GetUtcNow()))
             {
