@@ -712,3 +712,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Exact-head CI #312 (run `49657366650`) failed on `9400f458b93b14aa850283d80c6eff8376c911a4`: Release build succeeded; BFF tests **32/32** and Issuer tests **50/50** passed; PostgreSQL tests **23/24** passed. The remaining readiness test failed while resolving `ILogger<DefaultHealthCheckService>` because its isolated ServiceCollection omitted logging registration.
 - Added `services.AddLogging()` to the dedicated PostgreSQL readiness test in commit `55e1a8c6410586ff06295faef06aee08fbd1c55d`. This is a test-host dependency fix; production readiness implementation is unchanged.
 - A new exact-head CI is required. Do not treat CI #312 as validation of the corrected test. PR #32 remains open/unmerged; no merge, package publication, deployment or RockPedia integration.
+
+
+## Durable consumer-restart test isolation — 2026-12-15
+
+- Exact-head CI #314 (run `49657774046`) failed on head `7c934bbc5fedb08f56bdfff9e350b97e8ac0c7c9`: Release build reached tests; BFF **31/32** failed in `DurableSessionSurvivesConsumerRestart`; PostgreSQL integration **24/24** and Issuer **50/50** passed. The test used `EnsureCreatedAsync()` against the shared CI database. EF's database-wide existence check saw tables from another test schema and skipped creation in this test's expected namespace; the subsequent CREATE then collided with an existing relation.
+- Corrected the BFF restart test to create a unique per-test PostgreSQL schema, set Npgsql `SearchPath` to it, create mapped tables directly through `IRelationalDatabaseCreator.CreateTablesAsync()`, and drop only that generated schema in `finally`. This follows the isolation pattern already used by the PostgreSQL readiness test and avoids database-wide `EnsureCreatedAsync()` behavior.
+- Commits: `1db4620b2675d6666ce4323c29a7c784cb3a863c` (schema isolation), `e718d0f2b130dc0472ea4bd43e7b8c49b078db08` (C# identifier quoting), `bb402b0873e33d518cead7ac32d65e7b6edae440` (EF relational API imports).
+- Exact-head CI for `bb402b0` is required. Do not claim PR #32 validation until that run passes. PR #32 remains open/unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration.
