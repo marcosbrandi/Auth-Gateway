@@ -1,6 +1,7 @@
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AuthGateway.Bff.PostgreSql.Tests;
 
