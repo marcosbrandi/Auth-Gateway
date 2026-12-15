@@ -526,3 +526,11 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The PostgreSQL test project now contains 14 test methods total: 13 in PostgreSqlSessionStoreTests (the original eight plus the five cases ported from PR #31) and one coordinated database/key-ring restore test.
 - PR #31 remains open and unmerged but is superseded in implementation scope; its five tests are present in PR #32. No PR has been merged or closed. No NuGet publication, deployment, production migration or RockPedia adoption.
 - The coordinated recovery test proves the technical restore path in CI; it does not replace an operational restore drill or production runbook. Remaining gates include session retention/cleanup, monitoring/readiness, broader production security review and any remaining deterministic crash/fencing boundaries.
+
+
+## Coordinated recovery test — follow-up compile correction — 2026-12-15
+
+- Supersedes the immediately preceding note that CI #213 was still in progress: CI #213 (run 49642723243) was cancelled when the branch advanced; CI #216 (run 49642916803) then failed at compile time because the installed MSTest Assert API did not expose ThrowsException. No tests executed in either attempt.
+- The missing-key-ring assertion was rewritten as an explicit CryptographicException try/catch followed by Assert.IsTrue. Commit: 1b827b177f7ba9b2bc1d961b3d12990043d760dd.
+- Current exact-head CI #217 (run 49643152894) is running against that correction. Wait for its result before claiming that the 14 PostgreSQL tests or the coordinated restore test pass.
+- The PostgreSQL integration suite has 14 test methods: 13 session/provider/process tests (including all five tests ported from PR #31) and one coordinated database/key-ring recovery test. PR #31 remains open and unmerged; no PR has been merged or closed.
