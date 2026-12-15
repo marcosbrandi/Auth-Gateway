@@ -122,6 +122,17 @@ public static class AuthGatewayBffExtensions
                 options.DataProtectionKeyEncryptionCertificate);
         }
 
+        var decryptionCertificates = options.DataProtectionKeyDecryptionCertificates
+            .Append(options.DataProtectionKeyEncryptionCertificate)
+            .Where(certificate => certificate is not null)
+            .Cast<X509Certificate2>()
+            .DistinctBy(certificate => certificate.Thumbprint, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (decryptionCertificates.Length > 0)
+        {
+            dataProtection.UnprotectKeysWithAnyCertificate(decryptionCertificates);
+        }
+
         services.AddAntiforgery(antiforgery =>
         {
             antiforgery.HeaderName = "X-CSRF-TOKEN";
