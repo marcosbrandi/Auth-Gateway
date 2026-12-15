@@ -344,9 +344,44 @@ public static class AuthGatewayBffExtensions
                 return Results.BadRequest();
             }
 
-            // Local-first logout (item 9F): the durable local session is
-            // removed before any issuer round-trip; issuer failure never
-            // resurrects it. Central sign-out is a separate explicit flow.
+            // Capture only the validated ID Token hint before removing the
+            // durable local session. Cookie removal happens first: if the OP
+            // is unavailable or its confirmation flow fails, local logout
+            // remains effective and cannot be rolled back.
+            var authenticated = await context.AuthenticateAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+            var idToken = authenticated.Properties?.GetTokenValue("id_token");
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            var properties = new AuthenticationProperties
+            {
+                RedirectUri = $"{prefix}/session"
+            };
+            if (!string.IsNullOrWhiteSpace(idToken))
+            {
+                properties.StoreTokens(
+                [
+                    new AuthenticationToken { Name = "id_token", Value = idToken }
+                ]);
+            }
+
+            // The OIDC handler performs RP-Initiated Logout using the
+            // configured SignedOutCallbackPath and registered post-logout
+            // redirect. The issuer revokes this client/session's refresh
+            // family when the user confirms central sign-out.
+            await context.SignOutAsync(
+                OpenIdConnectDefaults.AuthenticationScheme, properties);
+            return Results.Empty;
+        }).RequireAuthorization();
+
+        endpoints.MapPost($"{prefix}/logout/local", async (
+            HttpContext context, IAntiforgery antiforgery) =>
+        {
+            if (!await IsAntiforgeryValidAsync(context, antiforgery))
+            {
+                return Results.BadRequest();
+            }
+
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         }).RequireAuthorization();
