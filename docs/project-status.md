@@ -554,3 +554,10 @@ This validates the latest account-link expiry enforcement, readiness test setup,
 Review found no submitted PR reviews, inline review threads or PR comments on #32. PR #31 remains open but its five provider tests are included in #32; it is redundant in implementation scope, pending an explicit lifecycle decision. PR #29 remains the PR #28 memory record; PR #30 remains the operational acceptance plan and is not replaced by automated test coverage.
 
 The CI result is not production approval. Consumer-owned migrations/index rollout, online backup coordination, production restore drills/objectives, cleanup scheduling/retention policy, telemetry exporters/alerts, endpoint/network policy and independent security testing remain outside this validation. No merge/close, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #31 closed as superseded — 2026-12-15
+
+PR #31 was closed without merge after its five provider-focused tests were reconciled into PR #32. The tests passed within PR #32 exact-head CI #318 (PostgreSQL 24/24). The documentation-only synchronization on PR #32 then passed exact-head CI #319 on `20335eb56c4ef934ab73e502c77d1d033256f0cf`.
+
+PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifecycle changes, NuGet publication, deployment, production migration or RockPedia integration occurred.
