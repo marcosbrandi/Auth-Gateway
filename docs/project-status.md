@@ -482,3 +482,11 @@ The default OIDC backchannel disables automatic redirects. Supplied `HttpClientH
 **Exact-head CI #289 (run `49654167185`) passed on `0251cc3823559b41017c044f1380974fc5817703`:** Release build, BFF **30/30**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
 
 Cleanup cadence/retention duration, anonymous endpoint rate limiting/network ACLs, custom-handler behavior, production telemetry/alerts, restore drills and broader independent security review remain consumer or follow-up responsibilities. No hosted cleanup worker, production migration, deployment or package publication is included.
+
+### Back-Channel Logout host policy hook — exact-head validation
+
+Added an optional endpoint convention callback to `MapAuthGatewayBffEndpoints`, applied only to the anonymous Back-Channel Logout route. Consumers can attach rate-limit metadata without the package choosing a universal policy. The sample applies 30 requests/minute per source IP, zero queue, HTTP 429; documentation warns about trusted forwarded headers behind proxies.
+
+**Exact-head CI #296 (run `49655285842`) passed on `263cce9535dd8d3fcaa9d155f158832c34d64520`:** Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Production consumers still own proxy trust, rate-limit tuning, network ACLs, telemetry and monitoring. The package has no default rate-limit policy.
