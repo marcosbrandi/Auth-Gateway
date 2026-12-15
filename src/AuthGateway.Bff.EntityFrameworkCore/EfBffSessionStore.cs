@@ -271,6 +271,7 @@ internal sealed class EfBffSessionStore(
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
                         e.RefreshLeaseOwner == owner &&
                         e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseDispatchStartedAt != null &&
                         e.RefreshLeaseExpiresAt > now)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.ProtectedPayload, protectedPayload)
