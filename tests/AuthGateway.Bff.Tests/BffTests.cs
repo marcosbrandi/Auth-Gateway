@@ -568,7 +568,7 @@ public sealed class BffTests
                 services.AddAuthGatewayBffInMemoryStore();
                 services.AddSingleton<IBffSessionStore>(provider =>
                     new RefreshTokenSwapStore(
-                        provider.GetRequiredService<InMemoryBffSessionStore>(),
+                        new InMemoryBffSessionStore(provider.GetRequiredService<TimeProvider>()),
                         provider.GetRequiredService<IDataProtectionProvider>()));
             },
             offline: true);
