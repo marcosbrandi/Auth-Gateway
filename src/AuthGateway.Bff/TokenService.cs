@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -264,6 +265,13 @@ internal sealed class BffTokenService(
         string expectedSubject,
         CancellationToken cancellationToken)
     {
+        if (!IsTrustedTokenEndpoint(options.Authority, configuration.TokenEndpoint))
+        {
+            logger.LogWarning(
+                "BFF refresh was refused because discovery returned a token endpoint outside the configured issuer origin.");
+            return null;
+        }
+
         var oidc = oidcOptions.Get(OpenIdConnectDefaults.AuthenticationScheme);
         using var request = new HttpRequestMessage(HttpMethod.Post, configuration.TokenEndpoint)
         {
@@ -277,17 +285,15 @@ internal sealed class BffTokenService(
         };
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        using var http = new HttpClient(
-            options.BackchannelHttpHandler ?? oidc.BackchannelHttpHandler ??
-            new HttpClientHandler(),
-            disposeHandler: false)
-        {
-            Timeout = TimeSpan.FromSeconds(10)
-        };
+        // Reuse the OIDC handler's managed backchannel instead of allocating
+        // an HttpClient/handler for every refresh. Bound both headers and body.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
         HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(request, cancellationToken);
+            response = await oidc.Backchannel.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -307,7 +313,19 @@ internal sealed class BffTokenService(
                 return null;
             }
 
-            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (response.Content.Headers.ContentLength is > MaximumTokenResponseBytes)
+            {
+                logger.LogWarning("BFF token endpoint response exceeded the configured size limit.");
+                return null;
+            }
+
+            var responseBody = await ReadBoundedResponseBodyAsync(
+                response.Content, timeout.Token);
+            if (responseBody is null)
+            {
+                logger.LogWarning("BFF token endpoint response exceeded the configured size limit.");
+                return null;
+            }
             JsonDocument document;
             try
             {
@@ -400,6 +418,49 @@ internal sealed class BffTokenService(
                     timeProvider.GetUtcNow() + TimeSpan.FromSeconds(expiresIn));
                 }
         }
+    }
+
+    private const int MaximumTokenResponseBytes = 64 * 1024;
+
+    internal static bool IsTrustedTokenEndpoint(string authorityValue, string endpointValue)
+    {
+        if (!Uri.TryCreate(authorityValue, UriKind.Absolute, out var authority) ||
+            !Uri.TryCreate(endpointValue, UriKind.Absolute, out var endpoint))
+        {
+            return false;
+        }
+
+        return string.IsNullOrEmpty(endpoint.UserInfo) &&
+               string.IsNullOrEmpty(endpoint.Fragment) &&
+               string.Equals(endpoint.Scheme, authority.Scheme, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(endpoint.IdnHost, authority.IdnHost, StringComparison.OrdinalIgnoreCase) &&
+               endpoint.Port == authority.Port;
+    }
+
+    private static async Task<string?> ReadBoundedResponseBodyAsync(
+        HttpContent content, CancellationToken cancellationToken)
+    {
+        await using var source = await content.ReadAsStreamAsync(cancellationToken);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[8192];
+
+        while (true)
+        {
+            var read = await source.ReadAsync(chunk.AsMemory(), cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            if (buffer.Length + read > MaximumTokenResponseBytes)
+            {
+                return null;
+            }
+
+            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
     internal static bool IsRefreshedIdTokenBoundToSession(
