@@ -199,3 +199,13 @@ The health result contains only fixed generic descriptions and does not attach p
 The BFF also exposes ActivitySource and Meter names `AuthGateway.Bff`, and counter `authgateway.bff.access_token.requests`. Access-token retrieval activities and metrics contain no tags/labels. Existing refresh warnings remain metadata-only; do not log tokens, cookies, session handles/hashes, identifiers, authorization codes, request/response bodies, protected ticket data or connection details. See [BFF readiness and safe observability](../operations/bff-readiness-observability.md).
 
 The new readiness and diagnostics implementation requires exact-head CI validation; this section documents the intended contract, not production monitoring or an availability SLO.
+
+## 12. Readiness and low-cardinality diagnostics — 2026-12-15
+
+- Added opt-in `AddAuthGatewayBffReadinessChecks()` registration. It requires exactly one session-store health probe and returns generic healthy/unhealthy descriptions without attaching provider exceptions.
+- The in-memory store reports healthy when registered. The EF Core probe verifies database connectivity and executes a bounded query against `bff_sessions`; it reads at most one hash, does not expose it, and treats an empty table as healthy. A missing table/provider failure is unhealthy.
+- No HTTP endpoint is mapped by the package. Consumers own route mapping, access controls, network exposure, timeout and orchestration policy. The sample separates process-only `/health/live` from dependency-aware `/health/ready`, uses a generic response and `Cache-Control: no-store`.
+- Added `AuthGateway.Bff` ActivitySource/Meter, activity `bff.get_access_token`, and counter `authgateway.bff.access_token.requests`. They intentionally carry no tags/attributes or baggage. Consumers own exporters, sampling, retention, dashboards and alerts.
+- Added PostgreSQL readiness integration coverage using a unique schema: empty session table healthy; missing required table unhealthy with no provider exception exposed. The schema is dropped in test cleanup.
+- See [BFF readiness and observability runbook](../operations/bff-health-observability.md).
+- This is not production monitoring certification. Endpoint isolation, telemetry pipeline protection, alert thresholds, and full dependency graph remain consumer responsibilities.
