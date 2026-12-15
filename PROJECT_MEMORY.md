@@ -534,3 +534,15 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The missing-key-ring assertion was rewritten as an explicit CryptographicException try/catch followed by Assert.IsTrue. Commit: 1b827b177f7ba9b2bc1d961b3d12990043d760dd.
 - Current exact-head CI #217 (run 49643152894) is running against that correction. Wait for its result before claiming that the 14 PostgreSQL tests or the coordinated restore test pass.
 - The PostgreSQL integration suite has 14 test methods: 13 session/provider/process tests (including all five tests ported from PR #31) and one coordinated database/key-ring recovery test. PR #31 remains open and unmerged; no PR has been merged or closed.
+
+
+## Coordinated BFF database + Data Protection recovery — exact-head validation — 2026-12-15
+
+- The coordinated recovery test is implemented in `tests/AuthGateway.Bff.PostgreSql.Tests/PostgreSqlCoordinatedBackupTests.cs`. It creates a uniquely named disposable database, stores a protected BFF session, disposes all writers, captures a PostgreSQL custom-format dump and complete Data Protection key-ring copy, recreates only that test database, restores both artifacts, and verifies the session and protected ticket can be recovered.
+- The test also verifies database-only recovery fails closed when the matching key ring is absent. It uses an ephemeral self-signed certificate and no real credentials.
+- The first compile issue (instance-only Npgsql identifier quoting) was corrected by using a GUID-generated database name. A subsequent restore run exposed an Npgsql pooled connection terminated by `DROP DATABASE ... WITH (FORCE)`; the test now clears Npgsql connection pools after disposing providers and before database replacement/cleanup.
+- Exact-head CI #219 (run `49643657166`) passed on `b87b03917285e5d3eff8b425f272e1cd57839b4d`: locked restore, Release build, PostgreSQL integration tests **14/14**, BFF tests **22/22**, issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
+- Added `docs/operations/bff-backup-restore.md` as the operational runbook. It explicitly requires all BFF writers to be quiesced for the database/key-ring snapshot, treats them as one recovery unit, requires checksums and a separate backup of the certificate private key, and describes fail-closed restore validation.
+- This is an offline/quiesced recovery baseline. There is no distributed online snapshot coordinator in the product. Consumer operators remain responsible for quiescing every BFF writer and separately recovering the certificate private key.
+- PR #32 remains open and unmerged. No production migration, package publication, deployment or RockPedia adoption is included. Remaining production gates include retention/cleanup, monitoring/readiness, restore drills/recovery objectives and broader security review.
+- CI #212 and #216 failed on earlier test drafts; #213, #214, #215 and #217 were cancelled by newer pushes. Do not treat those runs as current evidence. CI #219 is the exact-head passing evidence above.
