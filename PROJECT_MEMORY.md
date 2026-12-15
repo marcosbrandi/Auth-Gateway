@@ -574,3 +574,9 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Prior exact-head cleanup CI #229 (run `49646224008`) passed on `1f8ac421d3d158ed966684978efbf34ffc60bcbb`: PostgreSQL 16/16, BFF 22/22, Issuer 50/50, Release build and issuer Docker image. Documentation-only follow-up CI #230 (run `49646692157`) passed on `b5512469502f3e8c8c7f47ca8e3e7be007619c02`. Neither run validates the new readiness/diagnostics implementation.
 - Exact current PR head and its CI must be re-fetched after the readiness commits. No merge, package publication, deployment, production schema migration or RockPedia adoption.
 - Consumer-owned work remains: mapping and securing readiness endpoints, liveness separation, OpenTelemetry exporters/retention, monitoring/alert thresholds, cleanup scheduling/retention duration, restore drills/recovery objectives, broader security review and remaining deterministic crash/fencing boundaries. The health check is a readiness signal, not production acceptance or an availability SLO.
+
+### Readiness test CI correction — 2026-12-15
+
+- First readiness exact-head run CI #240 (run `49647738180`) built the solution successfully, but five new readiness tests failed before executing their assertions because the isolated test ServiceCollections did not register logging required by `DefaultHealthCheckService`. This was a test-host registration omission, not a product health-check failure; PostgreSQL existing tests remained 16/16 and issuer tests 50/50.
+- Added `services.AddLogging()` to each readiness test host in commits `a6fb22ef6ee78922cd49bf5217d06f1d417c9c62` and `fd15415d6fb34dae573b6fc7ea24df6be8d40636`.
+- Exact current head and rerun are required before readiness is considered validated. CI #240 is a failed historical run; do not cite it as success.
