@@ -291,11 +291,11 @@ PR #32 adds a PostgreSQL-backed integration suite and a test-only worker executa
 
 SQLite has been removed from the compiled BFF sample and the EF persistence tests. Both now use Npgsql/PostgreSQL. Npgsql is confined to sample/test projects; the reusable EF adapter remains provider-agnostic. The sample includes a Docker Compose PostgreSQL 17 service and Development-only connection settings. Production consumers own database configuration and schema migrations; automatic schema creation is Development-only.
 
-**Exact-head validation:** CI #172 (run `49596515464`) passed on `0f5a56f94ce67238ba024b43ee895688c4fe2486`: locked restore, Release build, PostgreSQL integration tests 3/3 (including cross-process Data Protection key-ring certificate rollover), BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. This validates the committed lock files with the temporary bootstrap removed and the rollover implementation.
+**Exact-head validation:** CI #185 (run `49599294324`) passed on `d35ef3b1645709fc797b06cd9fad82f53d91be63`: locked restore, Release build, PostgreSQL integration tests 4/4 (including cross-process Data Protection certificate rollover and end-to-end BFF refresh single-flight through two worker processes and a fake OIDC issuer), BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
 
 PR #32 remains open and unmerged. No package publication, deployment or RockPedia adoption is included.
 
-**Remaining gates:** real issuer refresh single-flight; additional crash/fencing boundaries; key-ring backup/restore; session retention/cleanup; monitoring and readiness; production security review.
+**Remaining gates:** additional crash/fencing boundaries beyond process restart and normal refresh; key-ring backup/restore; session retention/cleanup; monitoring and readiness; production security review.
 
 **Latest exact-head CI:** #172 (run `49596515464`) passed on `0f5a56f94ce67238ba024b43ee895688c4fe2486`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. PostgreSQL coverage now includes two independent OS processes, process restart/session durability, refresh lease arbitration, logout revocation, and Data Protection shared key-ring/certificate rollover. SQLite references have been removed from executable sample/test code and lock files.
 
