@@ -312,3 +312,5 @@ The PostgreSQL suite includes a real process-kill boundary: the issuer holds a r
 PR #32 remains open and unmerged. No production schema migration, package publication, deployment or RockPedia adoption is included. The dispatch-marker column must be included in a consumer-owned migration before any future production use.
 
 Remaining production gates include coordinated database + key-ring backup/restore (the current backup test covers the key ring only), session retention/cleanup, monitoring/readiness, broader security review and any remaining crash boundaries.
+
+**Latest exact-head CI:** #206 (run `49602625960`) passed on `f738e27479ad12f7470bfacbd328ea39942c82c3`: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
