@@ -1,0 +1,59 @@
+# BFF expired-session retention and cleanup
+
+## Ownership and scheduling
+
+The BFF persistence adapter exposes an explicit bounded cleanup operation. It does not start a hosted service, timer, background worker or scheduler. Each consumer owns the execution schedule, operational alerting, and the retention policy approved for its deployment.
+
+Run cleanup from a consumer-controlled maintenance job or scheduled task using the consumer's normal application identity and database connection. Do not run it as part of request handling or application startup.
+
+## Eligibility
+
+A session is eligible when either `IdleExpiresAt` or `AbsoluteExpiresAt` is at or before the supplied UTC cutoff.
+
+The adapter preserves:
+- sessions whose refresh lease is still live;
+- sessions with a refresh dispatch marker, because the issuer may have consumed a one-time refresh token and the outcome may be ambiguous;
+- malformed/incomplete lease state where an owner exists but no lease expiry is recorded;
+- any session whose expiry boundaries are still in the future.
+
+A stale pre-dispatch lease whose lease expiry is already at/before the cutoff may be cleaned because the durable dispatch marker proves the one-time token was not sent. Revoked sessions remain until their normal idle/absolute expiry; once expired, they may be purged if no ambiguous dispatch marker remains.
+
+The cleanup operation does not delete link transactions or logout replay records; those have separate expiry/lifecycle rules.
+
+## Bounded execution
+
+Each call accepts a batch size from 1 through 500 and returns the number of rows actually deleted. Use a modest batch size (for example, 100) and repeat until a call returns zero, with a delay/operational budget between calls as appropriate for the consumer's database.
+
+Example:
+
+```csharp
+var now = timeProvider.GetUtcNow();
+var deleted = await sessionStore.DeleteExpiredSessionsAsync(
+    now, batchSize: 100, cancellationToken);
+
+while (deleted > 0)
+{
+    // Apply consumer-specific pacing/metrics between batches.
+    deleted = await sessionStore.DeleteExpiredSessionsAsync(
+        timeProvider.GetUtcNow(), batchSize: 100, cancellationToken);
+}
+```
+
+The adapter selects a stable, ordered batch and repeats the eligibility predicates in the DELETE statement. If a concurrent request renews a candidate or acquires a live lease after selection, the row is re-evaluated and is not deleted. Multiple cleanup callers may safely compete; each call is bounded, and the database determines which caller deletes a row.
+
+The EF adapter has indexes on both expiry columns. Consumers own their schema and migrations: apply the corresponding index changes through the consumer's migration process before relying on the new query at scale. The library does not run migrations automatically.
+
+## Validation and limitations
+
+The PostgreSQL integration suite verifies:
+- idle expiry and absolute expiry;
+- bounded batch counts and repeat-until-empty behavior;
+- expired pre-dispatch lease cleanup;
+- retention of a live refresh lease;
+- retention of an expired dispatched/ambiguous lease;
+- retention of incomplete future lease metadata;
+- retention of unexpired sessions;
+- eventual purge of expired revoked sessions;
+- invalid batch-size rejection.
+
+The adapter does not choose retention durations, schedule execution, expose metrics, or claim a production cleanup SLA. Consumers must choose those operational policies and validate them against their legal, security and recovery requirements.
