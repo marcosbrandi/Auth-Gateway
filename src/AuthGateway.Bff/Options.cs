@@ -70,6 +70,8 @@ public sealed class AuthGatewayBffOptions
     /// Optional backchannel transport (discovery, JWKS, token endpoint).
     /// Intended for tests and custom server-side transport; protocol
     /// validation (issuer, audience, signature, PKCE, nonce) is unchanged.
+    /// A custom handler must not automatically follow redirects: token
+    /// endpoint requests contain the refresh token and confidential secret.
     /// </summary>
     public HttpMessageHandler? BackchannelHttpHandler { get; set; }
 
