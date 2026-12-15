@@ -284,3 +284,9 @@ CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF
 - CI success is not production acceptance. PostgreSQL/two-process concurrency and crash-boundary validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. SQLite sample tests do not validate an arbitrary consumer's production database provider.
 - The subsequent memory-only commit `4a5d1816c551887fa068730b9b784c3b07e09781` records this exact-head evidence in `PROJECT_MEMORY.md`; this status update follows on the same branch. PR #27 remains open with an older competing memory snapshot and must be reconciled before either documentation branch is merged.
 - No merge, package publication, deployment or RockPedia adoption is included.
+
+## BFF PostgreSQL and multi-instance validation — plan prepared (2026-12-15)
+
+A dedicated validation specification is available at [BFF PostgreSQL and Multi-Instance Operational Validation](operations/bff-postgresql-multi-instance-validation.md). It defines the required disposable Docker topology and acceptance matrix for PostgreSQL, two independent BFF processes, refresh concurrency/failure injection, Data Protection certificate rollover and restore, cleanup, and monitoring.
+
+**Evidence status:** plan only. PostgreSQL/two-process execution has not been performed. Existing SQLite tests and green CI do not close this production-readiness gate. No package publication, deployment, production migration, or RockPedia adoption is implied.
