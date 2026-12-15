@@ -440,6 +440,13 @@ public sealed class PostgreSqlSessionStoreTests
         // sleeping for the production 30-second lease duration.
         await using (var db = await factory.CreateDbContextAsync())
         {
+            var afterCrash = await db.Sessions.AsNoTracking()
+                .SingleAsync(session => session.HandleHash == handleHash);
+            Assert.IsNotNull(afterCrash.RefreshLeaseDispatchStartedAt,
+                $"The killed worker must leave the durable dispatch marker intact. Worker logs: {workerA.Logs}");
+            Assert.IsNotNull(afterCrash.RefreshLeaseOwner,
+                "The killed worker must leave its lease for expiry/recovery handling.");
+
             var updated = await db.Sessions
                 .Where(session => session.HandleHash == handleHash)
                 .ExecuteUpdateAsync(setters => setters
