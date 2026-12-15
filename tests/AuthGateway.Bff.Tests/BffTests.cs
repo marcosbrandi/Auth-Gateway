@@ -568,7 +568,8 @@ public sealed class BffTests
         {
             var header = Base64UrlEncoder.Encode(
                 Encoding.UTF8.GetBytes("""{"alg":"none","typ":"JWT"}"""));
-            var payload = $"""{"sub":"{{subject}}","aud":{{audiences}}{{(azp is null ? string.Empty : $",\"azp\":\"{azp}\"")}}}""";
+            var payload = "{\\"sub\\":\\"" + subject + "\\",\\"aud\\":" + audiences +
+                (azp is null ? string.Empty : ",\\"azp\\":\\"" + azp + "\\"") + "}";
             return new JsonWebToken(
                 $"{header}.{Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(payload))}.");
         }
