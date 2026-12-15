@@ -108,8 +108,18 @@ public sealed class PostgreSqlCoordinatedBackupTests
             {
                 var missingKeyProtector = missingKeys.GetRequiredService<IDataProtectionProvider>()
                     .CreateProtector("AuthGateway.Bff.PostgreSql.CoordinatedBackup");
-                Assert.ThrowsException<CryptographicException>(() =>
-                    missingKeyProtector.Unprotect(Encoding.UTF8.GetString(restored!.ProtectedPayload)));
+                var failedClosed = false;
+                try
+                {
+                    missingKeyProtector.Unprotect(Encoding.UTF8.GetString(restored!.ProtectedPayload));
+                }
+                catch (CryptographicException)
+                {
+                    failedClosed = true;
+                }
+
+                Assert.IsTrue(failedClosed,
+                    "A database restored without its matching Data Protection key ring must not yield a usable ticket.");
             }
 
             Directory.Delete(keyRing, recursive: true);
