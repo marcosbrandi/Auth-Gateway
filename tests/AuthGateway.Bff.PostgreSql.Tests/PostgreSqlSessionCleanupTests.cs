@@ -226,6 +226,89 @@ public sealed class PostgreSqlSessionCleanupTests
     }
 
     [TestMethod]
+    public async Task Cleanup_deletes_expired_link_transactions_and_logout_replays_in_bounded_batches()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(connectionString),
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
+
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        services.AddAuthGatewayBffEntityFrameworkCore(
+            options => options.UseNpgsql(connectionString));
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var store = provider.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var expiredLinks = Enumerable.Range(0, 5)
+            .Select(_ => new BffLinkTransactionRecord
+            {
+                TokenHash = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+                LocalUserId = "cleanup-user",
+                SessionId = "cleanup-session",
+                ExpiresAt = now.AddMinutes(-1)
+            })
+            .ToArray();
+        var activeLinks = Enumerable.Range(0, 2)
+            .Select(_ => new BffLinkTransactionRecord
+            {
+                TokenHash = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+                LocalUserId = "cleanup-user",
+                SessionId = "cleanup-session",
+                ExpiresAt = now.AddMinutes(5)
+            })
+            .ToArray();
+
+        foreach (var record in expiredLinks.Concat(activeLinks))
+        {
+            await store.StoreLinkTransactionAsync(record, CancellationToken.None);
+        }
+
+        var expiredReplays = Enumerable.Range(0, 4)
+            .Select(_ => CreateReplay(now.AddMinutes(-1)))
+            .ToArray();
+        var activeReplays = Enumerable.Range(0, 2)
+            .Select(_ => CreateReplay(now.AddMinutes(5)))
+            .ToArray();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.LogoutReplays.AddRange(expiredReplays.Concat(activeReplays));
+            await db.SaveChangesAsync();
+        }
+
+        var first = await store.DeleteExpiredAuxiliaryRecordsAsync(
+            now, batchSize: 2, CancellationToken.None);
+        var second = await store.DeleteExpiredAuxiliaryRecordsAsync(
+            now, batchSize: 2, CancellationToken.None);
+        var third = await store.DeleteExpiredAuxiliaryRecordsAsync(
+            now, batchSize: 2, CancellationToken.None);
+        var empty = await store.DeleteExpiredAuxiliaryRecordsAsync(
+            now, batchSize: 2, CancellationToken.None);
+
+        Assert.AreEqual(2, first.LinkTransactionsDeleted);
+        Assert.AreEqual(2, first.LogoutReplaysDeleted);
+        Assert.AreEqual(2, second.LinkTransactionsDeleted);
+        Assert.AreEqual(2, second.LogoutReplaysDeleted);
+        Assert.AreEqual(1, third.LinkTransactionsDeleted);
+        Assert.AreEqual(0, third.LogoutReplaysDeleted);
+        Assert.AreEqual(0, empty.TotalDeleted);
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            Assert.AreEqual(2, await db.LinkTransactions.CountAsync());
+            Assert.AreEqual(2, await db.LogoutReplays.CountAsync());
+            Assert.IsTrue(await db.LinkTransactions.AllAsync(e => e.ExpiresAt > now));
+            Assert.IsTrue(await db.LogoutReplays.AllAsync(e => e.ExpiresAt > now));
+        }
+    }
+
+    [TestMethod]
     public async Task Cleanup_rejects_unbounded_or_empty_batch_sizes()
     {
         var connectionString = Environment.GetEnvironmentVariable(
@@ -244,7 +327,20 @@ public sealed class PostgreSqlSessionCleanupTests
             store.DeleteExpiredSessionsAsync(DateTimeOffset.UtcNow, 0, CancellationToken.None));
         await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() =>
             store.DeleteExpiredSessionsAsync(DateTimeOffset.UtcNow, 501, CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() =>
+            store.DeleteExpiredAuxiliaryRecordsAsync(DateTimeOffset.UtcNow, 0, CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() =>
+            store.DeleteExpiredAuxiliaryRecordsAsync(DateTimeOffset.UtcNow, 501, CancellationToken.None));
     }
+
+    private static BffLogoutReplayEntity CreateReplay(DateTimeOffset expiresAt) => new()
+    {
+        ReplayKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+        Issuer = "https://issuer.cleanup.test",
+        ClientId = "cleanup-client",
+        TokenId = Guid.NewGuid().ToString("N"),
+        ExpiresAt = expiresAt
+    };
 
     private static BffSessionRecord CreateSession(string handleHash, DateTimeOffset now) => new()
     {
