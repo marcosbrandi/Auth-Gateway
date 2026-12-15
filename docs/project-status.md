@@ -284,3 +284,9 @@ CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF
 - CI success is not production acceptance. PostgreSQL/two-process concurrency and crash-boundary validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. SQLite sample tests do not validate an arbitrary consumer's production database provider.
 - The subsequent memory-only commit `4a5d1816c551887fa068730b9b784c3b07e09781` records this exact-head evidence in `PROJECT_MEMORY.md`; this status update follows on the same branch. PR #27 remains open with an older competing memory snapshot and must be reconciled before either documentation branch is merged.
 - No merge, package publication, deployment or RockPedia adoption is included.
+
+## PostgreSQL provider integration tests — implementation in progress (2026-12-15)
+
+A first executable slice has been added on branch `test/bff-postgresql-provider-validation-2026-12-15`: the existing BFF test project now includes Npgsql-backed EF store tests, and CI provisions an ephemeral PostgreSQL 17 service. The tests cover timestamp/nullable-field mapping, refresh lease fencing, fail-closed renewal, Back-Channel Logout replay/session scoping and one-time link consumption.
+
+**Evidence status:** implementation committed, exact-head CI pending. This is provider-level PostgreSQL coverage, not the required two-independent-process test. Crash/failure injection across replicas, Data Protection certificate rollover and recovery, cleanup and monitoring remain outstanding. The production-readiness gate remains open.
