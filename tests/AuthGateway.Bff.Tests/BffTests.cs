@@ -1192,6 +1192,30 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public async Task ExpiredAccountLinkTransactionCannotBeConsumed()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var store = new InMemoryBffSessionStore(time);
+        var expired = new BffLinkTransactionRecord
+        {
+            TokenHash = "expired-link-consume",
+            LocalUserId = "link-user",
+            SessionId = "link-session",
+            ExpiresAt = now.AddSeconds(1)
+        };
+        await store.StoreLinkTransactionAsync(expired, CancellationToken.None);
+
+        time.Advance(TimeSpan.FromSeconds(2));
+
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expired.TokenHash, CancellationToken.None));
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expired.TokenHash, CancellationToken.None),
+            "An expired or already-consumed linking transaction must remain unusable.");
+    }
+
+    [TestMethod]
     public async Task InMemoryAuxiliaryCleanupDeletesExpiredLinkAndReplayRecordsOnly()
     {
         var now = DateTimeOffset.UtcNow;
