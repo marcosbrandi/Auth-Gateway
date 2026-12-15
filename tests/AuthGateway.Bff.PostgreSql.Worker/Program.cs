@@ -225,10 +225,6 @@ app.MapPost("/sessions/{handleHash}/logout", async (
 
 await app.RunAsync();
 
-static string RequiredEnvironment(string name) =>
-    Environment.GetEnvironmentVariable(name)
-    ?? throw new InvalidOperationException($"{name} must be configured.");
-
 internal sealed record ProtectionRequest(string Value);
 internal sealed record LeaseRequest(string Owner, DateTimeOffset ExpiresAt);
 internal sealed record CommitRequest(string Owner, long FencingToken, byte[] ProtectedPayload);
