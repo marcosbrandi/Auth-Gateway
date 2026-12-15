@@ -128,14 +128,6 @@ public interface IBffSessionStore
 
     Task StoreLinkTransactionAsync(BffLinkTransactionRecord record, CancellationToken cancellationToken);
 
-    /// <summary>Deletes at most 500 expired one-time account-link transactions.</summary>
-    Task<int> DeleteExpiredLinkTransactionsAsync(
-        DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
-
-    /// <summary>Deletes at most 500 expired Back-Channel Logout replay records.</summary>
-    Task<int> DeleteExpiredLogoutReplaysAsync(
-        DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
-
     /// <summary>Atomically consumes a linking transaction; null if unknown/replayed.</summary>
     Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
         string tokenHash, CancellationToken cancellationToken);
@@ -460,63 +452,6 @@ public sealed class InMemoryBffSessionStore(TimeProvider timeProvider) : IBffSes
 
             return Task.FromResult(new BffExpiredAuxiliaryCleanupResult(
                 expiredLinks.Length, expiredReplays.Length));
-        }
-    }
-
-    public Task<int> DeleteExpiredLinkTransactionsAsync(
-        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
-    {
-        ValidateCleanupBatchSize(batchSize);
-        cancellationToken.ThrowIfCancellationRequested();
-        lock (_gate)
-        {
-            var expired = _links.Values
-                .Where(record => record.ExpiresAt <= now)
-                .OrderBy(record => record.ExpiresAt)
-                .ThenBy(record => record.TokenHash, StringComparer.Ordinal)
-                .Take(batchSize)
-                .Select(record => record.TokenHash)
-                .ToArray();
-
-            foreach (var tokenHash in expired)
-            {
-                _links.Remove(tokenHash);
-            }
-
-            return Task.FromResult(expired.Length);
-        }
-    }
-
-    public Task<int> DeleteExpiredLogoutReplaysAsync(
-        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
-    {
-        ValidateCleanupBatchSize(batchSize);
-        cancellationToken.ThrowIfCancellationRequested();
-        lock (_gate)
-        {
-            var expired = _replays
-                .Where(pair => pair.Value <= now)
-                .OrderBy(pair => pair.Value)
-                .ThenBy(pair => pair.Key, StringComparer.Ordinal)
-                .Take(batchSize)
-                .Select(pair => pair.Key)
-                .ToArray();
-
-            foreach (var replayKey in expired)
-            {
-                _replays.Remove(replayKey);
-            }
-
-            return Task.FromResult(expired.Length);
-        }
-    }
-
-    private static void ValidateCleanupBatchSize(int batchSize)
-    {
-        if (batchSize is < 1 or > 500)
-        {
-            throw new ArgumentOutOfRangeException(nameof(batchSize),
-                "Cleanup batch size must be between 1 and 500.");
         }
     }
 
