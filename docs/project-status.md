@@ -403,14 +403,12 @@ The health check does not map an endpoint. Consumers own endpoint exposure, live
 
 PR #32 remains open and unmerged. No production migration, NuGet publication, deployment or RockPedia adoption is included.
 
-### Readiness test host correction
+### Readiness test CI corrections and exact-head validation
 
-The first exact-head readiness CI #240 built successfully but five new tests failed during HealthCheckService activation because their isolated ServiceCollections omitted logging registrations. Existing PostgreSQL tests were 16/16 and issuer tests 50/50. The test hosts now register logging; exact-head CI is pending. CI #240 is not a successful readiness validation.
+CI #240 (run `49647738180`) built successfully but five readiness tests failed because isolated test hosts omitted logging registration. Added `AddLogging()` to those hosts.
 
-### PostgreSQL readiness test isolation correction
+CI #242 (run `49648123441`) passed BFF **25/25** and Issuer **50/50**, but one PostgreSQL readiness test raced on the shared CI database during `EnsureCreatedAsync`. The test now creates a uniquely named disposable PostgreSQL database and drops only that generated database; the unavailable-endpoint test uses a unique database name.
 
-CI #242 (run `49648123441`) built successfully, BFF tests passed **25/25**, and Issuer tests passed **50/50**. One PostgreSQL readiness test failed because it ran `EnsureCreatedAsync` against the shared CI database concurrently with another test, causing a duplicate relation/type. The readiness probe returned unhealthy as designed; the issue was test isolation, not a health-check exception or production behavior.
+**Exact-head CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`:** locked restore, Release solution build, BFF tests **25/25**, PostgreSQL integration tests **18/18**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 
-The PostgreSQL readiness test now provisions a uniquely named disposable database and drops only that generated database in `finally`; the unavailable-endpoint test also uses a unique database name. Exact-head CI for commit `726471a9ce3295952259d3e5646217231d598fbd` is pending. CI #242 is not a successful exact-head validation.
-
-**Exact-head validation:** CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`: Release build, BFF **25/25**, PostgreSQL integration **18/18**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. The probe now treats a successful query against an empty `bff_sessions` table as healthy; the PostgreSQL readiness test uses a unique disposable database and never drops the shared CI database. CI #240/#242 were earlier failed attempts; #245 is the exact-head passing evidence.
+The readiness/diagnostics implementation is validated on this exact SHA. Consumers still own endpoint mapping/security, liveness separation, telemetry exporters/retention/alerts and cleanup scheduling/retention policy. This does not constitute a production-readiness approval or availability SLO.
