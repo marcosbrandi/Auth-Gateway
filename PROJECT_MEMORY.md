@@ -690,3 +690,10 @@ This section is the authoritative post-merge status and supersedes earlier state
 - Prior exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`: Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. This validates readiness/diagnostics implementation and sample mapping before the additional dedicated PostgreSQL readiness test and runbook commits.
 - New readiness test and docs are on PR #32 branch after that CI; a new exact-head CI is required before claiming they are validated.
 - PR #32 remains open and unmerged. No production migration, NuGet publication, deployment or RockPedia integration is included.
+
+
+## Account-link transaction expiry enforcement — 2026-12-15
+
+PR #32 follow-up: account-link transaction consumption now rejects expired records at the persistence boundary, not only at the HTTP/OIDC flow. The in-memory store checks expiry while holding its lock and removes expired entries without returning them. The EF store filters the initial read by expiry, rechecks expiry in the atomic DELETE, and opportunistically removes only the exact expired token hash. This prevents consumption if the expiry boundary passes between lookup and deletion. Added BFF unit and PostgreSQL integration regression tests. The separate bounded auxiliary cleanup remains responsible for bulk retention of expired link transactions and logout replay records.
+
+The initial implementation test used a nonexistent MutableTimeProvider.Advance method; corrected to set its UtcNow property directly before CI. Exact-head validation is pending for the resulting branch head. No merge, package publication, deployment, production migration or RockPedia adoption.
