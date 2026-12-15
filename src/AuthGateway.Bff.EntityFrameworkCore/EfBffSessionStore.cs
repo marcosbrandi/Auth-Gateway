@@ -47,6 +47,8 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.RefreshLeaseDispatchStartedAt).HasConversion(NullableUtcTicksConverter);
             entity.HasIndex(e => e.SessionId);
             entity.HasIndex(e => new { e.Issuer, e.Subject });
+            entity.HasIndex(e => e.IdleExpiresAt);
+            entity.HasIndex(e => e.AbsoluteExpiresAt);
         });
         modelBuilder.Entity<BffLinkTransactionEntity>(entity =>
         {
@@ -185,6 +187,46 @@ internal sealed class EfBffSessionStore(
                     e => e.IdleExpiresAt > idleExpiresAt ? e.IdleExpiresAt : idleExpiresAt),
                 cancellationToken);
         return updated == 1;
+    }
+
+    public async Task<int> DeleteExpiredSessionsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Session cleanup batch size must be between 1 and 500.");
+        }
+
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var candidates = await db.Sessions.AsNoTracking()
+            .Where(e =>
+                (e.IdleExpiresAt <= now || e.AbsoluteExpiresAt <= now) &&
+                e.RefreshLeaseDispatchStartedAt == null &&
+                ((e.RefreshLeaseOwner == null && e.RefreshLeaseExpiresAt == null) ||
+                 (e.RefreshLeaseExpiresAt != null && e.RefreshLeaseExpiresAt <= now)))
+            .OrderBy(e => e.IdleExpiresAt)
+            .ThenBy(e => e.AbsoluteExpiresAt)
+            .ThenBy(e => e.HandleHash)
+            .Select(e => e.HandleHash)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        // Repeat every eligibility predicate in the DELETE statement. If a
+        // concurrent request renewed a candidate or acquired a live lease
+        // after selection, the row is re-evaluated and is not deleted.
+        return await db.Sessions
+            .Where(e => candidates.Contains(e.HandleHash) &&
+                (e.IdleExpiresAt <= now || e.AbsoluteExpiresAt <= now) &&
+                e.RefreshLeaseDispatchStartedAt == null &&
+                ((e.RefreshLeaseOwner == null && e.RefreshLeaseExpiresAt == null) ||
+                 (e.RefreshLeaseExpiresAt != null && e.RefreshLeaseExpiresAt <= now)))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken)
