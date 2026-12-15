@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Security.Claims;
 using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,16 +27,40 @@ builder.Services.AddAuthGatewayBffEntityFrameworkCore(
     options => options.UseNpgsql(connectionString));
 
 var keyRingPath = Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_DP_KEY_RING_PATH");
+var enableRefreshProbe = string.Equals(
+    Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_ENABLE_REFRESH_PROBE"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+var authority = Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_ISSUER_AUTHORITY")
+    ?? "https://issuer.integration.test";
+var clientId = Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_BFF_CLIENT_ID")
+    ?? "postgresql-dp-worker";
+
 if (!string.IsNullOrWhiteSpace(keyRingPath))
 {
-    var encryptionCertificatePath = RequiredEnvironment("AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH");
-    var certificatePassword = RequiredEnvironment("AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD");
-    var encryptionCertificate = X509CertificateLoader.LoadPkcs12FromFile(
-        encryptionCertificatePath, certificatePassword);
+    var encryptionCertificatePath = Environment.GetEnvironmentVariable(
+        "AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH");
+    var certificatePassword = Environment.GetEnvironmentVariable(
+        "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD");
+    X509Certificate2? encryptionCertificate = null;
+    if (!string.IsNullOrWhiteSpace(encryptionCertificatePath))
+    {
+        encryptionCertificate = X509CertificateLoader.LoadPkcs12FromFile(
+            encryptionCertificatePath,
+            certificatePassword ?? throw new InvalidOperationException(
+                "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD is required with an encryption certificate."));
+    }
+
     var decryptionCertificatePaths = Environment
         .GetEnvironmentVariable("AUTHGATEWAY_TEST_DP_DECRYPTION_CERT_PATHS")
         ?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         ?? [];
+    if (decryptionCertificatePaths.Length > 0 && string.IsNullOrWhiteSpace(certificatePassword))
+    {
+        throw new InvalidOperationException(
+            "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD is required with decryption certificates.");
+    }
+
     var decryptionCertificates = decryptionCertificatePaths
         .Select(path => X509CertificateLoader.LoadPkcs12FromFile(path, certificatePassword))
         .ToArray();
@@ -41,8 +68,8 @@ if (!string.IsNullOrWhiteSpace(keyRingPath))
     builder.Services.AddAuthGatewayBffHooks<WorkerHooks>(ServiceLifetime.Singleton);
     builder.AddAuthGatewayBff(new AuthGatewayBffOptions
     {
-        Authority = "https://issuer.integration.test",
-        ClientId = "postgresql-dp-worker",
+        Authority = authority,
+        ClientId = clientId,
         ClientSecret = "test-only-worker-secret",
         CookieName = "authgateway.bff.session",
         DataProtectionKeyRingPath = keyRingPath,
@@ -53,6 +80,48 @@ if (!string.IsNullOrWhiteSpace(keyRingPath))
 
 var app = builder.Build();
 app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
+
+if (enableRefreshProbe)
+{
+    app.UseAuthentication();
+
+    app.MapPost("/test/seed-session", async (HttpContext context) =>
+    {
+        var identity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme);
+        identity.AddClaim(new Claim("iss", authority));
+        identity.AddClaim(new Claim("sub", "process-refresh-subject"));
+        identity.AddClaim(new Claim("sid", "process-refresh-session"));
+        identity.AddClaim(new Claim("local_user_id", "process-refresh-local-user"));
+
+        var properties = new AuthenticationProperties();
+        properties.StoreTokens(
+        [
+            new AuthenticationToken { Name = "access_token", Value = "expired-access-token" },
+            new AuthenticationToken { Name = "refresh_token", Value = "shared-refresh-token" },
+            new AuthenticationToken
+            {
+                Name = "expires_at",
+                Value = DateTimeOffset.UtcNow.AddMinutes(-5).ToString("o")
+            },
+            new AuthenticationToken { Name = "token_type", Value = "Bearer" }
+        ]);
+
+        await context.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            properties);
+        return Results.NoContent();
+    });
+
+    app.MapGet("/access-token", async (
+        HttpContext context,
+        IAuthGatewayBffTokenService tokenService,
+        CancellationToken cancellationToken) =>
+    {
+        var accessToken = await tokenService.GetAccessTokenAsync(context, cancellationToken);
+        return accessToken is null ? Results.Unauthorized() : Results.Ok(accessToken);
+    });
+}
 
 app.MapPost("/sessions", async (
     BffSessionRecord record,
