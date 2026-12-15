@@ -616,6 +616,28 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public void RefreshTokenEndpointMustRemainOnConfiguredIssuerOrigin()
+    {
+        Assert.IsTrue(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://issuer.example/connect/token"));
+        Assert.IsTrue(BffTokenService.IsTrustedTokenEndpoint(
+            "http://issuer.local:8080", "http://issuer.local:8080/connect/token"));
+
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://attacker.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://issuer.example.attacker.test/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "http://issuer.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://user:secret@issuer.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "//issuer.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://issuer.example/redirect#fragment"));
+    }
+
+    [TestMethod]
     public async Task RefreshReloadsPersistedRotatedTokenAfterAcquiringLease()
     {
         using var issuerFactory = CreateIssuerFactory();
