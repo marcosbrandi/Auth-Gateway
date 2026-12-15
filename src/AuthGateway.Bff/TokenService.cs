@@ -275,8 +275,26 @@ internal sealed class BffTokenService(
                 return null;
             }
 
-            using var document = JsonDocument.Parse(
-                await response.Content.ReadAsStringAsync(cancellationToken));
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(responseBody);
+            }
+            catch (JsonException exception)
+            {
+                logger.LogWarning(
+                    "BFF token endpoint returned malformed JSON (content type {ContentType}, length {ContentLength}, first character code {FirstCharacterCode}, line {LineNumber}, byte {BytePosition}).",
+                    response.Content.Headers.ContentType?.MediaType,
+                    responseBody.Length,
+                    responseBody.Length == 0 ? -1 : (int)responseBody[0],
+                    exception.LineNumber,
+                    exception.BytePositionInLine);
+                return null;
+            }
+
+            using (document)
+            {
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
                 !root.TryGetProperty("access_token", out var access) ||
@@ -348,6 +366,7 @@ internal sealed class BffTokenService(
                 replacementRefreshToken,
                 validatedIdToken,
                 timeProvider.GetUtcNow() + TimeSpan.FromSeconds(expiresIn));
+            }
         }
     }
 
