@@ -291,7 +291,7 @@ PR #32 adds a PostgreSQL-backed integration suite and a test-only worker executa
 
 SQLite has been removed from the compiled BFF sample and the EF persistence tests. Both now use Npgsql/PostgreSQL. Npgsql is confined to sample/test projects; the reusable EF adapter remains provider-agnostic. The sample includes a Docker Compose PostgreSQL 17 service and Development-only connection settings. Production consumers own database configuration and schema migrations; automatic schema creation is Development-only.
 
-**Exact-head validation:** CI #161 (run `49593897322`) passed on `5dce96b4e247fe49083ca928805367bed338760d`: locked restore, Release build, PostgreSQL integration tests 2/2, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+**Exact-head validation:** CI #162 (run `49594408211`) passed on `daeef914a7850826dcb2121f8e7c4ae112bc629c`: locked restore, Release build, PostgreSQL integration tests 2/2, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. This validates the committed lock files with the temporary bootstrap removed.
 
 PR #32 remains open and unmerged. No package publication, deployment or RockPedia adoption is included.
 
