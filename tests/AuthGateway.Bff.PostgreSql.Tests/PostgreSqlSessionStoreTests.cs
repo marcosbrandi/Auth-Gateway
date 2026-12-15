@@ -519,10 +519,10 @@ public sealed class PostgreSqlSessionStoreTests
             .Single(value => value.StartsWith("authgateway.bff.session=", StringComparison.Ordinal))
             .Split(';', 2)[0];
 
+        var testStartedAt = DateTimeOffset.UtcNow.AddSeconds(-1);
         var inFlightRequest = SendAccessTokenRequestAsync(workerA.Client, cookie);
         await issuer.WaitForRefreshStartedAsync();
 
-        var testStartedAt = DateTimeOffset.UtcNow.AddSeconds(-1);
         string handleHash;
         await using (var db = await factory.CreateDbContextAsync())
         {
