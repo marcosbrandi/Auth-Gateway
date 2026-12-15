@@ -62,6 +62,18 @@ app.MapPost("/sessions/{handleHash}/commit", async (
     return Results.Ok(committed);
 });
 
+app.MapPost("/sessions/{handleHash}/renew", async (
+    string handleHash,
+    RenewRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var renewed = await store.RenewSessionAsync(
+        handleHash, request.ProtectedPayload, request.LastUsedAt,
+        request.IdleExpiresAt, cancellationToken);
+    return Results.Ok(renewed);
+});
+
 app.MapPost("/sessions/{handleHash}/logout", async (
     string handleHash,
     LogoutRequest request,
@@ -78,6 +90,7 @@ await app.RunAsync();
 
 internal sealed record LeaseRequest(string Owner, DateTimeOffset ExpiresAt);
 internal sealed record CommitRequest(string Owner, long FencingToken, byte[] ProtectedPayload);
+internal sealed record RenewRequest(byte[] ProtectedPayload, DateTimeOffset LastUsedAt, DateTimeOffset IdleExpiresAt);
 internal sealed record LogoutRequest(
     string Issuer,
     string ClientId,
