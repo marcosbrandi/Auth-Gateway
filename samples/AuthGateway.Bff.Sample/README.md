@@ -12,6 +12,12 @@ docker compose up -d
 
 The Compose file starts PostgreSQL 17 and persists its data in a named Docker volume. The development connection string is in `appsettings.Development.json`; override it with `ConnectionStrings__BffSessions` when needed.
 
+## Back-Channel Logout rate limiting
+
+The sample applies a per-source-IP fixed-window policy to the anonymous `/bff/backchannel-logout` endpoint (30 requests per minute, no queue). The BFF package exposes a `configureBackchannelLogout` endpoint convention callback so each consumer can attach its own host-specific rate-limit policy without imposing a package-wide default.
+
+In production behind a reverse proxy, configure forwarded headers with an explicit trusted-proxy/network allowlist before rate limiting. Do not trust arbitrary forwarded-for headers. The sample policy is illustrative; tune limits and network restrictions to the issuer's delivery behavior and deployment topology.
+
 ## Run the sample
 
 Configure the issuer settings and the required `AuthGateway:ClientSecret`, then run (the sample's Development settings contain the local Docker PostgreSQL connection):
