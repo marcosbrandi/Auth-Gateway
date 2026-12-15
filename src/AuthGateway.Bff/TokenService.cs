@@ -317,10 +317,8 @@ internal sealed class BffTokenService(
                     return null;
                 }
 
-                var audiences = validatedToken.Audiences.ToArray();
-                var authorizedParty = validatedToken.GetClaim("azp");
-                if ((audiences.Length > 1 && authorizedParty != options.ClientId) ||
-                    (!string.IsNullOrEmpty(authorizedParty) && authorizedParty != options.ClientId))
+                if (!IsRefreshedIdTokenBoundToSession(
+                        validatedToken, expectedSubject, options.ClientId))
                 {
                     return null;
                 }
@@ -336,6 +334,20 @@ internal sealed class BffTokenService(
                 validatedIdToken,
                 timeProvider.GetUtcNow() + TimeSpan.FromSeconds(expiresIn));
         }
+    }
+
+    internal static bool IsRefreshedIdTokenBoundToSession(
+        JsonWebToken token, string expectedSubject, string clientId)
+    {
+        if (!string.Equals(token.Subject, expectedSubject, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var audiences = token.Audiences.ToArray();
+        var authorizedParty = token.GetClaim("azp");
+        return !((audiences.Length > 1 && authorizedParty != clientId) ||
+                 (!string.IsNullOrEmpty(authorizedParty) && authorizedParty != clientId));
     }
 
     private static DateTimeOffset ParseExpiry(string? value) =>
