@@ -624,3 +624,13 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The test verifies the dispatch marker and lease remain durable, the old protected payload remains unchanged, a replacement process does not redeem the refresh token again, and the ambiguous session is retired.
 - **Exact-head CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`:** Release build, BFF tests **25/25**, PostgreSQL integration tests **21/21**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 - CI #258 (run `49650952391`) exposed the initial test's nondeterministic process-disconnect assumption (20/21 PostgreSQL tests); CI #261 validates the corrected backend-termination boundary. This test covers the issuer-success/DB-commit ambiguity window, not every possible crash boundary.
+
+### BFF security hardening — exact-head validation
+
+- Refresh token endpoint: before sending a refresh token, the BFF now verifies the discovery-provided token endpoint is an absolute URI on the configured issuer's exact scheme/host/port origin, with no user-info or fragment. The OIDC backchannel client is reused instead of allocating a new HttpClient per refresh.
+- Refresh response handling: uses `ResponseHeadersRead`, a 10-second linked timeout, a 64 KiB maximum response body enforced both by Content-Length and bounded streaming, and logs only generic size/endpoint rejection events.
+- Issuer authority configuration now rejects user-info, query and fragment components, preventing ambiguous authority URLs.
+- Back-channel logout input is bounded to a 32 KiB request and 16 KiB token, requires exactly one non-empty logout_token form field, converts malformed form/token input to a generic 400 response, and does not attach hostile input exceptions.
+- Added tests for cross-origin/ambiguous token endpoints, ambiguous issuer authorities, and oversized/duplicate/malformed back-channel logout inputs.
+- **Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`:** Release build, BFF tests **28/28**, PostgreSQL integration tests **21/21**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
+- Security review follow-ups remain: verify redirect behavior of the OIDC backchannel transport (a same-origin token endpoint may issue a cross-origin redirect unless the handler forbids it), complete broader endpoint/configuration review, and validate provider/custom-handler constraints. No production security certification is implied.
