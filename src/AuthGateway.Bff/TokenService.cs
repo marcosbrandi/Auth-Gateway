@@ -71,6 +71,20 @@ internal sealed class BffTokenService(
             return null;
         }
 
+        // Discovery can involve network I/O. Resolve it before taking the
+        // short refresh lease so a slow metadata fetch cannot outlive the lease.
+        OpenIdConnectConfiguration configuration;
+        try
+        {
+            var oidc = oidcOptions.Get(OpenIdConnectDefaults.AuthenticationScheme);
+            configuration = await oidc.ConfigurationManager!
+                .GetConfigurationAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+
         var owner = Guid.NewGuid().ToString("N");
         var fencing = await store.TryAcquireRefreshLeaseAsync(
             handleHash, owner, timeProvider.GetUtcNow() + LeaseLifetime, cancellationToken);
@@ -82,7 +96,40 @@ internal sealed class BffTokenService(
 
         try
         {
-            var refreshed = await RefreshAtIssuerAsync(refreshToken, cancellationToken);
+            // AuthenticateAsync loaded a ticket before the lease was acquired.
+            // Another request may have rotated and committed the refresh token
+            // in between. Always reload the durable ticket after winning the
+            // lease; never send the stale in-memory token to the issuer.
+            var currentRecord = await store.RetrieveSessionAsync(handleHash, cancellationToken);
+            if (currentRecord is null || currentRecord.Revoked ||
+                currentRecord.ClientId != options.ClientId ||
+                currentRecord.Issuer != (result.Principal?.FindFirst("iss")?.Value ??
+                    options.Authority.TrimEnd('/')) ||
+                currentRecord.Subject != (result.Principal?.FindFirst("sub")?.Value ?? string.Empty))
+            {
+                return null;
+            }
+
+            AuthenticationTicket? currentTicket;
+            try
+            {
+                currentTicket = TicketSerializer.Default.Deserialize(
+                    _protector.Unprotect(currentRecord.ProtectedPayload));
+            }
+            catch (CryptographicException)
+            {
+                await store.RemoveSessionAsync(handleHash, CancellationToken.None);
+                return null;
+            }
+
+            var currentRefreshToken = currentTicket?.Properties.GetTokenValue("refresh_token");
+            if (currentTicket is null || string.IsNullOrWhiteSpace(currentRefreshToken))
+            {
+                return null;
+            }
+
+            var refreshed = await RefreshAtIssuerAsync(
+                currentRefreshToken, configuration, currentRecord.Subject, cancellationToken);
             if (refreshed is null)
             {
                 await store.RemoveSessionAsync(handleHash, CancellationToken.None);
@@ -153,20 +200,12 @@ internal sealed class BffTokenService(
         string AccessToken, string? RefreshToken, string? IdToken, DateTimeOffset ExpiresAt);
 
     private async Task<RefreshedTokens?> RefreshAtIssuerAsync(
-        string refreshToken, CancellationToken cancellationToken)
+        string refreshToken,
+        OpenIdConnectConfiguration configuration,
+        string expectedSubject,
+        CancellationToken cancellationToken)
     {
         var oidc = oidcOptions.Get(OpenIdConnectDefaults.AuthenticationScheme);
-        OpenIdConnectConfiguration configuration;
-        try
-        {
-            configuration = await oidc.ConfigurationManager!
-                .GetConfigurationAsync(cancellationToken);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            return null;
-        }
-
         using var request = new HttpRequestMessage(HttpMethod.Post, configuration.TokenEndpoint)
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -250,7 +289,20 @@ internal sealed class BffTokenService(
                         ],
                         ClockSkew = TimeSpan.FromSeconds(30)
                     });
-                if (!validation.IsValid)
+                if (!validation.IsValid ||
+                    validation.SecurityToken is not JsonWebToken validatedToken ||
+                    !string.Equals(validatedToken.Subject, expectedSubject, StringComparison.Ordinal))
+                {
+                    // OIDC refresh must preserve the subject of the original
+                    // authentication. A correctly signed token for another
+                    // subject is still not the identity bound to this session.
+                    return null;
+                }
+
+                var audiences = validatedToken.Audiences.ToArray();
+                var authorizedParty = validatedToken.GetClaim("azp");
+                if ((audiences.Length > 1 && authorizedParty != options.ClientId) ||
+                    (!string.IsNullOrEmpty(authorizedParty) && authorizedParty != options.ClientId))
                 {
                     return null;
                 }
