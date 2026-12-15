@@ -412,3 +412,7 @@ CI #242 (run `49648123441`) passed BFF **25/25** and Issuer **50/50**, but one P
 **Exact-head CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`:** locked restore, Release solution build, BFF tests **25/25**, PostgreSQL integration tests **18/18**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 
 The readiness/diagnostics implementation is validated on this exact SHA. Consumers still own endpoint mapping/security, liveness separation, telemetry exporters/retention/alerts and cleanup scheduling/retention policy. This does not constitute a production-readiness approval or availability SLO.
+
+### Exact-head readiness and cleanup concurrency validation
+
+CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`: BFF 25/25, PostgreSQL 18/18, Issuer 50/50, Release build and issuer Docker image. CI #249 (run `49649680174`) passed on `9f4430db3fee65aba1ebe90e46b174a962ccf322`: BFF 25/25, PostgreSQL **19/19**, Issuer 50/50, Release build and issuer Docker image. The latter adds a deterministic cleanup-vs-renewal race test: candidate selection completes, DELETE waits on a row lock, a concurrent renewal commits, and the DELETE correctly preserves the renewed session after re-evaluating eligibility. The readiness probe is also validated for empty-but-valid session tables, connected PostgreSQL and unavailable PostgreSQL with generic output.
