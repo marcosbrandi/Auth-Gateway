@@ -452,37 +452,14 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The resulting PR #28 head has advanced after workflow #130; check the new exact-head CI before treating the documentation PR as eligible for merge.
 - No NuGet publication, deployment or RockPedia adoption occurred. Remaining production gates are PostgreSQL with two independent BFF instances, concurrency/crash-boundary testing, Data Protection certificate rollover and multi-certificate decryption, key-ring backup/restore, retention/cleanup and monitoring. Issuer-side durable Back-Channel Logout delivery remains a later slice.
 
-## PostgreSQL BFF integration-test foundation — 2026-12-15
+## PostgreSQL BFF validation and provider alignment — 2026-12-15
 
-- Started implementation on `test/bff-postgresql-integration-2026-12-15`, based on master `f67c23191c775b89c07b599205b95907fe938388`. This branch is intentionally independent of documentation PR #30; no open PR was merged as part of this work.
-- Added `tests/AuthGateway.Bff.PostgreSql.Tests` to `AuthGateway.slnx`, using `Npgsql.EntityFrameworkCore.PostgreSQL 11.0.0` (EF Core 11 compatible), MSTest, and the existing BFF EF adapter. The provider dependency is test-only; the reusable `AuthGateway.Bff.EntityFrameworkCore` project remains provider-agnostic.
-- Added an integration test that uses two independent DI service providers/DbContextFactories against the same PostgreSQL database. It checks durable row visibility and timestamp/payload round-trip, competing conditional refresh-lease acquisition (exactly one winner), refresh commit visibility, logout revocation visibility, renewal rejection after revocation, and duplicate logout idempotency.
-- Extended `.github/workflows/validate-master.yml` with an ephemeral PostgreSQL 17 service container and connection string for the test. A one-time `dotnet restore --force-evaluate` step generates the new test project's package lock file in CI; the generated lock is uploaded as a short-lived artifact so it can be committed and the bootstrap step removed. This bootstrap must not remain after the lock file is committed.
-- Scope limitation: the test uses independent service providers in one test process, not two operating-system/container processes. It does not yet prove restart durability, real two-process behavior, refresh-token redemption single-flight against an issuer, worker crash boundaries, Data Protection shared key-ring behavior, backup/restore, cleanup, or monitoring. Those remain explicit acceptance gates.
-- No PostgreSQL test has yet been confirmed green at this note. Treat implementation as pending exact-head CI and artifact/lock-file reconciliation. Local execution was unavailable in the current environment because the .NET SDK and Docker CLI are not installed.
-- No production code, public BFF contract, schema migration, package publication, deployment, or RockPedia integration was changed.
-
-- The first PostgreSQL CI attempt (run #138, run ID `49589411453`, head `bf478c991ec84295599116440fa068aa7ff4bced`) successfully provisioned PostgreSQL 17 and generated the new lock file, but the build failed on three stale variable references (`processA/processB`) after a variable rename. Those references were corrected in commit `37c1ad3e068f67c2ba5682e65653ff693c306898`.
-- Retrieved the actual NuGet-generated lock artifact from that run, committed `tests/AuthGateway.Bff.PostgreSql.Tests/packages.lock.json`, and removed the temporary `--force-evaluate`/artifact-upload bootstrap from the workflow. The suite now participates in the solution's normal `dotnet restore --locked-mode` path.
-- CI failure above was a compile-time naming error, not a PostgreSQL test result; the PostgreSQL test itself did not execute on that run. Recheck the next workflow against its exact head SHA before claiming validation.
-
-- Exact-head validation passed on commit `fd7ca565acac6f2c71811759943e5536da8d554b`: workflow #145, run `49590296152`. Results: Release build succeeded; PostgreSQL 17 integration test 1/1 passed; existing BFF tests 22/22 passed; issuer tests 50/50 passed; issuer Docker image build succeeded. Locked NuGet restore also succeeded after correcting the generated `Microsoft.IdentityModel.Abstractions 8.23.0` content hash.
-- This is the first real PostgreSQL-backed test evidence for the EF BFF store, but it is still a same-process/two-service-provider test. It does not satisfy the plan's independent OS/container process, restart, issuer refresh single-flight, crash/fencing boundary, shared Data Protection key ring, rollover, backup/restore, cleanup or monitoring gates.
-- PR #32 remains open and unmerged. CI success is not merge authorization; do not merge without explicit owner authorization.
-
-## Independent PostgreSQL worker-process harness — implementation in progress (2026-12-15)
-
-- Added test-only executable `tests/AuthGateway.Bff.PostgreSql.Worker`, exposing loopback-only health/session/lease/commit/renew/logout probes backed by the real EF BFF session store and Npgsql.
-- Extended the PostgreSQL test suite to launch two separate .NET OS processes, verify cross-process session visibility and single-winner refresh lease acquisition, commit refresh from the winning process, terminate/restart process A, verify the session survives restart, and confirm logout revocation/renewal rejection is visible to the restarted process.
-- Added the worker project to `AuthGateway.slnx` and a temporary CI restore/artifact step to generate its NuGet lock file. As with the first test project, the generated lock file must be committed and the temporary bootstrap removed before finalizing.
-- This process-level slice is not yet validated. Await exact-head CI, commit the generated worker lock file, remove bootstrap, and rerun locked restore/build/tests. The Data Protection shared key ring, refresh-to-issuer single-flight, crash-boundary injection, certificate rollover, backup/restore, cleanup and monitoring gates remain outstanding.
-
-
-## PostgreSQL-only BFF sample and integration tests — 2026-12-15
-
-- Removed `Microsoft.EntityFrameworkCore.Sqlite` and all SQLite usage from the compiled BFF sample and the two EF persistence tests in `tests/AuthGateway.Bff.Tests`.
-- The sample now uses `Npgsql.EntityFrameworkCore.PostgreSQL 11.0.0`, a Development-only connection string, and `samples/AuthGateway.Bff.Sample/docker-compose.yml` to start PostgreSQL 17. Production connection configuration remains consumer-owned; schema creation via `EnsureCreatedAsync` is Development-only.
-- The BFF tests now use the CI-provisioned PostgreSQL 17 database via `AUTHGATEWAY_POSTGRES_TEST_CONNECTION`. Test session keys are unique so shared CI database rows do not collide.
-- Npgsql is referenced only by the sample and test projects. `AuthGateway.Bff.EntityFrameworkCore` remains database-provider-agnostic and does not acquire a PostgreSQL dependency.
-- CI workflow #148, run `49592928482`, passed on exact head `81d9da9bd72088cac3766608e4b01a480bdb84b9`: Release build; PostgreSQL BFF integration tests 2/2 (including two independent OS worker processes, cross-process lease arbitration, process restart durability and logout revocation); BFF tests 22/22; issuer tests 50/50; issuer Docker image build.
-- The generated package locks were committed and the temporary restore/artifact bootstrap was removed. A subsequent exact-head CI run must verify `dotnet restore --locked-mode` against the committed lock files.
+- Work is on `test/bff-postgresql-integration-2026-12-15`, tracked by PR #32. PR #32 remains open and unmerged; no merge authorization was given.
+- Added `tests/AuthGateway.Bff.PostgreSql.Tests` and a test-only `tests/AuthGateway.Bff.PostgreSql.Worker`. The PostgreSQL suite uses PostgreSQL 17/Npgsql 11 and the real BFF EF session store.
+- The integration tests validate independent service providers, cross-process visibility, competing refresh lease acquisition, refresh commit, process termination/restart durability, Back-Channel Logout revocation visibility, and rejection of renewal after revocation.
+- Removed SQLite from `samples/AuthGateway.Bff.Sample` and `tests/AuthGateway.Bff.Tests`. The sample and BFF EF tests now use Npgsql/PostgreSQL. Npgsql dependencies are confined to sample/test projects; `AuthGateway.Bff.EntityFrameworkCore` remains provider-agnostic.
+- The sample provides `docker-compose.yml` for PostgreSQL 17 and a Development-only connection string. `EnsureCreatedAsync` remains Development-only; production consumers own schema provisioning/migrations and database configuration.
+- CI #161, run `49593897322`, passed on exact head `5dce96b4e247fe49083ca928805367bed338760d`: locked restore, Release build, PostgreSQL integration tests 2/2, BFF tests 22/22, issuer tests 50/50, and issuer Docker image build.
+- The earlier CI #148 run `49592928482` validated the two-process test before the generated lock files were committed. CI #161 is the exact-head validation after lock files were committed and the temporary restore/artifact bootstrap was removed.
+- No public API, production migration, NuGet publication, deployment or RockPedia integration was included.
+- Remaining production gates: real issuer refresh single-flight; deterministic crash/fencing boundaries beyond the process-restart scenario; shared Data Protection key ring and certificate rollover/multi-certificate decryption; key-ring backup/restore; retention/cleanup; monitoring/health readiness; broader production security review.
