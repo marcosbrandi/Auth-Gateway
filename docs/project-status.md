@@ -436,3 +436,11 @@ CI #258 (run `49650952391`) passed build, BFF 25/25, Issuer 50/50 and 20/21 Post
 ### Issuer-success / database-commit crash boundary — exact-head validation
 
 CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`: BFF **25/25**, PostgreSQL **21/21**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image. The new deterministic test holds the session row lock while the fake issuer returns a successful replacement refresh token, waits for the BFF commit UPDATE to block, kills the BFF and terminates the blocked PostgreSQL backend before releasing the lock. It verifies the dispatch marker survives and the replacement process retires the session without replaying the old refresh token. CI #258 was a failed earlier draft; #261 validates the corrected test.
+
+### Issuer success followed by BFF crash before durable commit — exact-head validation
+
+Added a deterministic PostgreSQL multi-process test for the gap after the issuer returns a rotated token but before the BFF durably commits its protected ticket. The test holds a row lock so the BFF commit statement is observably blocked, kills the BFF process, and explicitly terminates the blocked PostgreSQL backend before releasing the row lock. A plain process kill is insufficiently deterministic because PostgreSQL can complete a blocked statement after client disconnect.
+
+The test verifies the durable dispatch marker/lease remain, the old ticket payload is unchanged, another process does not redeem the refresh token again, and the ambiguous session is retired.
+
+**Exact-head CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`:** Release build, BFF **25/25**, PostgreSQL **21/21**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. CI #258 was a failed initial attempt (20/21 PostgreSQL) and is not success evidence.
