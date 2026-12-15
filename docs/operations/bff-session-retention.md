@@ -55,7 +55,7 @@ while (deleted > 0)
 
 The adapter selects a stable, ordered batch and repeats the eligibility predicates in the DELETE statement. If a concurrent request renews a candidate or acquires a live lease after selection, the row is re-evaluated and is not deleted. Multiple cleanup callers may safely compete; each call is bounded, and the database determines which caller deletes a row. PostgreSQL integration coverage holds a row lock after candidate selection, commits a concurrent session renewal, then verifies the waiting DELETE rechecks the new expiry and preserves the renewed session.
 
-The EF adapter has indexes on both expiry columns. Consumers own their schema and migrations: apply the corresponding index changes through the consumer's migration process before relying on the new query at scale. The library does not run migrations automatically.
+The EF adapter has indexes on session idle/absolute expiry, account-link transaction expiry and logout replay expiry. Consumers own their schema and migrations: apply all corresponding index changes through the consumer's migration process before relying on the cleanup queries at scale. The library does not run migrations automatically.
 
 ## Validation and limitations
 
