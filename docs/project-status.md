@@ -298,3 +298,5 @@ PR #32 remains open and unmerged. No package publication, deployment or RockPedi
 **Remaining gates:** real issuer refresh single-flight; additional crash/fencing boundaries; key-ring backup/restore; session retention/cleanup; monitoring and readiness; production security review.
 
 **Latest exact-head CI:** #172 (run `49596515464`) passed on `0f5a56f94ce67238ba024b43ee895688c4fe2486`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. PostgreSQL coverage now includes two independent OS processes, process restart/session durability, refresh lease arbitration, logout revocation, and Data Protection shared key-ring/certificate rollover. SQLite references have been removed from executable sample/test code and lock files.
+
+**Current exact-head CI:** #175 (run `49597114419`) passed on `af1013d636ff74c4d2bef09ac3436127539ba68b`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. This run validates the documentation/memory synchronization as well as the executable changes.
