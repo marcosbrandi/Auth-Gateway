@@ -425,16 +425,26 @@ internal sealed class EfBffSessionStore(
     public async Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
         string tokenHash, CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var entity = await db.LinkTransactions.AsNoTracking()
-            .SingleOrDefaultAsync(e => e.TokenHash == tokenHash, cancellationToken);
+            .SingleOrDefaultAsync(
+                e => e.TokenHash == tokenHash && e.ExpiresAt > now,
+                cancellationToken);
         if (entity is null)
         {
+            // Opportunistically remove only this expired key. Bulk retention
+            // remains the separate bounded maintenance operation.
+            await db.LinkTransactions
+                .Where(e => e.TokenHash == tokenHash && e.ExpiresAt <= now)
+                .ExecuteDeleteAsync(cancellationToken);
             return null;
         }
 
+        // Recheck expiry in the atomic delete so a transaction cannot be
+        // consumed if its expiry boundary passes after the initial read.
         var deleted = await db.LinkTransactions
-            .Where(e => e.TokenHash == tokenHash)
+            .Where(e => e.TokenHash == tokenHash && e.ExpiresAt > now)
             .ExecuteDeleteAsync(cancellationToken);
         return deleted == 1
             ? new BffLinkTransactionRecord
