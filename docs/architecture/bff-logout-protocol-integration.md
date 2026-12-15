@@ -72,11 +72,11 @@ The consumer exposes a dedicated POST endpoint, separate from browser logout. Th
 - JWT signature and allowed signing algorithm.
 - Exact configured issuer.
 - Audience contains this BFF's configured OIDC client ID.
-- Required `iat` and `jti`; enforce a bounded age/future-skew policy.
+- Required `iat` and `jti`; the current Slice 5 implementation candidate enforces a five-minute maximum age and 30-second future/clock skew.
 - `events` contains `http://schemas.openid.net/event/backchannel-logout` with an empty JSON object value.
 - `nonce` is absent.
 - `sid` is present and required for confidential BFF clients (9E); subject-wide (`sub`-only) notification only where the client registration explicitly allows it.
-- Token type/header follows the Back-Channel Logout profile (including `typ=logout+jwt` where required by the profile).
+- JOSE header `typ` is exactly `logout+jwt`.
 
 Reject malformed, expired, future-dated, wrong-issuer, wrong-audience, wrong-event, nonce-bearing, unsigned or otherwise invalid logout tokens before touching session data.
 
@@ -103,7 +103,7 @@ Return a generic success response for a valid token whether or not any active se
 The consumer's durable store needs the following data in addition to the existing BFF ticket/session and refresh-coordination data:
 
 - Optional OP `sid` on each BFF session, captured only from a validated authentication result.
-- A Back-Channel Logout replay table with issuer, client ID, `jti`, issued-at and received-at, uniquely constrained on (issuer, client ID, `jti`).
+- A Back-Channel Logout replay table with issuer, client ID, `jti` and expiry, uniquely keyed by a SHA-256 digest of the issuer/client/`jti` tuple (avoids oversized composite indexes while preserving tuple identity).
 - A short-lived RP logout transaction table/store containing only a hash of the random state, issuer, client ID, fixed callback identifier/path and expiry.
 - Atomic operations to revoke sessions and invalidate refresh attempts without holding a database transaction open during network calls.
 
@@ -141,3 +141,18 @@ Do not share replay data or session rows with the issuer database. Do not add pr
 Decided 2026-12-12 (item 9E/9F): one consolidated logout/revocation contract with consumer and issuer halves; Back-Channel Logout for confidential BFF clients with mandatory `sid` (subject-wide only where registration allows); durable at-least-once issuer outbox with retry; consumer acknowledges only after durable local invalidation; central revocation proceeds while a consumer is unavailable; RP-Initiated Logout is local-first and OP failure never undoes local revocation; the refresh token is revoked on logout; Logout Tokens are short-lived with a restricted signing-algorithm allow-list; replay records are retained only for the bounded acceptance window.
 
 Still Proposed/Open (implementation detail): exact endpoint paths/DTOs, exact algorithm list and maximum token age values, exact replay/state retention durations and cleanup scheduling, Data Protection key encryption/rotation/backup provider, and production schema/migration artifacts. No production implementation or deployment is authorized.
+
+
+## 7. Slice 5 implementation review note — 2026-12-14
+
+The current PR #26 candidate applies the strict checks above, requires `sid` for this confidential-client package, scopes revocation by issuer + client + sid and optional subject, and processes replay insertion plus revocation in one consumer-database transaction. The implementation uses a five-minute `iat` age limit with 30-second clock skew; replay retention is set to the end of that accepted window. The EF adapter stores persisted timestamps as UTC ticks so lease, idle/absolute expiry, link expiry and replay-retention comparisons remain translatable across the supported relational providers. Unknown signing-key failures request discovery/JWKS refresh and return retryable HTTP 503 without consuming replay or session state. These are implementation details under review, not production approval. See [PR #26 review](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186); exact-head CI and the remaining regression suite are still required.
+## Slice 5 consumer implementation
+
+The BFF exposes two distinct browser logout operations:
+
+- `POST /bff/logout` is RP-Initiated Logout. After antiforgery validation, it captures the already-validated ID Token hint, removes the durable local session first, then invokes the OIDC sign-out handler. The handler redirects to the issuer's end-session endpoint with the configured `SignedOutCallbackPath`; the issuer's confirmation POST validates the registered post-logout redirect and terminates the current OP session/client grant, including its refresh-token family. OP unavailability or a failed confirmation never restores the local BFF session.
+- `POST /bff/logout/local` is explicitly local-only. It removes the local BFF session and does not contact the OP. Consumers must not present this as central sign-out or refresh-family revocation.
+
+The consumer must register its exact `SignedOutCallbackPath` as a post-logout redirect URI for the confidential OIDC client. Arbitrary return URLs are not accepted. The browser must complete the issuer confirmation page for central session/grant revocation to occur; if the OP is unavailable, only local revocation is guaranteed and central revocation remains pending/unverified.
+
+The BFF package candidate also requires a persistent Data Protection key ring encrypted with a consumer-managed certificate outside Development. The certificate, including its private key, must be supplied from a secure certificate/secret store; certificate rotation, multi-certificate decryption and backup/restore remain deployment gates.

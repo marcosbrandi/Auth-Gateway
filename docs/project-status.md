@@ -1,6 +1,14 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-15
+
+## Slice 5 (BFF package) implemented on feat/bff-slice5 — 2026-12-13
+
+- Slice 4 (PR #25) was merged into `master` on 2026-12-13 with the owner's authorization (merge commit `8e43239d`, branch kept; the slice-4 section below saying merge requires authorization is superseded). Owner then chose slice 5 as proposed: the BFF package. Branch `feat/bff-slice5` from master `8e43239d`, fresh code in English, nothing copied from the POC.
+- `AuthGateway.Bff` (item 10A boundary, no `.Core`/`.Abstractions` split): OIDC Authorization Code + PKCE against the real issuer, frozen hook signatures exactly as section 12.4 of the BFF public API contract, pre-session provisioning with denial issuing no ticket/cookie, explicit session-bound one-time linking preserving the original local session (BFF generates/holds the transaction token, hash-only, consumed once; consumer completes by binding+identity), endpoints login/session/csrf/logout/link/backchannel-logout under a configurable prefix, minimal session DTO (authenticated + local user id only), local-first logout, fail-closed configuration (HTTPS authority, credential, persistent Data Protection key ring and durable store mandatory outside Development; in-memory store Development/test only and refused at startup elsewhere).
+- Durable session custody (item 9): cookie carries only a high-entropy opaque handle (SHA-256 hash at rest); ticket payload (claims + saved tokens) Data-Protection-protected in the consumer's own database via `AuthGateway.Bff.EntityFrameworkCore` (dedicated context/tables, consumer provisions schema/migrations, no automatic production migration); client/issuer/subject binding rechecked on retrieve/renew; idle/absolute ceilings enforced at persistence; refresh only with granted `offline_access`, coordinated by distributed lease + fencing with conditional commit, ambiguous/rejected refresh revokes the local session instead of replaying the consumed token; no offline grant means silent-SSO re-challenge, never a refresh replay.
+- Back-Channel Logout receiver: Logout Token validated against discovery/JWKS (issuer, audience = client, lifetime, asymmetric algorithms), required `typ=logout+jwt`, required `iat` with bounded age/future skew, empty backchannel-logout event object, nonce rejected, `jti` replay protection, and mandatory `sid` for this confidential-client package. Replay recording and issuer/client/sid/optional-subject revocation are atomic; duplicate valid deliveries are idempotent. Unknown signing keys request metadata refresh and return retryable 503. Issuer-side delivery/outbox remains the next slice.
+- Compiled consumer example in `samples/AuthGateway.Bff.Sample`; tests in `tests/AuthGateway.Bff.Tests` run the consumer against the real issuer (login/session/csrf/logout, durable session across consumer restart on shared EF store + key ring with no JWT plaintext at rest, refresh rotation under lease, linking preserving the original cookie, denied provisioning issuing no session, BCL revoke + replay rejection, production fail-closed). No package publication, no template package, no deployment. Merge requires separate owner authorization after exact-head CI evidence.
 
 ## Issuer slice 4 (credentialing portal) implemented on feat/issuer-slice4-admin — 2026-12-13
 
@@ -17,7 +25,7 @@
 - Discovery and every advertised endpoint are SSRF-validated (items 5/7): HTTPS only (loopback HTTP Development-only), private/loopback/link-local/metadata/CGNAT/documentation addresses rejected, DNS re-resolved and checked at connect time (rebinding-safe), no redirects, no environment proxy, bounded responses, discovery issuer must match the registered issuer exactly.
 - Hosted login offers the intersection global (enabled instance) ∩ client (server-side allowlist; no allowlist entry means not offered) ∩ user (identity disabled/unlinked for the known account hides the provider). Start and callback re-check the intersection; flow state/nonce/PKCE verifier travel in a protected HttpOnly cookie (10 minutes). Code exchange uses PKCE S256 and `client_secret_basic`/`client_secret_post` per discovery; the ID token is fully validated (JWKS signature, issuer, audience, lifetime, nonce, azp).
 - Identity is the exact `(iss, sub)` pair, never email: same email with a different subject creates a distinct account (proven by test). Disabled identity is denied; an unlinked tombstone inside its window denies silent re-registration (item 8). A first sign-in creates the account in quarantine (`Pending`, item 6) with an opaque local subject: open clients only — closed (assignment) clients and sensitive scopes (`offline_access`) are denied at authorize and token until verification passes. The central session records its provider/identity dependency.
-- Tests: in-process fake OIDC provider (TestServer, RS256 ID tokens) end to end to token issuance, allowlist intersection, same-email/distinct-subject, disabled identity hidden and denied, quarantine closed-client/offline denial, SSRF policy unit checks. Credentialing/administration UI, Back-Channel Logout delivery, BFF package and deployment remain out of scope. Merge requires separate owner authorization after exact-head CI evidence.
+- Tests: issuer slice tests cover end-to-end OIDC flows and security boundaries. BFF Slice 5 currently adds a compiled consumer sample and 19 BFF tests covering durable sessions, refresh, linking, strict Back-Channel Logout, replay/idempotency, key rollover, idle expiry, lease fencing and EF persistence. The candidate remains under PR review; no package publication or production deployment. Merge requires separate owner authorization.
 - Pre-merge review package applied on the same branch (owner-approved): authorize/token/consent re-check the session's provider layer (enabled instance, active identity, client allowlist) so direct-login/SSO cannot bypass it and disabling a provider/identity stops existing sessions; honest freshness — session `auth_time` comes from the validated upstream claim, `prompt=login`/`max_age` are forwarded upstream and verified at callback (stale/future/missing auth_time denied); configuration seed is creation-only for allowlist policies, race-safe across replicas, duplicate provider keys fail startup, issuer change under linked identities is refused, unchanged seed writes no audit; Data Protection uses a named persistent key ring (`Issuer:DataProtectionKeyRingPath`, required outside Development) and decryption/discovery failures are audited friendly errors; SSRF edges closed (IPv6 unspecified/NAT64/Teredo/6to4, fragment/query rejection, localhost must resolve to loopback, connect tries all validated addresses), discovery/JWKS malformed handling with JWKS cache + one rotation refresh, asymmetric-only signing algorithms, `azp` required for multi-audience, identity bound to the provider instance (unique index gains `provider_id`, migration `BindExternalIdentityToProviderInstance`), previous browser session revoked for any account, per-flow state-named cookie with server-side single-use, callback rate limit, atomic account+session+audit on relational stores, login CSP allows the discovered authorization-endpoint origin including the error page. Tests added for each behavior; merge still requires separate owner authorization after exact-head CI evidence.
 
 ## Issuer slice 2 (token issuance) implemented on feat/issuer-slice2-tokens — 2026-12-13
@@ -143,13 +151,13 @@ The isolated POC's current code HEAD is [`f3c0fc9`](https://github.com/marcosbra
 
 ## Current state
 
-`master` is the canonical documentation and architecture foundation since PR #1 merged on 2026-12-12 (`ca0b31d1`); `foundation/identity-architecture` is retained history. No application code, OIDC server, database schema, migrations, client registrations or deployment have been delivered. The current implementation priority is DEV using .NET Aspire for mandatory orchestration and Docker for all application/infrastructure workloads. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and Rockpedia.
+`master` remains the canonical documentation and architecture foundation; it contains issuer slices 1–4, including the OpenIddict OIDC server, PostgreSQL persistence, upstream OIDC provider integration and credentialing portal. BFF Slice 5 is a compiled consumer package candidate on `feat/bff-slice5` / PR #26 and is not yet merged. The product uses .NET 11, Clean Architecture + Vertical Slices, Aspire and Docker. HML and PRD hosting decisions are deferred to a joint architecture across AI-Gateway, Auth-Gateway and RockPedia.
 
-The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready. Separately, an isolated OpenIddict/.NET 11 executable spike now exists on `poc/openiddict-dotnet11`; it is not merged into `master` and does not change the statement that the product implementation is not yet delivered.
+The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Extraction](research/ai-gateway-extraction.md). The source PR #15 remains open and Draft; its implementation evidence must not be reported as merged or production-ready. Separately, an isolated OpenIddict/.NET 11 executable spike remains on `poc/openiddict-dotnet11`; it is evidence only and is not the production product branch.
 
 ## Completed
 
-- [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. Implementation and integrated AppHost ownership remain pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
+- [x] Accepted DEV baseline: .NET Aspire is mandatory for orchestration and Docker for application/infrastructure execution; integrated mode uses one PostgreSQL container with separate databases/users. The issuer AppHost and Docker image are implemented; integrated AppHost ownership across AI-Gateway, Auth-Gateway and RockPedia remains pending. See [ADR-007](decisions/ADR-007-docker-first-development.md).
 - [x] Repository purpose and initial README.
 - [x] Auth-Gateway versus consuming-application responsibility boundary.
 - [x] Initial Google/GitHub provider direction.
@@ -202,26 +210,26 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 
 | Area | Status |
 |---|---|
-| Documentation consistency | Initial review pending |
-| Aspire + Docker DEV architecture | Documented and accepted; AppHost/container implementation pending |
-| .NET solution/project structure | Not created |
+| Documentation consistency | Updated 2026-12-14; cross-document review remains pending |
+| Aspire + Docker DEV architecture | Accepted; issuer AppHost and Docker image implemented; integrated three-project AppHost ownership remains pending |
+| .NET solution/project structure | Implemented on master for issuer slices 1–4; BFF package candidate on PR #26 |
 | OIDC library evaluation | OpenIddict selected by the owner on 2026-12-12 (7.x, minimum 7.10.1); Duende discarded absent explicit cost approval |
-| OIDC discovery/JWKS | Not implemented |
-| Authorization Code + PKCE | Not implemented |
+| OIDC discovery/JWKS | Implemented in issuer; BFF receiver validates discovery/JWKS in PR #26 candidate |
+| Authorization Code + PKCE | Implemented in issuer and BFF candidate |
 | Google federation | Not implemented/validated in Auth-Gateway |
 | GitHub federation | Not implemented/validated in Auth-Gateway |
 | Multi-identity account linking | Domain cardinality accepted; application flow not implemented |
-| Hosted login page | Decided as default (2026-12-12, item 7); not implemented |
+| Hosted login page | Implemented in issuer |
 | Reusable Blazor component / NuGet package | Proposed: `<AuthGateway />`, runtime discovery of providers selected for the consumer OIDC client; no provider-specific parameters; not implemented |
-| Reusable consumer BFF packages and `AuthGateway.Templates` | Proposed; no package API, persistence adapter or template implemented |
-| Per-client provider allowlist and generated JSON setup wizard | Decided (2026-12-12, item 7); not implemented |
-| User-level provider linking and enable/disable preferences | Decided (2026-12-12, item 7; global ∩ client ∩ user); not implemented |
+| Reusable consumer BFF packages and `AuthGateway.Templates` | `AuthGateway.Bff` + EF Core adapter candidate implemented on PR #26 with compiled sample; not merged/published. `AuthGateway.Templates` remains proposed and unimplemented |
+| Per-client provider allowlist and generated JSON setup wizard | Per-client allowlist implemented; generated JSON setup wizard remains pending |
+| User-level provider linking and enable/disable preferences | Provider identity preference and global ∩ client ∩ user enforcement implemented in issuer |
 | Browser client pattern | BFF recommended; hosting topology and protocol contract proposed, not approved or implemented |
 | Blazor WASM to BFF | .NET 11 no-JavaScript integration contract documented; real-browser automation validated in isolated POC (Gate B closed, CI #236) |
-| BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; networked OP-to-BFF delivery and two-BFF session continuity/revocation passed #175/#179/#183; two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection keys passed the BCL dispatcher failover smoke in #196/#199/#202/#204; primary killover, same-token retry by the replica and primary restart were verified. #202 proves refresh-token redemption/rotation in both issuer directions. [CI #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47681246550) proves the complete BFF-initiated login redirect and authorization flow through the issuer replica, shared session visibility from the primary BFF, and BFF failover to the surviving replica during ambiguous refresh. Concurrent outbox single-claim also passed (#192). Real-browser Blazor integration validated (Gate B closed, CI #236); other crash points, registration governance and production key/retention gates remain open |
-| PostgreSQL persistence | Not implemented |
-| Automated security tests | Product tests not implemented; isolated POC CI #236 passed all jobs (latest full validation; #204 passed all 26 PostgreSQL-backed protocol/security tests and Aspire smoke). Additional issuer grant-family isolation and other crash/failover points remain open |
-| Aspire + Docker DEV runtime | Architecture documented; isolated POC AppHost with two issuer API processes, two BFF containers and PostgreSQL passed CI #204 and, with the real-browser test, CI #236. Integrated shared AppHost ownership across all three projects remains pending |
+| BFF RP-Initiated / Back-Channel Logout | RP-Initiated Logout validated in isolated POC CI #125; networked OP-to-BFF delivery and two-BFF session continuity/revocation passed #175/#179/#183; two issuer API processes sharing the issuer database, signing/encryption PFXs and Data Protection keys passed the BCL dispatcher failover smoke in #196/#199/#202/#204; primary killover, same-token retry by the replica and primary restart were verified. #202 proves refresh-token redemption/rotation in both issuer directions. [CI #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/47681246550) proves the complete BFF-initiated login redirect and authorization flow through the issuer replica, shared session visibility from the primary BFF, and BFF failover to the surviving replica during ambiguous refresh. Concurrent outbox single-claim also passed (#192). Real-browser Blazor integration validated (Gate B closed, CI #236); product BFF Slice 5 candidate is in PR #26 and CI #86 passed at head `3df72755e35d74ab3e33ae816bc93549f93137cd`; this later memory-only reconciliation must be checked on its own head. Not merged or published |
+| PostgreSQL persistence | Implemented for issuer; consumer-owned EF persistence candidate in PR #26 |
+| Automated security tests | 50 issuer tests pass; 19 BFF candidate tests pass on PR #26 CI #85. Isolated POC CI #236 passed all jobs; additional issuer grant-family isolation and other crash/failover points remain open |
+| Aspire + Docker DEV runtime | Issuer AppHost and Docker image implemented and validated; isolated POC AppHost with two issuer API processes, two BFF containers and PostgreSQL passed CI #204/#236. Integrated shared AppHost ownership across all three projects remains pending |
 | HML/PRD hosting/deployment reference | Proposed and deferred; not implemented or validated |
 | Production deployment | Not started |
 
@@ -231,3 +239,47 @@ The first architecture extraction from AI-Gateway is recorded in [AI-Gateway Ext
 - Source SHA: 1c9864a8555d97b2a3554209488b93a0e1a94b25
 - Source PR: [#15](https://github.com/marcosbrandi/AI-Gateway/pull/15), open and Draft at extraction time.
 - See [AI-Gateway Extraction](research/ai-gateway-extraction.md) for exact reuse boundaries and test scenarios.
+
+## BFF Slice 5 implementation progress — 2026-12-14
+
+PR #26 remains open and unmerged. The original review at code commit `0b3b88ade1d1bfdd2e707e38c6f019308e84ccff` identified eleven findings (nine high, two medium), recorded in [PR comment #7699357186](https://github.com/marcosbrandi/Auth-Gateway/pull/26#issuecomment-7699357186). All eleven implementation findings now have corresponding code changes on `feat/bff-slice5`.
+
+Implementation changes:
+- Ambiguous refresh outcomes, including cancellation after dispatch and malformed successful responses, retire the local session before the refresh lease can be released.
+- Refreshed ID Tokens are independently validated against issuer metadata/JWKS and the configured client; the prior validated ID Token and existing refresh token are retained when replacements are omitted.
+- Authenticated ticket retrieval updates activity without rewriting ticket payloads. Idle expiry slides monotonically and is capped by absolute expiry.
+- EF and in-memory refresh commits require a live session and an unexpired lease; EF timestamp values use UTC ticks so conditional comparisons work consistently across relational providers.
+- Back-Channel Logout requires `typ=logout+jwt`, `iat` within a five-minute age/30-second skew window, `jti`, an empty event object, no nonce and mandatory `sid`. Unknown signing keys request configuration refresh and return retryable 503.
+- Replay insertion and issuer/client/sid/optional-subject revocation are atomic; duplicates are idempotent. Replay identity is a SHA-256 digest of issuer/client/`jti`. Unsafe unscoped store methods were removed, and the store contract requires `sid`.
+- Expired or overlong (more than ten minutes) account-link transactions are rejected; startup validates both required hooks without resolving scoped services from the root provider.
+
+Regression coverage includes cancellation after refresh dispatch, malformed refresh responses, invalid refreshed ID Tokens, retention when the refreshed response omits an ID Token, active idle sliding/absolute ceiling, expired lease commits in both stores, EF atomic logout and session scoping, duplicate replay delivery, malformed/missing-`iat`/subject-only Logout Tokens, key-refresh retry, invalid link expiry and missing linking-hook startup registration.
+
+**Exact-head validation:** CI run #82 ([run 49302779261](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49302779261)) passed on code head `c68e70b3c7e437532a30fa27763af9e681f83edf`: Release build succeeded, all 19 BFF tests and 50 issuer tests passed, and the issuer Docker image build passed. The latest branch commits after the original implementation are fixes/tests/docs only; no merge or package publication is authorized. A final review of the current diff and memory synchronization remains before asking for a separate merge decision.
+
+## PR #26 follow-up hardening — 2026-12-14
+
+On `feat/bff-slice5`, the follow-up review corrected the refresh race by loading the durable ticket only after acquiring the refresh lease, using its latest refresh token, and returning a newer committed access token without refreshing again. Discovery is resolved before the 30-second lease; the token request has a 10-second timeout. Refreshed ID Tokens must retain the session-bound `sub`; multi-audience tokens require `azp` to equal the client ID, and any supplied `azp` must match.
+
+`POST /bff/logout` now performs RP-Initiated Logout: it removes the local durable session before redirecting through the OIDC sign-out handler with the validated ID Token hint and configured signed-out callback. The issuer confirmation flow performs central client/session refresh-family revocation. `POST /bff/logout/local` is the explicit local-only alternative. If the OP is unavailable or confirmation is not completed, only local revocation is guaranteed.
+
+Outside Development, BFF configuration now requires a persistent Data Protection key ring and a certificate with a private key; the key ring is encrypted with that certificate. The compiled sample loads the certificate from a consumer-controlled PFX path/password supplied through configuration/secret management. Certificate rotation, multiple decryption certificates and backup/restore remain operational gates.
+
+Regression coverage added for stale pre-lease tickets, refreshed ID Token subject/`azp` binding, production key-encryption certificate requirements, and local-first RP logout. Exact-head CI for the final follow-up commit is pending; do not infer validation from earlier green runs.
+
+CI #110 (`49451467012`) on PR #26 head `b6be39b66f52cb8f617b32ec4dcc03b2d7b606b3` failed during compilation: the new `azp` helper treated `JsonWebToken.GetClaim` as a string rather than a `Claim`. The implementation now reads the claim's `.Value` in commit `c161aa21b3f994c2564c242a337df0217773b310`; exact-head CI must be rerun before validation can be claimed.
+
+CI #113 (`49451654044`) compiled the BFF production projects and sample, but the test project failed to compile due to over-escaped JSON in the new JWT helper. The test payload was corrected in commit `d7848540413427689d32c1385fe6bbac76985b8e`. Markdown-link validation passed; exact-head .NET tests and Docker validation are still pending.
+
+CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF tests passed. Two new BFF tests exposed an absent-`azp` lookup exception and a test-only decorator enumeration issue. Both were corrected in commits `8694ece040a8d77294863839a2b5083624e87942` and `339690e5fda8f10144d98893037267d24f0eb467`; exact-head CI remains pending.
+
+
+## PR #26 follow-up validation — 2026-12-15
+
+- PR #26 remains open and unmerged on `feat/bff-slice5`. Implementation head `f12b1734bcbb699861bc2ee1d4b31f691f1f949a` passed GitHub Actions #119 (run `49452048950`) on that exact PR head.
+- All validation jobs passed: Markdown-link validation, Release build, 22/22 BFF tests, 50/50 issuer tests, and issuer Docker image build.
+- The validated follow-up covers durable ticket reload after refresh-lease acquisition, refreshed ID Token subject and authorized-party checks, local-first RP-Initiated Logout with an explicit local-only endpoint, and mandatory production Data Protection key encryption certificate.
+- Logout is local-first. When the user completes the OP confirmation, the issuer revokes the matching client/OP-session refresh family. If OP confirmation is unavailable or incomplete, only local session revocation is guaranteed.
+- CI success is not production acceptance. PostgreSQL/two-process concurrency and crash-boundary validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. SQLite sample tests do not validate an arbitrary consumer's production database provider.
+- The subsequent memory-only commit `4a5d1816c551887fa068730b9b784c3b07e09781` records this exact-head evidence in `PROJECT_MEMORY.md`; this status update follows on the same branch. PR #27 remains open with an older competing memory snapshot and must be reconciled before either documentation branch is merged.
+- No merge, package publication, deployment or RockPedia adoption is included.

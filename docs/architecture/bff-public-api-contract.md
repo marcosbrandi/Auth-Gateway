@@ -230,6 +230,11 @@ Before freezing the public API, tests must cover:
 - Cross-client isolation for ticket lookup, refresh, logout and Back-Channel Logout.
 - Generated template builds and runs through Docker + .NET Aspire.
 
+
+### Consumer hook startup and link transaction bounds
+
+The consumer must register both `ILocalIdentityProvisioner` and `IAccountLinkingService` whenever the BFF endpoints are mapped; startup validates their registrations without resolving scoped hook instances from the root provider. `IAccountLinkingService.BeginAsync` must return an expiry strictly later than the current time and no more than ten minutes in the future. The BFF rejects expired or overlong transactions; it never extends a consumer-provided expiry.
+
 ## 11. Implementation evidence to carry into the package design
 
 The isolated .NET 11 spike on `poc/openiddict-dotnet11` has exercised the persistence and refresh responsibilities described above. Its current code review identified implementation invariants that must be preserved if the proposal is later extracted:
@@ -290,7 +295,7 @@ Before API freeze, a compiled consumer test must prove:
 - Matching email addresses never create or authorize a link.
 - No token, raw upstream claim bag, local role or permission is leaked through the generic session DTO.
 
-These invariants are owner-decided (10F), not implemented package behavior.
+These invariants are owner-decided (10F). The current package candidate is under review in PR #26; do not treat the implementation as accepted until all review findings, regression tests and exact-head CI pass.
 
 ### 12.4 Frozen hook signatures — owner decision, 2026-12-12
 
