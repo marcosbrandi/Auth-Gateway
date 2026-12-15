@@ -512,6 +512,7 @@ public sealed class PostgreSqlSessionStoreTests
         await using var workerB = await WorkerProcess.StartAsync(
             repositoryRoot, workerPath, connectionString, settings);
 
+        var testStartedAt = DateTimeOffset.UtcNow.AddSeconds(-1);
         var seeded = await workerA.Client.PostAsync("/test/seed-session", content: null);
         Assert.AreEqual(HttpStatusCode.NoContent, seeded.StatusCode);
         Assert.IsTrue(seeded.Headers.TryGetValues("Set-Cookie", out var cookieHeaders));
@@ -519,7 +520,6 @@ public sealed class PostgreSqlSessionStoreTests
             .Single(value => value.StartsWith("authgateway.bff.session=", StringComparison.Ordinal))
             .Split(';', 2)[0];
 
-        var testStartedAt = DateTimeOffset.UtcNow.AddSeconds(-1);
         var inFlightRequest = SendAccessTokenRequestAsync(workerA.Client, cookie);
         await issuer.WaitForRefreshStartedAsync();
 
