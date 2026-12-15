@@ -76,7 +76,10 @@ public sealed class AuthGatewayBffOptions
     internal void Validate(bool isDevelopment)
     {
         if (!Uri.TryCreate(Authority, UriKind.Absolute, out var authority) ||
-            (authority.Scheme != Uri.UriSchemeHttps && !isDevelopment))
+            (authority.Scheme != Uri.UriSchemeHttps && !isDevelopment) ||
+            !string.IsNullOrEmpty(authority.UserInfo) ||
+            !string.IsNullOrEmpty(authority.Query) ||
+            !string.IsNullOrEmpty(authority.Fragment))
         {
             throw new InvalidOperationException(
                 "AuthGatewayBffOptions.Authority must be an absolute HTTPS URI outside Development.");
