@@ -345,7 +345,7 @@ internal sealed class BffTokenService(
         }
 
         var audiences = token.Audiences.ToArray();
-        var authorizedParty = token.GetClaim("azp")?.Value;
+        var authorizedParty = token.Claims.FirstOrDefault(claim => claim.Type == "azp")?.Value;
         return !((audiences.Length > 1 && authorizedParty != clientId) ||
                  (!string.IsNullOrEmpty(authorizedParty) && authorizedParty != clientId));
     }
