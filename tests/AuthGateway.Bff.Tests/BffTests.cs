@@ -504,8 +504,13 @@ public sealed class BffTests
         var request = new HttpRequestMessage(HttpMethod.Post, ConsumerBase + "/bff/logout");
         request.Headers.Add("X-CSRF-TOKEN", await CsrfTokenAsync(consumer));
         var logout = await consumer.SendAsync(request);
-        Assert.AreEqual(HttpStatusCode.NoContent, logout.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.IsNotNull(logout.Headers.Location);
+        Assert.IsTrue(logout.Headers.Location.ToString().Contains(
+            "/connect/logout", StringComparison.Ordinal));
 
+        // The local cookie/session is gone before the browser reaches the OP.
+        Assert.IsFalse(jar.Cookies.ContainsKey("authgateway-bff.session"));
         var after = JsonDocument.Parse(
             await consumer.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
         Assert.IsFalse(after.GetProperty("authenticated").GetBoolean());
