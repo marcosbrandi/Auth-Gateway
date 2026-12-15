@@ -531,13 +531,15 @@ public sealed class PostgreSqlSessionStoreTests
         await issuer.WaitForRefreshStartedAsync();
 
         string handleHash;
+        byte[] originalProtectedPayload;
         await using (var db = await factory.CreateDbContextAsync())
         {
-            handleHash = await db.Sessions.AsNoTracking()
+            var seededRecord = await db.Sessions.AsNoTracking()
                 .Where(session => session.Subject == "process-refresh-subject" &&
                                   session.CreatedAt >= testStartedAt)
-                .Select(session => session.HandleHash)
                 .SingleAsync();
+            handleHash = seededRecord.HandleHash;
+            originalProtectedPayload = seededRecord.ProtectedPayload;
         }
 
         await using var locker = new NpgsqlConnection(connectionString);
@@ -613,6 +615,15 @@ public sealed class PostgreSqlSessionStoreTests
 
         await using (var db = await factory.CreateDbContextAsync())
         {
+            var afterCrash = await db.Sessions.AsNoTracking()
+                .SingleAsync(session => session.HandleHash == handleHash);
+            Assert.IsNotNull(afterCrash.RefreshLeaseDispatchStartedAt,
+                "The dispatch marker must remain durable when the process dies before its commit.");
+            Assert.IsNotNull(afterCrash.RefreshLeaseOwner,
+                "The crashed process lease must remain recorded until expiry recovery.");
+            CollectionAssert.AreEqual(originalProtectedPayload, afterCrash.ProtectedPayload,
+                "The replacement ticket must not be committed when the process dies during the blocked update.");
+
             var updated = await db.Sessions
                 .Where(session => session.HandleHash == handleHash)
                 .ExecuteUpdateAsync(setters => setters
