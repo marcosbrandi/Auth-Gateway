@@ -420,3 +420,11 @@ CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`
 ### Pre-dispatch crash/fencing boundary — exact-head validation
 
 CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`: BFF **25/25**, PostgreSQL **20/20**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image. Added deterministic coverage for the crash window after lease acquisition but before dispatch marker: expired pre-dispatch lease can be taken over with a higher fencing token, while the stale owner cannot mark dispatch, commit or release the replacement lease. The replacement owner commits successfully.
+
+### Pre-dispatch crash takeover — exact-head validation
+
+Added PostgreSQL coverage for the safe pre-dispatch crash boundary. A worker acquires a lease and crashes before setting the durable dispatch marker; after lease expiry, another store takes over with a newer fencing token. The test verifies the stale owner cannot mark dispatch, commit, or release the new lease, while the new owner can complete the refresh commit.
+
+**Exact-head CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`:** Release build, BFF **25/25**, PostgreSQL **20/20**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Together with the dispatched-crash test, the suite now covers safe takeover before dispatch and fail-closed retirement after dispatch. This is not exhaustive crash-state proof; remaining deterministic crash/fencing cases and broad security review remain open.
