@@ -562,7 +562,7 @@ public sealed class PostgreSqlSessionStoreTests
                         FROM pg_stat_activity
                         WHERE application_name = @application
                           AND wait_event_type = 'Lock'
-                          AND query ILIKE 'UPDATE%'
+                          AND query ILIKE '%RefreshLeaseDispatchStartedAt%'
                     )
                     """,
                     observer);
