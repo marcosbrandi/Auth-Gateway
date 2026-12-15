@@ -358,3 +358,10 @@ The PostgreSQL integration project now has 14 test methods: 13 provider/process/
 **CI correction:** exact-head CI #212 (run 49642394786) failed during compilation because the initial test called NpgsqlCommandBuilder.QuoteIdentifier as a static method. No tests ran in that attempt. The test was corrected and isolated in commit b6af392328f9109099b73e850de3b30956377f07. Exact-head CI #213 (run 49642723243) is in progress; no success claim until completion.
 
 This test establishes automated recovery-path coverage, not a production restore drill/runbook. Remaining gates include session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. PR #32 remains open/unmerged; PR #31 remains open but its test scope is superseded by the consolidated suite. No package publication, deployment, production migration or RockPedia adoption is included.
+
+
+## Coordinated recovery test — latest CI handoff — 2026-12-15
+
+CI #213 (run 49642723243) was cancelled as the branch advanced. CI #216 (run 49642916803) failed at compile time because the installed MSTest Assert API did not expose ThrowsException; the PostgreSQL test suite did not execute. The missing-key-ring check was changed to an explicit CryptographicException try/catch and Assert.IsTrue in commit 1b827b177f7ba9b2bc1d961b3d12990043d760dd.
+
+Exact-head CI #217 (run 49643152894) is running against that fix. Do not claim the consolidated 14-test PostgreSQL suite or coordinated recovery test is validated until it completes successfully. PR #32 remains open/unmerged; PR #31 remains open and superseded in implementation scope. No merge, close, package publication, deployment or RockPedia adoption.
