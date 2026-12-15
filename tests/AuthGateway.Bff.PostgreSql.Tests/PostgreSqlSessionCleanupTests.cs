@@ -3,6 +3,8 @@ using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Npgsql;
+using System.Diagnostics;
 
 namespace AuthGateway.Bff.PostgreSql.Tests;
 
@@ -105,6 +107,115 @@ public sealed class PostgreSqlSessionCleanupTests
                 preserved.HandleHash, CancellationToken.None),
                 $"Session {preserved.HandleHash} must be preserved.");
         }
+    }
+
+    [TestMethod]
+    public async Task Cleanup_rechecks_expiry_after_a_concurrent_renewal_commits()
+    {
+        var baseConnectionString = Environment.GetEnvironmentVariable(
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(baseConnectionString),
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
+
+        var applicationName = "bff-cleanup-race-" + Guid.NewGuid().ToString("N");
+        var storeConnection = new NpgsqlConnectionStringBuilder(baseConnectionString)
+        {
+            ApplicationName = applicationName
+        };
+        var observerConnection = new NpgsqlConnectionStringBuilder(baseConnectionString)
+        {
+            ApplicationName = applicationName + "-observer"
+        };
+
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        services.AddAuthGatewayBffEntityFrameworkCore(
+            options => options.UseNpgsql(storeConnection.ConnectionString));
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var schema = await factory.CreateDbContextAsync())
+        {
+            await schema.Database.EnsureCreatedAsync();
+        }
+
+        var store = provider.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var session = CreateSession($"cleanup-renewal-race-{Guid.NewGuid():N}", now);
+        session.IdleExpiresAt = now.AddMinutes(-1);
+        await store.StoreSessionAsync(session, CancellationToken.None);
+
+        await using var locker = new NpgsqlConnection(storeConnection.ConnectionString);
+        await locker.OpenAsync();
+        await using var transaction = await locker.BeginTransactionAsync();
+        await using (var lockCommand = new NpgsqlCommand(
+            "SELECT \"HandleHash\" FROM bff_sessions WHERE \"HandleHash\" = @handle FOR UPDATE",
+            locker, transaction))
+        {
+            lockCommand.Parameters.AddWithValue("handle", session.HandleHash);
+            var lockedHandle = await lockCommand.ExecuteScalarAsync();
+            Assert.AreEqual(session.HandleHash, lockedHandle as string);
+        }
+
+        var cleanup = store.DeleteExpiredSessionsAsync(
+            now, batchSize: 1, CancellationToken.None);
+        var waitingForDelete = false;
+        try
+        {
+            await using var observer = new NpgsqlConnection(observerConnection.ConnectionString);
+            await observer.OpenAsync();
+            var stopwatch = Stopwatch.StartNew();
+            while (stopwatch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await using var waitCommand = new NpgsqlCommand(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM pg_stat_activity
+                        WHERE application_name = @application
+                          AND wait_event_type = 'Lock'
+                          AND query ILIKE 'DELETE%'
+                    )
+                    """,
+                    observer);
+                waitCommand.Parameters.AddWithValue("application", applicationName);
+                waitingForDelete = (bool)(await waitCommand.ExecuteScalarAsync() ?? false);
+                if (waitingForDelete)
+                {
+                    break;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(20));
+            }
+
+            Assert.IsTrue(waitingForDelete,
+                "Cleanup should reach its DELETE and wait on the row lock after selecting the expired candidate.");
+
+            var renewedExpiry = now.AddMinutes(10);
+            await using (var renewCommand = new NpgsqlCommand(
+                "UPDATE bff_sessions SET \"IdleExpiresAt\" = @expiry WHERE \"HandleHash\" = @handle",
+                locker, transaction))
+            {
+                renewCommand.Parameters.AddWithValue("expiry", renewedExpiry.UtcTicks);
+                renewCommand.Parameters.AddWithValue("handle", session.HandleHash);
+                Assert.AreEqual(1, await renewCommand.ExecuteNonQueryAsync());
+            }
+
+            await transaction.CommitAsync();
+        }
+        finally
+        {
+            if (!waitingForDelete)
+            {
+                await transaction.RollbackAsync();
+            }
+        }
+
+        var deleted = await cleanup;
+        Assert.AreEqual(0, deleted,
+            "The DELETE must re-evaluate expiry after waiting for a concurrent renewal.");
+        var persisted = await store.RetrieveSessionAsync(session.HandleHash, CancellationToken.None);
+        Assert.IsNotNull(persisted);
+        Assert.AreEqual(renewedExpiry, persisted.IdleExpiresAt);
     }
 
     [TestMethod]
