@@ -76,7 +76,11 @@ public static class AuthGatewayBffExtensions
     public static IServiceCollection AddAuthGatewayBffInMemoryStore(
         this IServiceCollection services)
     {
-        services.AddSingleton<IBffSessionStore, InMemoryBffSessionStore>();
+        services.AddSingleton<InMemoryBffSessionStore>();
+        services.AddSingleton<IBffSessionStore>(provider =>
+            provider.GetRequiredService<InMemoryBffSessionStore>());
+        services.AddSingleton<IBffSessionStoreHealthProbe>(provider =>
+            provider.GetRequiredService<InMemoryBffSessionStore>());
         services.AddSingleton(new BffStoreMarker(IsDurable: false));
         return services;
     }
