@@ -124,8 +124,31 @@ public static class AuthGatewayBffEntityFrameworkCoreExtensions
         ArgumentNullException.ThrowIfNull(configure);
         services.AddDbContextFactory<AuthGatewayBffDbContext>(configure);
         services.AddSingleton<IBffSessionStore, EfBffSessionStore>();
+        services.AddSingleton<IBffSessionStoreHealthProbe, EfBffSessionStoreHealthProbe>();
         services.AddSingleton(new AuthGatewayBffExtensions.BffStoreMarker(IsDurable: true));
         return services;
+    }
+}
+
+/// <summary>
+/// Verifies that the consumer database is reachable and the required BFF
+/// session table can be queried. No session payload or identifier is read.
+/// </summary>
+internal sealed class EfBffSessionStoreHealthProbe(
+    IDbContextFactory<AuthGatewayBffDbContext> factory) : IBffSessionStoreHealthProbe
+{
+    public async Task<bool> CheckHealthAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        if (!await db.Database.CanConnectAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        return await db.Sessions.AsNoTracking()
+            .Select(session => session.HandleHash)
+            .Take(1)
+            .AnyAsync(cancellationToken);
     }
 }
 
