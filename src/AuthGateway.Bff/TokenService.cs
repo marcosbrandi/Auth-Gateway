@@ -207,13 +207,16 @@ internal sealed class BffTokenService(
 
             return refreshed.AccessToken;
         }
-        catch
+        catch (Exception exception)
         {
             // Once the refresh operation may have reached the issuer, every
             // exception (including cancellation and malformed success JSON)
             // is ambiguous. Retire the local session before allowing another
             // request to use the persisted refresh token. If retirement fails,
             // let the exception escape and deliberately do not release the lease.
+            logger.LogWarning(
+                "BFF refresh failed with {FailureType}; retiring the local session.",
+                exception.GetType().Name);
             await store.RemoveSessionAsync(handleHash, CancellationToken.None);
             return null;
         }
