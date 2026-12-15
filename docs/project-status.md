@@ -347,3 +347,14 @@ Added [BFF backup and restore runbook](operations/bff-backup-restore.md). It req
 The first test commit's CI #212 failed to compile due to a PostgreSQL identifier-quoting API mismatch. The correction is commit `b6af392328f9109099b73e850de3b30956377f07`; CI #213 (run `49642723243`) was still running when this status was written. The documentation and memory updates have not yet been validated on their final combined head.
 
 PR #32 remains open and unmerged. Coordinated operational quiescence, certificate-key recovery, restore drills, retention, monitoring/readiness and broader security review remain production gates.
+
+
+## Coordinated PostgreSQL and Data Protection recovery test — 2026-12-15
+
+PR #32 now includes a test that creates its own uniquely named PostgreSQL database and matching Data Protection key ring, backs up both after quiescing writers, simulates loss, restores both artifacts, verifies the session row and ticket decryption, and confirms that a database-only restore without the matching key ring fails closed. The test uses PostgreSQL 17 tooling in Docker and never drops the CI-provided test database.
+
+The PostgreSQL integration project now has 14 test methods: 13 provider/process/session tests (including the five reconciled from PR #31) plus the coordinated database/key-ring restore test.
+
+**CI correction:** exact-head CI #212 (run 49642394786) failed during compilation because the initial test called NpgsqlCommandBuilder.QuoteIdentifier as a static method. No tests ran in that attempt. The test was corrected and isolated in commit b6af392328f9109099b73e850de3b30956377f07. Exact-head CI #213 (run 49642723243) is in progress; no success claim until completion.
+
+This test establishes automated recovery-path coverage, not a production restore drill/runbook. Remaining gates include session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. PR #32 remains open/unmerged; PR #31 remains open but its test scope is superseded by the consolidated suite. No package publication, deployment, production migration or RockPedia adoption is included.
