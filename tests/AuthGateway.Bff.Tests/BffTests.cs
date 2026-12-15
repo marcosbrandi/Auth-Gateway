@@ -1522,6 +1522,29 @@ public sealed class BffTests
     }
 
     [TestMethod]
+    public void IssuerAuthorityRejectsUserInfoQueryAndFragment()
+    {
+        foreach (var authority in new[]
+                 {
+                     "https://user:password@issuer.example",
+                     "https://issuer.example?redirect=https://attacker.example",
+                     "https://issuer.example#fragment"
+                 })
+        {
+            var options = new AuthGatewayBffOptions
+            {
+                Authority = authority,
+                ClientId = ClientId,
+                ClientSecret = ClientSecret,
+                DataProtectionKeyRingPath = "/tmp/authgateway-test-keyring",
+                DataProtectionKeyEncryptionCertificate = CreateCertificate()
+            };
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => options.Validate(isDevelopment: false));
+        }
+    }
+
+    [TestMethod]
     public void ProductionWithoutKeyEncryptionCertificateFailsClosed()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
