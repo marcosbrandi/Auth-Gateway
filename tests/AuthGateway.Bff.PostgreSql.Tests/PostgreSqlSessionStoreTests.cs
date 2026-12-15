@@ -138,6 +138,68 @@ public sealed class PostgreSqlSessionStoreTests
     }
 
     [TestMethod]
+    public async Task Expired_pre_dispatch_lease_can_be_taken_over_and_fences_the_stale_owner()
+    {
+        var connectionString = GetConnectionString();
+        await using var servicesA = CreateServices(connectionString);
+        await using var servicesB = CreateServices(connectionString);
+        var factory = servicesA.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
+
+        var storeA = servicesA.GetRequiredService<IBffSessionStore>();
+        var storeB = servicesB.GetRequiredService<IBffSessionStore>();
+        var now = DateTimeOffset.UtcNow;
+        var handleHash = $"bff-pre-dispatch-crash-{Guid.NewGuid():N}";
+        await storeA.StoreSessionAsync(CreateSession(handleHash, now), CancellationToken.None);
+
+        // Model a worker that acquired the lease and crashed before persisting
+        // the dispatch marker. Its lease is already expired at the recovery
+        // boundary, so a new worker may safely take ownership.
+        var staleFence = await storeA.TryAcquireRefreshLeaseAsync(
+            handleHash, "crashed-before-dispatch", now.AddTicks(-1), CancellationToken.None);
+        Assert.IsNotNull(staleFence);
+        var beforeTakeover = await storeA.RetrieveSessionAsync(handleHash, CancellationToken.None);
+        Assert.IsNotNull(beforeTakeover);
+        Assert.IsNull(beforeTakeover.RefreshLeaseDispatchStartedAt);
+
+        var currentFence = await storeB.TryAcquireRefreshLeaseAsync(
+            handleHash, "replacement-worker", now.AddMinutes(2), CancellationToken.None);
+        Assert.IsNotNull(currentFence);
+        Assert.IsTrue(currentFence.Value > staleFence.Value);
+
+        Assert.IsFalse(await storeA.MarkRefreshDispatchStartedAsync(
+            handleHash, "crashed-before-dispatch", staleFence.Value, CancellationToken.None),
+            "The stale owner must not mark dispatch after another worker has taken over.");
+        Assert.IsFalse(await storeA.CommitRefreshAsync(
+            handleHash, "crashed-before-dispatch", staleFence.Value,
+            [1, 1, 1], CancellationToken.None),
+            "The stale owner must not commit after takeover.");
+        await storeA.ReleaseRefreshLeaseAsync(
+            handleHash, "crashed-before-dispatch", staleFence.Value, CancellationToken.None);
+
+        var afterStaleOperations = await storeA.RetrieveSessionAsync(
+            handleHash, CancellationToken.None);
+        Assert.IsNotNull(afterStaleOperations);
+        Assert.AreEqual("replacement-worker", afterStaleOperations.RefreshLeaseOwner);
+        Assert.IsNull(afterStaleOperations.RefreshLeaseDispatchStartedAt);
+
+        Assert.IsTrue(await storeB.MarkRefreshDispatchStartedAsync(
+            handleHash, "replacement-worker", currentFence.Value, CancellationToken.None));
+        Assert.IsTrue(await storeB.CommitRefreshAsync(
+            handleHash, "replacement-worker", currentFence.Value,
+            [2, 2, 2], CancellationToken.None));
+
+        var committed = await storeA.RetrieveSessionAsync(handleHash, CancellationToken.None);
+        Assert.IsNotNull(committed);
+        CollectionAssert.AreEqual(new byte[] { 2, 2, 2 }, committed.ProtectedPayload);
+        Assert.IsNull(committed.RefreshLeaseOwner);
+        Assert.IsNull(committed.RefreshLeaseDispatchStartedAt);
+    }
+
+    [TestMethod]
     public async Task Expired_lease_takeover_fences_a_stale_worker_commit()
     {
         var connectionString = GetConnectionString();
