@@ -678,3 +678,15 @@ This section is the authoritative post-merge status and supersedes earlier state
 - The README documents that readiness must be restricted to the orchestrator/internal probe network and that liveness should not depend on PostgreSQL, preventing unnecessary restarts during a database outage.
 - **Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`:** Release build, BFF tests **31/31**, PostgreSQL integration tests **22/22**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
 - Consumers still own internal endpoint exposure, proxy/network restrictions and deployment-specific health-check thresholds.
+
+## BFF readiness and observability — 2026-12-15
+
+- Added opt-in `AddAuthGatewayBffReadinessChecks()`. It requires exactly one registered `IBffSessionStoreHealthProbe`, emits only generic healthy/unhealthy descriptions, and deliberately omits provider exception details.
+- In-memory store reports healthy when registered. EF probe checks database connectivity and executes a bounded query against `bff_sessions`; empty session tables are healthy. Missing table/database/provider failures become generic unhealthy results.
+- Package does not map HTTP health routes. Sample now separates process-only `/health/live` from DB-aware `/health/ready`; readiness emits only generic status and `Cache-Control: no-store`. Consumers own endpoint mapping, internal network exposure, authorization and orchestration policy.
+- Added `AuthGateway.Bff` ActivitySource and Meter; activity `bff.get_access_token`; counter `authgateway.bff.access_token.requests`. No user/session/token/cookie/issuer/client tags, baggage or raw exception data are attached. Consumers own OpenTelemetry subscriptions/exporters, sampling, retention and alerts.
+- Added PostgreSQL readiness integration test with unique schema: empty session table is healthy; missing `bff_sessions` is unhealthy; provider exception is not attached; test drops only its generated schema.
+- Added `docs/operations/bff-health-observability.md` and architecture contract updates. This is not a production monitoring SLA or endpoint-isolation certification.
+- Prior exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`: Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. This validates readiness/diagnostics implementation and sample mapping before the additional dedicated PostgreSQL readiness test and runbook commits.
+- New readiness test and docs are on PR #32 branch after that CI; a new exact-head CI is required before claiming they are validated.
+- PR #32 remains open and unmerged. No production migration, NuGet publication, deployment or RockPedia integration is included.
