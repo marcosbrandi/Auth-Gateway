@@ -227,7 +227,7 @@ public sealed class PostgreSqlSessionStoreTests
 
     private static string FindRepositoryRoot()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "AuthGateway.slnx")))
         {
             directory = directory.Parent;
