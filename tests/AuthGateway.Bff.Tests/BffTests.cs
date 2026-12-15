@@ -334,7 +334,8 @@ public sealed class BffTests
             Action<IServiceCollection> registerStore,
             string authority = IssuerBase,
             bool offline = false,
-            string? keyRingPath = null)
+            string? keyRingPath = null,
+            Action<RouteHandlerBuilder>? configureBackchannelLogout = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -360,7 +361,7 @@ public sealed class BffTests
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapAuthGatewayBffEndpoints();
+        app.MapAuthGatewayBffEndpoints(configureBackchannelLogout);
         app.MapGet("/access-token", async (
             HttpContext context, IAuthGatewayBffTokenService tokens) =>
         {
@@ -616,6 +617,25 @@ public sealed class BffTests
         Assert.IsTrue(BffTokenService.IsRefreshedIdTokenBoundToSession(
             CreateToken("session-subject", """["dev-client","other-client"]""", ClientId),
             "session-subject", ClientId));
+    }
+
+    [TestMethod]
+    public async Task BackchannelLogoutEndpointExposesConsumerConventionHook()
+    {
+        var configured = false;
+        var (app, _, _) = await CreateConsumerAsync(
+            new TestHooks(),
+            new StubAuthorityHandler(IssuerBase, CreateSigningKey()),
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            configureBackchannelLogout: endpoint =>
+            {
+                configured = true;
+                endpoint.WithMetadata(new object());
+            });
+        await using var appScope = app;
+
+        Assert.IsTrue(configured,
+            "Consumers must be able to attach host-specific policies to the anonymous Back-Channel Logout endpoint.");
     }
 
     [TestMethod]
