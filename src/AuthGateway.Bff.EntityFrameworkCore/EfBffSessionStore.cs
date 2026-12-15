@@ -422,6 +422,59 @@ internal sealed class EfBffSessionStore(
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<int> DeleteExpiredLinkTransactionsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        ValidateCleanupBatchSize(batchSize);
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var candidates = await db.LinkTransactions.AsNoTracking()
+            .Where(e => e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .ThenBy(e => e.TokenHash)
+            .Select(e => e.TokenHash)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        return await db.LinkTransactions
+            .Where(e => candidates.Contains(e.TokenHash) && e.ExpiresAt <= now)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteExpiredLogoutReplaysAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        ValidateCleanupBatchSize(batchSize);
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var candidates = await db.LogoutReplays.AsNoTracking()
+            .Where(e => e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .ThenBy(e => e.ReplayKey)
+            .Select(e => e.ReplayKey)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        return await db.LogoutReplays
+            .Where(e => candidates.Contains(e.ReplayKey) && e.ExpiresAt <= now)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private static void ValidateCleanupBatchSize(int batchSize)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Cleanup batch size must be between 1 and 500.");
+        }
+    }
+
     public async Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
         string tokenHash, CancellationToken cancellationToken)
     {
@@ -461,7 +514,10 @@ internal sealed class EfBffSessionStore(
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.LogoutReplays.Where(e => e.ExpiresAt <= now)
+        // Only remove a previous expired row for this exact replay key. Bulk
+        // retention cleanup is a separate bounded maintenance operation.
+        await db.LogoutReplays
+            .Where(e => e.ReplayKey == replayKey && e.ExpiresAt <= now)
             .ExecuteDeleteAsync(cancellationToken);
         db.LogoutReplays.Add(new BffLogoutReplayEntity
         {
