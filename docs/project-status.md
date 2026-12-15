@@ -296,3 +296,9 @@ CI now provisions a disposable PostgreSQL 17 service for the suite. The package 
 The first CI attempt successfully provisioned PostgreSQL 17 and generated the NuGet lock file, but the build failed on three stale variable names before tests executed. The references were corrected, the generated lock file was committed, and the temporary lock-generation/upload steps were removed. The next exact-head CI run must validate both locked restore and the PostgreSQL integration test. No PostgreSQL assertion has yet been confirmed green.
 
 **First PostgreSQL CI evidence:** workflow #145 (run `49590296152`) passed on exact head `fd7ca565acac6f2c71811759943e5536da8d554b`: Release build, PostgreSQL 17 integration test (1/1), existing BFF tests (22/22), issuer tests (50/50), and issuer Docker image build. The test proves database behavior across two independent service providers in one process only; it does not prove two OS/container processes or the remaining production operational gates.
+
+## Independent PostgreSQL worker processes — implementation in progress
+
+Added a test-only loopback worker executable and expanded the PostgreSQL suite to run two independent .NET OS processes against the same database. The intended acceptance test covers shared session visibility, concurrent lease acquisition, refresh commit, process termination/restart durability, and logout revocation visibility after restart.
+
+The worker project is now in the solution. Its package lock is being generated through a temporary CI artifact step; that lock must be committed and the bootstrap removed. **No two-process test result has been confirmed yet.** Data Protection key sharing/rotation/restore and other operational gates remain open.
