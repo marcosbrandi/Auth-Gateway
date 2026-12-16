@@ -822,3 +822,16 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## BFF container-level validation harness — implementation in progress — 2026-12-16
+
+- Work is isolated on branch `test/bff-container-validation-harness`; it does not alter `master` or PR #34.
+- The existing PostgreSQL worker keeps loopback-only binding by default. A test-only opt-in (`AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING=true`) permits only the exact listener `http://0.0.0.0:8080`; this mode is intended only for the Compose topology below.
+- Added a worker Dockerfile using .NET 11 SDK/runtime images and the non-root `APP_UID`.
+- Added an isolated Docker Compose topology: two independent worker containers, one PostgreSQL 17 container, one shared named Data Protection key-ring volume, and a curl-based test runner. The network is marked `internal: true`; no worker or database ports are published to the host.
+- Container-mode-only `/test/initialize` creates the BFF tables in the active PostgreSQL schema. The smoke runner verifies that a session written by worker A is readable by worker B and that worker B can unprotect data protected by worker A.
+- GitHub Actions now builds and runs this harness and tears down containers and volumes with an exit trap.
+- Validation is **pending** until the exact branch-head CI completes. Do not claim container validation passed before reviewing the workflow result.
+- Current scope does not yet exercise OIDC refresh-token concurrency, issuer crash windows, container restart recovery, certificate rollover or backup/restore. Existing OS-process tests remain the evidence for their respective behaviors.
+- No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration is authorized or performed.
