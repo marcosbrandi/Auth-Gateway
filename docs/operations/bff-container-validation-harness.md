@@ -7,8 +7,44 @@ This is a test-only Docker Compose harness for validating two independent BFF wo
 From the repository root:
 
 ```bash
-docker compose -f tests/AuthGateway.Bff.PostgreSql.Worker/docker-compose.container-validation.yml up --build --abort-on-container-exit --exit-code-from test-runner
-docker compose -f tests/AuthGateway.Bff.PostgreSql.Worker/docker-compose.container-validation.yml down --volumes --remove-orphans
+set -euo pipefail
+compose_file="tests/AuthGateway.Bff.PostgreSql.Worker/docker-compose.container-validation.yml"
+
+cleanup() {
+  docker compose -f "$compose_file" down --volumes --remove-orphans
+}
+trap cleanup EXIT
+
+# Worker A intentionally crashes during the recovery scenario. Start detached
+# so Compose does not cancel the test runner when that worker exits.
+docker compose -f "$compose_file" up --build --detach
+
+runner_id="$(docker compose -f "$compose_file" ps --all --quiet test-runner)"
+if [[ -z "$runner_id" ]]; then
+  echo "Compose did not create the test-runner container." >&2
+  exit 1
+fi
+
+runner_finished=false
+for attempt in $(seq 1 300); do
+  runner_status="$(docker inspect --format '{{.State.Status}}' "$runner_id")"
+  if [[ "$runner_status" == "exited" || "$runner_status" == "dead" ]]; then
+    runner_finished=true
+    break
+  fi
+  sleep 2
+done
+
+docker compose -f "$compose_file" logs --no-color
+
+if [[ "$runner_finished" != "true" ]]; then
+  echo "BFF container validation runner did not finish within 10 minutes." >&2
+  exit 1
+fi
+
+runner_exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$runner_id")"
+echo "BFF container validation runner exited with code $runner_exit_code."
+exit "$runner_exit_code"
 ```
 
 The GitHub Actions workflow runs the same Compose topology and installs an exit trap to remove containers and volumes after success or failure.
