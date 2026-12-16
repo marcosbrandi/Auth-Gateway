@@ -669,3 +669,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - CI #348 failed because only worker-a had the test-only ASP.NET Core Development setting; worker-b still failed the production Data Protection certificate requirement. The earlier one-worker-only correction was incomplete.
 - Both Compose worker definitions now explicitly set ASPNETCORE_ENVIRONMENT=Development. Exact-head CI #349 (run 49793042828, head ee8bf8d9f8b4a00bbdf98ca9d7d3d3efb8773c64) is queued/pending.
 - Do not claim the container smoke test passes until #349 completes. PR #35 remains open/draft and unmerged; PR #34 remains separate.
+
+
+## BFF container harness — exact-head CI #351 passed — 2026-12-16
+
+- Exact-head CI #351 (run [49793119263](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49793119263)) passed on PR #35 head `58ce55396edb3d3c379baa9f3168c21945a6fb2f`.
+- Product .NET build/tests and Issuer Docker image build passed. The Compose smoke test verified two independent workers, shared PostgreSQL session visibility, and cross-worker Data Protection protect/unprotect.
+- The test runner exited 0; the workflow removed workers, PostgreSQL, the shared key-ring volume and internal network.
+- This first container slice does not yet cover OIDC refresh concurrency/fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. Existing OS-process tests remain separate evidence.
+- PR #35 remains open/draft/unmerged. No master changes, publication, deployment, production migration or RockPedia integration. Passing CI is not production approval.
