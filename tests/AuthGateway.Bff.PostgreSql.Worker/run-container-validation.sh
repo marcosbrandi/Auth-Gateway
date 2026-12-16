@@ -43,6 +43,79 @@ unprotected="$(curl --fail --silent --show-error \
   exit 1
 }
 
+# First exercise an abrupt container crash after the refresh request has
+# crossed the dispatch boundary. The issuer holds the one-time response while
+# worker A is terminated; Docker must restart it with the same durable stores.
+curl --fail --silent --show-error -c /tmp/crash-cookies \\
+  -X POST http://worker-a:8080/test/seed-session >/dev/null
+crash_cookie="$(awk '$6 == \"authgateway.bff.session\" { print $7 }' /tmp/crash-cookies)"
+[ -n "$crash_cookie" ] || {
+  echo "Worker A did not issue the crash-recovery session cookie." >&2
+  exit 1
+}
+
+curl --silent --show-error -b /tmp/crash-cookies \\
+  -o /tmp/crash-refresh.body -w '%{http_code}' \\
+  http://worker-a:8080/access-token >/tmp/crash-refresh.status 2>/dev/null &
+crash_refresh_pid=$!
+
+attempt=0
+while :; do
+  issuer_state="$(curl --fail --silent --show-error http://fake-issuer:8080/test/issuer/state)"
+  printf '%s' "$issuer_state" | grep -q '"entered":true' && break
+  attempt=$((attempt + 1))
+  if [ "$attempt" -ge 60 ]; then
+    echo "Worker A did not dispatch the crash-recovery refresh request." >&2
+    kill "$crash_refresh_pid" 2>/dev/null || true
+    exit 1
+  fi
+  sleep 1
+done
+
+issuer_state="$(curl --fail --silent --show-error http://fake-issuer:8080/test/issuer/state)"
+printf '%s' "$issuer_state" | grep -q '"count":1' || {
+  echo "The crash scenario did not reach the issuer exactly once." >&2
+  exit 1
+}
+
+# FailFast exits the worker process without running graceful request cleanup.
+if curl --silent --show-error -X POST http://worker-a:8080/test/crash >/dev/null 2>&1; then
+  echo "The test-only crash endpoint unexpectedly returned normally." >&2
+  exit 1
+fi
+wait "$crash_refresh_pid" 2>/dev/null || true
+wait_for_service worker-a
+
+# Expire the persisted lease deterministically, as the existing OS-process
+# crash tests do, then prove recovery retires the ambiguous session rather
+# than replaying a refresh token whose issuer outcome is unknown.
+expired="$(curl --fail --silent --show-error -X POST http://worker-b:8080/test/expire-dispatched-refresh-leases)"
+printf '%s' "$expired" | grep -q '"updated":1' || {
+  echo "The crashed worker's dispatched refresh lease was not found." >&2
+  exit 1
+}
+crash_recovery_status="$(curl --silent --show-error -H "Cookie: authgateway.bff.session=$crash_cookie" \\
+  -o /tmp/crash-recovery.body -w '%{http_code}' \\
+  http://worker-b:8080/access-token)"
+[ "$crash_recovery_status" = "401" ] || {
+  echo "Expected crash recovery to retire the ambiguous session with HTTP 401; got $crash_recovery_status." >&2
+  exit 1
+}
+issuer_state="$(curl --fail --silent --show-error http://fake-issuer:8080/test/issuer/state)"
+printf '%s' "$issuer_state" | grep -q '"count":1' || {
+  echo "Crash recovery incorrectly redeemed the old refresh token again." >&2
+  exit 1
+}
+dispatched_sessions="$(curl --fail --silent --show-error http://worker-b:8080/test/dispatched-session-count)"
+printf '%s' "$dispatched_sessions" | grep -q '"count":0' || {
+  echo "The ambiguous session was not retired after the crashed lease expired." >&2
+  exit 1
+}
+
+# Reset only the in-memory fake issuer gate/counter after the crash case so
+# the independent two-worker contention scenario below starts deterministically.
+curl --fail --silent --show-error -X POST http://fake-issuer:8080/test/issuer/reset >/dev/null
+
 # Obtain one durable BFF cookie from worker A and replay that same opaque
 # cookie against both independent workers. The shared key ring and PostgreSQL
 # store must make the ticket readable on worker B.
@@ -121,4 +194,4 @@ printf '%s' "$issuer_state" | grep -q '"count":1' || {
   exit 1
 }
 
-echo "Container validation passed: shared PostgreSQL sessions, shared Data Protection, single refresh redemption and cross-worker refreshed ticket visibility."
+echo "Container validation passed: shared PostgreSQL sessions, shared Data Protection, crash/restart recovery without refresh replay, single concurrent refresh redemption and cross-worker refreshed ticket visibility."
