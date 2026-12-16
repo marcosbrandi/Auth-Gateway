@@ -925,3 +925,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - This certificate-rollover extension is **not yet validated**. Exact-head CI must pass build/tests, Issuer image build, and the full Compose scenario before claiming container-level rollover. If it fails, diagnose the actual key-ring/certificate behavior; do not weaken production Data Protection validation.
 - The remaining planned container validation after rollover is coordinated PostgreSQL database + Data Protection key-ring backup/restore. Existing OS-process certificate-rollover tests remain separate evidence and are not a substitute for the container test.
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
+
+
+## Container validation — coordinated backup/restore candidate (2026-12-16)
+
+- Certificate rollover container validation passed in CI #386 (run `49816243229`) on exact head `2a1976491eb94851f2745ff1cdd050ad660593cc`. Worker C created a key encrypted with the new certificate; a separate worker D, first loading the key ring after rotation, decrypted both pre- and post-rollover payloads. This is test evidence, not production approval.
+- New branch `test/bff-container-coordinated-backup-restore` created from that validated head. It adds a PostgreSQL restore target, restored worker, custom runner image with `pg_dump`/`pg_restore`, and separate backup/key-ring restore volumes.
+- The candidate runner archives PostgreSQL and the Data Protection key ring together, restores into independent containers, and verifies the restored BFF session plus decryption of payloads from both sides of certificate rollover. Exact-head CI still required; do not claim backup/restore validated until it passes.
+- No merge, package publication, deployment, production migration, or RockPedia integration.
