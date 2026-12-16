@@ -875,3 +875,5 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - This implementation is **not yet validated**. The branch requires exact-head CI and any compile/runtime corrections before claiming the refresh-concurrency scenario works.
 - Remaining container harness scope after this increment: crash/restart recovery, certificate rollover and coordinated backup/restore. Existing OS-process tests continue to cover their own separately validated cases.
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
+
+- First validation attempt CI #354 (run `49809820134`) failed during compilation only: the fake-issuer top-level block had been inserted before the existing `using` directives in `Program.cs` (CS1529). The imports were moved back to the file header in commit `c332175532f4be62e6e4d0c0c8e8eba19ffc3922`. No container runtime assertion had run in that failed attempt. A new exact-head CI is required.
