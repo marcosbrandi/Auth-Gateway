@@ -710,3 +710,9 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - **Not yet validated:** exact-head CI must demonstrate Docker restart and pass the complete Compose smoke test before crash/restart recovery is claimed. Certificate rollover and coordinated backup/restore remain later scenarios.
 - The new crash/expiry probes are conditional on explicit private-container test binding. No production BFF code or security validation was relaxed; the network remains internal, no ports are published and containers remain non-root.
 - No merge, package publication, deployment, production migration or RockPedia integration.
+
+
+## Container crash-recovery harness — first validation attempt — 2026-12-16
+
+- CI #370 (run [49814201071](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49814201071)) passed product .NET build/tests and Issuer image build but failed before reaching the new crash scenario. The cross-container Data Protection smoke request returned HTTP 400 because a script edit removed the escaped JSON quotes from its curl body.
+- Restored the correct JSON quoting in commit `5551e1515e50db0a97feef6be12769103ef1861b`. This is a test-runner quoting correction, not a product Data Protection or crash-recovery defect. The worker crash/restart path remains untested until a complete exact-head run passes.
