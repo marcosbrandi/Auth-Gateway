@@ -8,7 +8,7 @@ RUN dotnet publish tests/AuthGateway.Bff.PostgreSql.Worker/AuthGateway.Bff.Postg
 FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
-RUN mkdir -p /var/lib/authgateway/keyring \
+RUN mkdir -p /var/lib/authgateway/keyring /var/lib/authgateway/certificates \
     && chown -R $APP_UID:$APP_UID /var/lib/authgateway
 USER $APP_UID
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080
