@@ -747,3 +747,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - First coordinated restore CI (#396) reached the restore worker but failed because the extracted key-ring files were owned by the runner user and the application runs non-root. The runner image now executes the restore step as root and explicitly assigns the restored key-ring volume to .NET `APP_UID=1654`; rerun exact-head CI is pending. The failure was a test-harness filesystem ownership issue, not evidence of a broken key or database backup.
+
+
+- CI #401 (run `49821825569`) passed .NET build/tests and Issuer image build but failed the Compose restore scenario. Root cause was a race, not merely ownership: Compose started the restored worker before the runner extracted the key ring, causing Data Protection to initialize against an empty volume and create a key too early. The runner's subsequent `chown` could not undo the startup failure. Added a readiness marker gate: worker E waits for `.restore-ready`; runner creates it only after database restore, key-ring extraction, `chown` to UID 1654 and permissions setup. Latest branch head `57dfd1a03ff1fffd15122a485854cd166efd2e8b`; exact-head CI is required before validation can be marked successful.
