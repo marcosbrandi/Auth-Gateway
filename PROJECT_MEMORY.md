@@ -959,3 +959,13 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - The previous command used `docker compose up --abort-on-container-exit --exit-code-from test-runner`, which conflicts with the intentional `worker-a` FailFast/restart scenario and can cancel the runner when the worker exits.
 - The documented local procedure now mirrors the validated GitHub Actions approach: start Compose detached, wait specifically for the `test-runner` container, inspect and propagate its exit code, print logs, and always clean up containers and volumes with an EXIT trap.
 - This is a documentation-only correction. No product code, production configuration, deployment, publication, migration, or merge was changed or authorized. Exact-head CI for the new commit must complete before treating the PR head as revalidated.
+
+
+## PR #36 final exact-head validation and review gate — 2026-12-16
+
+- Final branch head `6f27a1911d8c76060436c2fa79fd0dad385457bf` passed exact-head GitHub Actions CI #421 (run [49918544880](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49918544880), attempt 1). The `validate` job completed successfully: Markdown link verification, product .NET build/tests, Issuer Docker image build, and the complete multi-container BFF validation harness all passed.
+- The run is associated with PR #36 and base `master` at `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`. The local harness documentation correction is therefore revalidated on the exact PR head.
+- PR #36 remains open, Ready for review, mergeable, and unmerged. Reviews, review threads and discussion comments were empty at the latest inspection; no reviewer is requested. Do not interpret mergeable=true or CI success as independent code review or production approval.
+- The active `master protection` ruleset requires the GitHub Actions check context `validate`; required approving review count is explicitly 0, and code-owner/last-push approval and review-thread resolution are not required. Other queued third-party check suites are not listed as required by this ruleset. No merge was performed or authorized.
+- Static review of the harness confirms its stated boundaries: internal Compose network, no published service ports, non-root app containers, test-only binding opt-in, ephemeral test certificates and fake issuer. Backup/restore evidence remains a sequential quiescent paired-artifact restore; it does not prove concurrent-writer quiescence, production backup custody, schedule, retention, RPO/RTO or production readiness.
+- No product code or production configuration was changed by the final documentation follow-up. No deployment, migration, package publication or RockPedia integration occurred.
