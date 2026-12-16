@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 
+
 if (string.Equals(Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_FAKE_ISSUER"), "true", StringComparison.OrdinalIgnoreCase))
 {
     var fakeBuilder = WebApplication.CreateBuilder(args);
