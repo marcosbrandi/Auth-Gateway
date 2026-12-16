@@ -634,7 +634,6 @@ public sealed class BffTests
         }
         finally
         {
-            NpgsqlConnection.ClearAllPools();
             await using var admin = new NpgsqlConnection(PostgreSqlConnectionString);
             await admin.OpenAsync();
             await using var dropSchema = new NpgsqlCommand(
