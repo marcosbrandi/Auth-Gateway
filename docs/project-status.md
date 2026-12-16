@@ -643,3 +643,14 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## BFF container-level validation harness — 2026-12-16
+
+- Implementation branch: `test/bff-container-validation-harness`.
+- Added a dedicated non-root Docker image for the existing test-only PostgreSQL worker; default loopback-only behavior remains enforced unless the explicit private-container test opt-in is present.
+- Added a Compose topology with two BFF worker containers, PostgreSQL 17, a shared Data Protection key-ring volume and an internal-only network with no published ports.
+- The smoke test covers cross-container PostgreSQL session visibility and cross-container Data Protection protect/unprotect.
+- CI invokes the Compose harness and removes its containers and volumes even after failure.
+- Exact-head CI has not yet validated this branch. Scope is intentionally narrower than the full future matrix: refresh concurrency, OIDC fake issuer, crash/restart and backup/restore are not covered by this first container slice.
+- PR #34 remains a separate documentation PR; no merge or deployment/publication action was performed.
