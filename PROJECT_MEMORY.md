@@ -835,3 +835,5 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Validation is **pending** until the exact branch-head CI completes. Do not claim container validation passed before reviewing the workflow result.
 - Current scope does not yet exercise OIDC refresh-token concurrency, issuer crash windows, container restart recovery, certificate rollover or backup/restore. Existing OS-process tests remain the evidence for their respective behaviors.
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration is authorized or performed.
+
+- Updated `.dockerignore` with narrow allow-list exceptions for `tests/AuthGateway.Bff.PostgreSql.Worker/**`, because the root Docker build context intentionally excludes test projects by default. Other test projects remain excluded from the image build context.
