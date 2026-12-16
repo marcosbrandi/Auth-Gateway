@@ -831,3 +831,14 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Merge commit: `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`.
 - The merge records PR #32 integration and reconciles historical status statements in `PROJECT_MEMORY.md` and `docs/project-status.md`.
 - No NuGet publication, deployment, production migration or RockPedia integration occurred. Production-readiness gates remain as listed above.
+
+
+## BFF multi-process validation evidence reconciled — 2026-12-16
+
+- Review of the current `master` source found that the two-independent-process BFF validation is already implemented in `tests/AuthGateway.Bff.PostgreSql.Tests/PostgreSqlSessionStoreTests.cs` and executed by the solution PostgreSQL CI suite; it was not an outstanding from-scratch implementation task.
+- Coverage includes separate worker OS processes sharing PostgreSQL, cross-process cookie refresh with exactly one fake-issuer redemption, process restart durability, crashes after refresh dispatch and after issuer response/before commit, shared Data Protection key ring, certificate rollover, missing-key fail-closed behavior, and logout state visibility.
+- Additional PostgreSQL tests cover timestamp/nullable mapping, lease/fencing behavior, renewal rejection, account-link one-time consumption, bounded cleanup, readiness and coordinated DB/key-ring backup/restore.
+- Evidence and limitations are mapped in [BFF PostgreSQL Multi-Process Validation](docs/operations/bff-postgresql-multi-process-validation.md). Exact-head CI #332 on PR #32 passed (run [49691047284](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49691047284)); CI #336 on PR #33 passed (run [49695493059](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49695493059)).
+- Remaining work is deployment-level acceptance, not basic two-process test implementation: container/network/proxy topology, production shared-volume and key management, operator backup/restore drills and RPO/RTO, explicit concurrent expiry/revocation race coverage, exporters/alerts, resource/network policy and target-environment rollout behavior.
+- The old PR #30 plan's statement that no PostgreSQL/two-process execution had been performed is superseded by the current test implementation and this evidence map. PR #30 remains open and untouched; no PR lifecycle action was taken.
+- No NuGet publication, deployment, production migration or RockPedia integration was performed.
