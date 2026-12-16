@@ -89,6 +89,40 @@ All routes are prefixed by the configured `RoutePrefix`; the table omits that pr
 
 These findings refine the draft's residual requirements: rate limiting is host-owned and currently demonstrated only for the sample Back-Channel Logout route; trusted proxy configuration is not supplied by the sample; and the `__Host-` cookie prefix is configurable rather than mandatory. Validate these points against each consumer's actual middleware order, ingress and runtime configuration before sign-off.
 
+## 4B. Issuer source reconciliation — session, abuse controls and proxy boundary (2026-12-16)
+
+The issuer review checked `src/AuthGateway.Issuer/Program.cs`, `IssuerOptions.cs`, `CentralSession.cs`, `IssuerEndpoints.cs`, `ProviderEndpoints.cs`, and `AdminEndpoints.cs` on `master`. This is static source evidence only.
+
+### Central OP session and token revocation
+
+- The central session cookie is HttpOnly, host-only by default (no Domain configured), SameSite=Lax, Secure=Always outside Development, and has sliding expiration disabled. The protected cookie ticket contains the raw 256-bit random session ID; PostgreSQL stores only its SHA-256 hash. Central idle and absolute ceilings are 8 hours and 7 days, enforced against the database record during session resolution.
+- Session resolution checks the cookie principal's subject against the database account and checks session state/expiry. Suspended/closed accounts do not resolve. Activity is persisted at most once per minute to reduce concurrent row-version conflicts.
+- App logout revokes refresh families scoped to the selected client and central session, records a durable logout-delivery row, and revokes corresponding OpenIddict tokens. Sign-out-everywhere terminates all active central sessions, revokes active refresh families across grants, creates per-client logout-delivery rows, revokes OpenIddict tokens, and clears the central cookie.
+- The issuer maps GET `/connect/logout` to confirmation only; the state-changing POST validates antiforgery. Admin POST handlers also perform explicit antiforgery validation and administrator authorization.
+
+### Rate limiting and its current limits
+
+- The issuer installs an ASP.NET Core global fixed-window limiter: 120 requests/minute per `Connection.RemoteIpAddress`, with no queue.
+- Credential/provider-specific `AttemptLimiter` partitions include IP plus account/client/provider key; observed examples include development login, provider initiation/callback, token endpoint and bootstrap. This limiter is an in-memory singleton per issuer process, not a distributed shared limiter. The global ASP.NET limiter is also process-local.
+- No `UseForwardedHeaders` or `AddForwardedHeaders` configuration is present in the issuer host. Therefore, when deployed behind a reverse proxy, `RemoteIpAddress` will normally identify the immediate proxy unless the deployment supplies trusted forwarding integration before the rate limiter. Without forwarded-scheme processing, TLS-terminating proxy deployments must also ensure the application sees the original HTTPS scheme for OpenIddict transport-security checks and secure URL generation.
+- The repository does not define trusted proxy addresses/networks, a forwarded-header allowlist, or an operational ingress policy. Do not trust arbitrary client-supplied `X-Forwarded-For` / `X-Forwarded-Proto` values. This is a deployment integration gate, not a reason to enable unrestricted forwarded headers.
+
+### Transport, headers and cryptographic configuration
+
+- Outside Development, issuer options require an HTTPS issuer URI, database connection string, signing and encryption certificate paths, and a persistent Data Protection key-ring path. The central session and provider-flow cookies are protected by a named Data Protection application and shared persistent key ring.
+- The host adds HSTS outside Development and sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive CSP, and `Cache-Control: no-store` for login, consent, connect and admin routes.
+- The source does not configure HTTPS redirection or forwarded headers. TLS termination, host validation, certificate/key file permissions, certificate rotation/backup, and proxy trust must be proven in the actual deployment.
+- The fixed-window rate limiter and per-key attempt limiter are in-memory. Multi-replica deployments therefore do not have a single global abuse budget; ingress-level and/or shared distributed limiting is required if a cluster-wide limit is part of the security objective.
+
+### Evidence gaps and deployment decisions
+
+1. Decide and document the trusted ingress/proxy topology, exact trusted proxy/network list, forwarded-header middleware ordering, and HTTPS scheme handling. Add integration tests for the chosen topology.
+2. Decide whether the issuer's in-memory global and per-key limits are acceptable per replica, or introduce a shared/distributed limiter and define policy values by endpoint.
+3. Validate TLS termination, HSTS behavior, security headers, host filtering, and external reachability of health/admin/protocol routes against the deployed ingress.
+4. Exercise the durable logout-delivery/outbox path end-to-end, including retries, dead-letter/poison handling, consumer outage and recovery. The source review confirms creation of delivery records, not successful delivery or operational retry behavior.
+5. Validate certificate and Data Protection private-key custody, permissions, rotation and clean-host recovery; configured paths alone do not establish secure custody.
+
+No production topology, trusted proxy range, shared limiter, key vault/KMS/HSM, rotation schedule, delivery SLA, RPO/RTO, or operational alerting choice is selected by this source review.
 ## 5. STRIDE summary
 
 - **Spoofing:** stolen cookies, forged proxy headers, issuer/authority confusion, invalid logout tokens.
