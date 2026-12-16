@@ -49,6 +49,15 @@ unprotected="$(curl --fail --silent --show-error \
 curl --fail --silent --show-error -c /tmp/bff-cookies \
   -X POST http://worker-a:8080/test/seed-session >/dev/null
 
+# curl's cookie jar scopes this host-only cookie to worker-a. Extract its
+# opaque value and send it explicitly when targeting worker-b, as a load
+# balancer would do when routing the same browser session to another replica.
+session_cookie="$(awk '$6 == "authgateway.bff.session" { print $7 }' /tmp/bff-cookies)"
+[ -n "$session_cookie" ] || {
+  echo "Worker A did not issue the expected BFF session cookie." >&2
+  exit 1
+}
+
 # Hold the fake issuer's one-time refresh response open so the second worker
 # is forced to contend while the first worker owns the durable refresh lease.
 curl --silent --show-error -b /tmp/bff-cookies \
@@ -70,7 +79,7 @@ while :; do
 done
 
 # A concurrent request on worker B must not redeem the same refresh token.
-worker_b_status="$(curl --silent --show-error -b /tmp/bff-cookies \
+worker_b_status="$(curl --silent --show-error -H "Cookie: authgateway.bff.session=$session_cookie" \
   -o /tmp/worker-b-contended.body -w '%{http_code}' \
   http://worker-b:8080/access-token)"
 [ "$worker_b_status" = "401" ] || {
@@ -99,7 +108,7 @@ wait "$refresh_pid"
 
 # Worker B must now load the committed ticket from PostgreSQL rather than
 # attempting another issuer redemption or returning its stale cookie ticket.
-worker_b_refreshed="$(curl --fail --silent --show-error -b /tmp/bff-cookies \
+worker_b_refreshed="$(curl --fail --silent --show-error -H "Cookie: authgateway.bff.session=$session_cookie" \
   http://worker-b:8080/access-token | tr -d '"')"
 [ "$worker_b_refreshed" = "container-refreshed-access-token" ] || {
   echo "Worker B did not observe the committed refreshed ticket." >&2
