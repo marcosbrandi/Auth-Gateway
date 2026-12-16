@@ -21,6 +21,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:8080
       AUTHGATEWAY_TEST_FAKE_ISSUER: "true"
+      AUTHGATEWAY_TEST_CERTIFICATE_DIRECTORY: /var/lib/authgateway/certificates
+      AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD: test-only-dp-password
+    volumes:
+      - bff-certificates:/var/lib/authgateway/certificates
     networks:
       - validation
 
@@ -38,8 +42,12 @@ services:
       AUTHGATEWAY_TEST_BFF_CLIENT_ID: postgresql-dp-worker
       AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=postgres;Port=5432;Database=authgateway_bff_container_test;Username=postgres;Password=postgres
       AUTHGATEWAY_TEST_DP_KEY_RING_PATH: /var/lib/authgateway/keyring
+      AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH: /var/lib/authgateway/certificates/dp-old.pfx
+      AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD: test-only-dp-password
+      AUTHGATEWAY_TEST_DP_DECRYPTION_CERT_PATHS: /var/lib/authgateway/certificates/dp-old.pfx
     volumes:
       - bff-data-protection:/var/lib/authgateway/keyring
+      - bff-certificates:/var/lib/authgateway/certificates
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,8 +69,38 @@ services:
       AUTHGATEWAY_TEST_BFF_CLIENT_ID: postgresql-dp-worker
       AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=postgres;Port=5432;Database=authgateway_bff_container_test;Username=postgres;Password=postgres
       AUTHGATEWAY_TEST_DP_KEY_RING_PATH: /var/lib/authgateway/keyring
+      AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH: /var/lib/authgateway/certificates/dp-old.pfx
+      AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD: test-only-dp-password
+      AUTHGATEWAY_TEST_DP_DECRYPTION_CERT_PATHS: /var/lib/authgateway/certificates/dp-old.pfx
     volumes:
       - bff-data-protection:/var/lib/authgateway/keyring
+      - bff-certificates:/var/lib/authgateway/certificates
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fake-issuer:
+        condition: service_started
+    networks:
+      - validation
+
+  worker-c-rollover:
+    build:
+      context: ../../
+      dockerfile: tests/AuthGateway.Bff.PostgreSql.Worker/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING: "true"
+      AUTHGATEWAY_TEST_ISSUER_AUTHORITY: http://fake-issuer:8080
+      AUTHGATEWAY_TEST_BFF_CLIENT_ID: postgresql-dp-worker
+      AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=postgres;Port=5432;Database=authgateway_bff_container_test;Username=postgres;Password=postgres
+      AUTHGATEWAY_TEST_DP_KEY_RING_PATH: /var/lib/authgateway/keyring
+      AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH: /var/lib/authgateway/certificates/dp-new.pfx
+      AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD: test-only-dp-password
+      AUTHGATEWAY_TEST_DP_DECRYPTION_CERT_PATHS: /var/lib/authgateway/certificates/dp-old.pfx:/var/lib/authgateway/certificates/dp-new.pfx
+    volumes:
+      - bff-data-protection:/var/lib/authgateway/keyring
+      - bff-certificates:/var/lib/authgateway/certificates
     depends_on:
       postgres:
         condition: service_healthy
@@ -80,11 +118,13 @@ services:
       - fake-issuer
       - worker-a
       - worker-b
+      - worker-c-rollover
     networks:
       - validation
 
 volumes:
   bff-data-protection:
+  bff-certificates:
 
 networks:
   validation:
