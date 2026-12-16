@@ -35,7 +35,7 @@ protected="$(curl --fail --silent --show-error \
 
 unprotected="$(curl --fail --silent --show-error \
   -H 'Content-Type: application/json' \
-  -d "{\"value\":\"$protected\"}" \
+  -d "{"value":"$protected"}" \
   http://worker-b:8080/data-protection/unprotect | tr -d '"')"
 
 [ "$unprotected" = "cross-container-data-protection" ] || {
@@ -46,16 +46,16 @@ unprotected="$(curl --fail --silent --show-error \
 # First exercise an abrupt container crash after the refresh request has
 # crossed the dispatch boundary. The issuer holds the one-time response while
 # worker A is terminated; Docker must restart it with the same durable stores.
-curl --fail --silent --show-error -c /tmp/crash-cookies \\
+curl --fail --silent --show-error -c /tmp/crash-cookies \
   -X POST http://worker-a:8080/test/seed-session >/dev/null
-crash_cookie="$(awk '$6 == \"authgateway.bff.session\" { print $7 }' /tmp/crash-cookies)"
+crash_cookie="$(awk '$6 == "authgateway.bff.session" { print $7 }' /tmp/crash-cookies)"
 [ -n "$crash_cookie" ] || {
   echo "Worker A did not issue the crash-recovery session cookie." >&2
   exit 1
 }
 
-curl --silent --show-error -b /tmp/crash-cookies \\
-  -o /tmp/crash-refresh.body -w '%{http_code}' \\
+curl --silent --show-error -b /tmp/crash-cookies \
+  -o /tmp/crash-refresh.body -w '%{http_code}' \
   http://worker-a:8080/access-token >/tmp/crash-refresh.status 2>/dev/null &
 crash_refresh_pid=$!
 
@@ -94,8 +94,8 @@ printf '%s' "$expired" | grep -q '"updated":1' || {
   echo "The crashed worker's dispatched refresh lease was not found." >&2
   exit 1
 }
-crash_recovery_status="$(curl --silent --show-error -H "Cookie: authgateway.bff.session=$crash_cookie" \\
-  -o /tmp/crash-recovery.body -w '%{http_code}' \\
+crash_recovery_status="$(curl --silent --show-error -H "Cookie: authgateway.bff.session=$crash_cookie" \
+  -o /tmp/crash-recovery.body -w '%{http_code}' \
   http://worker-b:8080/access-token)"
 [ "$crash_recovery_status" = "401" ] || {
   echo "Expected crash recovery to retire the ambiguous session with HTTP 401; got $crash_recovery_status." >&2
