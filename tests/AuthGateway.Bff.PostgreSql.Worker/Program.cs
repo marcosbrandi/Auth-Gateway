@@ -1,3 +1,66 @@
+using Microsoft.AspNetCore.Http.Json;
+using System.Threading;
+
+if (string.Equals(Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_FAKE_ISSUER"), "true", StringComparison.OrdinalIgnoreCase))
+{
+    var fakeBuilder = WebApplication.CreateBuilder(args);
+    var fakeIssuer = fakeBuilder.Build();
+    var refreshCount = 0;
+    var refreshEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var releaseRefresh = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    const string fakeIssuerAuthority = "http://fake-issuer:8080";
+
+    fakeIssuer.MapGet("/health", () => Results.Ok(new { status = "ready" }));
+    fakeIssuer.MapGet("/.well-known/openid-configuration", () => Results.Json(new
+    {
+        issuer = fakeIssuerAuthority,
+        authorization_endpoint = $"{fakeIssuerAuthority}/connect/authorize",
+        token_endpoint = $"{fakeIssuerAuthority}/connect/token",
+        jwks_uri = $"{fakeIssuerAuthority}/.well-known/jwks.json",
+        response_types_supported = new[] { "code" },
+        subject_types_supported = new[] { "public" },
+        id_token_signing_alg_values_supported = new[] { "RS256" },
+        token_endpoint_auth_methods_supported = new[] { "client_secret_post" }
+    }));
+    fakeIssuer.MapGet("/.well-known/jwks.json", () => Results.Json(new { keys = Array.Empty<object>() }));
+    fakeIssuer.MapGet("/test/issuer/state", () => Results.Json(new
+    {
+        count = Volatile.Read(ref refreshCount),
+        entered = refreshEntered.Task.IsCompleted,
+        released = releaseRefresh.Task.IsCompleted
+    }));
+    fakeIssuer.MapPost("/test/issuer/release", () =>
+    {
+        releaseRefresh.TrySetResult(true);
+        return Results.NoContent();
+    });
+    fakeIssuer.MapPost("/connect/token", async (HttpContext context) =>
+    {
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        if (form["grant_type"] != "refresh_token" ||
+            form["refresh_token"] != "shared-refresh-token" ||
+            form["client_id"] != "postgresql-dp-worker" ||
+            form["client_secret"] != "test-only-worker-secret")
+        {
+            return Results.BadRequest(new { error = "invalid_request" });
+        }
+
+        Interlocked.Increment(ref refreshCount);
+        refreshEntered.TrySetResult(true);
+        await releaseRefresh.Task.WaitAsync(context.RequestAborted);
+        return Results.Json(new
+        {
+            access_token = "container-refreshed-access-token",
+            refresh_token = "container-rotated-refresh-token",
+            token_type = "Bearer",
+            expires_in = 3600
+        });
+    });
+
+    await fakeIssuer.RunAsync();
+    return;
+}
+
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Claims;
