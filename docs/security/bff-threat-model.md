@@ -57,6 +57,38 @@
 | BFF-14 | Database or issuer outage causes session failure or unsafe fallback | Fail-closed refresh behavior; readiness check; bounded timeout | Define availability objectives, alerting, retry/circuit policy and recovery exercise; no fail-open fallback |
 | BFF-15 | Dependency vulnerability compromises BFF runtime | Existing build/test CI | Add automated dependency/SBOM/vulnerability review policy, triage SLAs and release-blocking severity thresholds |
 
+## 4A. Code reconciliation — endpoint and middleware evidence (2026-12-16)
+
+The following inventory was checked against `src/AuthGateway.Bff/Extensions.cs`, `Options.cs`, `TicketStore.cs`, `BackchannelLogout.cs`, and the compiled consumer example `samples/AuthGateway.Bff.Sample/Program.cs` on `master`. It is a source review, not a deployed-topology test.
+
+| Route | Method | Access / protection observed |
+|---|---|---|
+| `/login` | GET | Starts OIDC challenge; return URL is restricted to a local absolute path. |
+| `/session` | GET | Public session-state DTO; `Cache-Control: no-store`; no token/ticket returned. |
+| `/csrf` | GET | Requires authorization; issues antiforgery request token; `Cache-Control: no-store`. |
+| `/logout` | POST | Requires authorization and explicit antiforgery validation; removes local cookie session before initiating OIDC sign-out. |
+| `/logout/local` | POST | Requires authorization and explicit antiforgery validation; removes local session only. |
+| `/link/start` | POST | Requires authorization and explicit antiforgery validation; creates a 256-bit random transaction token, stores only its SHA-256 hash, and bounds transaction lifetime to 10 minutes. |
+| `/link/result` | GET | Requires authorization; returns a result code, not credentials. |
+| `/backchannel-logout` | POST | Anonymous protocol endpoint; validates bounded form input and Logout Token signature/issuer/audience/lifetime/event/nonce/jti/sid, then performs scoped replay-protected revocation. Host must add abuse controls. |
+
+All routes are prefixed by the configured `RoutePrefix`; the table omits that prefix for readability. The endpoint mapper itself does not install a global or per-route rate limiter. The sample consumer installs a fixed-window policy of 30 requests/minute keyed by `Connection.RemoteIpAddress` and applies it only to Back-Channel Logout through `RequireRateLimiting`. This is sample configuration, not a package guarantee or production recommendation. The sample does not itself configure forwarded-header middleware; consumers behind proxies must establish trusted proxy/network configuration before relying on forwarded client addresses. Other public routes, including login and session, have no rate-limiting policy shown in this sample.
+
+### Cookie and antiforgery configuration verified
+
+- The default session cookie name is `__Host-authgateway.session`; cookie options set `HttpOnly`, `SameSite=Lax`, `Path=/`, no explicit Domain, and `SecurePolicy=Always` outside Development. Sliding expiration is disabled.
+- The cookie name remains consumer-configurable. Therefore the `__Host-` prefix invariant is the default, not enforced for every production configuration. Production consumers should retain the prefix and its browser requirements unless a reviewed deployment constraint justifies otherwise.
+- Correlation and nonce cookies are HttpOnly and SameSite=Lax. The antiforgery cookie is HttpOnly and SameSite=Strict; its Secure policy is Always outside Development. State-changing POST handlers explicitly call antiforgery validation.
+- The sample selects a non-`__Host-` cookie name in Development. This is consistent with its HTTP development setup; production uses the default `__Host-` name.
+
+### Data Protection and key-custody configuration verified
+
+- Outside Development, options validation requires a persistent key-ring path and a Data Protection encryption certificate with a private key. Previous/current decryption certificates are accepted for rollover and must also contain private keys.
+- The sample loads certificates from configured PFX file paths/passwords. This demonstrates a file-based consumer integration only; it does not establish protected secret delivery, file permissions, KMS/HSM custody, operator separation, audit, backup of private keys, or clean-host recovery.
+- The ticket store places only an opaque 256-bit random handle in the browser cookie, persists its SHA-256 hash, and protects serialized ticket contents with Data Protection. Retrieval fails closed on missing/invalid protected payload, revoked/expired session, client mismatch or identity-binding mismatch.
+
+These findings refine the draft's residual requirements: rate limiting is host-owned and currently demonstrated only for the sample Back-Channel Logout route; trusted proxy configuration is not supplied by the sample; and the `__Host-` cookie prefix is configurable rather than mandatory. Validate these points against each consumer's actual middleware order, ingress and runtime configuration before sign-off.
+
 ## 5. STRIDE summary
 
 - **Spoofing:** stolen cookies, forged proxy headers, issuer/authority confusion, invalid logout tokens.
