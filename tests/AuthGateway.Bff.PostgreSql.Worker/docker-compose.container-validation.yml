@@ -183,6 +183,9 @@ services:
     volumes:
       - ./run-container-validation.sh:/validation/run-container-validation.sh:ro
       - ./run-backup-restore-validation.sh:/validation/run-backup-restore-validation.sh:ro
+      - bff-data-protection:/source-keyring:ro
+      - bff-backup-bundle:/backup
+      - bff-restored-key-ring:/restore-keyring
     depends_on:
       - fake-issuer
       - worker-a
