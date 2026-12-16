@@ -787,3 +787,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL-backed test containers initialized and shut down successfully.
 - This validates the documentation-synchronized head recording CI #327. PR #32 remains open and unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
 - CI success is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
+
+
+## Latest exact-head validation — CI #329 — 2026-12-16
+
+- CI #329 (run `49689921724`) passed on exact PR head `b46b45f24d91d1a7fe7a28cd8ee19d385bd8482b`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all succeeded; PostgreSQL test containers initialized and shut down successfully.
+- PR #32 remains open, unmerged and mergeable. CI success is not production approval; consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
+- No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
