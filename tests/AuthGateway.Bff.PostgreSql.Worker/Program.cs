@@ -49,6 +49,13 @@ if (string.Equals(Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_FAKE_ISSU
         releaseRefresh.TrySetResult(true);
         return Results.NoContent();
     });
+    fakeIssuer.MapPost("/test/issuer/reset", () =>
+    {
+        Interlocked.Exchange(ref refreshCount, 0);
+        refreshEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        releaseRefresh = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return Results.NoContent();
+    });
     fakeIssuer.MapPost("/connect/token", async (HttpContext context) =>
     {
         var form = await context.Request.ReadFormAsync(context.RequestAborted);
@@ -162,6 +169,38 @@ app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
 
 if (allowPrivateContainerBinding)
 {
+    // Deliberately terminate the worker without graceful cleanup to exercise
+    // Docker restart and durable refresh-dispatch recovery in the private harness.
+    app.MapPost("/test/crash", () =>
+    {
+        Environment.FailFast("Intentional test-only BFF worker crash.");
+        return Results.NoContent();
+    });
+
+    app.MapPost("/test/expire-dispatched-refresh-leases", async (
+        IDbContextFactory<AuthGatewayBffDbContext> factory,
+        CancellationToken cancellationToken) =>
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var updated = await db.Sessions
+            .Where(session => session.RefreshLeaseDispatchStartedAt != null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(session => session.RefreshLeaseExpiresAt, DateTimeOffset.UtcNow.AddSeconds(-1)),
+                cancellationToken);
+        return Results.Ok(new { updated });
+    });
+
+    app.MapGet("/test/dispatched-session-count", async (
+        IDbContextFactory<AuthGatewayBffDbContext> factory,
+        CancellationToken cancellationToken) =>
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var count = await db.Sessions.CountAsync(
+            session => session.RefreshLeaseDispatchStartedAt != null,
+            cancellationToken);
+        return Results.Ok(new { count });
+    });
+
     app.MapPost("/test/initialize", async (
         IDbContextFactory<AuthGatewayBffDbContext> factory,
         CancellationToken cancellationToken) =>
