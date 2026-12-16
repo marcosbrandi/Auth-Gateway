@@ -231,4 +231,6 @@ new_unprotected="$(curl --fail --silent --show-error \
   exit 1
 }
 
-echo "Container validation passed: shared PostgreSQL sessions, shared Data Protection, crash/restart recovery without refresh replay, single concurrent refresh redemption, cross-worker refreshed ticket visibility and Data Protection certificate rollover."
+sh /validation/run-backup-restore-validation.sh "$protected" "$new_protected"
+
+echo "Container validation passed: shared PostgreSQL sessions, shared Data Protection, crash/restart recovery without refresh replay, single concurrent refresh redemption, cross-worker refreshed ticket visibility and Data Protection certificate rollover." and coordinated PostgreSQL/Data Protection backup and restore.
