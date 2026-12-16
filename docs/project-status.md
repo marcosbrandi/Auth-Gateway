@@ -654,3 +654,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - CI invokes the Compose harness and removes its containers and volumes even after failure.
 - Exact-head CI has not yet validated this branch. Scope is intentionally narrower than the full future matrix: refresh concurrency, OIDC fake issuer, crash/restart and backup/restore are not covered by this first container slice.
 - PR #34 remains a separate documentation PR; no merge or deployment/publication action was performed.
+
+
+## BFF container harness — CI failure diagnosis — 2026-12-16
+
+- CI #346 failed during worker startup because the test-only containers ran outside Development without the private-key Data Protection encryption certificate that the BFF correctly requires in non-Development environments.
+- The missing bff_sessions relation in PostgreSQL logs was downstream of worker startup failure; do not treat it as an independent schema defect based on this run.
+- The Compose workers now explicitly use ASPNETCORE_ENVIRONMENT=Development for this ephemeral test-only topology. Production validation and the worker's default loopback-only binding are unchanged.
+- Exact-head CI must rerun and pass before claiming container validation. PR #35 remains open/draft; PR #34 remains separate and unmerged.
