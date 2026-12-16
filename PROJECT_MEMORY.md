@@ -901,3 +901,15 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - First crash/restart validation attempt: CI #370 (run `49814201071`) failed before reaching the crash scenario. The preceding cross-container Data Protection smoke check received HTTP 400 because a script edit had removed shell JSON escaping from its `curl -d` argument (`{value:...}` instead of valid JSON). This was a harness quoting regression, not a Data Protection or crash-recovery failure. Restored the JSON quoting in commit `5551e1515e50db0a97feef6be12769103ef1861b`; exact-head CI is required before the crash/restart scenario is assessed.
+
+
+## BFF container crash/restart recovery validated — 2026-12-16
+
+- Exact-head CI #373 (run `49814666689`) passed on `f91e02d23f6f907861b9bee114b5860ecf19dc85`. Product .NET build/tests, Issuer Docker image build, and full Compose validation all succeeded.
+- The log explicitly records the test-only `Environment.FailFast` process termination, worker A exiting with code 139 and restarting, the restarted worker binding successfully and answering `/health`, then worker B expiring the durable dispatched lease.
+- Recovery logs show BFF TokenService detecting the expired ambiguous dispatch marker, retiring/deleting the local session and returning HTTP 401. The fake issuer's redemption count remained one for that crash scenario; no refresh replay occurred.
+- After the crash/recovery case, the runner reset only the in-memory fake issuer test gate and ran the independent two-worker contention scenario. The fake issuer received one redemption, worker A committed the refreshed ticket, worker B returned HTTP 200 with the shared ticket, and the runner exited 0 with: `Container validation passed: shared PostgreSQL sessions, shared Data Protection, crash/restart recovery without refresh replay, single concurrent refresh redemption and cross-worker refreshed ticket visibility.`
+- Compose removed the test runner, both workers, fake issuer, PostgreSQL, Data Protection volume and internal network. No external ports were published.
+- CI #370 (run `49814201071`) was an earlier harness-only failure caused by malformed JSON quoting in the cross-container Data Protection request; the quoting was corrected in `5551e1515e50db0a97feef6be12769103ef1861b` and the final exact-head CI #373 passed.
+- Branch `test/bff-container-crash-recovery` remains unmerged. Remaining container validation slices are certificate rollover and coordinated database/key-ring backup/restore. CI success is not production approval.
+- No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
