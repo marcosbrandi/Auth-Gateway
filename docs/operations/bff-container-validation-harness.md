@@ -56,7 +56,7 @@ The container certificate-rollover extension is being developed on `test/bff-con
 
 ## Coordinated backup and restore validation
 
-The container harness now includes a separate restore PostgreSQL instance and a worker that reads only the restored database and restored key-ring volume. After the refresh, crash/restart and certificate-rollover assertions finish, the runner quiesces writes and:
+The container harness now includes a separate restore PostgreSQL instance and a worker that reads only the restored database and restored key-ring volume. After the refresh, crash/restart and certificate-rollover assertions finish, the runner issues no further mutating requests to the source workers and then:
 
 1. Creates a custom-format `pg_dump` of the consumer-owned BFF database.
 2. Archives the complete shared Data Protection key-ring directory in the same backup bundle.
@@ -64,7 +64,7 @@ The container harness now includes a separate restore PostgreSQL instance and a 
 4. Restores the key-ring archive into a separate named volume.
 5. Uses a dedicated worker configured with the old and new decryption certificates to verify the restored session row and decrypt payloads protected before and after certificate rollover.
 
-This is a private test-only topology. It proves the database/key-ring pair can be restored together in the tested environment; it does not establish a production backup schedule, encryption-at-rest policy for backup media, retention, off-site storage, RPO/RTO, point-in-time recovery, or a production restore drill. Production backup must also protect the certificate private keys needed to decrypt the key ring; the harness keeps its ephemeral PFX files in a separate test volume and does not model production secret custody.
+This is a private test-only topology. The Compose network is internal and the runner is the only test client; the harness completes its mutating scenarios before capture and issues no further write requests while the dump and key-ring archive are created. It does not implement an explicit distributed writer-quiescence gate or prove a snapshot under concurrent live writers. It proves the database/key-ring pair can be restored together in this sequential, quiescent test window; it does not establish a production backup schedule, encryption-at-rest policy for backup media, retention, off-site storage, RPO/RTO, point-in-time recovery, or a production restore drill. Production backup must also protect the certificate private keys needed to decrypt the key ring; the harness keeps its ephemeral PFX files in a separate test volume and does not model production secret custody.
 
 
 The restored key-ring volume is populated by the privileged test runner, then ownership is reassigned to the worker image's non-root `APP_UID=1654` before the restored worker starts. This is required because Data Protection may create/rotate keys and therefore needs write access to the restored key-ring directory.
