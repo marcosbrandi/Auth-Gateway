@@ -779,3 +779,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - The workflow completed successfully: Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all passed. This run is associated with PR #32 and targets `master`.
 - This validates the documentation-synchronized head that records CI #326. PR #32 remains open and unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
 - CI success is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, production backup/restore drills and objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding responsibilities.
+
+
+## Exact-head validation — CI #328 — 2026-12-16
+
+- CI #328 (run `49689474866`) passed on exact head `7c7fd980cff50dafde59d60f7d29658240fc6ce8`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL-backed test containers initialized and shut down successfully.
+- This validates the documentation-synchronized head recording CI #327. PR #32 remains open and unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+- CI success is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
