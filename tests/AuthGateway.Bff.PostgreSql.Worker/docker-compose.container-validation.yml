@@ -18,6 +18,7 @@ services:
       context: ../../
       dockerfile: tests/AuthGateway.Bff.PostgreSql.Worker/Dockerfile
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:8080
       AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING: "true"
       AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=postgres;Port=5432;Database=authgateway_bff_container_test;Username=postgres;Password=postgres
