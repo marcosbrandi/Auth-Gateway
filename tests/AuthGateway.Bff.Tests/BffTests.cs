@@ -1041,7 +1041,7 @@ public sealed class BffTests
         {
             await admin.OpenAsync();
             await using var createSchema = new NpgsqlCommand(
-                $"CREATE SCHEMA \\"{schema}\\"", admin);
+                $"CREATE SCHEMA {schema}", admin);
             await createSchema.ExecuteNonQueryAsync();
         }
 
@@ -1111,7 +1111,7 @@ public sealed class BffTests
             await using var admin = new NpgsqlConnection(PostgreSqlConnectionString);
             await admin.OpenAsync();
             await using var dropSchema = new NpgsqlCommand(
-                $"DROP SCHEMA IF EXISTS \\"{schema}\\" CASCADE", admin);
+                $"DROP SCHEMA IF EXISTS {schema} CASCADE", admin);
             await dropSchema.ExecuteNonQueryAsync();
         }
     }
