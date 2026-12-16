@@ -173,7 +173,7 @@ jobs:
           # Do not use --abort-on-container-exit: it would cancel the runner on that expected crash.
           docker compose -f "$compose_file" up --build --detach
 
-          runner_id="$(docker compose -f "$compose_file" ps --quiet test-runner)"
+          runner_id="$(docker compose -f "$compose_file" ps --all --quiet test-runner)"
           if [[ -z "$runner_id" ]]; then
             echo "Compose did not create the test-runner container." >&2
             exit 1
