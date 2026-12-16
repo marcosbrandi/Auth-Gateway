@@ -744,3 +744,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The harness now adds an isolated PostgreSQL restore instance, a dedicated restored worker, a runner image with PostgreSQL backup tools, and separate backup/restored-key-ring volumes.
 - The runner is being extended to create a custom-format database dump and key-ring archive as one coordinated bundle, restore both into independent containers, then verify a persisted BFF session and decrypt values protected both before and after certificate rollover.
 - This implementation is **not validated** until exact-head CI completes and logs prove the restore assertions. It remains test-only; no production backup schedule, RPO/RTO, off-site custody, or production restore drill is implied.
+
+
+- First coordinated restore CI (#396) reached the restore worker but failed because the extracted key-ring files were owned by the runner user and the application runs non-root. The runner image now executes the restore step as root and explicitly assigns the restored key-ring volume to .NET `APP_UID=1654`; rerun exact-head CI is pending. The failure was a test-harness filesystem ownership issue, not evidence of a broken key or database backup.
