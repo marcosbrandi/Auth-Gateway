@@ -877,3 +877,13 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
 
 - First validation attempt CI #354 (run `49809820134`) failed during compilation only: the fake-issuer top-level block had been inserted before the existing `using` directives in `Program.cs` (CS1529). The imports were moved back to the file header in commit `c332175532f4be62e6e4d0c0c8e8eba19ffc3922`. No container runtime assertion had run in that failed attempt. A new exact-head CI is required.
+
+
+## BFF container refresh-concurrency harness — cookie forwarding correction — 2026-12-16
+
+- Exact-head CI #355 (run `49810227101`) compiled and passed product .NET build/tests and Issuer Docker image build, but failed in the container smoke test.
+- Log diagnosis: worker A successfully redeemed the fake refresh token once, committed the refreshed ticket and returned HTTP 200. Worker B returned HTTP 401 immediately without querying PostgreSQL. The smoke script reused curl's host-only cookie jar created for `worker-a` when calling `worker-b`; curl correctly withheld that cookie for the different host. Thus the test had not actually presented the same browser session to both replicas. This is a harness defect, not evidence of a BFF refresh implementation failure.
+- Corrected `run-container-validation.sh` to extract the opaque `authgateway.bff.session` value from the worker-A cookie jar and explicitly send that same cookie header to worker B for both contention and post-commit checks. The original cookie jar is still used for worker A. No BFF production code or security guard was changed.
+- Fix commit: `09e67878a32a897a3806006839bd27dc4598c543`. Exact-head CI #359 (run `49813026994`) is in progress; do not claim refresh concurrency validated until the full container smoke test succeeds on this exact head.
+- If #359 fails, inspect the exact container logs before changing implementation. Only after refresh concurrency passes should crash/restart recovery work begin.
+- No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration.
