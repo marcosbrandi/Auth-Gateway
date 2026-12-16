@@ -689,3 +689,5 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Smoke runner now tests one refresh redemption under cross-container contention and verifies worker B observes the committed refreshed ticket after worker A completes.
 - **Not yet validated:** exact-head CI for the new fake-issuer/refresh-concurrency code is required. Do not claim the scenario passes until the complete build and container smoke test succeed on the exact branch head.
 - Remaining container scenarios: crash/restart recovery, certificate rollover and coordinated backup/restore. No merge, package publication, deployment, production migration or RockPedia integration.
+
+- CI #354 (run `49809820134`) failed at compile time with CS1529 because the fake-issuer top-level block preceded the worker's `using` directives. The imports were moved to the file header in commit `c332175532f4be62e6e4d0c0c8e8eba19ffc3922`. Container smoke tests did not run in #354; a new exact-head CI is required.
