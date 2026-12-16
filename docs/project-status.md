@@ -593,3 +593,11 @@ PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifec
 - CI #326 (run `49688550943`) passed on exact current head `808b74c8dc7322a8ce4af9cfca63614fa7b5c70c`.
 - All executed validation gates succeeded: Markdown relative-link verification, product .NET build/tests and Issuer Docker image build. The run is associated with PR #32 and targets `master`.
 - This validates the repository memory/status documentation synchronization following CI #325. PR #32 remains open and unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #32 — exact-head CI #327 passed — 2026-12-16
+
+- Exact-head CI #327 (run `49689048545`) passed on `769b585b838090f654c50c5eb1ee229481cba8c0`, the PR head at validation time.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all succeeded. The run is associated with PR #32 and targets `master`.
+- PR #32 remains open, unmerged and mergeable. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+- This CI result is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, production backup/restore drills/objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain open responsibilities.
