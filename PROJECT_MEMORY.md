@@ -5,6 +5,11 @@
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
 
+## Security planning work in progress — 2026-12-16
+
+- Branch `docs/bff-threat-model-and-key-requirements` adds `docs/security/bff-threat-model.md` and `docs/security/bff-key-management-requirements.md` as explicit drafts. They organize BFF assets, trust boundaries, STRIDE scenarios, validation requirements and key lifecycle/custody/recovery requirements.
+- These drafts are not approved threat models, independent security assessments, selected KMS/HSM architecture, production key policy or launch approval. Deployment assumptions and risk ratings still require owner and independent reviewer validation.
+
 ## Cross-repository working rule
 
 Before work in either Auth-Gateway or RockPedia, consult the latest `PROJECT_MEMORY.md` from both repositories. Auth-Gateway is actively evolving and its current memory must be checked before any RockPedia authentication/identity/OIDC/BFF/session/logout integration work. Auth-Gateway work affecting consumer contracts must also consult RockPedia's memory. Verify live branches, PRs and exact-SHA CI rather than treating memory statements as proof of current implementation. For shared-contract changes, update both repository memories and relevant docs on their owning branches; reconcile cross-project status at closeout. The root `AGENTS.md` makes this mandatory.
