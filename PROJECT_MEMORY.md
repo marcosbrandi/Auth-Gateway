@@ -913,3 +913,15 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - CI #370 (run `49814201071`) was an earlier harness-only failure caused by malformed JSON quoting in the cross-container Data Protection request; the quoting was corrected in `5551e1515e50db0a97feef6be12769103ef1861b` and the final exact-head CI #373 passed.
 - Branch `test/bff-container-crash-recovery` remains unmerged. Remaining container validation slices are certificate rollover and coordinated database/key-ring backup/restore. CI success is not production approval.
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
+
+
+## BFF container Data Protection certificate rollover — implementation in progress — 2026-12-16
+
+- Follow-up branch `test/bff-container-certificate-rollover` is based on the crash/restart exact-head CI #373 pass (`f91e02d23f6f907861b9bee114b5860ecf19dc85`). No merge has occurred.
+- The test-only fake issuer now generates two ephemeral self-signed PFX certificates (`dp-old.pfx`, `dp-new.pfx`) into a dedicated named volume. The private keys are not committed. The worker waits for the certificate files before loading them.
+- Core workers A/B use the old certificate for key encryption/decryption. Dedicated rollover workers C/D use the new certificate for encryption and both old/new certificates for decryption. All workers share the same Data Protection key-ring volume and application name/client configuration.
+- The runner first creates the original protected payload with worker A and completes the session/refresh/crash-restart tests. At the end, worker C explicitly creates a new key and protects a new payload; the separate worker D reader must decrypt both the original old-certificate payload and the new-certificate payload. The reader does not touch Data Protection before key rotation so its first key-ring load observes the new key.
+- Compose remains `internal: true`, has no published ports, and uses non-root app containers. Test certificates are ephemeral; the Development environment remains test-only and is not a production configuration.
+- This certificate-rollover extension is **not yet validated**. Exact-head CI must pass build/tests, Issuer image build, and the full Compose scenario before claiming container-level rollover. If it fails, diagnose the actual key-ring/certificate behavior; do not weaken production Data Protection validation.
+- The remaining planned container validation after rollover is coordinated PostgreSQL database + Data Protection key-ring backup/restore. Existing OS-process certificate-rollover tests remain separate evidence and are not a substitute for the container test.
+- No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
