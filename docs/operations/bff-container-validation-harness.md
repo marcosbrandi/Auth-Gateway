@@ -20,7 +20,7 @@ The GitHub Actions workflow runs the same Compose topology and installs an exit 
 - One named Data Protection key-ring volume mounted by both workers.
 - One curl-based test runner on the same Docker network.
 - The Docker network is marked `internal: true`; no service ports are published to the host.
-- The worker image runs as the non-root .NET container user.
+- The worker image runs as the non-root .NET container user. Both worker containers explicitly use the ASP.NET Core Development environment because this ephemeral test topology does not provision a consumer-managed Data Protection encryption certificate; this setting is confined to the isolated harness and is not a production configuration example.
 - The worker's default listener guard remains loopback-only. Container mode requires the explicit `AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING=true` opt-in and the exact internal listener `http://0.0.0.0:8080`.
 - The opt-in `/test/initialize` endpoint exists only in that explicit container mode and creates tables only when the BFF session table is absent from the active schema.
 
