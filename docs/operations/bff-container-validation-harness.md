@@ -52,3 +52,16 @@ The refresh-concurrency extension passed exact-head CI #361 (run [49813177506](h
 The container crash/restart extension passed exact-head CI #373 (run [49814666689](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49814666689)) on `f91e02d23f6f907861b9bee114b5860ecf19dc85`. Logs confirm worker A terminated via the test-only `Environment.FailFast`, Docker restarted the same container, the restarted worker returned healthy, and worker B expired the persisted dispatch lease. BFF recovery retired the ambiguous session, returned HTTP 401 and did not redeem the refresh token again. The runner then passed the independent successful refresh-concurrency scenario; it exited 0 and Compose removed the test resources.
 
 The container certificate-rollover extension is being developed on `test/bff-container-certificate-rollover`. It uses ephemeral old/new PFX certificates, a shared certificate volume and two dedicated rollover workers. It is **not yet validated**; exact-head CI must pass before claiming container rollover. Coordinated backup/restore remains the remaining container scenario. Existing OS-process tests remain separate evidence for the behaviors they cover. Passing these container tests is not production approval.
+
+
+## Coordinated backup and restore validation
+
+The container harness now includes a separate restore PostgreSQL instance and a worker that reads only the restored database and restored key-ring volume. After the refresh, crash/restart and certificate-rollover assertions finish, the runner quiesces writes and:
+
+1. Creates a custom-format `pg_dump` of the consumer-owned BFF database.
+2. Archives the complete shared Data Protection key-ring directory in the same backup bundle.
+3. Restores the database into a fresh PostgreSQL 17 container.
+4. Restores the key-ring archive into a separate named volume.
+5. Uses a dedicated worker configured with the old and new decryption certificates to verify the restored session row and decrypt payloads protected before and after certificate rollover.
+
+This is a private test-only topology. It proves the database/key-ring pair can be restored together in the tested environment; it does not establish a production backup schedule, encryption-at-rest policy for backup media, retention, off-site storage, RPO/RTO, point-in-time recovery, or a production restore drill. Production backup must also protect the certificate private keys needed to decrypt the key ring; the harness keeps its ephemeral PFX files in a separate test volume and does not model production secret custody.
