@@ -601,3 +601,11 @@ PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifec
 - Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all succeeded. The run is associated with PR #32 and targets `master`.
 - PR #32 remains open, unmerged and mergeable. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
 - This CI result is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, production backup/restore drills/objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain open responsibilities.
+
+
+## PR #32 — exact-head CI #328 passed — 2026-12-16
+
+- CI #328 (run `49689474866`) passed on exact head `7c7fd980cff50dafde59d60f7d29658240fc6ce8`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL test containers initialized and shut down successfully.
+- PR #32 remains open and unmerged. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed. CI success is not production approval.
+- Operational/production responsibilities remain: consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing.
