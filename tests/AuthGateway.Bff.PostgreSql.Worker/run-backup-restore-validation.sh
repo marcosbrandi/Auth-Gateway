@@ -24,6 +24,8 @@ tar -xzf /backup/data-protection-key-ring.tar.gz -C /restore-keyring
 # Restore tooling runs as root so the restored volume is writable by that worker.
 chown -R 1654:1654 /restore-keyring
 chmod -R u+rwX /restore-keyring
+# Start the restored worker only after the database and key ring are both restored.
+touch /restore-keyring/.restore-ready
 
 attempt=0
 until curl --fail --silent http://worker-e-restored:8080/health >/dev/null; do
