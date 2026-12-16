@@ -1,4 +1,4 @@
-# Auth-Gateway — Project Memory
+# Auth-Gateway — Persistent Project Memory
 
 **Last updated:** 2026-12-16
 
