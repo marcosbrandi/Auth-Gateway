@@ -20,6 +20,10 @@ pg_restore --host=postgres-restore --username=postgres --dbname="$restore_db" --
 
 echo "Restoring the matching Data Protection key ring."
 tar -xzf /backup/data-protection-key-ring.tar.gz -C /restore-keyring
+# The worker image runs as the non-root .NET container user (APP_UID=1654).
+# Restore tooling runs as root so the restored volume is writable by that worker.
+chown -R 1654:1654 /restore-keyring
+chmod -R u+rwX /restore-keyring
 
 attempt=0
 until curl --fail --silent http://worker-e-restored:8080/health >/dev/null; do
