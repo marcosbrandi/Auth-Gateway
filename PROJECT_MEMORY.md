@@ -887,3 +887,14 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Fix commit: `09e67878a32a897a3806006839bd27dc4598c543`. Exact-head CI #359 (run `49813026994`) is in progress; do not claim refresh concurrency validated until the full container smoke test succeeds on this exact head.
 - If #359 fails, inspect the exact container logs before changing implementation. Only after refresh concurrency passes should crash/restart recovery work begin.
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container refresh concurrency passed; crash/restart extension in progress — 2026-12-16
+
+- Exact-head CI #361 (run `49813177506`) passed on commit `9680f0183767226f0da150eb6142a6d8aa2477d0`. Product .NET build/tests, Issuer Docker image build and the full Compose validation all succeeded.
+- Container logs confirm shared PostgreSQL session visibility and shared Data Protection; worker A's refresh was held by the fake issuer; worker B's concurrent request was deferred; exactly one issuer redemption occurred; after release worker B read the committed refreshed ticket and returned HTTP 200. The runner exited 0 and Compose removed workers, issuer, PostgreSQL, volume and internal network.
+- New follow-up branch `test/bff-container-crash-recovery` is based on that validated head. It adds a private test-only `FailFast` endpoint, an `on-failure:3` restart policy for worker A, a deterministic test-only dispatched-lease expiry probe, a probe confirming ambiguous-session retirement, and fake-issuer gate reset between scenarios.
+- The intended container scenario dispatches a refresh, kills worker A abruptly while the fake issuer is holding the response, waits for Docker to restart worker A with the same PostgreSQL/key-ring mounts, expires the durable dispatch lease through worker B, and asserts HTTP 401, session retirement and no second issuer redemption. The existing successful two-worker refresh-concurrency scenario then runs independently.
+- This crash/restart implementation is **not yet validated**. Exact-head CI must prove the worker actually restarts and the entire Compose smoke test passes. Do not begin certificate rollover or backup/restore until this scenario passes.
+- All crash/lease endpoints exist only when the explicit private-container binding opt-in is enabled; no BFF production code, default loopback guard, OIDC validation, or external network exposure was changed. Compose remains internal with no published ports; containers remain non-root.
+- No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
