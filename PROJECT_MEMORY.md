@@ -863,3 +863,15 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - The smoke runner exited 0 and Compose removed both workers, PostgreSQL, the named key-ring volume and the internal network. The job logs explicitly contain: `Container validation passed: PostgreSQL session sharing and shared Data Protection key ring.`
 - This validates only the first container slice. It does not yet validate OIDC refresh concurrency/fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. Existing OS-process tests remain separate evidence for behaviors they already cover.
 - PR #35 remains open, draft and unmerged. No master changes, NuGet/GHCR publication, deployment, production migration or RockPedia integration occurred. CI success is not production approval.
+
+
+## BFF container refresh-concurrency extension — implementation in progress — 2026-12-16
+
+- The documentation-only head `eee93907ee0ae2423ed7df69b1c8c931910a721b` passed exact-head CI #353 (run `49801531874`). CI #352 (run `49801520060`) was cancelled and is not treated as validation evidence.
+- Follow-up branch: `test/bff-container-refresh-concurrency`, based on the validated PR #35 harness head. This branch is a follow-up to PR #35 and is not merged.
+- Added a test-only fake OIDC issuer mode to the existing worker executable. It serves deterministic discovery/JWKS metadata, blocks the refresh-token response until explicitly released, and exposes only private-network test state/count/release endpoints.
+- Extended the isolated Compose topology with the fake issuer. Both worker containers use the same issuer authority, BFF client id, PostgreSQL database and Data Protection key ring. The Docker network remains `internal: true`, no host ports are published, and the worker's default loopback guard remains intact.
+- Extended the smoke runner to create a BFF cookie on worker A, contend from worker B while the fake issuer holds the first refresh, assert worker B defers with HTTP 401 and issuer redemption count exactly one, release worker A, then verify worker B reads the committed refreshed ticket without a second redemption.
+- This implementation is **not yet validated**. The branch requires exact-head CI and any compile/runtime corrections before claiming the refresh-concurrency scenario works.
+- Remaining container harness scope after this increment: crash/restart recovery, certificate rollover and coordinated backup/restore. Existing OS-process tests continue to cover their own separately validated cases.
+- No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
