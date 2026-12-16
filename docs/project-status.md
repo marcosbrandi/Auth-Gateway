@@ -769,3 +769,9 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 - Documentation/quiescence-scope follow-up commit `9d5a9182e268df4cf97ca3c7f6e7511775fae8ce` passed exact-head CI #415 (run [49850698259](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49850698259)). CI #413 (run `49850214866`) was cancelled and is not treated as validation evidence. No product or harness behavior changed in the follow-up.
 - Review scope: the container harness captures after its mutating scenarios finish and issues no further source-worker write requests during capture, but it does not implement an explicit distributed writer-quiescence gate or test backup under concurrent live writers. The validated claim is paired-artifact restore in a sequential quiescent test window, not online backup coordination.
+
+## Local container harness invocation correction — 2026-12-16
+
+- Corrected the local run instructions on PR #36 branch `test/bff-container-coordinated-backup-restore` in commit `cfb4b136f984a9ef44883bd1a8f2c3bdc1a1dbfc`.
+- The prior `--abort-on-container-exit` command could cancel the runner when worker A intentionally terminates during the crash/restart test. The new instructions start Compose detached, wait for the test-runner container specifically, propagate its exit code, print logs and clean up with an EXIT trap, matching the CI workflow.
+- Documentation-only change; exact-head CI is required to revalidate the updated PR head. No merge, deployment, publication, or production migration.
