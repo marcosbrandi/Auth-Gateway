@@ -662,3 +662,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The missing bff_sessions relation in PostgreSQL logs was downstream of worker startup failure; do not treat it as an independent schema defect based on this run.
 - The Compose workers now explicitly use ASPNETCORE_ENVIRONMENT=Development for this ephemeral test-only topology. Production validation and the worker's default loopback-only binding are unchanged.
 - Exact-head CI must rerun and pass before claiming container validation. PR #35 remains open/draft; PR #34 remains separate and unmerged.
+
+
+## BFF container harness — exact two-worker environment correction — 2026-12-16
+
+- CI #348 failed because only worker-a had the test-only ASP.NET Core Development setting; worker-b still failed the production Data Protection certificate requirement. The earlier one-worker-only correction was incomplete.
+- Both Compose worker definitions now explicitly set ASPNETCORE_ENVIRONMENT=Development. Exact-head CI #349 (run 49793042828, head ee8bf8d9f8b4a00bbdf98ca9d7d3d3efb8773c64) is queued/pending.
+- Do not claim the container smoke test passes until #349 completes. PR #35 remains open/draft and unmerged; PR #34 remains separate.
