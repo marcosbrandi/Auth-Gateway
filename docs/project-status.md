@@ -716,3 +716,13 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 - CI #370 (run [49814201071](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49814201071)) passed product .NET build/tests and Issuer image build but failed before reaching the new crash scenario. The cross-container Data Protection smoke request returned HTTP 400 because a script edit removed the escaped JSON quotes from its curl body.
 - Restored the correct JSON quoting in commit `5551e1515e50db0a97feef6be12769103ef1861b`. This is a test-runner quoting correction, not a product Data Protection or crash-recovery defect. The worker crash/restart path remains untested until a complete exact-head run passes.
+
+
+## BFF container crash/restart recovery validated — 2026-12-16
+
+- Exact-head CI #373 (run [49814666689](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49814666689)) passed on `f91e02d23f6f907861b9bee114b5860ecf19dc85`.
+- The Compose logs confirm abrupt worker A termination via the test-only `FailFast` endpoint, Docker restarting the same container, the restarted worker becoming healthy, and worker B expiring the persisted dispatch lease.
+- Worker B's BFF recovery path detected the expired ambiguous dispatch marker, retired the session, returned HTTP 401 and did not redeem the old refresh token again. The runner then also passed the independent single-redemption concurrent refresh scenario and cross-worker refreshed-ticket visibility.
+- The runner exited 0 and Compose removed containers, PostgreSQL, the key-ring volume and internal network. The topology remains internal-only, with no published ports and non-root app containers.
+- CI #370 was an earlier script-quoting failure before the crash scenario; corrected JSON quoting is included in the validated exact head.
+- Next container validation slices: Data Protection certificate rollover, then coordinated database/key-ring backup and restore. This is not production approval. No merge, publication, deployment, production migration or RockPedia integration.
