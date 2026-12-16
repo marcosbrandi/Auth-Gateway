@@ -60,7 +60,7 @@ Exact-head CI #296 (run 49655285842) passed on 263cce9535dd8d3fcaa9d155f158832c3
 
 The tests cover cross-origin token endpoint rejection, ambiguous authority rejection, redirect prevention, oversized/duplicate/malformed Back-Channel Logout input, bounded auxiliary cleanup and expired-record retention. The sample rate-limit convention hook is also covered. CI evidence validates the reviewed code paths, not the residual operational findings above.
 
-PR #32 remains open and unmerged. No NuGet publication, deployment, production migration or RockPedia adoption is included.
+PR #32 was merged into `master` on 2026-12-16 through merge commit `a357ea96de4f7c169f8fbc2b37f5e1f8b4ab0362`; the documentation synchronization was merged by PR #33 (merge commit `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`). This historical review remains a partial static review: the merge does not close the residual findings or constitute independent security approval. No NuGet publication, deployment, production migration or RockPedia adoption is included.
 
 ## Account-link expiry enforcement follow-up
 
