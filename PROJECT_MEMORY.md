@@ -827,3 +827,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+## BFF threat-model code reconciliation — 2026-12-16
+
+- Source-reviewed the BFF endpoint mapper, options, ticket store, Back-Channel Logout handler and compiled sample consumer on `master`; the findings are recorded in `docs/security/bff-threat-model.md` on the code-reconciliation branch.
+- Confirmed the mapped route inventory, explicit antiforgery checks on state-changing POST routes, no-store session/CSRF responses, opaque cookie handle with hashed persistence, protected server-side ticket, and production Data Protection key-ring/certificate requirements.
+- The package does not install a rate limiter. The sample applies a 30/minute per-`Connection.RemoteIpAddress` fixed-window policy only to Back-Channel Logout. The sample does not configure forwarded-header middleware; proxy trust remains consumer-owned. Other routes have no limiter shown in the sample.
+- Session cookie defaults to `__Host-authgateway.session`, but the name is configurable, so the prefix is not enforced for every consumer configuration. The threat model now records this as a consumer configuration invariant.
+- This is static source reconciliation only, not a deployed-topology test, independent security review, approved threat model or production sign-off.
