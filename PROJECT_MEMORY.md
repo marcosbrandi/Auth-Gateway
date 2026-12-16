@@ -809,7 +809,7 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 - CI #331 (run `49690668292`) passed on exact head `bc6ed9a0e0af458eee5f54d9e120967a29eed929`.
 - Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL test containers initialized and shut down successfully.
-- PR #32 remains open, unmerged and mergeable. CI success is not production approval.
+- At the time of this CI #331 entry, PR #32 was still open; it was subsequently merged as recorded below. CI success is not production approval.
 - Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
 
