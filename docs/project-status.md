@@ -560,7 +560,7 @@ The CI result is not production approval. Consumer-owned migrations/index rollou
 
 PR #31 was closed without merge after its five provider-focused tests were reconciled into PR #32. The tests passed within PR #32 exact-head CI #318 (PostgreSQL 24/24). The documentation-only synchronization on PR #32 then passed exact-head CI #319 on `20335eb56c4ef934ab73e502c77d1d033256f0cf`.
 
-PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifecycle changes, NuGet publication, deployment, production migration or RockPedia integration occurred.
+At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was subsequently merged as recorded in the 2026-12-16 section below. PRs #29 and #30 remained open at that point. No other PR lifecycle changes, NuGet publication, deployment, production migration or RockPedia integration occurred.
 
 
 ## PostgreSQL test-schema initialization correction — 2026-12-15
@@ -631,6 +631,15 @@ PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifec
 
 - CI #331 (run `49690668292`) passed on exact head `bc6ed9a0e0af458eee5f54d9e120967a29eed929`.
 - Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL test containers initialized and shut down successfully.
-- PR #32 remains open, unmerged and mergeable. CI success is not production approval.
+- At the time of this CI #331 entry, PR #32 was still open; it was subsequently merged as recorded below. CI success is not production approval.
 - Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #32 merged — 2026-12-16
+
+- Owner-authorized squash merge into `master`: [PR #32](https://github.com/marcosbrandi/Auth-Gateway/pull/32), merge commit `a357ea96de4f7c169f8fbc2b37f5e1f8b4ab0362`.
+- Exact-head CI #332 (run [49691047284](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49691047284)) passed: Markdown relative-link verification, product .NET build/tests, PostgreSQL test containers and Issuer Docker image build.
+- Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
+- This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
+- No NuGet publication, deployment, production migration or RockPedia integration was performed.
