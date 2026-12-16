@@ -20,6 +20,21 @@ if (string.Equals(Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_FAKE_ISSU
 {
     var fakeBuilder = WebApplication.CreateBuilder(args);
     var fakeIssuer = fakeBuilder.Build();
+    var certificateDirectory = Environment.GetEnvironmentVariable(
+        "AUTHGATEWAY_TEST_CERTIFICATE_DIRECTORY");
+    if (!string.IsNullOrWhiteSpace(certificateDirectory))
+    {
+        var certificatePassword = Environment.GetEnvironmentVariable(
+            "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD")
+            ?? throw new InvalidOperationException("A test certificate password is required.");
+        Directory.CreateDirectory(certificateDirectory);
+        File.WriteAllBytes(
+            Path.Combine(certificateDirectory, "dp-old.pfx"),
+            CreateTestDataProtectionCertificate("CN=AuthGateway BFF old container test key", certificatePassword));
+        File.WriteAllBytes(
+            Path.Combine(certificateDirectory, "dp-new.pfx"),
+            CreateTestDataProtectionCertificate("CN=AuthGateway BFF new container test key", certificatePassword));
+    }
     var refreshCount = 0;
     var refreshEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
     var releaseRefresh = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -145,6 +160,22 @@ if (!string.IsNullOrWhiteSpace(keyRingPath))
     {
         throw new InvalidOperationException(
             "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD is required with decryption certificates.");
+    }
+
+    var requiredCertificatePaths = new[] { encryptionCertificatePath }
+        .Concat(decryptionCertificatePaths)
+        .Where(path => !string.IsNullOrWhiteSpace(path))
+        .ToArray();
+    for (var attempt = 0; attempt < 100 && requiredCertificatePaths.Any(path => !File.Exists(path)); attempt++)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+    }
+
+    var missingCertificatePaths = requiredCertificatePaths.Where(path => !File.Exists(path)).ToArray();
+    if (missingCertificatePaths.Length > 0)
+    {
+        throw new FileNotFoundException(
+            $"The test certificate bootstrap did not create: {string.Join(", ", missingCertificatePaths)}");
     }
 
     var decryptionCertificates = decryptionCertificatePaths
@@ -381,6 +412,20 @@ app.MapPost("/sessions/{handleHash}/logout", async (
 });
 
 await app.RunAsync();
+
+static byte[] CreateTestDataProtectionCertificate(string subject, string password)
+{
+    using var rsa = RSA.Create(2048);
+    var request = new CertificateRequest(
+        subject,
+        rsa,
+        HashAlgorithmName.SHA256,
+        RSASignaturePadding.Pkcs1);
+    using var certificate = request.CreateSelfSigned(
+        DateTimeOffset.UtcNow.AddDays(-1),
+        DateTimeOffset.UtcNow.AddDays(365));
+    return certificate.Export(X509ContentType.Pfx, password);
+}
 
 internal sealed record ProtectionRequest(string Value);
 internal sealed record LeaseRequest(string Owner, DateTimeOffset ExpiresAt);
