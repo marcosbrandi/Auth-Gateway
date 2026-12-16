@@ -837,3 +837,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration is authorized or performed.
 
 - Updated `.dockerignore` with narrow allow-list exceptions for `tests/AuthGateway.Bff.PostgreSql.Worker/**`, because the root Docker build context intentionally excludes test projects by default. Other test projects remain excluded from the image build context.
+
+
+## BFF container harness CI failure and correction — 2026-12-16
+
+- Exact-head CI #346 (run 49791161154) failed in the container-validation step on PR #35 head d6928a7a03a577dfa1a5ad51ff842cfa0e17255b. Release build and Issuer image build passed; the worker containers exited during BFF startup.
+- Root cause confirmed from container logs: AuthGatewayBffOptions.Validate correctly requires a private-key Data Protection encryption certificate outside Development. The ephemeral test harness had not provisioned one, so both workers failed closed. PostgreSQL's subsequent missing-table error was a downstream symptom, not a separate schema implementation defect.
+- Corrected only the isolated Compose workers to set ASPNETCORE_ENVIRONMENT=Development. The topology uses ephemeral test data and does not model production certificate management. The production validation rule and default worker loopback guard remain unchanged.
+- Documentation now explicitly records why Development is confined to this test-only harness. Exact-head CI for the correction is required; no container behavior is validated yet.
+- No merge, publication, deployment, production migration or RockPedia integration.
