@@ -53,3 +53,8 @@ The process tests launch only loopback-bound test workers and use generated test
 ## Relationship to the earlier validation plan
 
 The earlier proposal in PR #30 described this work as not yet implemented. That statement became stale when the PostgreSQL worker and multi-process scenarios were added with PR #32. This document supersedes that evidence-status statement; it does not imply that PR #30 was merged or closed.
+
+
+## Container-level follow-up
+
+The existing evidence above runs two real BFF OS processes on the CI host. It is not container-topology evidence. The next layer is specified separately in [BFF Container-Level Validation Plan](bff-container-validation-plan.md). Repository inspection confirmed that the current Aspire AppHost has no BFF worker resources, the BFF sample Compose file starts only PostgreSQL, and the test worker is intentionally loopback-only. The container harness must therefore be an explicit test-only entry point and must preserve the existing worker's loopback safety guard.
