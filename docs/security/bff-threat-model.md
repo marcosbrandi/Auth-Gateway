@@ -1,0 +1,93 @@
+# BFF threat model — initial working draft
+
+**Status:** Draft for engineering and independent security review. This document is not an approved threat model, security assessment, penetration test, or production-readiness decision.
+
+**Scope:** The Auth-Gateway BFF session boundary described by the current implementation and the BFF security/operations documentation. This draft focuses on browser sessions, server-side tickets, refresh-token renewal, PostgreSQL session coordination, Data Protection, Back-Channel Logout, and the deployment boundary around the BFF. It does not claim to assess the complete OIDC issuer, upstream identity providers, consumer applications, or a real deployment.
+
+## 1. Security objectives
+
+1. A browser receives only an opaque session handle; OAuth/OIDC tokens and protected authentication tickets remain server-side.
+2. Only the intended BFF instance(s) can retrieve and use a session ticket, and only while its durable session state is valid.
+3. A refresh token is not redeemed more than once after an ambiguous dispatch; stale workers cannot commit after lease takeover.
+4. Logout and revocation invalidate the intended session scope and resist replay.
+5. Database, Data Protection key ring, and required certificate private keys remain a recoverable and access-controlled trust set.
+6. Failures do not disclose tokens, cookies, session identifiers, protected ticket contents, provider exception details, or sensitive telemetry dimensions.
+7. Public network exposure is limited to explicitly intended endpoints, with proxy trust and rate limiting configured by the consumer.
+
+## 2. Assets and security impact
+
+| Asset | Security impact if disclosed, altered, or unavailable |
+|---|---|
+| Browser session cookie / opaque handle | Session impersonation or forced logout |
+| Server-side protected ticket | Access to authenticated identity and token material |
+| OIDC access, refresh and ID tokens | API impersonation, session continuation, identity forgery depending on token |
+| PostgreSQL session, lease and replay state | Session theft, replay, stale commits, revocation bypass or denial of service |
+| Data Protection key ring | Decryption/forgery of protected payloads within the applicable key scope |
+| Certificate private keys protecting the key ring | Unauthorized key-ring decryption; loss can make persisted tickets unrecoverable |
+| Issuer signing keys and client secrets | Identity/token compromise; included as dependencies, not assessed here |
+| Configuration and proxy trust settings | Authority confusion, secret exposure, forged client/proxy context |
+| Logs, traces, metrics and backups | Secondary disclosure of authentication material or durable compromise |
+
+## 3. Trust boundaries and assumptions
+
+- **Browser ↔ BFF:** Untrusted client network. Browser storage and execution are not trusted; cookie flags and antiforgery controls reduce but do not eliminate browser-origin threats.
+- **BFF ↔ PostgreSQL:** Authenticated service-to-database boundary. Database credentials, network reachability, schema privileges, TLS policy and backup access are consumer/deployment responsibilities.
+- **BFF ↔ OIDC issuer/token endpoint:** External protocol boundary. The current reviewed refresh path constrains the discovered token endpoint to the configured issuer origin, uses the managed OIDC backchannel, disables redirects for supported handlers, applies a deadline and response cap, and validates returned ID tokens. Issuer compromise remains outside this BFF-only review.
+- **BFF ↔ reverse proxy / ingress:** Forwarded headers and client-IP attribution are trustworthy only when the application accepts them from explicitly configured proxy addresses/networks. Proxy and TLS configuration are not validated by this draft.
+- **BFF process ↔ persistent cryptographic material:** Local/container filesystem or secret-store boundary. Access control, backup, certificate custody and rotation procedures must be verified in the target deployment.
+- **BFF instance ↔ BFF instance:** Shared durable PostgreSQL coordination is relied upon for leases, fencing and session state. This draft assumes the production topology actually uses the shared store and consistent Data Protection configuration.
+
+## 4. Threat scenarios and required treatment
+
+| ID | Threat scenario | Existing mitigation / evidence in repository | Residual requirement |
+|---|---|---|---|
+| BFF-01 | Theft of browser cookie enables session impersonation | Secure/HttpOnly cookie configuration; opaque random handle; only SHA-256 handle hash persisted; server-side ticket custody | Verify SameSite, domain/path, expiry, TLS, cookie rotation and deployment-specific browser behavior; test fixation and theft response |
+| BFF-02 | Cross-site request causes authenticated state change | Antiforgery validation on reviewed logout/account-link state-changing flows | Inventory every state-changing endpoint; verify Origin/Referer policy where appropriate and consumer routing |
+| BFF-03 | Database read exposes raw tokens/tickets | Ticket protected with Data Protection; database stores server-side ticket state | Verify least-privilege DB access, encryption at rest, backup access, key separation and incident response |
+| BFF-04 | Database write alters session/lease/replay state | Durable leases, fencing, dispatch marker, atomic state transitions and PostgreSQL integration tests | Threat-test privileged DB/operator compromise; define DB role boundaries and audit/alert coverage |
+| BFF-05 | Concurrent refresh redeems one refresh token multiple times | Lease/fencing and pre-dispatch ambiguity marker; multi-process tests and crash scenarios | Validate production DB isolation, clock assumptions, failover behavior and issuer semantics |
+| BFF-06 | Worker with expired lease commits stale result | Fencing token/lease ownership checks; integration tests | Confirm every write path checks current ownership and monitor lease churn |
+| BFF-07 | Compromised discovery metadata redirects refresh token and client secret | Token endpoint same-origin validation; redirect prevention and final URI check | Reassess custom HttpMessageHandler implementations; verify issuer authority and outbound network policy |
+| BFF-08 | Malformed or replayed Back-Channel Logout token revokes unintended sessions | Signature/issuer/audience/lifetime/algorithm/typ/event/sid/replay validation; scoped atomic revocation | Consumer-owned rate limiting and network exposure; test issuer/client isolation and operational replay-store retention |
+| BFF-09 | Public logout endpoint abused for resource exhaustion | Request/body/token size caps and bounded persistence cleanup | Configure per-source rate limiting at ingress/app layer; forwarded-IP trust must be explicit; add abuse alerts |
+| BFF-10 | Data Protection key ring or decrypting certificate is stolen | Production certificate private-key requirement and documented persistent storage | Define HSM/KMS or protected secret-store decision, access separation, rotation overlap, audit, escrow and compromise recovery |
+| BFF-11 | Key ring or certificate is lost during restore | Coordinated DB + key-ring recovery procedure and fail-closed tests | Rehearse clean-host restore including private certificate keys; define RPO/RTO, off-site encrypted backups and custody |
+| BFF-12 | Reverse proxy spoofing causes incorrect scheme/host/client-IP decisions | Documentation requires explicit trusted proxies/networks and stable issuer | Validate actual proxy configuration, forwarded-header allowlist, TLS termination, host filtering and security headers |
+| BFF-13 | Logs/traces/backups leak credentials or session data | Low-cardinality telemetry with no identity/session/token tags; generic warnings | Scan real exporter, proxy, database, crash dump and backup pipelines; establish retention/access/incident procedures |
+| BFF-14 | Database or issuer outage causes session failure or unsafe fallback | Fail-closed refresh behavior; readiness check; bounded timeout | Define availability objectives, alerting, retry/circuit policy and recovery exercise; no fail-open fallback |
+| BFF-15 | Dependency vulnerability compromises BFF runtime | Existing build/test CI | Add automated dependency/SBOM/vulnerability review policy, triage SLAs and release-blocking severity thresholds |
+
+## 5. STRIDE summary
+
+- **Spoofing:** stolen cookies, forged proxy headers, issuer/authority confusion, invalid logout tokens.
+- **Tampering:** database state mutation, stale lease commits, altered key rings/configuration, untrusted forwarded headers.
+- **Repudiation:** insufficient audit trail for administrative key access, session revocation, backup/restore and production changes.
+- **Information disclosure:** database/backup/key compromise, telemetry or logs containing authentication material, error detail leakage.
+- **Denial of service:** logout flooding, expensive token validation, database exhaustion, cleanup pressure, issuer/database outages.
+- **Elevation of privilege:** compromised BFF process, overly broad DB/service account, stolen certificate or signing keys, weak proxy/network isolation.
+
+## 6. Required validation before security sign-off
+
+1. Review the complete endpoint inventory and map every state-changing route to authentication, authorization, antiforgery, rate-limit and network policy.
+2. Validate cookie attributes, TLS, host filtering, forwarded-header trust and security headers in a representative deployed topology.
+3. Exercise cookie theft/fixation, CSRF, logout replay, cross-client revocation, refresh races, stale-worker fencing and issuer outage cases.
+4. Review PostgreSQL roles, schema ownership, network isolation, TLS, backup permissions, audit and restore access.
+5. Demonstrate recovery of database + Data Protection key ring + all required historical decrypting certificates on a clean host.
+6. Define key generation, storage, access approval, rotation, overlap, revocation, backup, escrow and compromise response.
+7. Run dependency/vulnerability review and independent threat-model challenge/penetration testing.
+8. Verify logs, traces, metrics, crash dumps and backups contain no raw credentials, tokens, cookies, ticket payloads or sensitive identifiers.
+
+## 7. Open questions for the target deployment
+
+- Which process identities and operators can read the Data Protection key ring and certificate private keys?
+- Is key encryption backed by a managed KMS/HSM, OS-protected certificate store, or file-based certificate? What is the recovery path if the provider/account is unavailable?
+- How are current and historical decryption certificates retained, rotated, revoked and restored?
+- Which exact reverse-proxy addresses/networks are trusted, and how are forwarded headers stripped/replaced at ingress?
+- Which BFF routes are publicly reachable, and what rate limits and abuse alerts apply to each?
+- What PostgreSQL roles can read/write BFF tables or backups? Are application and backup credentials separated?
+- What are the defined RPO/RTO and the measured restore times?
+- Which telemetry/exporter, proxy, database, crash-reporting and backup systems receive operational data, and who can access them?
+
+## 8. Review status
+
+This is an initial documentation draft derived from the repository's current BFF security review and operational runbooks. It is not evidence that each threat has been independently tested. Owners and an independent reviewer must validate assumptions, assign risk/severity, record accepted risks and sign off before this document is treated as an approved threat model.
