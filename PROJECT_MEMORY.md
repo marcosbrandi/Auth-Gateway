@@ -846,3 +846,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Corrected only the isolated Compose workers to set ASPNETCORE_ENVIRONMENT=Development. The topology uses ephemeral test data and does not model production certificate management. The production validation rule and default worker loopback guard remain unchanged.
 - Documentation now explicitly records why Development is confined to this test-only harness. Exact-head CI for the correction is required; no container behavior is validated yet.
 - No merge, publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container harness — two-worker environment correction — 2026-12-16
+
+- CI #348 (run 49792183134) failed on head 5aa41c62903f1f05dc057f222462f0ec2d758862. The log showed worker-a running in Development while worker-b still ran outside Development and correctly refused startup because no private-key Data Protection encryption certificate was configured. The earlier statement that both workers had been configured was premature; only worker-a had received the setting.
+- Corrected the Compose file by normalizing both worker environment blocks. Exact current head `ee8bf8d9f8b4a00bbdf98ca9d7d3d3efb8773c64` sets `ASPNETCORE_ENVIRONMENT=Development` on both worker-a and worker-b.
+- CI #349 (run 49793042828) is queued/pending on that exact head. No container smoke test is yet validated. The PostgreSQL missing-table and worker-b crash in #348 were consequences of the failed startup, not evidence of a separate persistence regression.
+- The Development environment is restricted to the ephemeral test harness; production certificate enforcement and the default loopback-only worker binding remain unchanged. No merge, publication, deployment, production migration or RockPedia integration.
