@@ -35,7 +35,7 @@ protected="$(curl --fail --silent --show-error \
 
 unprotected="$(curl --fail --silent --show-error \
   -H 'Content-Type: application/json' \
-  -d "{"value":"$protected"}" \
+  -d "{\"value\":\"$protected\"}" \
   http://worker-b:8080/data-protection/unprotect | tr -d '"')"
 
 [ "$unprotected" = "cross-container-data-protection" ] || {
