@@ -648,3 +648,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 ## Documentation synchronization PR #33 merged — 2026-12-16
 
 PR [#33](https://github.com/marcosbrandi/Auth-Gateway/pull/33) was squash-merged into `master` after owner authorization. Exact-head CI #336 (run [49695493059](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49695493059)) passed Markdown relative-link verification, product .NET build/tests and the Issuer Docker image build. Merge commit: `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`. This was documentation-only; no NuGet publication, deployment, production migration or RockPedia integration occurred.
+
+
+## BFF PostgreSQL multi-process validation — evidence reconciled — 2026-12-16
+
+The repository already has a real two-process test harness. The PostgreSQL test suite launches two independent `AuthGateway.Bff.PostgreSql.Worker` OS processes on separate loopback ports, backed by the CI PostgreSQL 17 service. It exercises shared session visibility/restart, real BFF cookie refresh concurrency (one fake-issuer redemption), crash-after-dispatch and crash-before-commit recovery, logout visibility, Data Protection key-ring rollover and fail-closed key loss. Related tests cover PostgreSQL mapping, lease/fencing, renewal, account-link one-time use, bounded cleanup, readiness and coordinated database/key-ring backup/restore.
+
+See [BFF PostgreSQL Multi-Process Validation](operations/bff-postgresql-multi-process-validation.md) for the test-to-acceptance mapping and the remaining deployment-level gaps. This corrects the earlier PR #30 plan's now-stale statement that no two-process execution had been performed. PR #30 itself remains open and unchanged.
+
+Remaining gates are environment-level: separate BFF containers behind the intended proxy/load balancer, real shared-volume/key-management semantics, production-like recovery drills with RPO/RTO, explicit concurrent expiry/revocation race tests, telemetry exporters/alerts, network/resource policy and rollout behavior. CI passing is not production approval. No NuGet publication, deployment, production migration or RockPedia integration was performed.
