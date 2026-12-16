@@ -13,6 +13,17 @@ services:
     networks:
       - validation
 
+  fake-issuer:
+    build:
+      context: ../../
+      dockerfile: tests/AuthGateway.Bff.PostgreSql.Worker/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      AUTHGATEWAY_TEST_FAKE_ISSUER: "true"
+    networks:
+      - validation
+
   worker-a:
     build:
       context: ../../
@@ -21,6 +32,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:8080
       AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING: "true"
+      AUTHGATEWAY_TEST_ENABLE_REFRESH_PROBE: "true"
+      AUTHGATEWAY_TEST_ISSUER_AUTHORITY: http://fake-issuer:8080
+      AUTHGATEWAY_TEST_BFF_CLIENT_ID: postgresql-dp-worker
       AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=postgres;Port=5432;Database=authgateway_bff_container_test;Username=postgres;Password=postgres
       AUTHGATEWAY_TEST_DP_KEY_RING_PATH: /var/lib/authgateway/keyring
     volumes:
@@ -28,6 +42,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      fake-issuer:
+        condition: service_started
     networks:
       - validation
 
@@ -39,6 +55,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:8080
       AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING: "true"
+      AUTHGATEWAY_TEST_ENABLE_REFRESH_PROBE: "true"
+      AUTHGATEWAY_TEST_ISSUER_AUTHORITY: http://fake-issuer:8080
+      AUTHGATEWAY_TEST_BFF_CLIENT_ID: postgresql-dp-worker
       AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=postgres;Port=5432;Database=authgateway_bff_container_test;Username=postgres;Password=postgres
       AUTHGATEWAY_TEST_DP_KEY_RING_PATH: /var/lib/authgateway/keyring
     volumes:
@@ -46,6 +65,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      fake-issuer:
+        condition: service_started
     networks:
       - validation
 
@@ -55,6 +76,7 @@ services:
     volumes:
       - ./run-container-validation.sh:/validation/run-container-validation.sh:ro
     depends_on:
+      - fake-issuer
       - worker-a
       - worker-b
     networks:
