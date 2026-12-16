@@ -739,3 +739,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - After exact-head CI #318 passed on PR #32 implementation head and exact-head CI #319 passed on the documentation-synchronized head, PR #31 was closed as superseded.
 - PR #31 was not merged. Its five provider-focused tests are already present in PR #32 and passed as part of PostgreSQL suite 24/24 in CI #318.
 - PR #32 remains open and unmerged. PRs #29 and #30 remain open; no lifecycle changes were made to them.
+
+
+## PostgreSQL test-schema initialization correction — 2026-12-15
+
+- CI #320 (run `49661508048`) failed in the PostgreSQL suite because EF Core `EnsureCreatedAsync()` checks database-wide table existence and can skip creating tables in the intended schema when another isolated schema already contains tables. The affected tests then failed with missing BFF tables; the multi-process case also surfaced a storage 500 caused by the missing schema tables.
+- Replaced the affected shared-schema test setup with a test-only helper that opens the connection, checks `to_regclass('bff_sessions')` in the current search path, and creates mapped tables through `IRelationalDatabaseCreator.CreateTablesAsync()` only when absent. Seventeen setup calls across PostgreSQL cleanup/session-store tests now use this helper; tests with their own isolated database/schema retain their dedicated setup.
+- CI #321 exposed a compile-time missing namespace for `IRelationalDatabaseCreator`. Added `using Microsoft.EntityFrameworkCore.Storage;` in commit `c3226149d7a2346522115214c471d7681c416cd6`, matching the EF Core API usage in the readiness tests.
+- PR validation run #322 (run `49665420765`) passed for PR head `c3226149d7a2346522115214c471d7681c416cd6` (GitHub PR merge ref `2874c081586194344bd08a7f793c4cbd8791612d`): BFF **32/32**, PostgreSQL integration **24/24**, Issuer **50/50**, Release build, Markdown-link validation and Issuer Docker image build.
+- This validates the test-schema initialization correction. It does not change production BFF behavior or establish production readiness. PR #32 remains open and unmerged; no NuGet publication, deployment, production migration or RockPedia integration occurred.
