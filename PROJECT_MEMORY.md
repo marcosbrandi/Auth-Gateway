@@ -933,3 +933,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - New branch `test/bff-container-coordinated-backup-restore` created from that validated head. It adds a PostgreSQL restore target, restored worker, custom runner image with `pg_dump`/`pg_restore`, and separate backup/key-ring restore volumes.
 - The candidate runner archives PostgreSQL and the Data Protection key ring together, restores into independent containers, and verifies the restored BFF session plus decryption of payloads from both sides of certificate rollover. Exact-head CI still required; do not claim backup/restore validated until it passes.
 - No merge, package publication, deployment, production migration, or RockPedia integration.
+
+
+- Coordinated restore first CI attempt (#396, run `49817525247`) built and ran the harness but failed when the non-root restored worker attempted to write to a root/runner-owned restored key-ring volume. Fixed the test runner to run privileged for restore operations and `chown` the restored key ring to .NET container `APP_UID=1654`. Await exact-head CI before claiming backup/restore validation.
