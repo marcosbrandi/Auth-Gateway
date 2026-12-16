@@ -898,3 +898,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - This crash/restart implementation is **not yet validated**. Exact-head CI must prove the worker actually restarts and the entire Compose smoke test passes. Do not begin certificate rollover or backup/restore until this scenario passes.
 - All crash/lease endpoints exist only when the explicit private-container binding opt-in is enabled; no BFF production code, default loopback guard, OIDC validation, or external network exposure was changed. Compose remains internal with no published ports; containers remain non-root.
 - No merge, NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
+
+
+- First crash/restart validation attempt: CI #370 (run `49814201071`) failed before reaching the crash scenario. The preceding cross-container Data Protection smoke check received HTTP 400 because a script edit had removed shell JSON escaping from its `curl -d` argument (`{value:...}` instead of valid JSON). This was a harness quoting regression, not a Data Protection or crash-recovery failure. Restored the JSON quoting in commit `5551e1515e50db0a97feef6be12769103ef1861b`; exact-head CI is required before the crash/restart scenario is assessed.
