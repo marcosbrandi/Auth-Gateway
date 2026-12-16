@@ -150,6 +150,7 @@ services:
       - validation
 
   worker-e-restored:
+    entrypoint: ["/bin/sh", "-c", "until [ -f /var/lib/authgateway/restored-keyring/.restore-ready ]; do sleep 1; done; exec dotnet AuthGateway.Bff.PostgreSql.Worker.dll"]
     build:
       context: ../../
       dockerfile: tests/AuthGateway.Bff.PostgreSql.Worker/Dockerfile
