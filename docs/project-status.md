@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
@@ -736,3 +736,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - **Not yet validated:** exact-head CI must pass the full build and Compose harness. The existing OS-process rollover test is separate evidence, not a substitute for this container-level test.
 - No production security validation was relaxed; Compose remains internal-only, no ports are published, and all app containers remain non-root. The generated certificates are ephemeral test fixtures.
 - Coordinated PostgreSQL + Data Protection key-ring backup/restore remains the next container validation slice. No merge, publication, deployment, production migration or RockPedia integration.
+
+
+## Container-level coordinated backup/restore in progress — 2026-12-16
+
+- Branch `test/bff-container-coordinated-backup-restore` starts from the exact-head validated certificate-rollover branch.
+- The harness now adds an isolated PostgreSQL restore instance, a dedicated restored worker, a runner image with PostgreSQL backup tools, and separate backup/restored-key-ring volumes.
+- The runner is being extended to create a custom-format database dump and key-ring archive as one coordinated bundle, restore both into independent containers, then verify a persisted BFF session and decrypt values protected both before and after certificate rollover.
+- This implementation is **not validated** until exact-head CI completes and logs prove the restore assertions. It remains test-only; no production backup schedule, RPO/RTO, off-site custody, or production restore drill is implied.
