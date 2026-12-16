@@ -691,3 +691,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Remaining container scenarios: crash/restart recovery, certificate rollover and coordinated backup/restore. No merge, package publication, deployment, production migration or RockPedia integration.
 
 - CI #354 (run `49809820134`) failed at compile time with CS1529 because the fake-issuer top-level block preceded the worker's `using` directives. The imports were moved to the file header in commit `c332175532f4be62e6e4d0c0c8e8eba19ffc3922`. Container smoke tests did not run in #354; a new exact-head CI is required.
+
+
+## BFF container refresh-concurrency harness — cookie forwarding correction — 2026-12-16
+
+- Exact-head CI #355 (run [49810227101](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49810227101)) passed product .NET build/tests and Issuer Docker image build, but failed in the container smoke test.
+- Worker A completed one fake-issuer refresh and returned HTTP 200. Worker B returned HTTP 401 before any PostgreSQL session lookup because the smoke test reused curl's worker-A host-only cookie jar against worker B; curl correctly did not send a cookie scoped to the other host. The failure was in test request routing, not evidence of a BFF refresh regression.
+- Corrected the runner to extract the same opaque BFF cookie value and explicitly send it to worker B for contention and post-refresh checks. No BFF production code, authentication validation, network isolation or binding guard was weakened.
+- Fix commit `09e67878a32a897a3806006839bd27dc4598c543`; exact-head CI #359 (run [49813026994](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49813026994)) is in progress. The refresh-concurrency scenario remains unvalidated until the container smoke test passes on this exact head.
+- Do not begin crash/restart recovery until the refresh-concurrency harness is validated. PR #35 remains open/draft/unmerged; no package publication, deployment, production migration or RockPedia integration.
