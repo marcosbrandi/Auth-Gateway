@@ -43,6 +43,29 @@ public sealed class BffTests
         ?? throw new InvalidOperationException(
             "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
 
+    private static async Task EnsureTablesCreatedInCurrentSchemaAsync(
+        AuthGatewayBffDbContext db,
+        CancellationToken cancellationToken = default)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT to_regclass('bff_sessions') IS NOT NULL";
+            var sessionTableExists = (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
+
+            if (!sessionTableExists)
+            {
+                await db.GetService<IRelationalDatabaseCreator>()
+                    .CreateTablesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
+
     private sealed class MutableTimeProvider(DateTimeOffset initial) : TimeProvider
     {
         public DateTimeOffset UtcNow { get; set; } = initial;
@@ -1015,7 +1038,7 @@ public sealed class BffTests
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
         {
-            await db.Database.EnsureCreatedAsync();
+            await EnsureTablesCreatedInCurrentSchemaAsync(db);
         }
 
         var store = provider.GetRequiredService<IBffSessionStore>();
