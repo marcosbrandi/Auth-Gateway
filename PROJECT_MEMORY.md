@@ -822,3 +822,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## PR #33 merged — 2026-12-16
+
+- Owner-authorized squash merge of documentation PR [#33](https://github.com/marcosbrandi/Auth-Gateway/pull/33) into `master`.
+- Exact-head CI #336 (run [49695493059](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49695493059)) passed on `ef4bacf5a53649c7c04da29a19936f63f7c922b1`: Markdown relative-link verification, product .NET build/tests and Issuer Docker image build.
+- Merge commit: `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`.
+- The merge records PR #32 integration and reconciles historical status statements in `PROJECT_MEMORY.md` and `docs/project-status.md`.
+- No NuGet publication, deployment, production migration or RockPedia integration occurred. Production-readiness gates remain as listed above.
