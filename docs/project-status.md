@@ -726,3 +726,13 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The runner exited 0 and Compose removed containers, PostgreSQL, the key-ring volume and internal network. The topology remains internal-only, with no published ports and non-root app containers.
 - CI #370 was an earlier script-quoting failure before the crash scenario; corrected JSON quoting is included in the validated exact head.
 - Next container validation slices: Data Protection certificate rollover, then coordinated database/key-ring backup and restore. This is not production approval. No merge, publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container Data Protection certificate rollover — in progress — 2026-12-16
+
+- Follow-up branch `test/bff-container-certificate-rollover` starts from the exact-head crash/restart validation pass in CI #373.
+- Added ephemeral old/new PFX generation in the private fake-issuer container and a shared certificate volume. Core workers use the old encryption certificate; dedicated rollover workers use the new encryption certificate and both old/new private certificates for decryption.
+- The smoke runner will rotate a new Data Protection key on worker C, protect a new payload, and require worker D to decrypt both the old payload and the new payload using the overlapping decryption certificate set.
+- **Not yet validated:** exact-head CI must pass the full build and Compose harness. The existing OS-process rollover test is separate evidence, not a substitute for this container-level test.
+- No production security validation was relaxed; Compose remains internal-only, no ports are published, and all app containers remain non-root. The generated certificates are ephemeral test fixtures.
+- Coordinated PostgreSQL + Data Protection key-ring backup/restore remains the next container validation slice. No merge, publication, deployment, production migration or RockPedia integration.
