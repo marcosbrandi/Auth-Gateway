@@ -35,4 +35,6 @@ The smoke runner emits no session cookies, tokens or connection strings.
 
 ## Scope not covered by this first slice
 
-This harness does not yet validate OIDC refresh-token concurrency, fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. The existing OS-process tests remain separate evidence for the behaviors they cover. Passing this smoke test is not production approval.
+Exact-head CI #351 (run [49793119263](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49793119263)) passed on PR #35 head `58ce55396edb3d3c379baa9f3168c21945a6fb2f`. Its logs confirm the runner completed the PostgreSQL session-sharing and shared Data Protection assertions and exited with code 0. Compose removed the containers, volume and network.
+
+This first container slice does not yet validate OIDC refresh-token concurrency, fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. The existing OS-process tests remain separate evidence for the behaviors they cover. Passing this smoke test is not production approval.
