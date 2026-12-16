@@ -25,6 +25,7 @@ services:
       - validation
 
   worker-a:
+    restart: on-failure: 3
     build:
       context: ../../
       dockerfile: tests/AuthGateway.Bff.PostgreSql.Worker/Dockerfile
