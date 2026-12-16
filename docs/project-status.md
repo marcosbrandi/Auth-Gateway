@@ -700,3 +700,13 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Corrected the runner to extract the same opaque BFF cookie value and explicitly send it to worker B for contention and post-refresh checks. No BFF production code, authentication validation, network isolation or binding guard was weakened.
 - Fix commit `09e67878a32a897a3806006839bd27dc4598c543`; exact-head CI #359 (run [49813026994](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49813026994)) is in progress. The refresh-concurrency scenario remains unvalidated until the container smoke test passes on this exact head.
 - Do not begin crash/restart recovery until the refresh-concurrency harness is validated. PR #35 remains open/draft/unmerged; no package publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container refresh concurrency passed; crash/restart extension in progress — 2026-12-16
+
+- Exact-head CI #361 (run [49813177506](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49813177506)) passed on `9680f0183767226f0da150eb6142a6d8aa2477d0`. Product .NET build/tests, Issuer image build and the full Compose smoke test succeeded.
+- The log proves shared PostgreSQL sessions and Data Protection, exactly one fake-issuer refresh redemption during contention, and worker B reading worker A's committed refreshed ticket after completion.
+- Follow-up branch `test/bff-container-crash-recovery` adds test-only abrupt process termination, Docker `on-failure:3` restart for worker A, deterministic expiry of the durable dispatch lease, and assertions that the ambiguous session is retired without replaying the refresh token. The independent successful concurrency scenario remains in the same runner.
+- **Not yet validated:** exact-head CI must demonstrate Docker restart and pass the complete Compose smoke test before crash/restart recovery is claimed. Certificate rollover and coordinated backup/restore remain later scenarios.
+- The new crash/expiry probes are conditional on explicit private-container test binding. No production BFF code or security validation was relaxed; the network remains internal, no ports are published and containers remain non-root.
+- No merge, package publication, deployment, production migration or RockPedia integration.
