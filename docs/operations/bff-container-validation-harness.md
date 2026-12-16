@@ -32,10 +32,12 @@ The GitHub Actions workflow runs the same Compose topology and installs an exit 
 2. Worker A initializes the isolated BFF schema and writes a session; worker B reads that same session from PostgreSQL.
 3. Worker A protects a value and worker B unprotects it using the shared key ring.
 4. Worker A creates a BFF cookie backed by the durable ticket store; the same cookie is accepted by worker B.
-5. Worker A starts a refresh and the fake issuer deliberately holds its response open.
-6. While worker A owns the refresh lease, worker B's concurrent request is deferred and the fake issuer's redemption count remains exactly one.
-7. After the fake issuer is released, worker A receives the refreshed access token and worker B independently reads the committed refreshed ticket from PostgreSQL.
-8. A final issuer count assertion confirms worker B did not redeem the refresh token again.
+5. For crash recovery, worker A dispatches a refresh to the fake issuer while its response is held open, then the test-only crash endpoint terminates the process with `Environment.FailFast`.
+6. Docker restarts worker A under an explicit `on-failure` policy. The runner waits for the restarted worker to become healthy and uses worker B to expire the durable dispatched lease deterministically.
+7. Worker B retries with the same cookie; the ambiguous session is retired, the request returns HTTP 401, no second issuer redemption occurs, and the test-only database probe confirms no dispatched session remains.
+8. The fake issuer's test state is reset, and the independent contention scenario starts with a fresh cookie and refresh lease.
+9. Worker A starts a refresh and the fake issuer deliberately holds its response open. While A owns the lease, worker B's concurrent request is deferred and the issuer's redemption count remains exactly one.
+10. After the fake issuer is released, worker A receives the refreshed access token and worker B independently reads the committed refreshed ticket from PostgreSQL. A final issuer count assertion confirms worker B did not redeem the refresh token again.
 
 The smoke runner uses a test-only identity and tokens. It does not publish ports, and it does not log cookies, tokens or connection strings.
 
@@ -43,6 +45,6 @@ The smoke runner uses a test-only identity and tokens. It does not publish ports
 
 The first container slice passed exact-head CI #351 (run [49793119263](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49793119263)) on PR #35 head `58ce55396edb3d3c379baa9f3168c21945a6fb2f`, validating PostgreSQL session visibility and cross-worker Data Protection.
 
-The refresh-concurrency extension is being developed separately on `test/bff-container-refresh-concurrency`. Its new fake-issuer and runner assertions must pass exact-head CI before they are considered validated.
+The refresh-concurrency extension passed exact-head CI #361 (run [49813177506](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49813177506)) on `9680f0183767226f0da150eb6142a6d8aa2477d0`. Its logs confirm the fake issuer observed exactly one redemption and worker B read the committed ticket after worker A completed.
 
-This harness does not yet cover container crash/restart recovery, certificate rollover or coordinated backup/restore. Existing OS-process tests remain separate evidence for the behaviors they cover. Passing these container tests is not production approval.
+The container crash/restart extension is now implemented on `test/bff-container-crash-recovery`, but is **not yet validated**. Exact-head CI must pass the abrupt worker termination, Docker restart, durable lease-expiry recovery, session retirement and no-refresh-replay assertions before this scenario is claimed. Certificate rollover and coordinated backup/restore remain future container scenarios. Existing OS-process tests remain separate evidence for the behaviors they cover. Passing these container tests is not production approval.
