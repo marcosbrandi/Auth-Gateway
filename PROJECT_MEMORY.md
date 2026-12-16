@@ -936,3 +936,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Coordinated restore first CI attempt (#396, run `49817525247`) built and ran the harness but failed when the non-root restored worker attempted to write to a root/runner-owned restored key-ring volume. Fixed the test runner to run privileged for restore operations and `chown` the restored key ring to .NET container `APP_UID=1654`. Await exact-head CI before claiming backup/restore validation.
+
+
+- Coordinated restore CI #401 (run `49821825569`) failed in the Compose harness after build/tests and Issuer image build passed. Logs identified a startup-order race: `worker-e-restored` started before the runner restored the key-ring volume, so Data Protection initialized against an empty directory and attempted to create a key before the runner's later `chown`; the worker then logged `UnauthorizedAccessException` on the restored key ring. The prior ownership fix alone did not solve this race. The harness now gates the restored worker entrypoint on `/var/lib/authgateway/restored-keyring/.restore-ready`, which the runner creates only after `pg_restore`, key-ring extraction, ownership reassignment to UID 1654, and permissions setup. New exact head `57dfd1a03ff1fffd15122a485854cd166efd2e8b`; await CI before claiming restore validation.
