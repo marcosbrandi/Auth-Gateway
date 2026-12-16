@@ -157,3 +157,15 @@ jobs:
           if [[ -f src/AuthGateway.Issuer/Dockerfile ]]; then
             docker build -f src/AuthGateway.Issuer/Dockerfile -t auth-gateway-issuer:ci .
           fi
+
+      - name: Build and run BFF container validation
+        if: steps.detect.outputs.has_dotnet == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose_file="tests/AuthGateway.Bff.PostgreSql.Worker/docker-compose.container-validation.yml"
+          cleanup() {
+            docker compose -f "$compose_file" down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose_file" up --build --abort-on-container-exit --exit-code-from test-runner

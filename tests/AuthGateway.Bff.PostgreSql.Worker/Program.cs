@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION")
@@ -16,9 +18,21 @@ var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_
 var urls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS")
     ?? throw new InvalidOperationException("ASPNETCORE_URLS must be explicitly configured.");
 
-if (!urls.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
+var allowPrivateContainerBinding = string.Equals(
+    Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+
+if (!allowPrivateContainerBinding &&
+    !urls.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
 {
-    throw new InvalidOperationException("The PostgreSQL test worker must bind to loopback only.");
+    throw new InvalidOperationException("The PostgreSQL test worker must bind to loopback only unless the explicit private-container test opt-in is enabled.");
+}
+
+if (allowPrivateContainerBinding &&
+    !string.Equals(urls, "http://0.0.0.0:8080", StringComparison.Ordinal))
+{
+    throw new InvalidOperationException("Private-container test mode requires the exact internal listener http://0.0.0.0:8080.");
 }
 
 var builder = WebApplication.CreateBuilder(args);
@@ -80,6 +94,34 @@ if (!string.IsNullOrWhiteSpace(keyRingPath))
 
 var app = builder.Build();
 app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
+
+if (allowPrivateContainerBinding)
+{
+    app.MapPost("/test/initialize", async (
+        IDbContextFactory<AuthGatewayBffDbContext> factory,
+        CancellationToken cancellationToken) =>
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT to_regclass('bff_sessions') IS NOT NULL";
+            var sessionTableExists = (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
+            if (!sessionTableExists)
+            {
+                await db.GetService<IRelationalDatabaseCreator>()
+                    .CreateTablesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+
+        return Results.NoContent();
+    });
+}
 
 if (enableRefreshProbe)
 {
