@@ -1,3 +1,5 @@
+# Auth-Gateway — Project Status
+
 **Last updated:** 2026-12-16
 
 ## Current repository status — 2026-12-16
