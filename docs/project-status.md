@@ -634,3 +634,12 @@ PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifec
 - PR #32 remains open, unmerged and mergeable. CI success is not production approval.
 - Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #32 merged — 2026-12-16
+
+- Owner-authorized squash merge into `master`: [PR #32](https://github.com/marcosbrandi/Auth-Gateway/pull/32), merge commit `a357ea96de4f7c169f8fbc2b37f5e1f8b4ab0362`.
+- Exact-head CI #332 (run [49691047284](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49691047284)) passed: Markdown relative-link verification, product .NET build/tests, PostgreSQL test containers and Issuer Docker image build.
+- Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
+- This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
+- No NuGet publication, deployment, production migration or RockPedia integration was performed.
