@@ -842,3 +842,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Remaining work is deployment-level acceptance, not basic two-process test implementation: container/network/proxy topology, production shared-volume and key management, operator backup/restore drills and RPO/RTO, explicit concurrent expiry/revocation race coverage, exporters/alerts, resource/network policy and target-environment rollout behavior.
 - The old PR #30 plan's statement that no PostgreSQL/two-process execution had been performed is superseded by the current test implementation and this evidence map. PR #30 remains open and untouched; no PR lifecycle action was taken.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## Container-level BFF validation planned — 2026-12-16
+
+- CI #340 passed for the documentation evidence reconciliation PR #34 (run [49696310412](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49696310412)); PR #34 remains open and unmerged.
+- Repository topology review found the Aspire AppHost currently runs PostgreSQL and Issuer only; the BFF sample Compose file starts PostgreSQL only; no BFF sample Dockerfile exists; and the test worker enforces loopback-only binding.
+- The next layer is container-level acceptance, not reimplementation of PostgreSQL coordination. Plan: [BFF Container-Level Validation Plan](docs/operations/bff-container-validation-plan.md). It calls for two independent non-root worker containers, isolated PostgreSQL, a shared Data Protection volume, a deterministic fake issuer, private networking, restart/crash scenarios, cleanup and CI diagnostics.
+- Keep the existing loopback-only worker unchanged. Do not expose test endpoints publicly, use real provider credentials, or treat the consumer sample's in-memory identity store as production-ready.
+- The plan is documentation only; no container harness has been implemented or executed yet. No NuGet/GHCR publication, deployment, production migration or RockPedia integration was performed.
