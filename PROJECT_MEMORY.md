@@ -952,3 +952,10 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Review clarification for container PR #36: the runner performs the backup only after completing all mutating test scenarios and sends no further write requests to the source workers during capture; the Compose network is internal and the runner is the only test client. However, the harness does **not** implement an explicit distributed writer-quiescence gate and does not test a snapshot under concurrent live writers. Describe its evidence as restore of a paired PostgreSQL/key-ring backup in a sequential quiescent test window, not as proof of online or production coordinated backup. This is distinct from the PostgreSQL integration test in master, which explicitly disposes/quiesces its test writers.
+
+## Local container harness invocation correction — 2026-12-16
+
+- Follow-up commit `cfb4b136f984a9ef44883bd1a8f2c3bdc1a1dbfc` on `test/bff-container-coordinated-backup-restore` fixes the local run instructions in `docs/operations/bff-container-validation-harness.md`.
+- The previous command used `docker compose up --abort-on-container-exit --exit-code-from test-runner`, which conflicts with the intentional `worker-a` FailFast/restart scenario and can cancel the runner when the worker exits.
+- The documented local procedure now mirrors the validated GitHub Actions approach: start Compose detached, wait specifically for the `test-runner` container, inspect and propagate its exit code, print logs, and always clean up containers and volumes with an EXIT trap.
+- This is a documentation-only correction. No product code, production configuration, deployment, publication, migration, or merge was changed or authorized. Exact-head CI for the new commit must complete before treating the PR head as revalidated.
