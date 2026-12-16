@@ -149,3 +149,63 @@ The ADR is **Accepted** (2026-12-12, item 9). It clarifies that:
 - revocation and expiry must win over concurrent refresh commits.
 
 No schema, migration, production key-management provider or implementation is approved by this documentation.
+
+
+## 9. Data Protection key-encryption certificate rollover
+
+The BFF uses `DataProtectionKeyEncryptionCertificate` to encrypt newly generated key-ring entries. `DataProtectionKeyDecryptionCertificates` supplies previous certificates that remain necessary to decrypt older entries during rollover. The current encryption certificate is automatically included in the decryption set.
+
+A safe rollover is an overlap, not an instantaneous replacement:
+
+1. Distribute the new certificate to every replica while retaining the old private certificate.
+2. Configure the new certificate for encryption and both old/new certificates for decryption on every replica.
+3. Verify cross-replica protection/unprotection with the shared key ring.
+4. Keep the old private certificate available until no retained key-ring entry requires it (including any backup/restore retention window).
+5. Only then remove the old certificate from the decryption set and retire its private key according to the consumer's certificate lifecycle policy.
+
+The BFF does not silently re-encrypt every historical key-ring entry during rollover. Removing a required old private key makes tickets protected by those keys unreadable; fail closed and require reauthentication rather than accepting a partially readable key ring. All replicas must use the same BFF client/application name, shared key ring, and overlapping certificate set during the transition.
+
+The PostgreSQL integration worker validates this with independent processes: process A creates a key protected by the old certificate; a later process configured with old+new certificates decrypts the existing payload, creates a new key using the new encryption certificate, and then decrypts payloads protected by both key generations. Every replica must retain the old decryption certificate while any key-ring entry still depends on it; a new-certificate-only replica cannot load a key ring that still contains entries encrypted with the old certificate.
+
+
+## 10. Cross-process refresh single-flight validation
+
+The PostgreSQL integration suite now exercises the BFF token service end to end rather than testing only the lease store. Two independent worker processes share one PostgreSQL database and one Data Protection key ring. A separate fake OIDC issuer exposes discovery/JWKS and a refresh-token endpoint whose response is held while both workers request an access token for the same expired session.
+
+The test verifies that the non-owner cannot redeem the refresh token while the winning process is in flight, exactly one request reaches the fake issuer token endpoint, and both workers can read the committed access token on retry. The fake issuer is a test harness, not a production dependency. Token-response diagnostics log only safe metadata (failure type, HTTP status, content type/length and JSON position); token values, cookies and protected ticket contents are never logged.
+
+## 11. Implemented bounded expired-session cleanup — 2026-12-15
+
+The current BFF store contract now exposes an explicit `DeleteExpiredSessionsAsync(now, batchSize, cancellationToken)` operation. It deletes no more than 500 rows per call and treats a session as expired when either idle or absolute expiry is at/before the supplied cutoff.
+
+The EF adapter:
+- selects a stable ordered candidate batch;
+- repeats every expiry/lease predicate in the DELETE statement so a concurrent renewal or live lease acquisition is re-evaluated before deletion;
+- preserves active refresh leases, dispatched/ambiguous refreshes and incomplete owner-without-expiry lease state;
+- allows cleanup of stale pre-dispatch leases only after their lease expiry;
+- retains revoked sessions until their ordinary expiry, then permits purge;
+- adds indexes on idle and absolute expiry.
+
+The in-memory store implements the same eligibility rules. Cleanup is explicit: the package does not start a hosted worker, timer or scheduler. Consumers own cadence, retention durations, pacing, alerting and database migrations. The [session retention and cleanup runbook](../operations/bff-session-retention.md) documents the operational contract.
+
+PostgreSQL integration coverage validates bounded batches, idle/absolute expiry, stale pre-dispatch cleanup, active lease and ambiguous dispatch preservation, unexpired session preservation and invalid batch-size rejection. It also deterministically blocks the cleanup DELETE on a row lock, commits a concurrent renewal, and proves the DELETE re-evaluates expiry rather than removing the renewed session. This is implementation/test evidence, not a production cleanup SLA or an approved retention duration.
+
+## 12. Readiness and safe observability — 2026-12-15
+
+The core BFF package exposes an opt-in `AddAuthGatewayBffReadinessChecks()` registration. It adds the `authgateway-bff-session-store` health check tagged `ready`; it does not map an HTTP endpoint. Exactly one `IBffSessionStoreHealthProbe` must be registered or the check fails closed. The in-memory implementation reports ready; the EF adapter verifies database connectivity and executes a minimal query against `bff_sessions` without reading ticket payloads.
+
+The health result contains only fixed generic descriptions and does not attach provider exceptions. Consumers own endpoint mapping, exposure policy, liveness separation, probe cadence and schema provisioning. The probe does not validate issuer availability, every optional BFF table, certificate/key-ring health or end-to-end authentication.
+
+The BFF also exposes ActivitySource and Meter names `AuthGateway.Bff`, and counter `authgateway.bff.access_token.requests`. Access-token retrieval activities and metrics contain no tags/labels. Existing refresh warnings remain metadata-only; do not log tokens, cookies, session handles/hashes, identifiers, authorization codes, request/response bodies, protected ticket data or connection details. See [BFF readiness and safe observability](../operations/bff-readiness-observability.md).
+
+The new readiness and diagnostics implementation requires exact-head CI validation; this section documents the intended contract, not production monitoring or an availability SLO.
+
+## 12. Readiness and low-cardinality diagnostics — 2026-12-15
+
+- Added opt-in `AddAuthGatewayBffReadinessChecks()` registration. It requires exactly one session-store health probe and returns generic healthy/unhealthy descriptions without attaching provider exceptions.
+- The in-memory store reports healthy when registered. The EF Core probe verifies database connectivity and executes a bounded query against `bff_sessions`; it reads at most one hash, does not expose it, and treats an empty table as healthy. A missing table/provider failure is unhealthy.
+- No HTTP endpoint is mapped by the package. Consumers own route mapping, access controls, network exposure, timeout and orchestration policy. The sample separates process-only `/health/live` from dependency-aware `/health/ready`, uses a generic response and `Cache-Control: no-store`.
+- Added `AuthGateway.Bff` ActivitySource/Meter, activity `bff.get_access_token`, and counter `authgateway.bff.access_token.requests`. They intentionally carry no tags/attributes or baggage. Consumers own exporters, sampling, retention, dashboards and alerts.
+- Added PostgreSQL readiness integration coverage using a unique schema: empty session table healthy; missing required table unhealthy with no provider exception exposed. The schema is dropped in test cleanup.
+- See [BFF readiness and observability runbook](../operations/bff-health-observability.md).
+- This is not production monitoring certification. Endpoint isolation, telemetry pipeline protection, alert thresholds, and full dependency graph remain consumer responsibilities.

@@ -44,8 +44,11 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.IdleExpiresAt).HasConversion(UtcTicksConverter);
             entity.Property(e => e.AbsoluteExpiresAt).HasConversion(UtcTicksConverter);
             entity.Property(e => e.RefreshLeaseExpiresAt).HasConversion(NullableUtcTicksConverter);
+            entity.Property(e => e.RefreshLeaseDispatchStartedAt).HasConversion(NullableUtcTicksConverter);
             entity.HasIndex(e => e.SessionId);
             entity.HasIndex(e => new { e.Issuer, e.Subject });
+            entity.HasIndex(e => e.IdleExpiresAt);
+            entity.HasIndex(e => e.AbsoluteExpiresAt);
         });
         modelBuilder.Entity<BffLinkTransactionEntity>(entity =>
         {
@@ -55,6 +58,7 @@ public sealed class AuthGatewayBffDbContext(
             entity.Property(e => e.LocalUserId).HasMaxLength(200);
             entity.Property(e => e.SessionId).HasMaxLength(200);
             entity.Property(e => e.ExpiresAt).HasConversion(UtcTicksConverter);
+            entity.HasIndex(e => e.ExpiresAt);
         });
         modelBuilder.Entity<BffLogoutReplayEntity>(entity =>
         {
@@ -86,6 +90,7 @@ public sealed class BffSessionEntity
     public bool Revoked { get; set; }
     public string? RefreshLeaseOwner { get; set; }
     public DateTimeOffset? RefreshLeaseExpiresAt { get; set; }
+    public DateTimeOffset? RefreshLeaseDispatchStartedAt { get; set; }
     public long RefreshFencingToken { get; set; }
 }
 
@@ -120,8 +125,34 @@ public static class AuthGatewayBffEntityFrameworkCoreExtensions
         ArgumentNullException.ThrowIfNull(configure);
         services.AddDbContextFactory<AuthGatewayBffDbContext>(configure);
         services.AddSingleton<IBffSessionStore, EfBffSessionStore>();
+        services.AddSingleton<IBffSessionStoreHealthProbe, EfBffSessionStoreHealthProbe>();
         services.AddSingleton(new AuthGatewayBffExtensions.BffStoreMarker(IsDurable: true));
         return services;
+    }
+}
+
+/// <summary>
+/// Verifies that the consumer database is reachable and the required BFF
+/// session table can be queried. No session payload or identifier is read.
+/// </summary>
+internal sealed class EfBffSessionStoreHealthProbe(
+    IDbContextFactory<AuthGatewayBffDbContext> factory) : IBffSessionStoreHealthProbe
+{
+    public async Task<bool> CheckHealthAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        if (!await db.Database.CanConnectAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        // Execute the query to prove the table is present, but do not
+        // interpret an empty session table as an unhealthy store.
+        _ = await db.Sessions.AsNoTracking()
+            .Select(session => session.HandleHash)
+            .Take(1)
+            .AnyAsync(cancellationToken);
+        return true;
     }
 }
 
@@ -185,6 +216,46 @@ internal sealed class EfBffSessionStore(
         return updated == 1;
     }
 
+    public async Task<int> DeleteExpiredSessionsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Session cleanup batch size must be between 1 and 500.");
+        }
+
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var candidates = await db.Sessions.AsNoTracking()
+            .Where(e =>
+                (e.IdleExpiresAt <= now || e.AbsoluteExpiresAt <= now) &&
+                e.RefreshLeaseDispatchStartedAt == null &&
+                ((e.RefreshLeaseOwner == null && e.RefreshLeaseExpiresAt == null) ||
+                 (e.RefreshLeaseExpiresAt != null && e.RefreshLeaseExpiresAt <= now)))
+            .OrderBy(e => e.IdleExpiresAt)
+            .ThenBy(e => e.AbsoluteExpiresAt)
+            .ThenBy(e => e.HandleHash)
+            .Select(e => e.HandleHash)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        // Repeat every eligibility predicate in the DELETE statement. If a
+        // concurrent request renewed a candidate or acquired a live lease
+        // after selection, the row is re-evaluated and is not deleted.
+        return await db.Sessions
+            .Where(e => candidates.Contains(e.HandleHash) &&
+                (e.IdleExpiresAt <= now || e.AbsoluteExpiresAt <= now) &&
+                e.RefreshLeaseDispatchStartedAt == null &&
+                ((e.RefreshLeaseOwner == null && e.RefreshLeaseExpiresAt == null) ||
+                 (e.RefreshLeaseExpiresAt != null && e.RefreshLeaseExpiresAt <= now)))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
@@ -198,11 +269,33 @@ internal sealed class EfBffSessionStore(
     {
         var now = timeProvider.GetUtcNow();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+
+        // Once dispatch is durably marked, an expired lease is ambiguous:
+        // the issuer may have redeemed the one-time token before the process
+        // crashed. Retire the session instead of transferring that lease.
+        var expiredLease = await db.Sessions
+            .Where(e => e.HandleHash == handleHash && !e.Revoked &&
+                        e.RefreshLeaseDispatchStartedAt != null &&
+                        (e.RefreshLeaseOwner == null || e.RefreshLeaseExpiresAt == null ||
+                         e.RefreshLeaseExpiresAt <= now))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Revoked, true)
+                .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
+                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshFencingToken, e => e.RefreshFencingToken + 1),
+                cancellationToken);
+        if (expiredLease == 1)
+        {
+            return null;
+        }
+
         var updated = await db.Sessions
             .Where(e => e.HandleHash == handleHash && !e.Revoked &&
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
-                        (e.RefreshLeaseOwner == null || e.RefreshLeaseOwner == owner ||
-                         e.RefreshLeaseExpiresAt == null || e.RefreshLeaseExpiresAt <= now))
+                        e.RefreshLeaseDispatchStartedAt == null &&
+                        (e.RefreshLeaseOwner == null || e.RefreshLeaseExpiresAt == null ||
+                         e.RefreshLeaseExpiresAt <= now))
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.RefreshLeaseOwner, owner)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, expiresAt)
@@ -219,6 +312,25 @@ internal sealed class EfBffSessionStore(
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<bool> MarkRefreshDispatchStartedAsync(
+        string handleHash, string owner, long fencingToken,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var updated = await db.Sessions
+            .Where(e => e.HandleHash == handleHash && !e.Revoked &&
+                        e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
+                        e.RefreshLeaseOwner == owner &&
+                        e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseExpiresAt > now &&
+                        e.RefreshLeaseDispatchStartedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, now),
+                cancellationToken);
+        return updated == 1;
+    }
+
     public async Task<bool> CommitRefreshAsync(
         string handleHash, string owner, long fencingToken, byte[] protectedPayload,
         CancellationToken cancellationToken)
@@ -230,11 +342,13 @@ internal sealed class EfBffSessionStore(
                         e.IdleExpiresAt > now && e.AbsoluteExpiresAt > now &&
                         e.RefreshLeaseOwner == owner &&
                         e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseDispatchStartedAt != null &&
                         e.RefreshLeaseExpiresAt > now)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.ProtectedPayload, protectedPayload)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
-                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null),
+                .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, (DateTimeOffset?)null),
                 cancellationToken);
         return updated == 1;
     }
@@ -246,11 +360,52 @@ internal sealed class EfBffSessionStore(
         await db.Sessions
             .Where(e => e.HandleHash == handleHash &&
                         e.RefreshLeaseOwner == owner &&
-                        e.RefreshFencingToken == fencingToken)
+                        e.RefreshFencingToken == fencingToken &&
+                        e.RefreshLeaseDispatchStartedAt == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null),
                 cancellationToken);
+    }
+
+    public async Task<BffExpiredAuxiliaryCleanupResult> DeleteExpiredAuxiliaryRecordsAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        if (batchSize is < 1 or > 500)
+        {
+            throw new ArgumentOutOfRangeException(nameof(batchSize),
+                "Auxiliary cleanup batch size must be between 1 and 500.");
+        }
+
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+
+        var expiredLinkHashes = await db.LinkTransactions.AsNoTracking()
+            .Where(e => e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .ThenBy(e => e.TokenHash)
+            .Select(e => e.TokenHash)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        var linksDeleted = expiredLinkHashes.Count == 0
+            ? 0
+            : await db.LinkTransactions
+                .Where(e => expiredLinkHashes.Contains(e.TokenHash) && e.ExpiresAt <= now)
+                .ExecuteDeleteAsync(cancellationToken);
+
+        var expiredReplayKeys = await db.LogoutReplays.AsNoTracking()
+            .Where(e => e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .ThenBy(e => e.ReplayKey)
+            .Select(e => e.ReplayKey)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        var replaysDeleted = expiredReplayKeys.Count == 0
+            ? 0
+            : await db.LogoutReplays
+                .Where(e => expiredReplayKeys.Contains(e.ReplayKey) && e.ExpiresAt <= now)
+                .ExecuteDeleteAsync(cancellationToken);
+
+        return new BffExpiredAuxiliaryCleanupResult(linksDeleted, replaysDeleted);
     }
 
     public async Task StoreLinkTransactionAsync(
@@ -270,16 +425,28 @@ internal sealed class EfBffSessionStore(
     public async Task<BffLinkTransactionRecord?> ConsumeLinkTransactionAsync(
         string tokenHash, CancellationToken cancellationToken)
     {
+        var readAt = timeProvider.GetUtcNow();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var entity = await db.LinkTransactions.AsNoTracking()
-            .SingleOrDefaultAsync(e => e.TokenHash == tokenHash, cancellationToken);
+            .SingleOrDefaultAsync(
+                e => e.TokenHash == tokenHash && e.ExpiresAt > readAt,
+                cancellationToken);
         if (entity is null)
         {
+            // Opportunistically remove only this expired key. Bulk retention
+            // remains the separate bounded maintenance operation.
+            var cleanupAt = timeProvider.GetUtcNow();
+            await db.LinkTransactions
+                .Where(e => e.TokenHash == tokenHash && e.ExpiresAt <= cleanupAt)
+                .ExecuteDeleteAsync(cancellationToken);
             return null;
         }
 
+        // Use a fresh timestamp in the atomic DELETE so a transaction that
+        // expires after the initial read cannot still be consumed.
+        var consumeAt = timeProvider.GetUtcNow();
         var deleted = await db.LinkTransactions
-            .Where(e => e.TokenHash == tokenHash)
+            .Where(e => e.TokenHash == tokenHash && e.ExpiresAt > consumeAt)
             .ExecuteDeleteAsync(cancellationToken);
         return deleted == 1
             ? new BffLinkTransactionRecord
@@ -306,7 +473,10 @@ internal sealed class EfBffSessionStore(
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.LogoutReplays.Where(e => e.ExpiresAt <= now)
+        // Only remove a previous expired row for this exact replay key. Bulk
+        // retention cleanup is a separate bounded maintenance operation.
+        await db.LogoutReplays
+            .Where(e => e.ReplayKey == replayKey && e.ExpiresAt <= now)
             .ExecuteDeleteAsync(cancellationToken);
         db.LogoutReplays.Add(new BffLogoutReplayEntity
         {
@@ -328,6 +498,7 @@ internal sealed class EfBffSessionStore(
                 .SetProperty(e => e.Revoked, true)
                 .SetProperty(e => e.RefreshLeaseOwner, (string?)null)
                 .SetProperty(e => e.RefreshLeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.RefreshLeaseDispatchStartedAt, (DateTimeOffset?)null)
                 .SetProperty(e => e.RefreshFencingToken, e => e.RefreshFencingToken + 1),
                 cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -368,6 +539,7 @@ internal sealed class EfBffSessionStore(
         Revoked = record.Revoked,
         RefreshLeaseOwner = record.RefreshLeaseOwner,
         RefreshLeaseExpiresAt = record.RefreshLeaseExpiresAt,
+        RefreshLeaseDispatchStartedAt = record.RefreshLeaseDispatchStartedAt,
         RefreshFencingToken = record.RefreshFencingToken
     };
 
@@ -387,6 +559,7 @@ internal sealed class EfBffSessionStore(
         Revoked = entity.Revoked,
         RefreshLeaseOwner = entity.RefreshLeaseOwner,
         RefreshLeaseExpiresAt = entity.RefreshLeaseExpiresAt,
+        RefreshLeaseDispatchStartedAt = entity.RefreshLeaseDispatchStartedAt,
         RefreshFencingToken = entity.RefreshFencingToken
     };
 }

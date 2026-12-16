@@ -178,7 +178,7 @@ The first implementation should distinguish:
 
 A database row version or conditional update can protect ticket updates, but `ITicketStore.RetrieveAsync` followed by a separate token refresh is not atomic by itself. The refresh coordinator needs a transaction/lease/compare-and-swap strategy and explicit recovery behavior.
 
-Stored ticket/token payloads must be protected at rest. ASP.NET Core Data Protection keys must persist across restarts and replicas; the key ring itself must be access-controlled and protected. Database encryption alone does not protect against an application principal that can read both the database and decryption keys.
+Stored ticket/token payloads must be protected at rest. ASP.NET Core Data Protection keys must persist across restarts and replicas; the key ring itself must be access-controlled and protected. Database encryption alone does not protect against an application principal that can read both the database and decryption keys. The current Data Protection encryption certificate protects newly generated keys; previous private certificates may be supplied through the decryption-certificate collection during rollover. The current encryption certificate is automatically included for decryption. Every replica must retain old private certificates while retained key-ring entries still depend on them.
 
 The durable adapter must:
 - Persist consumer/client ownership on every session record.
@@ -341,3 +341,16 @@ Principles 10A–10F are decided (section 0) and the hook signatures are frozen 
 - Whether BFF serves Blazor WASM assets or sits behind a same-origin reverse proxy.
 
 No package implementation, database schema, migration, non-hook public API freeze or NuGet publication is authorized by this record.
+
+## Back-Channel Logout endpoint convention
+
+`MapAuthGatewayBffEndpoints(Action<RouteHandlerBuilder>? configureBackchannelLogout = null)` accepts an optional host convention callback. It is applied only to the anonymous `{RoutePrefix}/backchannel-logout` endpoint. Consumers can use it to attach host-specific metadata such as ASP.NET Core rate limiting; the package deliberately does not impose a universal rate-limit policy.
+
+Example:
+
+```csharp
+app.MapAuthGatewayBffEndpoints(endpoint =>
+    endpoint.RequireRateLimiting("bff-backchannel-logout"));
+```
+
+The consumer must register the named policy and middleware, configure trusted forwarded headers when deployed behind a proxy, and tune limits/network ACLs for the issuer's delivery behavior. The callback does not change the endpoint's anonymous protocol status or its JWT validation requirements.

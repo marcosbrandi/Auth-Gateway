@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -75,9 +76,29 @@ public static class AuthGatewayBffExtensions
     public static IServiceCollection AddAuthGatewayBffInMemoryStore(
         this IServiceCollection services)
     {
-        services.AddSingleton<IBffSessionStore, InMemoryBffSessionStore>();
+        services.AddSingleton<InMemoryBffSessionStore>();
+        services.AddSingleton<IBffSessionStore>(provider =>
+            provider.GetRequiredService<InMemoryBffSessionStore>());
+        services.AddSingleton<IBffSessionStoreHealthProbe>(provider =>
+            provider.GetRequiredService<InMemoryBffSessionStore>());
         services.AddSingleton(new BffStoreMarker(IsDurable: false));
         return services;
+    }
+
+    internal static HttpMessageHandler CreateBackchannelHandler(HttpMessageHandler? configuredHandler)
+    {
+        var handler = configuredHandler ?? new HttpClientHandler();
+        switch (handler)
+        {
+            case HttpClientHandler httpClientHandler:
+                httpClientHandler.AllowAutoRedirect = false;
+                break;
+            case SocketsHttpHandler socketsHttpHandler:
+                socketsHttpHandler.AllowAutoRedirect = false;
+                break;
+        }
+
+        return handler;
     }
 
     internal sealed record BffStoreMarker(bool IsDurable);
@@ -120,6 +141,17 @@ public static class AuthGatewayBffExtensions
         {
             dataProtection.ProtectKeysWithCertificate(
                 options.DataProtectionKeyEncryptionCertificate);
+        }
+
+        var decryptionCertificates = options.DataProtectionKeyDecryptionCertificates
+            .Append(options.DataProtectionKeyEncryptionCertificate)
+            .Where(certificate => certificate is not null)
+            .Cast<X509Certificate2>()
+            .DistinctBy(certificate => certificate.Thumbprint, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (decryptionCertificates.Length > 0)
+        {
+            dataProtection.UnprotectKeysWithAnyCertificate(decryptionCertificates);
         }
 
         services.AddAntiforgery(antiforgery =>
@@ -185,12 +217,13 @@ public static class AuthGatewayBffExtensions
                     NameClaimType = "name",
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
-                if (options.BackchannelHttpHandler is not null)
-                {
-                    oidc.BackchannelHttpHandler = options.BackchannelHttpHandler;
-                    oidc.Backchannel = new HttpClient(
-                        options.BackchannelHttpHandler, disposeHandler: false);
-                }
+                // A refresh request carries both a one-time refresh token and
+                // the confidential-client secret. Never let the default HTTP
+                // handler forward that POST body through an automatic redirect.
+                var backchannelHandler = CreateBackchannelHandler(options.BackchannelHttpHandler);
+                oidc.BackchannelHttpHandler = backchannelHandler;
+                oidc.Backchannel = new HttpClient(
+                    backchannelHandler, disposeHandler: false);
 
                 oidc.CorrelationCookie.HttpOnly = true;
                 oidc.CorrelationCookie.SameSite = SameSiteMode.Lax;
@@ -309,7 +342,8 @@ public static class AuthGatewayBffExtensions
     /// under the configured route prefix (principle 10B).
     /// </summary>
     public static IEndpointRouteBuilder MapAuthGatewayBffEndpoints(
-        this IEndpointRouteBuilder endpoints)
+        this IEndpointRouteBuilder endpoints,
+        Action<RouteHandlerBuilder>? configureBackchannelLogout = null)
     {
         var options = endpoints.ServiceProvider.GetRequiredService<AuthGatewayBffOptions>();
         var prefix = options.RoutePrefix.TrimEnd('/');
@@ -439,8 +473,10 @@ public static class AuthGatewayBffExtensions
         endpoints.MapGet($"{prefix}/link/result", (string? outcome) =>
             Results.Json(new { outcome = outcome ?? "unknown" })).RequireAuthorization();
 
-        endpoints.MapPost($"{prefix}/backchannel-logout", BackchannelLogout.HandleAsync)
+        var backchannelLogout = endpoints
+            .MapPost($"{prefix}/backchannel-logout", BackchannelLogout.HandleAsync)
             .AllowAnonymous();
+        configureBackchannelLogout?.Invoke(backchannelLogout);
 
         return endpoints;
     }

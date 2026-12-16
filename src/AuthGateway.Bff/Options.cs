@@ -53,6 +53,16 @@ public sealed class AuthGatewayBffOptions
     /// </summary>
     public X509Certificate2? DataProtectionKeyEncryptionCertificate { get; set; }
 
+    /// <summary>
+    /// Previous/current certificates retained for decrypting existing Data
+    /// Protection keys during certificate rollover. The encryption
+    /// certificate is automatically included; new keys are protected with
+    /// DataProtectionKeyEncryptionCertificate. Every certificate here must
+    /// include its private key and remain available until all keys encrypted
+    /// with it have expired or been re-protected.
+    /// </summary>
+    public IList<X509Certificate2> DataProtectionKeyDecryptionCertificates { get; set; } = [];
+
     /// <summary>Route prefix for the BFF endpoints.</summary>
     public string RoutePrefix { get; set; } = "/bff";
 
@@ -60,13 +70,18 @@ public sealed class AuthGatewayBffOptions
     /// Optional backchannel transport (discovery, JWKS, token endpoint).
     /// Intended for tests and custom server-side transport; protocol
     /// validation (issuer, audience, signature, PKCE, nonce) is unchanged.
+    /// A custom handler must not automatically follow redirects: token
+    /// endpoint requests contain the refresh token and confidential secret.
     /// </summary>
     public HttpMessageHandler? BackchannelHttpHandler { get; set; }
 
     internal void Validate(bool isDevelopment)
     {
         if (!Uri.TryCreate(Authority, UriKind.Absolute, out var authority) ||
-            (authority.Scheme != Uri.UriSchemeHttps && !isDevelopment))
+            (authority.Scheme != Uri.UriSchemeHttps && !isDevelopment) ||
+            !string.IsNullOrEmpty(authority.UserInfo) ||
+            !string.IsNullOrEmpty(authority.Query) ||
+            !string.IsNullOrEmpty(authority.Fragment))
         {
             throw new InvalidOperationException(
                 "AuthGatewayBffOptions.Authority must be an absolute HTTPS URI outside Development.");
@@ -120,6 +135,13 @@ public sealed class AuthGatewayBffOptions
         {
             throw new InvalidOperationException(
                 "AuthGatewayBffOptions.DataProtectionKeyEncryptionCertificate with a private key is required outside Development.");
+        }
+
+        if (DataProtectionKeyDecryptionCertificates.Any(
+                certificate => certificate is null || !certificate.HasPrivateKey))
+        {
+            throw new InvalidOperationException(
+                "Every AuthGatewayBffOptions.DataProtectionKeyDecryptionCertificates entry must include a private key.");
         }
 
         if (CookieName.StartsWith("__Host-", StringComparison.Ordinal) && isDevelopment &&

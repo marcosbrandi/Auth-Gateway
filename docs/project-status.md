@@ -281,6 +281,356 @@ CI #116 (`49451808274`) compiled successfully; all 50 issuer tests and 20/22 BFF
 - All validation jobs passed: Markdown-link validation, Release build, 22/22 BFF tests, 50/50 issuer tests, and issuer Docker image build.
 - The validated follow-up covers durable ticket reload after refresh-lease acquisition, refreshed ID Token subject and authorized-party checks, local-first RP-Initiated Logout with an explicit local-only endpoint, and mandatory production Data Protection key encryption certificate.
 - Logout is local-first. When the user completes the OP confirmation, the issuer revokes the matching client/OP-session refresh family. If OP confirmation is unavailable or incomplete, only local session revocation is guaranteed.
-- CI success is not production acceptance. PostgreSQL/two-process concurrency and crash-boundary validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. SQLite sample tests do not validate an arbitrary consumer's production database provider.
+- CI success is not production acceptance. Remaining crash-boundary and issuer refresh single-flight validation, production key/certificate rotation and recovery, operational retention/cleanup/monitoring, and issuer-side durable Back-Channel Logout delivery remain open. The sample and BFF EF persistence tests now use PostgreSQL/Npgsql; the reusable EF adapter remains provider-agnostic.
 - The subsequent memory-only commit `4a5d1816c551887fa068730b9b784c3b07e09781` records this exact-head evidence in `PROJECT_MEMORY.md`; this status update follows on the same branch. PR #27 remains open with an older competing memory snapshot and must be reconciled before either documentation branch is merged.
 - No merge, package publication, deployment or RockPedia adoption is included.
+
+## BFF PostgreSQL integration and provider alignment — 2026-12-15
+
+PR #32 adds a PostgreSQL-backed integration suite and a test-only worker executable. PostgreSQL 17/Npgsql validates the real EF session store across independent service providers and two OS processes, including lease arbitration, refresh commit, restart durability and logout revocation.
+
+SQLite has been removed from the compiled BFF sample and the EF persistence tests. Both now use Npgsql/PostgreSQL. Npgsql is confined to sample/test projects; the reusable EF adapter remains provider-agnostic. The sample includes a Docker Compose PostgreSQL 17 service and Development-only connection settings. Production consumers own database configuration and schema migrations; automatic schema creation is Development-only.
+
+**Exact-head validation:** CI #185 (run `49599294324`) passed on `d35ef3b1645709fc797b06cd9fad82f53d91be63`: locked restore, Release build, PostgreSQL integration tests 4/4 (including cross-process Data Protection certificate rollover and end-to-end BFF refresh single-flight through two worker processes and a fake OIDC issuer), BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+PR #32 remains open and unmerged. No package publication, deployment or RockPedia adoption is included.
+
+**Remaining gates:** additional crash/fencing boundaries beyond process restart and normal refresh; key-ring backup/restore; session retention/cleanup; monitoring and readiness; production security review.
+
+**Latest exact-head CI:** #172 (run `49596515464`) passed on `0f5a56f94ce67238ba024b43ee895688c4fe2486`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. PostgreSQL coverage now includes two independent OS processes, process restart/session durability, refresh lease arbitration, logout revocation, and Data Protection shared key-ring/certificate rollover. SQLite references have been removed from executable sample/test code and lock files.
+
+**Current exact-head CI:** #175 (run `49597114419`) passed on `af1013d636ff74c4d2bef09ac3436127539ba68b`: locked restore, Release build, PostgreSQL integration tests 3/3, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build. This run validates the documentation/memory synchronization as well as the executable changes.
+
+## BFF refresh dispatch crash-safety — 2026-12-15
+
+The durable session record now carries a dispatch marker written before the BFF sends a one-time refresh token to the issuer. A live commit requires the matching owner/fencing token and marker. An expired lease without a dispatch marker can be transferred safely; an expired lease with a marker is ambiguous and retires the session instead of replaying the previous refresh token. A dispatched lease cannot be released as though no request had been sent.
+
+The PostgreSQL suite includes a real process-kill boundary: the issuer holds a refresh request, the test verifies the marker was persisted, kills the BFF process, expires the lease, then confirms the surviving process does not redeem the old token again and the ambiguous session is retired.
+
+**Exact-head CI:** #205 (run `49602051701`) passed on `fe8c7e671fbffeb7d99bfbbfb8c29b6c77945e30`: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+PR #32 remains open and unmerged. No production schema migration, package publication, deployment or RockPedia adoption is included. The dispatch-marker column must be included in a consumer-owned migration before any future production use.
+
+Remaining production gates include coordinated database + key-ring backup/restore (the current backup test covers the key ring only), session retention/cleanup, monitoring/readiness, broader security review and any remaining crash boundaries.
+
+**Latest exact-head CI:** #206 (run `49602625960`) passed on `f738e27479ad12f7470bfacbd328ea39942c82c3`: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+
+## BFF PostgreSQL integration — exact-head reconciliation — 2026-12-15
+
+PR #32 remains open and unmerged on `test/bff-postgresql-integration-2026-12-15` at exact head `be38bee8530d0140f1560140c6d401413876755e`. Exact-head CI #207 (run `49603084898`) passed: locked restore, Release build, PostgreSQL integration tests 8/8, BFF tests 22/22, issuer tests 50/50 and issuer Docker image build.
+
+The two-process end-to-end refresh single-flight test now passes against a fake OIDC issuer: exactly one BFF process redeems the shared one-time refresh token and both processes can read the committed replacement access token. The earlier test-harness JSON response parsing failure is resolved; production validation was not weakened.
+
+SQLite has been removed from the compiled BFF sample and BFF EF tests, including executable source and lock files. They use Npgsql/PostgreSQL; the sample includes PostgreSQL 17 Docker Compose and Development-only connection settings. Npgsql remains confined to sample/test projects, and the reusable EF adapter remains provider-agnostic.
+
+The PostgreSQL suite additionally covers process restart, lease arbitration/fencing, dispatch-marker crash safety, logout revocation, shared Data Protection key-ring behavior, certificate rollover, key-ring backup/restore and fail-closed behavior after key loss. The dispatch-marker property requires a consumer-owned schema migration before production use; none is included here.
+
+**Remaining production gates:** coordinated database + key-ring backup/restore, session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. PR #32 is not merged; no NuGet publication, deployment or RockPedia adoption is included.
+
+
+## PostgreSQL provider-test reconciliation — 2026-12-15
+
+The five PostgreSQL provider-focused tests originally isolated in PR #31 have been ported into PR #32's dedicated `AuthGateway.Bff.PostgreSql.Tests` project. They add explicit coverage for timestamp/nullable-field persistence, exclusive lease and stale fencing rejection, expired/revoked renewal rejection, idempotent client/session-scoped Back-Channel Logout, and one-time account-link transaction consumption.
+
+The refresh test follows the current dispatch-marker protocol by persisting the marker before a successful commit. PR #32 now contains 13 PostgreSQL integration test methods. The reconciliation commit is `c19569b5d029f306a49a83f0d53c564bf9494849`; exact-head CI is pending, so the prior 8/8 PostgreSQL result does not validate these additions.
+
+PR #31 remains open and unmerged pending the exact-head validation and a separate PR-lifecycle decision. No PR was merged or closed. No production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+
+## Coordinated PostgreSQL + Data Protection recovery — 2026-12-15
+
+PR #32 adds an integration test that captures a PostgreSQL custom-format dump and the complete Data Protection key ring while its writers are quiesced, restores both into a clean recovery point and proves that a persisted BFF session ticket is decryptable. It also checks that restoring the database without the matching key ring fails closed with a cryptographic error. The test uses its own uniquely named disposable database and ephemeral test certificate; it does not drop the CI-provided database.
+
+Added [BFF backup and restore runbook](operations/bff-backup-restore.md). It requires all BFF writers to be stopped during capture, treats the database and key ring as one recovery unit, and documents the separate private-certificate-key dependency. No online distributed snapshot coordinator is implemented.
+
+The first test commit's CI #212 failed to compile due to a PostgreSQL identifier-quoting API mismatch. The correction is commit `b6af392328f9109099b73e850de3b30956377f07`; CI #213 (run `49642723243`) was still running when this status was written. The documentation and memory updates have not yet been validated on their final combined head.
+
+PR #32 remains open and unmerged. Coordinated operational quiescence, certificate-key recovery, restore drills, retention, monitoring/readiness and broader security review remain production gates.
+
+
+## Coordinated PostgreSQL and Data Protection recovery test — 2026-12-15
+
+PR #32 now includes a test that creates its own uniquely named PostgreSQL database and matching Data Protection key ring, backs up both after quiescing writers, simulates loss, restores both artifacts, verifies the session row and ticket decryption, and confirms that a database-only restore without the matching key ring fails closed. The test uses PostgreSQL 17 tooling in Docker and never drops the CI-provided test database.
+
+The PostgreSQL integration project now has 14 test methods: 13 provider/process/session tests (including the five reconciled from PR #31) plus the coordinated database/key-ring restore test.
+
+**CI correction:** exact-head CI #212 (run 49642394786) failed during compilation because the initial test called NpgsqlCommandBuilder.QuoteIdentifier as a static method. No tests ran in that attempt. The test was corrected and isolated in commit b6af392328f9109099b73e850de3b30956377f07. Exact-head CI #213 (run 49642723243) is in progress; no success claim until completion.
+
+This test establishes automated recovery-path coverage, not a production restore drill/runbook. Remaining gates include session retention/cleanup, monitoring/readiness, remaining deterministic crash/fencing boundaries and broader production security review. PR #32 remains open/unmerged; PR #31 remains open but its test scope is superseded by the consolidated suite. No package publication, deployment, production migration or RockPedia adoption is included.
+
+
+## Coordinated recovery test — latest CI handoff — 2026-12-15
+
+CI #213 (run 49642723243) was cancelled as the branch advanced. CI #216 (run 49642916803) failed at compile time because the installed MSTest Assert API did not expose ThrowsException; the PostgreSQL test suite did not execute. The missing-key-ring check was changed to an explicit CryptographicException try/catch and Assert.IsTrue in commit 1b827b177f7ba9b2bc1d961b3d12990043d760dd.
+
+Exact-head CI #217 (run 49643152894) is running against that fix. Do not claim the consolidated 14-test PostgreSQL suite or coordinated recovery test is validated until it completes successfully. PR #32 remains open/unmerged; PR #31 remains open and superseded in implementation scope. No merge, close, package publication, deployment or RockPedia adoption.
+
+
+## Coordinated BFF database + Data Protection recovery — exact-head validation — 2026-12-15
+
+PR #32 now includes an end-to-end PostgreSQL recovery test that captures a custom-format database dump and the complete Data Protection key ring after disposing/quiescing its writers, restores both, and verifies a persisted BFF session ticket remains decryptable. It also verifies that a database-only restore without the matching key ring fails closed. The test uses a uniquely named disposable database and an ephemeral certificate; it never drops the CI-provided test database.
+
+A test failure caused by a stale pooled Npgsql connection after database recreation was corrected by clearing Npgsql pools before database replacement and cleanup.
+
+**Exact-head CI #219 (run `49643657166`) passed on `b87b03917285e5d3eff8b425f272e1cd57839b4d`:** locked restore, Release build, PostgreSQL integration tests **14/14**, BFF tests **22/22**, issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
+
+The [BFF backup and restore runbook](operations/bff-backup-restore.md) requires all BFF writers to be quiesced during capture, treats PostgreSQL and the key ring as one recovery unit, and documents checksum validation plus the separate private-certificate-key dependency. This is an offline operational baseline; no distributed online snapshot coordinator is implemented.
+
+PR #32 remains open and unmerged. Retention/cleanup, monitoring/readiness, restore drills/recovery objectives and broader security review remain production gates. No production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+## BFF bounded expired-session cleanup — implementation pending exact-head CI (2026-12-15)
+
+PR #32 now includes an explicit bounded cleanup operation on `IBffSessionStore`, implemented by the in-memory and EF Core stores. Each invocation deletes at most 500 eligible sessions. Eligibility is idle expiry OR absolute expiry at/before the supplied cutoff. The EF implementation rechecks eligibility in the DELETE statement after selecting an ordered candidate batch.
+
+Live refresh leases, ambiguous dispatched refreshes and incomplete lease state are preserved. Expired pre-dispatch leases can be removed after lease expiry. Revoked sessions remain until their normal expiry. EF indexes were added for both expiry columns; consumers own schema/index migrations.
+
+Added PostgreSQL integration coverage for batch limits, idle/absolute expiry, lease/dispatch preservation, active sessions, revoked-session expiry and invalid batch sizes. Added [BFF session retention and cleanup runbook](operations/bff-session-retention.md). Cleanup is caller-driven: the package does not add a hosted worker or scheduler. Consumers own cadence, retention duration, pacing, monitoring and alerting.
+
+CI #220 (run `49644105887`) passed on the previous exact PR #32 head `fa8092ce53a58e0a9d5d3a9785b48acee36fda13`; it does not validate the cleanup commits. Exact-head CI for the current branch is pending. PR #32 remains open/unmerged; no production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+The first exact-head run #227 (run `49645938432`) failed at compilation because the selected MSTest package does not expose `Assert.ThrowsExceptionAsync`. Both assertions were changed to `Assert.ThrowsExactlyAsync` in commit `8b31522eb45ff46b5c16471aab47f30339007a2e`. Awaiting CI on that corrected head; no successful validation claim is made yet.
+
+**Exact-head validation:** CI #229 (run `49646224008`) passed on `1f8ac421d3d158ed966684978efbf34ffc60bcbb`: locked restore, Release solution build, PostgreSQL integration tests **16/16**, BFF tests **22/22**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build. The initial cleanup CI #227 failed only because the chosen MSTest async exception assertion was unavailable; the test was corrected to the supported API and this exact-head run passed.
+
+## BFF readiness and safe observability — implementation pending exact-head CI (2026-12-15)
+
+PR #32 now includes an opt-in readiness check registration, `AddAuthGatewayBffReadinessChecks()`, tagged `ready`. The EF probe verifies database connectivity and queryability of `bff_sessions` without reading ticket payloads; missing/ambiguous probes and provider errors fail closed with fixed generic descriptions and no attached exception. The in-memory probe supports Development/test.
+
+Added ActivitySource/Meter names `AuthGateway.Bff` and counter `authgateway.bff.access_token.requests`, without high-cardinality tags. Added unit tests for health result behavior and exception redaction, plus PostgreSQL tests for reachable and unavailable database cases. Added [BFF readiness and safe observability runbook](operations/bff-readiness-observability.md) and updated the durable-store architecture document.
+
+The health check does not map an endpoint. Consumers own endpoint exposure, liveness separation, telemetry exporters, retention, dashboards and alert thresholds. This is not an availability SLO or production-readiness approval. Exact-head CI for the readiness implementation is pending; prior CI #229 validated cleanup only, and CI #230 validated a documentation-only follow-up.
+
+PR #32 remains open and unmerged. No production migration, NuGet publication, deployment or RockPedia adoption is included.
+
+### Readiness test CI corrections and exact-head validation
+
+CI #240 (run `49647738180`) built successfully but five readiness tests failed because isolated test hosts omitted logging registration. Added `AddLogging()` to those hosts.
+
+CI #242 (run `49648123441`) passed BFF **25/25** and Issuer **50/50**, but one PostgreSQL readiness test raced on the shared CI database during `EnsureCreatedAsync`. The test now creates a uniquely named disposable PostgreSQL database and drops only that generated database; the unavailable-endpoint test uses a unique database name.
+
+**Exact-head CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`:** locked restore, Release solution build, BFF tests **25/25**, PostgreSQL integration tests **18/18**, Issuer tests **50/50**, Markdown-link validation and issuer Docker image build.
+
+The readiness/diagnostics implementation is validated on this exact SHA. Consumers still own endpoint mapping/security, liveness separation, telemetry exporters/retention/alerts and cleanup scheduling/retention policy. This does not constitute a production-readiness approval or availability SLO.
+
+### Exact-head readiness and cleanup concurrency validation
+
+CI #245 (run `49648643540`) passed on `05424aca1c1718ad2e8b2598f42d3d47c0fcd561`: BFF 25/25, PostgreSQL 18/18, Issuer 50/50, Release build and issuer Docker image. CI #249 (run `49649680174`) passed on `9f4430db3fee65aba1ebe90e46b174a962ccf322`: BFF 25/25, PostgreSQL **19/19**, Issuer 50/50, Release build and issuer Docker image. The latter adds a deterministic cleanup-vs-renewal race test: candidate selection completes, DELETE waits on a row lock, a concurrent renewal commits, and the DELETE correctly preserves the renewed session after re-evaluating eligibility. The readiness probe is also validated for empty-but-valid session tables, connected PostgreSQL and unavailable PostgreSQL with generic output.
+
+### Pre-dispatch crash/fencing boundary — exact-head validation
+
+CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`: BFF **25/25**, PostgreSQL **20/20**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image. Added deterministic coverage for the crash window after lease acquisition but before dispatch marker: expired pre-dispatch lease can be taken over with a higher fencing token, while the stale owner cannot mark dispatch, commit or release the replacement lease. The replacement owner commits successfully.
+
+### Pre-dispatch crash takeover — exact-head validation
+
+Added PostgreSQL coverage for the safe pre-dispatch crash boundary. A worker acquires a lease and crashes before setting the durable dispatch marker; after lease expiry, another store takes over with a newer fencing token. The test verifies the stale owner cannot mark dispatch, commit, or release the new lease, while the new owner can complete the refresh commit.
+
+**Exact-head CI #252 (run `49650226331`) passed on `7ba00ad200ec0971862b01e4e975b0252d6f7554`:** Release build, BFF **25/25**, PostgreSQL **20/20**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Together with the dispatched-crash test, the suite now covers safe takeover before dispatch and fail-closed retirement after dispatch. This is not exhaustive crash-state proof; remaining deterministic crash/fencing cases and broad security review remain open.
+
+### Issuer-success / commit-crash test correction
+
+CI #258 (run `49650952391`) passed build, BFF 25/25, Issuer 50/50 and 20/21 PostgreSQL tests. The new crash test observed the refresh commit waiting on a row lock and killed the BFF, but PostgreSQL could still complete the blocked statement after detecting the client disconnect; the replacement process consequently saw the committed ticket. The test now captures and explicitly terminates the blocked PostgreSQL backend while the lock is held, then verifies the dispatch marker survives before retry. This removes reliance on TCP disconnect timing. Exact-head CI is pending; #258 is not a successful validation.
+
+### Issuer-success / database-commit crash boundary — exact-head validation
+
+CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`: BFF **25/25**, PostgreSQL **21/21**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image. The new deterministic test holds the session row lock while the fake issuer returns a successful replacement refresh token, waits for the BFF commit UPDATE to block, kills the BFF and terminates the blocked PostgreSQL backend before releasing the lock. It verifies the dispatch marker survives and the replacement process retires the session without replaying the old refresh token. CI #258 was a failed earlier draft; #261 validates the corrected test.
+
+### Issuer success followed by BFF crash before durable commit — exact-head validation
+
+Added a deterministic PostgreSQL multi-process test for the gap after the issuer returns a rotated token but before the BFF durably commits its protected ticket. The test holds a row lock so the BFF commit statement is observably blocked, kills the BFF process, and explicitly terminates the blocked PostgreSQL backend before releasing the row lock. A plain process kill is insufficiently deterministic because PostgreSQL can complete a blocked statement after client disconnect.
+
+The test verifies the durable dispatch marker/lease remain, the old ticket payload is unchanged, another process does not redeem the refresh token again, and the ambiguous session is retired.
+
+**Exact-head CI #261 (run `49651593631`) passed on `4d22dec7628050a1123f97b4d171ce2e573939e6`:** Release build, BFF **25/25**, PostgreSQL **21/21**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. CI #258 was a failed initial attempt (20/21 PostgreSQL) and is not success evidence.
+
+### BFF security hardening — exact-head validation
+
+Added refresh-token endpoint origin validation against the configured issuer's scheme/host/port; rejected endpoint user-info and fragments. Refresh now reuses the OIDC backchannel, applies a 10-second timeout, reads headers first and caps the token response at 64 KiB with bounded streaming. Issuer authority configuration rejects user-info/query/fragment components.
+
+Back-channel logout now caps request/token size, requires exactly one logout_token form value and maps malformed form/JWT input to a generic 400 response. Added tests for cross-origin endpoint rejection, ambiguous authority values, oversized/duplicate/malformed logout input.
+
+**Exact-head CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`:** Release build, BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Security follow-up remains: inspect/disable cross-origin HTTP redirects on the OIDC backchannel before any refresh token can be forwarded; complete broad endpoint/configuration review. This is not a security certification.
+
+## Partial BFF static security review — 2026-12-15
+
+Added [BFF Security Review](security/bff-security-review-2026-12-15.md). This is a partial static review, not a penetration test or production approval.
+
+Implemented: same-origin OIDC token endpoint validation; reuse of the managed OIDC Backchannel; 10-second refresh deadline and 64 KiB bounded response body; issuer Authority rejects user-info/query/fragment; Back-Channel Logout rejects request bodies above 32 KiB, token values above 16 KiB and duplicate token fields, and maps malformed validation input to generic 400 responses.
+
+CI #270 (run `49652616282`) passed on `e50d02249281cbf6fe0660b54f5a18880899f2e5`: BFF **28/28**, PostgreSQL **21/21**, Issuer **50/50**, locked restore/Release build, Markdown-link validation and issuer Docker image.
+
+Residual findings: expired logout replay rows are purged with an unbounded delete during each BCL request; expired account-link transactions have no cleanup path; anonymous BCL endpoint has no package-provided rate limit. Consumer-owned endpoint exposure/rate limiting and broader deployment/security review remain open. Next focused task is bounded explicit cleanup for expired link/replay rows.
+
+## Bounded auxiliary record cleanup — implementation pending exact-head CI
+
+Added explicit bounded cleanup for expired account-link transactions and Back-Channel Logout replay rows through `DeleteExpiredAuxiliaryRecordsAsync`. Each table is independently capped at 1–500 records per call, uses stable ordering and rechecks expiry in the delete statement. The EF model already indexes both expiry columns. The BCL request path no longer globally sweeps expired replay rows; it only removes a previous expired row for the exact replay key being processed.
+
+Added PostgreSQL integration coverage for bounded per-table batches and preservation of unexpired records. Updated the [session retention runbook](operations/bff-session-retention.md) and [partial BFF security review](security/bff-security-review-2026-12-15.md). The previous residual findings for replay-table sweep and abandoned link transaction cleanup are addressed in code; consumer-owned BCL rate limiting remains open.
+
+CI #270 predates this implementation. Exact current-head CI is pending; PR #32 remains open/unmerged.
+
+### Bounded auxiliary retention and redirect hardening — exact-head validation
+
+Added `DeleteExpiredAuxiliaryRecordsAsync` for expired account-link transactions and Back-Channel Logout replay records. Each table is independently capped at 500 rows per call, with expiry rechecked during deletion and per-table result counts. Added the missing link-transaction expiry index. The anonymous logout request path no longer sweeps the entire replay table; it only removes a prior expired row for the exact replay key.
+
+The default OIDC backchannel disables automatic redirects. Supplied `HttpClientHandler` and `SocketsHttpHandler` instances are also configured not to redirect; other custom handlers must honor the documented no-redirect contract. Refresh responses are checked for a final issuer-origin URI.
+
+**Exact-head CI #289 (run `49654167185`) passed on `0251cc3823559b41017c044f1380974fc5817703`:** Release build, BFF **30/30**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Cleanup cadence/retention duration, anonymous endpoint rate limiting/network ACLs, custom-handler behavior, production telemetry/alerts, restore drills and broader independent security review remain consumer or follow-up responsibilities. No hosted cleanup worker, production migration, deployment or package publication is included.
+
+### Back-Channel Logout host policy hook — exact-head validation
+
+Added an optional endpoint convention callback to `MapAuthGatewayBffEndpoints`, applied only to the anonymous Back-Channel Logout route. Consumers can attach rate-limit metadata without the package choosing a universal policy. The sample applies 30 requests/minute per source IP, zero queue, HTTP 429; documentation warns about trusted forwarded headers behind proxies.
+
+**Exact-head CI #296 (run `49655285842`) passed on `263cce9535dd8d3fcaa9d155f158832c34d64520`:** Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+Production consumers still own proxy trust, rate-limit tuning, network ACLs, telemetry and monitoring. The package has no default rate-limit policy.
+
+### Sample readiness/liveness demonstration — exact-head validation
+
+The PostgreSQL sample now registers the opt-in BFF readiness check and maps:
+- `/health/live` as process-only liveness, independent of PostgreSQL;
+- `/health/ready` as session-store/database readiness, returning only generic status and `Cache-Control: no-store`.
+
+The sample README instructs consumers to restrict readiness to internal/orchestrator probes and keep liveness separate to avoid restart loops during database outages.
+
+**Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`:** Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build.
+
+## BFF readiness and observability — exact-head CI pending
+
+Added opt-in BFF session-store readiness registration. The EF probe verifies DB connectivity and the required `bff_sessions` table, treats an empty table as healthy, and hides provider exceptions behind generic status. The package does not map a health endpoint; the sample separates process-only liveness from DB-aware readiness, returns generic status and disables caching.
+
+Added `AuthGateway.Bff` ActivitySource/Meter, `bff.get_access_token` activity and `authgateway.bff.access_token.requests` counter. No sensitive dimensions are attached. Consumers own exporter configuration, sampling, retention, dashboards, alerts and health-route exposure.
+
+Added a PostgreSQL integration test using a unique schema to verify empty-table readiness and missing-table failure without exception disclosure. Added [BFF readiness and observability runbook](operations/bff-health-observability.md).
+
+CI #300 (run `49656188218`) passed on previous exact head `fec4efbce5a624a5b47384b674d020c3fbadab4b`: BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Release build, Markdown-link validation and issuer Docker image build. This does not include the new dedicated readiness integration test and documentation commits. Exact current-head CI remains pending. PR #32 remains open/unmerged.
+
+
+## Account-link expiry enforcement follow-up — 2026-12-15
+
+A static review found that the account-link persistence method could consume an expired transaction when invoked directly or when the expiry boundary passed after the initial lookup. PR #32 now checks expiry in both in-memory and EF stores. The EF implementation filters the read and repeats the expiry predicate in the atomic DELETE; expired entries are rejected and the exact expired hash is opportunistically removed. Added BFF unit and PostgreSQL integration tests. Bulk retention remains handled by DeleteExpiredAuxiliaryRecordsAsync.
+
+The initial test commit referenced a nonexistent MutableTimeProvider.Advance API; this was corrected to set UtcNow. Exact-head CI must validate the latest branch head before this follow-up is considered complete.
+
+
+## PR #32 validation and account-link expiry follow-up — 2026-12-15
+
+- Exact-head CI #300 (run `49656188218`) passed on `fec4efbce5a624a5b47384b674d020c3fbadab4b`: Release build, BFF **31/31**, PostgreSQL **22/22**, Issuer **50/50**, Markdown-link validation and issuer Docker image build. This validates the readiness, bounded auxiliary cleanup and static security-review changes on that exact head.
+- Subsequent commits added persistence-boundary expiry enforcement for one-time account-link transactions, with in-memory and PostgreSQL regression tests. EF consumption now uses a fresh timestamp for the conditional DELETE, so a transaction expiring after the initial read is still rejected.
+- CI #309 (run `49656851258`) was triggered on documentation/test head `11953dccc5d6b4472d762cce7ea5de75cb44d331`; it does not include the subsequent EF timestamp correction `093752fc1d3192d510ba182cf6e2fe69ef4e3900`. Exact-head validation of `093752f` is still required.
+- PR #32 remains open and unmerged. PR #31 remains open; its provider tests are included in #32, but no lifecycle action has been taken. No NuGet publication, deployment, production migration or RockPedia adoption.
+
+
+## PostgreSQL readiness test follow-up — exact-head CI required
+
+CI #312 (run `49657366650`) failed on `9400f458b93b14aa850283d80c6eff8376c911a4`: Release build succeeded, BFF **32/32** and Issuer **50/50** passed, PostgreSQL **23/24** passed. The single readiness-test failure was test-container setup: its ServiceCollection lacked logging required by `DefaultHealthCheckService`. Added `services.AddLogging()` in commit `55e1a8c6410586ff06295faef06aee08fbd1c55d`; the implementation under test was not changed. Exact-head CI for this correction is required before validation can be claimed. PR #32 remains open/unmerged.
+
+
+## Durable consumer-restart test isolation — exact-head CI required
+
+Exact-head CI #314 (run `49657774046`) failed on `7c934bbc5fedb08f56bdfff9e350b97e8ac0c7c9`: BFF **31/32**, PostgreSQL integration **24/24**, Issuer **50/50**. The failure was in `DurableSessionSurvivesConsumerRestart`: its `EnsureCreatedAsync()` ran against a shared CI database, where tables in another schema caused EF's database-wide existence check to skip table creation; a subsequent CREATE collided with an existing relation.
+
+The test now creates a unique PostgreSQL schema, sets Npgsql `SearchPath` to that schema, creates only the mapped tables through `IRelationalDatabaseCreator.CreateTablesAsync()`, and drops the generated schema in `finally`. This is test isolation only; no production BFF behavior changed. Commits: `1db4620`, `e718d0f`, `bb402b0`.
+
+A new exact-head CI run is required before validation can be claimed. PR #32 remains open/unmerged.
+
+
+## PR #32 — latest exact-head validation — 2026-12-15
+
+PR #32 remains open and unmerged at head `9d57a8634f664fdf32f1b60839f9b8f2715bf5e9`. Exact-head GitHub Actions CI #318 (run `49659912368`) passed on that exact commit:
+- BFF tests: **32/32**;
+- PostgreSQL integration tests: **24/24**;
+- Issuer tests: **50/50**;
+- Release build, Markdown-link validation and Issuer Docker image build: passed.
+
+This validates the latest account-link expiry enforcement, readiness test setup, PostgreSQL schema-isolated durable-session restart test and the previously consolidated implementation on the PR head. The failures in CI #312 and #314 are historical and their corrections are covered by #318.
+
+Review found no submitted PR reviews, inline review threads or PR comments on #32. PR #31 remains open but its five provider tests are included in #32; it is redundant in implementation scope, pending an explicit lifecycle decision. PR #29 remains the PR #28 memory record; PR #30 remains the operational acceptance plan and is not replaced by automated test coverage.
+
+The CI result is not production approval. Consumer-owned migrations/index rollout, online backup coordination, production restore drills/objectives, cleanup scheduling/retention policy, telemetry exporters/alerts, endpoint/network policy and independent security testing remain outside this validation. No merge/close, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #31 closed as superseded — 2026-12-15
+
+PR #31 was closed without merge after its five provider-focused tests were reconciled into PR #32. The tests passed within PR #32 exact-head CI #318 (PostgreSQL 24/24). The documentation-only synchronization on PR #32 then passed exact-head CI #319 on `20335eb56c4ef934ab73e502c77d1d033256f0cf`.
+
+PR #32 remains open and unmerged. PRs #29 and #30 remain open. No other PR lifecycle changes, NuGet publication, deployment, production migration or RockPedia integration occurred.
+
+
+## PostgreSQL test-schema initialization correction — 2026-12-15
+
+- CI #320 (run `49661508048`) failed in the PostgreSQL suite because EF Core `EnsureCreatedAsync()` checks database-wide table existence and can skip creating tables in the intended schema when another isolated schema already contains tables. The affected tests then failed with missing BFF tables; the multi-process case also surfaced a storage 500 caused by the missing schema tables.
+- Replaced the affected shared-schema test setup with a test-only helper that opens the connection, checks `to_regclass('bff_sessions')` in the current search path, and creates mapped tables through `IRelationalDatabaseCreator.CreateTablesAsync()` only when absent. Seventeen setup calls across PostgreSQL cleanup/session-store tests now use this helper; tests with their own isolated database/schema retain their dedicated setup.
+- CI #321 exposed a compile-time missing namespace for `IRelationalDatabaseCreator`. Added `using Microsoft.EntityFrameworkCore.Storage;` in commit `c3226149d7a2346522115214c471d7681c416cd6`, matching the EF Core API usage in the readiness tests.
+- PR validation run #322 (run `49665420765`) passed for PR head `c3226149d7a2346522115214c471d7681c416cd6` (GitHub PR merge ref `2874c081586194344bd08a7f793c4cbd8791612d`): BFF **32/32**, PostgreSQL integration **24/24**, Issuer **50/50**, Release build, Markdown-link validation and Issuer Docker image build.
+- This validates the test-schema initialization correction. It does not change production BFF behavior or establish production readiness. PR #32 remains open and unmerged; no NuGet publication, deployment, production migration or RockPedia integration occurred.
+
+
+## BFF PostgreSQL test schema isolation follow-up — 2026-12-16
+
+- Documentation-sync CI #323 (run `49679480259`, documentation head `896d30de621c37eb0cc5affa39ab48149ac6606a`) failed in the BFF unit/integration test project: `EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout` used `EnsureCreatedAsync()` against the shared PostgreSQL database. The PostgreSQL integration suite had already created tables in another schema, so EF's database-wide existence check skipped creating `bff_sessions` in the active schema. BFF result: **31/32**; PostgreSQL integration: **24/24**; Issuer: **50/50**.
+- Replaced that remaining BFF test setup call with a current-schema-aware helper: it checks `to_regclass('bff_sessions')` through the active connection/search path and calls `IRelationalDatabaseCreator.CreateTablesAsync()` only when the table is absent. This is test-only setup; production behavior is unchanged.
+- Fix committed as `a0ef91355aaf75643d769dae86a08a1584de3e66`. Exact-head CI validation for this correction is still pending; do not treat CI #323 as validating it.
+- PR #32 remains open and unmerged. No NuGet publication, deployment, production migration or RockPedia integration occurred.
+
+
+## PR #32 — final schema-isolation correction validated — 2026-12-16
+
+- Exact-head CI #325 (run `49688002433`) passed on `9bf44be7e55c7a32a989a1c1b6289c59f67158ea`, the current PR head. The run includes the BFF test-project schema initialization correction from `a0ef91355aaf75643d769dae86a08a1584de3e66` and the synchronized repository documentation.
+- Validation job succeeded: Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all passed. This confirms the residual `EnsureCreatedAsync()` shared-schema failure from CI #323 is corrected on the exact current head.
+- PR #32 remains open, unmerged and mergeable, targeting `master`. Review metadata currently shows no submitted reviews, inline review threads or PR comments.
+- CI success is not production approval. Consumer-owned migrations/index rollout, operational cleanup scheduling/retention, production restore drills/objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain open responsibilities. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## Documentation-synchronized head validation — 2026-12-16
+
+- CI #326 (run `49688550943`) passed on exact current head `808b74c8dc7322a8ce4af9cfca63614fa7b5c70c`.
+- All executed validation gates succeeded: Markdown relative-link verification, product .NET build/tests and Issuer Docker image build. The run is associated with PR #32 and targets `master`.
+- This validates the repository memory/status documentation synchronization following CI #325. PR #32 remains open and unmerged; no merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #32 — exact-head CI #327 passed — 2026-12-16
+
+- Exact-head CI #327 (run `49689048545`) passed on `769b585b838090f654c50c5eb1ee229481cba8c0`, the PR head at validation time.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all succeeded. The run is associated with PR #32 and targets `master`.
+- PR #32 remains open, unmerged and mergeable. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+- This CI result is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, production backup/restore drills/objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain open responsibilities.
+
+
+## PR #32 — exact-head CI #328 passed — 2026-12-16
+
+- CI #328 (run `49689474866`) passed on exact head `7c7fd980cff50dafde59d60f7d29658240fc6ce8`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL test containers initialized and shut down successfully.
+- PR #32 remains open and unmerged. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed. CI success is not production approval.
+- Operational/production responsibilities remain: consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and objectives, telemetry/exporters/alerts, endpoint/network policy and independent security testing.
+
+
+## PR #32 — exact-head CI #329 passed — 2026-12-16
+
+- CI #329 (run `49689921724`) passed on exact head `b46b45f24d91d1a7fe7a28cd8ee19d385bd8482b`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build all succeeded; PostgreSQL test containers initialized and shut down successfully.
+- PR #32 remains open and unmerged. CI success is not production approval.
+- Operational/production responsibilities remain: consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #32 — exact-head CI #330 passed — 2026-12-16
+
+- CI #330 (run `49690256709`) passed on exact head `8a0ae22381370f8afe0595a61c645c71e9d4c26c`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL test containers initialized and shut down successfully.
+- PR #32 remains open and unmerged. CI success is not production approval.
+- Operational/production responsibilities remain: consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing. No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## PR #32 — exact-head CI #331 passed — 2026-12-16
+
+- CI #331 (run `49690668292`) passed on exact head `bc6ed9a0e0af458eee5f54d9e120967a29eed929`.
+- Markdown relative-link verification, product .NET build/tests and Issuer Docker image build succeeded; PostgreSQL test containers initialized and shut down successfully.
+- PR #32 remains open, unmerged and mergeable. CI success is not production approval.
+- Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
+- No merge, NuGet publication, deployment, production migration or RockPedia integration was performed.

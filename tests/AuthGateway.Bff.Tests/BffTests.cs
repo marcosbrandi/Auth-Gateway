@@ -15,9 +15,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -34,6 +37,34 @@ public sealed class BffTests
     private const string DevPassword = "dev-password-for-tests";
     private const string IssuerBase = "http://issuer.local";
     private const string ConsumerBase = "http://consumer.local";
+
+    private static string PostgreSqlConnectionString =>
+        Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION")
+        ?? throw new InvalidOperationException(
+            "AUTHGATEWAY_POSTGRES_TEST_CONNECTION must point to an isolated PostgreSQL test database.");
+
+    private static async Task EnsureTablesCreatedInCurrentSchemaAsync(
+        AuthGatewayBffDbContext db,
+        CancellationToken cancellationToken = default)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT to_regclass('bff_sessions') IS NOT NULL";
+            var sessionTableExists = (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
+
+            if (!sessionTableExists)
+            {
+                await db.GetService<IRelationalDatabaseCreator>()
+                    .CreateTablesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
 
     private sealed class MutableTimeProvider(DateTimeOffset initial) : TimeProvider
     {
@@ -219,8 +250,17 @@ public sealed class BffTests
             DateTimeOffset replayExpiresAt, string sessionId, string? subject, CancellationToken cancellationToken) =>
             inner.ProcessBackchannelLogoutAsync(issuer, clientId, tokenId, replayExpiresAt,
                 sessionId, subject, cancellationToken);
+        public Task<int> DeleteExpiredSessionsAsync(DateTimeOffset now, int batchSize,
+            CancellationToken cancellationToken) =>
+            inner.DeleteExpiredSessionsAsync(now, batchSize, cancellationToken);
+        public Task<BffExpiredAuxiliaryCleanupResult> DeleteExpiredAuxiliaryRecordsAsync(
+            DateTimeOffset now, int batchSize, CancellationToken cancellationToken) =>
+            inner.DeleteExpiredAuxiliaryRecordsAsync(now, batchSize, cancellationToken);
         public Task RemoveSessionAsync(string handleHash, CancellationToken cancellationToken) =>
             inner.RemoveSessionAsync(handleHash, cancellationToken);
+        public Task<bool> MarkRefreshDispatchStartedAsync(string handleHash, string owner, long fencingToken,
+            CancellationToken cancellationToken) =>
+            inner.MarkRefreshDispatchStartedAsync(handleHash, owner, fencingToken, cancellationToken);
         public Task<bool> CommitRefreshAsync(string handleHash, string owner, long fencingToken,
             byte[] protectedPayload, CancellationToken cancellationToken) =>
             inner.CommitRefreshAsync(handleHash, owner, fencingToken, protectedPayload, cancellationToken);
@@ -320,7 +360,8 @@ public sealed class BffTests
             Action<IServiceCollection> registerStore,
             string authority = IssuerBase,
             bool offline = false,
-            string? keyRingPath = null)
+            string? keyRingPath = null,
+            Action<RouteHandlerBuilder>? configureBackchannelLogout = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -346,7 +387,7 @@ public sealed class BffTests
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapAuthGatewayBffEndpoints();
+        app.MapAuthGatewayBffEndpoints(configureBackchannelLogout);
         app.MapGet("/access-token", async (
             HttpContext context, IAuthGatewayBffTokenService tokens) =>
         {
@@ -526,41 +567,80 @@ public sealed class BffTests
         var issuer = IssuerClient(issuerFactory);
         var directory = Directory.CreateDirectory(
             Path.Combine(Path.GetTempPath(), $"bff-test-{Guid.NewGuid():N}"));
-        var database = Path.Combine(directory.FullName, "bff.db");
         var keyRing = Path.Combine(directory.FullName, "keys");
-        void RegisterStore(IServiceCollection services) =>
-            services.AddAuthGatewayBffEntityFrameworkCore(
-                options => options.UseSqlite($"Data Source={database}"));
-
-        var hooks = new TestHooks();
-        var (app1, consumer1, jar1) = await CreateConsumerAsync(
-            hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
-            keyRingPath: keyRing);
-        var factory1 = app1.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
-        await using (var db = await factory1.CreateDbContextAsync())
+        var testStartedAt = DateTimeOffset.UtcNow;
+        var schema = "bff_restart_" + Guid.NewGuid().ToString("N");
+        var connection = new NpgsqlConnectionStringBuilder(PostgreSqlConnectionString)
         {
-            await db.Database.EnsureCreatedAsync();
+            SearchPath = schema,
+            ApplicationName = "bff-restart-" + Guid.NewGuid().ToString("N")
+        };
+
+        await using (var admin = new NpgsqlConnection(PostgreSqlConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var createSchema = new NpgsqlCommand(
+                $"CREATE SCHEMA \"{schema}\"", admin);
+            await createSchema.ExecuteNonQueryAsync();
         }
 
-        await BrowseAsync(consumer1, issuer, ConsumerBase + "/bff/login");
-        var cookie = jar1.Cookies["authgateway-bff.session"];
-        await app1.StopAsync();
-        await app1.DisposeAsync();
+        try
+        {
+            void RegisterStore(IServiceCollection services) =>
+                services.AddAuthGatewayBffEntityFrameworkCore(
+                    options => options.UseNpgsql(connection.ConnectionString));
 
-        // Second host, same database + key ring: the session is still there.
-        var (app2, consumer2, jar2) = await CreateConsumerAsync(
-            hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
-            keyRingPath: keyRing);
-        await using var _ = app2;
-        jar2.Cookies["authgateway-bff.session"] = cookie;
-        var session = JsonDocument.Parse(
-            await consumer2.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
-        Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
-        Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
+            var hooks = new TestHooks();
+            var (app1, consumer1, jar1) = await CreateConsumerAsync(
+                hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
+                keyRingPath: keyRing);
+            var factory1 = app1.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+            await using (var db = await factory1.CreateDbContextAsync())
+            {
+                await db.Database.OpenConnectionAsync();
+                await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+            }
 
-        // Payload at rest is protected: no JWT plaintext in the database file.
-        var bytes = await File.ReadAllBytesAsync(database);
-        Assert.IsFalse(Encoding.ASCII.GetString(bytes).Contains("eyJ", StringComparison.Ordinal));
+            await BrowseAsync(consumer1, issuer, ConsumerBase + "/bff/login");
+            var cookie = jar1.Cookies["authgateway-bff.session"];
+            await app1.StopAsync();
+            await app1.DisposeAsync();
+
+            // Second host, same isolated schema + key ring: the session is still there.
+            var (app2, consumer2, jar2) = await CreateConsumerAsync(
+                hooks, issuerFactory.Server.CreateHandler(), RegisterStore,
+                keyRingPath: keyRing);
+            await using var _ = app2;
+            jar2.Cookies["authgateway-bff.session"] = cookie;
+            var session = JsonDocument.Parse(
+                await consumer2.GetStringAsync(ConsumerBase + "/bff/session")).RootElement;
+            Assert.IsTrue(session.GetProperty("authenticated").GetBoolean());
+            Assert.AreEqual("local-user-1", session.GetProperty("localUserId").GetString());
+
+            // Payload at rest is protected: the database stores encrypted bytes,
+            // not a plaintext JWT. The query is scoped to this test's newly-created session.
+            var factory2 = app2.Services.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+            await using var verificationDb = await factory2.CreateDbContextAsync();
+            var persistedSessions = await verificationDb.Sessions.AsNoTracking()
+                .Where(session => session.LocalUserId == "local-user-1" &&
+                                  session.CreatedAt >= testStartedAt.AddSeconds(-1))
+                .ToListAsync();
+            Assert.IsTrue(persistedSessions.Count > 0,
+                "The session must be persisted by the PostgreSQL provider.");
+            Assert.IsTrue(persistedSessions.All(session =>
+                    !Encoding.ASCII.GetString(session.ProtectedPayload)
+                        .Contains("eyJ", StringComparison.Ordinal)),
+                "The persisted session payload must not contain a plaintext JWT.");
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var admin = new NpgsqlConnection(PostgreSqlConnectionString);
+            await admin.OpenAsync();
+            await using var dropSchema = new NpgsqlCommand(
+                $"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE", admin);
+            await dropSchema.ExecuteNonQueryAsync();
+        }
     }
 
     [TestMethod]
@@ -591,6 +671,67 @@ public sealed class BffTests
         Assert.IsTrue(BffTokenService.IsRefreshedIdTokenBoundToSession(
             CreateToken("session-subject", """["dev-client","other-client"]""", ClientId),
             "session-subject", ClientId));
+    }
+
+    [TestMethod]
+    public async Task BackchannelLogoutEndpointExposesConsumerConventionHook()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "convention-test-key" };
+        var configured = false;
+        var (app, _, _) = await CreateConsumerAsync(
+            new TestHooks(),
+            new StubAuthorityHandler(IssuerBase, key),
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            configureBackchannelLogout: endpoint =>
+            {
+                configured = true;
+                endpoint.WithMetadata(new object());
+            });
+        await using var appScope = app;
+
+        Assert.IsTrue(configured,
+            "Consumers must be able to attach host-specific policies to the anonymous Back-Channel Logout endpoint.");
+    }
+
+    [TestMethod]
+    public void DefaultBackchannelHandlerDoesNotFollowRedirects()
+    {
+        using var defaultHandler = AuthGatewayBffExtensions.CreateBackchannelHandler(null);
+        Assert.IsInstanceOfType<HttpClientHandler>(defaultHandler);
+        Assert.IsFalse(((HttpClientHandler)defaultHandler).AllowAutoRedirect);
+
+        using var configuredHandler = new HttpClientHandler { AllowAutoRedirect = true };
+        var selected = AuthGatewayBffExtensions.CreateBackchannelHandler(configuredHandler);
+        Assert.AreSame(configuredHandler, selected);
+        Assert.IsFalse(configuredHandler.AllowAutoRedirect,
+            "A supplied HttpClientHandler must be hardened before it is used by the OIDC backchannel.");
+
+        using var socketsHandler = new SocketsHttpHandler { AllowAutoRedirect = true };
+        _ = AuthGatewayBffExtensions.CreateBackchannelHandler(socketsHandler);
+        Assert.IsFalse(socketsHandler.AllowAutoRedirect);
+    }
+
+    [TestMethod]
+    public void RefreshTokenEndpointMustRemainOnConfiguredIssuerOrigin()
+    {
+        Assert.IsTrue(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://issuer.example/connect/token"));
+        Assert.IsTrue(BffTokenService.IsTrustedTokenEndpoint(
+            "http://issuer.local:8080", "http://issuer.local:8080/connect/token"));
+
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://attacker.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://issuer.example.attacker.test/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "http://issuer.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://user:secret@issuer.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "//issuer.example/connect/token"));
+        Assert.IsFalse(BffTokenService.IsTrustedTokenEndpoint(
+            "https://issuer.example", "https://issuer.example/redirect#fragment"));
     }
 
     [TestMethod]
@@ -887,17 +1028,17 @@ public sealed class BffTests
     {
         var now = DateTimeOffset.UtcNow;
         var time = new MutableTimeProvider(now);
-        var database = Path.Combine(
-            Path.GetTempPath(), $"bff-ef-test-{Guid.NewGuid():N}.db");
+        var keyPrefix = $"ef-{Guid.NewGuid():N}";
+        var sessionId = $"ef-session-{Guid.NewGuid():N}";
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(time);
         services.AddAuthGatewayBffEntityFrameworkCore(
-            options => options.UseSqlite($"Data Source={database}"));
+            options => options.UseNpgsql(PostgreSqlConnectionString));
         using var provider = services.BuildServiceProvider();
         var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
         {
-            await db.Database.EnsureCreatedAsync();
+            await EnsureTablesCreatedInCurrentSchemaAsync(db);
         }
 
         var store = provider.GetRequiredService<IBffSessionStore>();
@@ -909,7 +1050,7 @@ public sealed class BffTests
                 ClientId = client,
                 Issuer = issuer,
                 Subject = subject,
-                SessionId = "ef-shared-sid",
+                SessionId = sessionId,
                 ProtectedPayload = [1],
                 CreatedAt = now,
                 LastUsedAt = now,
@@ -918,27 +1059,33 @@ public sealed class BffTests
             }, CancellationToken.None);
         }
 
-        await Add("lease", IssuerBase, ClientId, "subject-1");
-        await Add("matching", IssuerBase, ClientId, "subject-1");
-        await Add("other-client", IssuerBase, "other-client", "subject-1");
-        await Add("other-subject", IssuerBase, ClientId, "subject-2");
+        var leaseHash = $"{keyPrefix}-lease";
+        var matchingHash = $"{keyPrefix}-matching";
+        var otherClientHash = $"{keyPrefix}-other-client";
+        var otherSubjectHash = $"{keyPrefix}-other-subject";
+        await Add(leaseHash, IssuerBase, ClientId, "subject-1");
+        await Add(matchingHash, IssuerBase, ClientId, "subject-1");
+        await Add(otherClientHash, IssuerBase, "other-client", "subject-1");
+        await Add(otherSubjectHash, IssuerBase, ClientId, "subject-2");
 
         var fencing = await store.TryAcquireRefreshLeaseAsync(
-            "lease", "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
+            leaseHash, "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
         Assert.IsNotNull(fencing);
+        Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
+            leaseHash, "ef-owner", fencing.Value, CancellationToken.None));
         time.UtcNow = now + TimeSpan.FromSeconds(31);
         Assert.IsFalse(await store.CommitRefreshAsync(
-            "lease", "ef-owner", fencing.Value, [2], CancellationToken.None));
+            leaseHash, "ef-owner", fencing.Value, [2], CancellationToken.None));
 
         Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
-            IssuerBase, ClientId, "ef-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
-            "ef-shared-sid", "subject-1", CancellationToken.None));
-        Assert.IsTrue((await store.RetrieveSessionAsync("matching", CancellationToken.None))!.Revoked);
-        Assert.IsFalse((await store.RetrieveSessionAsync("other-client", CancellationToken.None))!.Revoked);
-        Assert.IsFalse((await store.RetrieveSessionAsync("other-subject", CancellationToken.None))!.Revoked);
+            IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+            sessionId, "subject-1", CancellationToken.None));
+        Assert.IsTrue((await store.RetrieveSessionAsync(matchingHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(otherClientHash, CancellationToken.None))!.Revoked);
+        Assert.IsFalse((await store.RetrieveSessionAsync(otherSubjectHash, CancellationToken.None))!.Revoked);
         Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
-            IssuerBase, ClientId, "ef-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
-            "ef-shared-sid", "subject-1", CancellationToken.None));
+            IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+            sessionId, "subject-1", CancellationToken.None));
     }
 
     [TestMethod]
@@ -1049,6 +1196,8 @@ public sealed class BffTests
         var fencing = await store.TryAcquireRefreshLeaseAsync(
             "lease-session", "owner-1", now + TimeSpan.FromSeconds(30), CancellationToken.None);
         Assert.IsNotNull(fencing);
+        Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
+            "lease-session", "owner-1", fencing.Value, CancellationToken.None));
 
         time.UtcNow = now + TimeSpan.FromSeconds(31);
         Assert.IsFalse(await store.CommitRefreshAsync(
@@ -1094,6 +1243,77 @@ public sealed class BffTests
             IssuerBase, ClientId, "jti-1", now + TimeSpan.FromMinutes(6),
             "shared-sid", "subject-1", CancellationToken.None));
         Assert.IsFalse((await store.RetrieveSessionAsync("other-client", CancellationToken.None))!.Revoked);
+    }
+
+    [TestMethod]
+    public async Task ExpiredAccountLinkTransactionCannotBeConsumed()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var store = new InMemoryBffSessionStore(time);
+        var expired = new BffLinkTransactionRecord
+        {
+            TokenHash = "expired-link-consume",
+            LocalUserId = "link-user",
+            SessionId = "link-session",
+            ExpiresAt = now.AddSeconds(1)
+        };
+        await store.StoreLinkTransactionAsync(expired, CancellationToken.None);
+
+        time.UtcNow = now.AddSeconds(2);
+
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expired.TokenHash, CancellationToken.None));
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expired.TokenHash, CancellationToken.None),
+            "An expired or already-consumed linking transaction must remain unusable.");
+    }
+
+    [TestMethod]
+    public async Task InMemoryAuxiliaryCleanupDeletesExpiredLinkAndReplayRecordsOnly()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var time = new MutableTimeProvider(now);
+        var store = new InMemoryBffSessionStore(time);
+        var expiredLink = new BffLinkTransactionRecord
+        {
+            TokenHash = "expired-link-hash",
+            LocalUserId = "cleanup-user",
+            SessionId = "cleanup-session",
+            ExpiresAt = now.AddSeconds(-1)
+        };
+        var activeLink = new BffLinkTransactionRecord
+        {
+            TokenHash = "active-link-hash",
+            LocalUserId = "cleanup-user",
+            SessionId = "cleanup-session",
+            ExpiresAt = now.AddMinutes(5)
+        };
+        await store.StoreLinkTransactionAsync(expiredLink, CancellationToken.None);
+        await store.StoreLinkTransactionAsync(activeLink, CancellationToken.None);
+
+        await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "active-replay", now.AddMinutes(5),
+            "unused-session", null, CancellationToken.None);
+        await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "expired-replay", now.AddSeconds(-1),
+            "unused-session", null, CancellationToken.None);
+
+        var deleted = await store.DeleteExpiredAuxiliaryRecordsAsync(
+            now, batchSize: 1, CancellationToken.None);
+
+        Assert.AreEqual(1, deleted.LinkTransactionsDeleted);
+        Assert.AreEqual(1, deleted.LogoutReplaysDeleted);
+        Assert.AreEqual(2, deleted.TotalDeleted);
+        Assert.IsNull(await store.ConsumeLinkTransactionAsync(
+            expiredLink.TokenHash, CancellationToken.None));
+        Assert.IsNotNull(await store.ConsumeLinkTransactionAsync(
+            activeLink.TokenHash, CancellationToken.None));
+
+        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+            IssuerBase, ClientId, "active-replay", now.AddMinutes(5),
+            "unused-session", null, CancellationToken.None),
+            "An unexpired logout replay marker must remain present after cleanup.");
     }
 
     [TestMethod]
@@ -1211,6 +1431,44 @@ public sealed class BffTests
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             });
         }
+    }
+
+    [TestMethod]
+    public async Task BackchannelLogoutRejectsOversizedDuplicateAndMalformedTokenInputs()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
+        var authority = "https://issuer.example";
+        var handler = new StubAuthorityHandler(authority, key);
+        var (app, consumer, _) = await CreateConsumerAsync(
+            new TestHooks(), handler,
+            services => services.AddAuthGatewayBffInMemoryStore(),
+            authority: authority);
+        await using var appScope = app;
+
+        var oversized = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["logout_token"] = new string('a', 16 * 1024 + 1)
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, oversized.StatusCode);
+
+        using var duplicateContent = new StringContent(
+            "logout_token=first&logout_token=second",
+            Encoding.UTF8,
+            "application/x-www-form-urlencoded");
+        var duplicate = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout", duplicateContent);
+        Assert.AreEqual(HttpStatusCode.BadRequest, duplicate.StatusCode);
+
+        var malformed = await consumer.PostAsync(
+            ConsumerBase + "/bff/backchannel-logout",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["logout_token"] = "not-a-valid-jwt"
+            }));
+        Assert.AreEqual(HttpStatusCode.BadRequest, malformed.StatusCode);
     }
 
     [TestMethod]
@@ -1429,6 +1687,29 @@ public sealed class BffTests
         return request.CreateSelfSigned(
             DateTimeOffset.UtcNow.AddMinutes(-1),
             DateTimeOffset.UtcNow.AddDays(1));
+    }
+
+    [TestMethod]
+    public void IssuerAuthorityRejectsUserInfoQueryAndFragment()
+    {
+        foreach (var authority in new[]
+                 {
+                     "https://user:password@issuer.example",
+                     "https://issuer.example?redirect=https://attacker.example",
+                     "https://issuer.example#fragment"
+                 })
+        {
+            var options = new AuthGatewayBffOptions
+            {
+                Authority = authority,
+                ClientId = ClientId,
+                ClientSecret = ClientSecret,
+                DataProtectionKeyRingPath = "/tmp/authgateway-test-keyring",
+                DataProtectionKeyEncryptionCertificate = CreateDataProtectionCertificate()
+            };
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => options.Validate(isDevelopment: false));
+        }
     }
 
     [TestMethod]

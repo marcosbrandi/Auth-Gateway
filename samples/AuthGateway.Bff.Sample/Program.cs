@@ -1,7 +1,10 @@
 using System.Security.Cryptography.X509Certificates;
+using System.Threading.RateLimiting;
 using AuthGateway.Bff;
 using AuthGateway.Bff.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 // Compiled consumer example for the BFF package (slice 5). A real consumer
 // owns its local users/roles in its own database; this sample keeps an
@@ -11,8 +14,29 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<SampleIdentityStore>();
 builder.Services.AddAuthGatewayBffHooks<SampleIdentityStore>(ServiceLifetime.Singleton);
 builder.Services.AddAuthGatewayBffEntityFrameworkCore(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("BffSessions")
-        ?? "Data Source=authgateway-bff-sample.db"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("BffSessions")
+        ?? throw new InvalidOperationException(
+            "ConnectionStrings:BffSessions must point to the consumer-owned PostgreSQL database.")));
+
+builder.Services.AddAuthGatewayBffReadinessChecks();
+
+// The anonymous Back-Channel Logout endpoint needs host-level abuse
+// protection. This sample uses a conservative per-source-IP policy;
+// production hosts behind a proxy must configure trusted forwarded headers.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("bff-backchannel-logout", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 using var keyEncryptionCertificate = builder.Environment.IsDevelopment()
     ? null
@@ -24,6 +48,21 @@ using var keyEncryptionCertificate = builder.Environment.IsDevelopment()
             ?? throw new InvalidOperationException(
                 "AuthGateway:DataProtectionCertificatePassword is required outside Development."));
 
+var keyDecryptionCertificatePaths = builder.Configuration
+    .GetSection("AuthGateway:DataProtectionKeyDecryptionCertificatePaths")
+    .GetChildren()
+    .Select(section => section.Value)
+    .Where(path => !string.IsNullOrWhiteSpace(path))
+    .Cast<string>()
+    .ToArray();
+var keyDecryptionCertificates = keyDecryptionCertificatePaths
+    .Select(path => X509CertificateLoader.LoadPkcs12FromFile(
+        path,
+        builder.Configuration["AuthGateway:DataProtectionKeyDecryptionCertificatePassword"]
+            ?? throw new InvalidOperationException(
+                "AuthGateway:DataProtectionKeyDecryptionCertificatePassword is required when previous decryption certificate paths are configured.")))
+    .ToArray();
+
 builder.AddAuthGatewayBff(new AuthGatewayBffOptions
 {
     Authority = builder.Configuration["AuthGateway:Authority"] ?? "https://localhost:7001",
@@ -34,7 +73,8 @@ builder.AddAuthGatewayBff(new AuthGatewayBffOptions
         ? "authgateway-bff.session"
         : "__Host-authgateway.session",
     DataProtectionKeyRingPath = builder.Configuration["AuthGateway:DataProtectionKeyRingPath"],
-    DataProtectionKeyEncryptionCertificate = keyEncryptionCertificate
+    DataProtectionKeyEncryptionCertificate = keyEncryptionCertificate,
+    DataProtectionKeyDecryptionCertificates = keyDecryptionCertificates
 });
 
 var app = builder.Build();
@@ -49,14 +89,40 @@ if (app.Environment.IsDevelopment())
     await db.Database.EnsureCreatedAsync();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapAuthGatewayBffEndpoints();
+app.MapAuthGatewayBffEndpoints(backchannelLogout =>
+    backchannelLogout.RequireRateLimiting("bff-backchannel-logout"));
+
+// Liveness is process-only; readiness checks the BFF session database.
+// Expose readiness only on the deployment's internal probe network.
+app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.ContentType = "text/plain";
+        await context.Response.WriteAsync(report.Status.ToString());
+    }
+});
 app.MapGet("/me", (HttpContext context) => Results.Json(new
 {
     localUserId = context.User.FindFirst("local_user_id")?.Value
 })).RequireAuthorization();
-app.Run();
+try
+{
+    await app.RunAsync();
+}
+finally
+{
+    foreach (var certificate in keyDecryptionCertificates)
+    {
+        certificate.Dispose();
+    }
+}
 
 public sealed class SampleIdentityStore : ILocalIdentityProvisioner, IAccountLinkingService
 {

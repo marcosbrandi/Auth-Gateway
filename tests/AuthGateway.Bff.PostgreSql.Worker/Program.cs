@@ -1,0 +1,269 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Security.Claims;
+using AuthGateway.Bff;
+using AuthGateway.Bff.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION")
+    ?? throw new InvalidOperationException("The PostgreSQL test connection string is required.");
+
+var urls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS")
+    ?? throw new InvalidOperationException("ASPNETCORE_URLS must be explicitly configured.");
+
+if (!urls.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
+{
+    throw new InvalidOperationException("The PostgreSQL test worker must bind to loopback only.");
+}
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddAuthGatewayBffEntityFrameworkCore(
+    options => options.UseNpgsql(connectionString));
+
+var keyRingPath = Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_DP_KEY_RING_PATH");
+var enableRefreshProbe = string.Equals(
+    Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_ENABLE_REFRESH_PROBE"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+var authority = Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_ISSUER_AUTHORITY")
+    ?? "https://issuer.integration.test";
+var clientId = Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_BFF_CLIENT_ID")
+    ?? "postgresql-dp-worker";
+
+if (!string.IsNullOrWhiteSpace(keyRingPath))
+{
+    var encryptionCertificatePath = Environment.GetEnvironmentVariable(
+        "AUTHGATEWAY_TEST_DP_ENCRYPTION_CERT_PATH");
+    var certificatePassword = Environment.GetEnvironmentVariable(
+        "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD");
+    X509Certificate2? encryptionCertificate = null;
+    if (!string.IsNullOrWhiteSpace(encryptionCertificatePath))
+    {
+        encryptionCertificate = X509CertificateLoader.LoadPkcs12FromFile(
+            encryptionCertificatePath,
+            certificatePassword ?? throw new InvalidOperationException(
+                "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD is required with an encryption certificate."));
+    }
+
+    var decryptionCertificatePaths = Environment
+        .GetEnvironmentVariable("AUTHGATEWAY_TEST_DP_DECRYPTION_CERT_PATHS")
+        ?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        ?? [];
+    if (decryptionCertificatePaths.Length > 0 && string.IsNullOrWhiteSpace(certificatePassword))
+    {
+        throw new InvalidOperationException(
+            "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD is required with decryption certificates.");
+    }
+
+    var decryptionCertificates = decryptionCertificatePaths
+        .Select(path => X509CertificateLoader.LoadPkcs12FromFile(path, certificatePassword))
+        .ToArray();
+
+    builder.Services.AddAuthGatewayBffHooks<WorkerHooks>(ServiceLifetime.Singleton);
+    builder.AddAuthGatewayBff(new AuthGatewayBffOptions
+    {
+        Authority = authority,
+        ClientId = clientId,
+        ClientSecret = "test-only-worker-secret",
+        CookieName = "authgateway.bff.session",
+        DataProtectionKeyRingPath = keyRingPath,
+        DataProtectionKeyEncryptionCertificate = encryptionCertificate,
+        DataProtectionKeyDecryptionCertificates = decryptionCertificates
+    });
+}
+
+var app = builder.Build();
+app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
+
+if (enableRefreshProbe)
+{
+    app.UseAuthentication();
+
+    app.MapPost("/test/seed-session", async (HttpContext context) =>
+    {
+        var identity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme);
+        identity.AddClaim(new Claim("iss", authority));
+        identity.AddClaim(new Claim("sub", "process-refresh-subject"));
+        identity.AddClaim(new Claim("sid", "process-refresh-session"));
+        identity.AddClaim(new Claim("local_user_id", "process-refresh-local-user"));
+
+        var properties = new AuthenticationProperties();
+        properties.StoreTokens(
+        [
+            new AuthenticationToken { Name = "access_token", Value = "expired-access-token" },
+            new AuthenticationToken { Name = "refresh_token", Value = "shared-refresh-token" },
+            new AuthenticationToken
+            {
+                Name = "expires_at",
+                Value = DateTimeOffset.UtcNow.AddMinutes(-5).ToString("o")
+            },
+            new AuthenticationToken { Name = "token_type", Value = "Bearer" }
+        ]);
+
+        await context.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            properties);
+        return Results.NoContent();
+    });
+
+    app.MapGet("/access-token", async (
+        HttpContext context,
+        IAuthGatewayBffTokenService tokenService,
+        CancellationToken cancellationToken) =>
+    {
+        var accessToken = await tokenService.GetAccessTokenAsync(context, cancellationToken);
+        return accessToken is null ? Results.Unauthorized() : Results.Ok(accessToken);
+    });
+}
+
+app.MapPost("/sessions", async (
+    BffSessionRecord record,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    await store.StoreSessionAsync(record, cancellationToken);
+    return Results.Created($"/sessions/{record.HandleHash}", new { record.HandleHash });
+});
+
+app.MapGet("/sessions/{handleHash}", async (
+    string handleHash,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var record = await store.RetrieveSessionAsync(handleHash, cancellationToken);
+    return record is null ? Results.NotFound() : Results.Ok(record);
+});
+
+app.MapPost("/sessions/{handleHash}/lease", async (
+    string handleHash,
+    LeaseRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var lease = await store.TryAcquireRefreshLeaseAsync(
+        handleHash, request.Owner, request.ExpiresAt, cancellationToken);
+    return Results.Json(new { fencingToken = lease });
+});
+
+app.MapPost("/sessions/{handleHash}/dispatch", async (
+    string handleHash,
+    DispatchRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var marked = await store.MarkRefreshDispatchStartedAsync(
+        handleHash, request.Owner, request.FencingToken, cancellationToken);
+    return Results.Ok(marked);
+});
+
+app.MapPost("/sessions/{handleHash}/commit", async (
+    string handleHash,
+    CommitRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var committed = await store.CommitRefreshAsync(
+        handleHash, request.Owner, request.FencingToken,
+        request.ProtectedPayload, cancellationToken);
+    return Results.Ok(committed);
+});
+
+app.MapPost("/sessions/{handleHash}/renew", async (
+    string handleHash,
+    RenewRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var renewed = await store.RenewSessionAsync(
+        handleHash, request.ProtectedPayload, request.LastUsedAt,
+        request.IdleExpiresAt, cancellationToken);
+    return Results.Ok(renewed);
+});
+
+if (!string.IsNullOrWhiteSpace(keyRingPath))
+{
+    app.MapPost("/data-protection/protect", (
+        ProtectionRequest request,
+        IDataProtectionProvider provider) =>
+    {
+        var protectedValue = provider.CreateProtector("AuthGateway.Bff.PostgreSql.Tests")
+            .Protect(request.Value);
+        return Results.Ok(protectedValue);
+    });
+
+    app.MapPost("/data-protection/unprotect", (
+        ProtectionRequest request,
+        IDataProtectionProvider provider) =>
+    {
+        try
+        {
+            var value = provider.CreateProtector("AuthGateway.Bff.PostgreSql.Tests")
+                .Unprotect(request.Value);
+            return Results.Ok(value);
+        }
+        catch (CryptographicException)
+        {
+            return Results.BadRequest(new { error = "unprotect_failed" });
+        }
+    });
+
+    app.MapPost("/data-protection/rotate", (IKeyManager keyManager) =>
+    {
+        var now = DateTimeOffset.UtcNow;
+        var key = keyManager.CreateNewKey(now.AddMinutes(-1), now.AddDays(90));
+        return Results.Ok(key.KeyId);
+    });
+}
+
+app.MapPost("/sessions/{handleHash}/logout", async (
+    string handleHash,
+    LogoutRequest request,
+    IBffSessionStore store,
+    CancellationToken cancellationToken) =>
+{
+    var processed = await store.ProcessBackchannelLogoutAsync(
+        request.Issuer, request.ClientId, request.TokenId, request.ReplayExpiresAt,
+        request.SessionId, request.Subject, cancellationToken);
+    return Results.Ok(processed);
+});
+
+await app.RunAsync();
+
+internal sealed record ProtectionRequest(string Value);
+internal sealed record LeaseRequest(string Owner, DateTimeOffset ExpiresAt);
+internal sealed record DispatchRequest(string Owner, long FencingToken);
+internal sealed record CommitRequest(string Owner, long FencingToken, byte[] ProtectedPayload);
+internal sealed record RenewRequest(byte[] ProtectedPayload, DateTimeOffset LastUsedAt, DateTimeOffset IdleExpiresAt);
+internal sealed record LogoutRequest(
+    string Issuer,
+    string ClientId,
+    string TokenId,
+    DateTimeOffset ReplayExpiresAt,
+    string SessionId,
+    string? Subject);
+
+
+internal sealed class WorkerHooks : ILocalIdentityProvisioner, IAccountLinkingService
+{
+    public ValueTask<LocalIdentityResolution> ResolveOrProvisionAsync(
+        AuthGatewayExternalIdentity identity, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(LocalIdentityResolution.Allow("postgresql-worker-local-user"));
+
+    public ValueTask<AccountLinkTransaction> BeginAsync(
+        AccountLinkBinding binding, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(new AccountLinkTransaction(DateTimeOffset.UtcNow.AddMinutes(10)));
+
+    public ValueTask<AccountLinkOutcome> CompleteAsync(
+        string token,
+        AccountLinkBinding currentBinding,
+        AuthGatewayExternalIdentity identity,
+        CancellationToken cancellationToken) =>
+        ValueTask.FromResult(AccountLinkOutcome.Linked);
+}

@@ -20,7 +20,21 @@ jobs:
   validate:
     name: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: authgateway_bff_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d authgateway_bff_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -112,6 +126,7 @@ jobs:
         shell: bash
         env:
           SOLUTION: ${{ steps.detect.outputs.solution }}
+          AUTHGATEWAY_POSTGRES_TEST_CONNECTION: Host=localhost;Port=5432;Database=authgateway_bff_test;Username=postgres;Password=postgres
         run: |
           set -euo pipefail
           if [[ -n "$SOLUTION" ]]; then
