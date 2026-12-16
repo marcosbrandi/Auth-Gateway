@@ -678,3 +678,14 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The test runner exited 0; the workflow removed workers, PostgreSQL, the shared key-ring volume and internal network.
 - This first container slice does not yet cover OIDC refresh concurrency/fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. Existing OS-process tests remain separate evidence.
 - PR #35 remains open/draft/unmerged. No master changes, publication, deployment, production migration or RockPedia integration. Passing CI is not production approval.
+
+
+## BFF container refresh-concurrency extension — in progress — 2026-12-16
+
+- The prior harness documentation head `eee93907ee0ae2423ed7df69b1c8c931910a721b` passed exact-head CI #353 (run [49801531874](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49801531874)). CI #352 was cancelled.
+- Follow-up implementation branch: `test/bff-container-refresh-concurrency`.
+- Added a deterministic test-only OIDC fake issuer with a controllable refresh-response gate and redemption counter.
+- Compose now includes the private fake issuer alongside worker A, worker B and PostgreSQL. No ports are published; the Docker network remains internal; worker binding protection remains unchanged.
+- Smoke runner now tests one refresh redemption under cross-container contention and verifies worker B observes the committed refreshed ticket after worker A completes.
+- **Not yet validated:** exact-head CI for the new fake-issuer/refresh-concurrency code is required. Do not claim the scenario passes until the complete build and container smoke test succeed on the exact branch head.
+- Remaining container scenarios: crash/restart recovery, certificate rollover and coordinated backup/restore. No merge, package publication, deployment, production migration or RockPedia integration.
