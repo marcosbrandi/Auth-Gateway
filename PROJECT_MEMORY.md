@@ -854,3 +854,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Corrected the Compose file by normalizing both worker environment blocks. Exact current head `ee8bf8d9f8b4a00bbdf98ca9d7d3d3efb8773c64` sets `ASPNETCORE_ENVIRONMENT=Development` on both worker-a and worker-b.
 - CI #349 (run 49793042828) is queued/pending on that exact head. No container smoke test is yet validated. The PostgreSQL missing-table and worker-b crash in #348 were consequences of the failed startup, not evidence of a separate persistence regression.
 - The Development environment is restricted to the ephemeral test harness; production certificate enforcement and the default loopback-only worker binding remain unchanged. No merge, publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container harness — exact-head validation passed — 2026-12-16
+
+- Exact-head CI #351 (run [49793119263](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49793119263)) completed successfully on PR #35 head `58ce55396edb3d3c379baa9f3168c21945a6fb2f`.
+- The product .NET build/tests and Issuer Docker image build passed. The private Compose harness also passed: both worker containers became healthy; worker A initialized the isolated PostgreSQL schema and stored a session; worker B read the same session; worker A protected a value and worker B successfully unprotected it using the shared Data Protection key ring.
+- The smoke runner exited 0 and Compose removed both workers, PostgreSQL, the named key-ring volume and the internal network. The job logs explicitly contain: `Container validation passed: PostgreSQL session sharing and shared Data Protection key ring.`
+- This validates only the first container slice. It does not yet validate OIDC refresh concurrency/fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. Existing OS-process tests remain separate evidence for behaviors they already cover.
+- PR #35 remains open, draft and unmerged. No master changes, NuGet/GHCR publication, deployment, production migration or RockPedia integration occurred. CI success is not production approval.
