@@ -643,3 +643,8 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## Documentation synchronization PR #33 merged — 2026-12-16
+
+PR [#33](https://github.com/marcosbrandi/Auth-Gateway/pull/33) was squash-merged into `master` after owner authorization. Exact-head CI #336 (run [49695493059](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49695493059)) passed Markdown relative-link verification, product .NET build/tests and the Issuer Docker image build. Merge commit: `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`. This was documentation-only; no NuGet publication, deployment, production migration or RockPedia integration occurred.
