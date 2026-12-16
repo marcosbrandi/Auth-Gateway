@@ -18,6 +18,7 @@ wait_for_service fake-issuer
 wait_for_service worker-a
 wait_for_service worker-b
 wait_for_service worker-c-rollover
+wait_for_service worker-d-rollover-reader
 
 curl --fail --silent --show-error -X POST http://worker-a:8080/test/initialize >/dev/null
 
@@ -198,15 +199,8 @@ printf '%s' "$issuer_state" | grep -q '"count":1' || {
 # Validate certificate overlap across containers. Worker A created the original
 # protected value with dp-old.pfx. The rollover worker uses dp-new.pfx for new
 # keys while retaining both old and new private certificates for decryption.
-old_payload_after_rollover="$(curl --fail --silent --show-error \
-  -H 'Content-Type: application/json' \
-  -d "{\"value\":\"$protected\"}" \
-  http://worker-c-rollover:8080/data-protection/unprotect | tr -d '"')"
-[ "$old_payload_after_rollover" = "cross-container-data-protection" ] || {
-  echo "The rollover worker could not decrypt data protected with the previous certificate." >&2
-  exit 1
-}
-
+# Rotate before the rollover reader first uses Data Protection so its initial
+# key-ring load sees the new key encrypted by dp-new.pfx.
 rotated_key_id="$(curl --fail --silent --show-error -X POST \
   http://worker-c-rollover:8080/data-protection/rotate | tr -d '"')"
 [ -n "$rotated_key_id" ] || {
@@ -218,21 +212,22 @@ new_protected="$(curl --fail --silent --show-error \
   -H 'Content-Type: application/json' \
   -d '{"value":"cross-container-data-protection-after-rollover"}' \
   http://worker-c-rollover:8080/data-protection/protect | tr -d '"')"
-new_unprotected="$(curl --fail --silent --show-error \
-  -H 'Content-Type: application/json' \
-  -d "{\"value\":\"$new_protected\"}" \
-  http://worker-c-rollover:8080/data-protection/unprotect | tr -d '"')"
-[ "$new_unprotected" = "cross-container-data-protection-after-rollover" ] || {
-  echo "The rollover worker could not decrypt data protected with the new certificate." >&2
-  exit 1
-}
 
 old_payload_after_rotation="$(curl --fail --silent --show-error \
   -H 'Content-Type: application/json' \
   -d "{\"value\":\"$protected\"}" \
-  http://worker-c-rollover:8080/data-protection/unprotect | tr -d '"')"
+  http://worker-d-rollover-reader:8080/data-protection/unprotect | tr -d '"')"
 [ "$old_payload_after_rotation" = "cross-container-data-protection" ] || {
-  echo "The previous certificate stopped decrypting existing payloads after rotation." >&2
+  echo "The rollover reader could not decrypt data protected with the previous certificate." >&2
+  exit 1
+}
+
+new_unprotected="$(curl --fail --silent --show-error \
+  -H 'Content-Type: application/json' \
+  -d "{\"value\":\"$new_protected\"}" \
+  http://worker-d-rollover-reader:8080/data-protection/unprotect | tr -d '"')"
+[ "$new_unprotected" = "cross-container-data-protection-after-rollover" ] || {
+  echo "The rollover reader could not decrypt data protected with the new certificate." >&2
   exit 1
 }
 
