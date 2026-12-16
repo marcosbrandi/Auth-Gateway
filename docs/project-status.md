@@ -775,3 +775,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Corrected the local run instructions on PR #36 branch `test/bff-container-coordinated-backup-restore` in commit `cfb4b136f984a9ef44883bd1a8f2c3bdc1a1dbfc`.
 - The prior `--abort-on-container-exit` command could cancel the runner when worker A intentionally terminates during the crash/restart test. The new instructions start Compose detached, wait for the test-runner container specifically, propagate its exit code, print logs and clean up with an EXIT trap, matching the CI workflow.
 - Documentation-only change; exact-head CI is required to revalidate the updated PR head. No merge, deployment, publication, or production migration.
+
+
+## PR #36 — final exact-head validation — 2026-12-16
+
+- Exact-head GitHub Actions CI #421 (run [49918544880](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49918544880), attempt 1) passed on `6f27a1911d8c76060436c2fa79fd0dad385457bf`. Markdown links, product .NET build/tests, Issuer Docker image build and the complete multi-container BFF validation harness all succeeded.
+- This run validates the final local harness invocation correction: Compose starts detached, the workflow waits for the dedicated test-runner container, propagates its exit code, prints logs and cleans up the test resources.
+- PR #36 remains open, Ready for review, mergeable and unmerged. No review submissions, review threads or discussion comments were present at the latest check. The active `master protection` ruleset requires the `validate` status check and configures zero required approving reviews; independent review remains advisable but is not a repository merge requirement.
+- The harness validates container-level PostgreSQL session sharing, Data Protection sharing, refresh concurrency, crash/restart without refresh replay, certificate rollover, and sequential quiescent paired PostgreSQL/key-ring restore. It does not establish production backup scheduling, retention, off-site/private-key custody, RPO/RTO, online backup under concurrent writers, or production readiness.
+- No merge, deployment, production migration, package publication or RockPedia integration was performed.
