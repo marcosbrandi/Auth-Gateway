@@ -753,3 +753,5 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - CI #405 (run `49822618443`) failed during the expected worker-A crash/restart scenario, not during backup/restore. Root cause was the workflow's `--abort-on-container-exit` behavior: Compose cancelled the test runner as soon as the intentionally crashed worker exited, before its restart/recovery assertions or backup script. Build/tests passed (32 BFF, 50 Issuer, 24 PostgreSQL) and Issuer image build passed. Corrected the workflow to start Compose detached, wait specifically for the test-runner container to exit, print all Compose logs, and propagate that container's exit code. Backup/restore remains **not validated** pending a passing exact-head run.
+
+- Hardened the detached runner lookup to include stopped containers (`docker compose ps --all --quiet test-runner`), avoiding a race if the runner exits before the first status poll. CI #408 is running on the immediately preceding revision and does not validate this final adjustment; a new exact-head CI result is required.
