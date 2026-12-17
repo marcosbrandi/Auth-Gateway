@@ -857,3 +857,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - PR #41 exact-head CI run [49932259035](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932259035) passed on `29db4215f1b100d24cdaa59aeb8663099e3647e7`; required `validate`, product .NET build/tests, PostgreSQL container lifecycle and Issuer Docker image build all succeeded.
 - PR #40 exact-head CI run [49932240436](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932240436) passed on `2194973c43d607d45eddc99ef47d5c12c5171245`; required `validate`, product .NET build/tests, PostgreSQL container lifecycle and Issuer Docker image build all succeeded. This supersedes the earlier note that #40 still awaited revalidation.
 - PRs #40 and #41 remain open and unmerged. No merge, publication, deployment, production migration or RockPedia integration was performed.
+
+
+## OP sid correlation and sign-out-everywhere fan-out gap — 2026-12-17
+
+- `CentralSession.CreateAsync` generates the opaque OIDC `sid`, returns it for the protected cookie/principal, but persists only `OpSession.SessionIdHash`; raw `sid` is not available from the database for later asynchronous delivery.
+- `AddLogoutDelivery` writes the internal `OpSession.Id` GUID into `TargetSessionId`, not the OIDC `sid` required by the BFF receiver and Logout Token. The identifiers are not interchangeable, and the raw `sid` cannot be reconstructed from its hash.
+- Sign-out-everywhere terminates all active sessions but currently iterates grants once and enqueues using only the initiating browser's session object. It does not fan out one delivery for every affected client/terminated-session pair.
+- These are pre-implementation design gaps in the pending-row enqueue path, not a functioning sender vulnerability. Resolve secure sid availability, exact per-client/per-session fan-out, stable encrypted token persistence, deduplication and transaction semantics before sender/schema implementation.
+- Full analysis and required tests are in `docs/security/bff-threat-model.md` section 4D on the PR #40 branch.
