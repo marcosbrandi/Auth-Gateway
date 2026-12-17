@@ -822,3 +822,34 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Multi-category external provider platform direction — 2026-12-17
+
+The owner clarified the strategic scope of Auth-Gateway: it may manage
+both identity providers and music providers, and should be flexible
+enough to support additional categories of external providers in the
+future. Auth-Gateway is not to be conceptually limited to OIDC identity
+federation.
+
+Architecture direction:
+- Provide a common provider-management foundation for registration,
+  configuration, enablement, secure credential references, lifecycle,
+  auditing and diagnostics.
+- Keep category-specific capabilities and protocol flows isolated behind
+  specialized adapters. OIDC identity federation remains one category;
+  music catalog/API providers are another.
+- Distinguish application-level provider credentials (for example API
+  keys or client-credentials grants) from user-delegated provider
+  connections (provider-specific OAuth authorization, scopes, token
+  custody, refresh and revocation).
+- Keep both music authorization modes separate from the consumer
+  application's Auth-Gateway login session and from upstream OIDC
+  identity federation.
+
+This is an accepted strategic direction, not an implemented feature.
+The generic provider model, adapter contracts, credential APIs, tenant/
+consumer scoping, authorization policies and migration path from the
+current OIDC-specific implementation require explicit design before
+implementation. Existing OIDC behavior must remain intact during that
+evolution.
