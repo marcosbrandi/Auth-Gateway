@@ -677,3 +677,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - PR #41 exact-head CI [run 49932259035](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932259035) passed on `29db4215f1b100d24cdaa59aeb8663099e3647e7`.
 - PR #40 exact-head CI [run 49932240436](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932240436) passed on `2194973c43d607d45eddc99ef47d5c12c5171245`, after the schema-isolation fix in #41.
 - Both PRs remain open and unmerged. CI success does not constitute independent security approval or production readiness.
+
+
+## OP sid correlation and sign-out-everywhere fan-out gap — 2026-12-17
+
+- Additional source review found that `OpSession` stores only the SHA-256 hash of the opaque OIDC `sid`; `LogoutDelivery.TargetSessionId` currently receives the internal session-row GUID, not the OIDC `sid`. An asynchronous sender cannot reconstruct the required protocol identifier from the hash.
+- Sign-out-everywhere terminates all sessions but currently creates pending deliveries by iterating clients once and using only the initiating session; it does not enqueue each affected client/terminated-session pair.
+- These are pre-implementation contract gaps. Do not treat pending rows as sufficient for session-specific Back-Channel Logout. See threat model section 4D; resolve secure sid custody, fan-out cardinality, stable encrypted token persistence and deduplication before implementation.
