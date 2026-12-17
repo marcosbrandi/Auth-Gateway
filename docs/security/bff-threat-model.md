@@ -181,3 +181,22 @@ A focused source search and review covered `src/AuthGateway.Issuer/Program.cs`, 
 8. Preserve the invariant that central revocation commits independently of consumer availability; a delivery failure must never restore a central session or refresh family.
 
 Until these gates are implemented and tested, Back-Channel Logout sender support remains unimplemented in the issuer product. This finding is static source review, not a deployed test or independent security assessment.
+
+
+## 4D. OP `sid` availability and sign-out-everywhere fan-out — 2026-12-17
+
+A further correlation review checked `CentralSession.cs` and the logout loops in `IssuerEndpoints.cs` on `master`.
+
+- `CentralSession.CreateAsync` generates the opaque OIDC `sid` and returns it for the protected central-session cookie/principal. `OpSession` persists only `SessionIdHash`; the raw `sid` is not persisted in the database.
+- `AddLogoutDelivery` stores `session.Id.ToString()` in `TargetSessionId`. That value is the internal domain row GUID, not the opaque OIDC `sid` that the consumer BFF stored from the ID Token and requires in the Logout Token. The two identifiers are not interchangeable.
+- A future asynchronous sender cannot reconstruct the raw `sid` from `SessionIdHash`. The current delivery row therefore lacks the protocol identifier needed to build a session-specific Logout Token.
+- In sign-out-everywhere, `TerminateAllAsync` returns all active session rows, but the current code creates delivery rows by iterating grants once and passes only the session from the browser initiating logout. It does not create the required per-client/per-terminated-session fan-out for all active OP sessions. The current behavior must not be interpreted as notifying every device/session.
+- Because the BFF receiver requires `sid` for its confidential-client contract, silently substituting a subject-only Logout Token is not an acceptable workaround unless a future governed client-registration decision explicitly permits subject-wide logout.
+
+These are pre-implementation contract gaps, not evidence of a functioning sender with a runtime delivery vulnerability. Resolve them before implementing the sender:
+
+1. Decide how the opaque OIDC `sid` remains available to asynchronous delivery without storing it in plaintext (for example, protected/encrypted session correlation material or creating and encrypting the stable signed Logout Token while the raw `sid` is available).
+2. Define atomic fan-out semantics: for every terminated OP session and every affected client with an eligible registered endpoint, enqueue exactly one deduplicated delivery for that client/session pair.
+3. Ensure sign-out-everywhere enumerates all terminated sessions, while app-only logout targets only the current OP session and selected client.
+4. Align the logical persistence model, `TargetSessionId` meaning, encrypted token lifecycle, deduplication key and recovery semantics before schema/migration work.
+5. Add tests with multiple OP sessions across multiple clients; assert exact delivery cardinality, sid matching and no cross-client/session leakage.
