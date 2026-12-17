@@ -822,3 +822,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Future Other Providers requirement — 2026-12-17
+
+- Recorded the future, generic **Other Providers** requirement in `docs/architecture/overview.md` and indexed it in `docs/README.md`.
+- Created [issue #43](https://github.com/marcosbrandi/Auth-Gateway/issues/43) to place the requirement in the Auth-Gateway backlog for normal prioritization and phase assignment.
+- The requirement covers generic non-identity providers, application-level credentials, optional user-delegated connections, consumer grants, secure custody/brokering, rotation/revocation, audit and a versioned consumer contract.
+- This is documentation/backlog capture only. It does not change code, advance the current OIDC phase, alter PRs or authorize implementation. Existing OIDC behavior must remain compatible.
+- MusicHub is an identified future consumer, but the capability must be generic for all consumer applications.
