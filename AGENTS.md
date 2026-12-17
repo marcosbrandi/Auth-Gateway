@@ -37,3 +37,13 @@ Auth-Gateway and RockPedia are coupled projects. Before **every task or continua
 3. Update `PROJECT_MEMORY.md` with the resulting state and cross-branch impact; update `docs/project-status.md` when the high-level project status changes.
 4. Verify that branch names, SHAs, PR lineage, evidence and remaining gates are accurate.
 5. Report what changed and what remains unverified. A task is not complete while required memory/status updates are stale.
+
+## UI standard — shared across the ecosystem (owner, 2026-12-17)
+
+All of the owner's projects follow the same MudBlazor UI pattern:
+
+- MudBlazor is the component library for pages, layouts, navigation, forms, tables, dialogs and dashboard visualizations.
+- The home page is a MudBlazor dashboard component — statistics with charts and stat cards, expandable and filterable, with drill-down — not a static landing page.
+- The app bar shows the logged-in user icon/menu at the top-right (profile, settings, sign out). Before Auth-Gateway login lands, the Development-only admin-mode toggle occupies that role; afterwards the logged-in role decides what is editable.
+- Same pages, routes and endpoints for Admin, regular user and Visitor — the only difference is what is editable or shown; never a separate admin area.
+- All code and UI text in English, always and without exception; localization is a future stage.
