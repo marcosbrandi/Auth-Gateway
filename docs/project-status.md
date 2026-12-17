@@ -653,3 +653,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - Retry budget and maximum delivery age must be selected together with Logout Token accepted age/expiry; immutable-token retries cannot silently mint a new `jti` after a possibly accepted send.
+
+
+- The design proposal references the threat-model evidence on open PR #40 explicitly; it does not assume that PR #40 has merged into master.
