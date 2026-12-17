@@ -866,3 +866,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Sign-out-everywhere terminates all active sessions but currently iterates grants once and enqueues using only the initiating browser's session object. It does not fan out one delivery for every affected client/terminated-session pair.
 - These are pre-implementation design gaps in the pending-row enqueue path, not a functioning sender vulnerability. Resolve secure sid availability, exact per-client/per-session fan-out, stable encrypted token persistence, deduplication and transaction semantics before sender/schema implementation.
 - Full analysis and required tests are in `docs/security/bff-threat-model.md` section 4D on the PR #40 branch.
+
+
+## Issuer Back-Channel Logout design proposal — 2026-12-17
+
+- PR #40 adds `docs/security/issuer-backchannel-logout-design.md`, a proposed (not approved/implemented) architecture for issuer delivery. It recommends protected raw `sid` custody alongside the existing hash, explicit session/client associations, exact per-client/per-session fan-out, a durable two-stage token lifecycle (persist encrypted stable signed token before first send; reuse same token/`jti` on retries), PostgreSQL lease/fencing, bounded retry/dead-letter, SSRF-safe HTTPS and append-only attempt history.
+- The proposal distinguishes `ClientGrant` (account/client scope) from `RefreshTokenFamily` (session/client only when refresh tokens exist); neither is a complete substitute for an explicit session/client association.
+- Open owner decisions remain: client eligibility, exact association recording point, token lifetime/retry horizon, signing-key rollover, destination controls, HTTP classification/retry budget and retention. No issuer product code, migration or worker was changed.
+- Latest PR #40 exact-head CI run #50165052407 passed required `validate`, .NET build/tests and Issuer Docker image build on HEAD `f37db390c409ef2cacf9fa12552845f1debb8d22` before this design-document follow-up. Revalidate the new head before describing the latest PR head as CI-passing.
