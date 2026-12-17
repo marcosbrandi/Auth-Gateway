@@ -835,3 +835,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Follow-up refinement: automatic retry age must fit within the exact persisted Logout Token's accepted validity window. Do not mint a replacement `jti` for an already-sent token; expired deliveries require an explicit terminal/operator-reconciliation rule.
+
+
+- Link correction: the BFF threat-model evidence is linked to its open PR #40 branch rather than a relative path that does not yet exist on master; the design PR remains independently reviewable before #40 merges.
