@@ -119,6 +119,12 @@ Use bounded exponential backoff with jitter as already decided. Numeric base del
 
 On 2xx, atomically append a `LogoutDeliveryAttempt`, set `Acknowledged` and `AcknowledgedAt`, and release the lease. For retryable outcomes, append the attempt and persist `RetryScheduled` + `NextAttemptAt`. For permanent/exhausted outcomes, append the attempt and set `DeadLetter`. Attempt history is append-only and contains only safe diagnostics.
 
+
+
+### Token lifetime must bound automatic retry lifetime
+
+Because the token is intentionally immutable after first materialization, the configured maximum delivery age and retry schedule must fit within the token's accepted validity window, including queue delay, clock skew and outage recovery. If the consumer enforces `exp` or a maximum `iat` age, the issuer must stop automatic retries before that token becomes unacceptable. Do not solve an expired already-sent token by silently minting a new `jti`: move the delivery to an explicit terminal/operator-reconciliation path. A replacement token is only safe under a separately specified rule proving that no prior send could have been accepted, or through a governed new revocation/delivery event with consumer idempotency semantics. The exact token age and retry budget remain open and must be selected together.
+
 ### 3.6 Keep the protocol delivery queue distinct from the generic outbox
 
 `LogoutDelivery` is the protocol-specific durable queue and its state machine governs HTTP delivery to OIDC clients. `SecurityOutboxEvent` is a separate internal publication mechanism for safe domain/security events. Do not treat the existence of a generic outbox table as proof that logout delivery is implemented, and do not duplicate the same HTTP delivery lifecycle in both queues without a specific event-bus architecture decision.
