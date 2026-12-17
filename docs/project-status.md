@@ -667,3 +667,13 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - PR #40 CI run 49931749661 failed in required `validate` job: BffTests.EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout raised PostgreSQL 42P07 (`bff_link_transactions` already exists) while test assemblies shared the same test database/default schema. Issuer tests (50) and BFF PostgreSQL tests (24) passed; BFF tests had 31 passed / 1 failed.
 - Follow-up test-only PR #41 isolates that EF-store test in a unique PostgreSQL schema: https://github.com/marcosbrandi/Auth-Gateway/pull/41. Its CI outcome is pending. PR #40 must not be described as passing until revalidated after the test isolation fix.
 - All findings are static source reconciliation, not deployed-topology verification, independent security review, pentest, approved threat model or production approval.
+
+
+## Logout-delivery implementation gap and exact-head validation — 2026-12-17
+
+- Source review confirms issuer logout currently enqueues durable `LogoutDelivery` rows in `Pending`, but no issuer dispatcher/worker sends them. No issuer hosted service, delivery-attempt writes, outbox processing, acknowledgement, retry scheduler or dead-letter handler was found.
+- `EncryptedLogoutToken` remains unset by `AddLogoutDelivery`; its comment defers token generation until delivery. The logical persistence decision instead requires one stable signed token encrypted and reused across retries. Reconcile this design before implementation. See threat model section 4C.
+- The isolated Back-Channel Logout POC's HTTP delivery tests are not current product sender evidence. Current issuer sender support remains unimplemented; no production BCL support claim is permitted.
+- PR #41 exact-head CI [run 49932259035](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932259035) passed on `29db4215f1b100d24cdaa59aeb8663099e3647e7`.
+- PR #40 exact-head CI [run 49932240436](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932240436) passed on `2194973c43d607d45eddc99ef47d5c12c5171245`, after the schema-isolation fix in #41.
+- Both PRs remain open and unmerged. CI success does not constitute independent security approval or production readiness.
