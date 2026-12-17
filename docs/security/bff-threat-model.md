@@ -200,3 +200,12 @@ These are pre-implementation contract gaps, not evidence of a functioning sender
 3. Ensure sign-out-everywhere enumerates all terminated sessions, while app-only logout targets only the current OP session and selected client.
 4. Align the logical persistence model, `TargetSessionId` meaning, encrypted token lifecycle, deduplication key and recovery semantics before schema/migration work.
 5. Add tests with multiple OP sessions across multiple clients; assert exact delivery cardinality, sid matching and no cross-client/session leakage.
+
+
+## 4E. Proposed issuer delivery architecture — 2026-12-17
+
+A separate design proposal now records a recommended two-stage durable-outbox flow and its unresolved decisions: [Issuer Back-Channel Logout delivery design](issuer-backchannel-logout-design.md).
+
+Key recommendations are to protect the raw OP `sid` at session creation while retaining the existing hash for lookup; persist an explicit session/client association rather than infer it from account/client grants or refresh families; enqueue one delivery per eligible client/session pair; persist one encrypted signed Logout Token before its first network send and reuse its stable `jti` for every retry; and use PostgreSQL lease/fencing, bounded retry/dead-letter handling, SSRF-safe HTTPS delivery and append-only attempt records.
+
+The proposal is intentionally not an implementation decision. Client eligibility, the precise authorization event for recording associations, token lifetime versus retry horizon, signing-key rollover, destination policy, retry classification and retention still require owner approval. No production code or migration is included.
