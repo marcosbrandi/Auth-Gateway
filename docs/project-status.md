@@ -650,3 +650,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - New proposal: `docs/architecture/backchannel-logout-delivery-design.md`. It describes protected OP sid retention, atomic per-client/per-session fan-out, stable encrypted Logout Token materialization before sending, database leases/fencing, at-least-once retry, durable acknowledgement, dead-letter and tests.
 - The design preserves owner-approved logout/persistence decisions 9E/9F and 11D/11E, and does not authorize physical schema, migration, implementation, retry constants, key provider, deployment or production readiness.
 - Current issuer still only enqueues pending rows; sender/worker is not implemented. PR #40 records source findings; the design proposal is on its own branch/PR.
+
+
+- Retry budget and maximum delivery age must be selected together with Logout Token accepted age/expiry; immutable-token retries cannot silently mint a new `jti` after a possibly accepted send.
