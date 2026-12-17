@@ -824,32 +824,27 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
 
 
-## Multi-category external provider platform direction — 2026-12-17
+## Provider category terminology refinement — 2026-12-17
 
-The owner clarified the strategic scope of Auth-Gateway: it may manage
-both identity providers and music providers, and should be flexible
-enough to support additional categories of external providers in the
-future. Auth-Gateway is not to be conceptually limited to OIDC identity
-federation.
+The owner refined the top-level Auth-Gateway provider categories to
+**Identity Providers** and **Other Providers**.
 
-Architecture direction:
-- Provide a common provider-management foundation for registration,
-  configuration, enablement, secure credential references, lifecycle,
-  auditing and diagnostics.
-- Keep category-specific capabilities and protocol flows isolated behind
-  specialized adapters. OIDC identity federation remains one category;
-  music catalog/API providers are another.
-- Distinguish application-level provider credentials (for example API
-  keys or client-credentials grants) from user-delegated provider
-  connections (provider-specific OAuth authorization, scopes, token
-  custody, refresh and revocation).
-- Keep both music authorization modes separate from the consumer
-  application's Auth-Gateway login session and from upstream OIDC
-  identity federation.
+- Identity Providers are used for identity federation and sign-in
+  (the current upstream OIDC provider implementation is in this category).
+- Other Providers means every external provider that is not an Identity
+  Provider. Music services are one example within Other Providers, not
+  their own top-level category. The category is intentionally broad and
+  can include payments, storage, messaging and any future non-identity
+  integrations.
 
-This is an accepted strategic direction, not an implemented feature.
-The generic provider model, adapter contracts, credential APIs, tenant/
-consumer scoping, authorization policies and migration path from the
-current OIDC-specific implementation require explicit design before
-implementation. Existing OIDC behavior must remain intact during that
-evolution.
+Keep a shared provider-management foundation (registration, configuration,
+enablement, secure credential references, lifecycle, audit and diagnostics)
+and use category/domain-specific adapters for capabilities, protocols,
+credentials, scopes and authorization/token lifecycle. This preserves
+existing OIDC behavior while avoiding a music-specific abstraction at the
+top level.
+
+This is an accepted terminology and architecture direction. It does not
+claim that generalized Other Providers support is implemented. The
+provider model, adapter contracts, credential/token APIs, consumer
+scoping and migration plan remain design work.
