@@ -822,3 +822,13 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Issuer Back-Channel Logout delivery design proposal — 2026-12-17
+
+- Added `docs/architecture/backchannel-logout-delivery-design.md` on branch `docs/backchannel-logout-delivery-design`. This is an engineering proposal only; it does not authorize schema, migrations, implementation, deployment or production operation.
+- It refines owner-approved decisions 9E/9F and 11D/11E: atomic central revocation + durable delivery intent, at-least-once bounded retry, consumer durable acknowledgement/idempotency, mandatory OP `sid` for confidential BFF, one client audience per token, and one stable signed token encrypted for retries.
+- Recommended flow: retain an authenticated-encrypted OP sid representation at session creation (current code stores only SessionIdHash); atomically fan out one delivery per affected client/OP-session pair; have a database-leased/fenced worker materialize and persist the exact encrypted signed Logout Token before the first send; reuse identical compact token/`jti` for every retry.
+- The proposal explicitly separates protocol-specific `LogoutDelivery` from generic `SecurityOutboxEvent`, specifies delivery state invariants, safe HTTP/SSRF handling, response classification, dead-letter and operations gates, and multi-process/fan-out test scenarios.
+- Open items remain open: physical model/migration, protected sid/key protector and recovery, retry/lease/retention/alert values, signing algorithm/token age/clock skew, HTTP classification details, subject-wide client eligibility and egress/DNS architecture. No constants or providers were silently selected.
+- This proposal addresses the current implementation gaps recorded in PR #40 sections 4C/4D; PR #40 itself remains separate documentation reconciliation and unmerged.
