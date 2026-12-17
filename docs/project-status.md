@@ -684,3 +684,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Additional source review found that `OpSession` stores only the SHA-256 hash of the opaque OIDC `sid`; `LogoutDelivery.TargetSessionId` currently receives the internal session-row GUID, not the OIDC `sid`. An asynchronous sender cannot reconstruct the required protocol identifier from the hash.
 - Sign-out-everywhere terminates all sessions but currently creates pending deliveries by iterating clients once and using only the initiating session; it does not enqueue each affected client/terminated-session pair.
 - These are pre-implementation contract gaps. Do not treat pending rows as sufficient for session-specific Back-Channel Logout. See threat model section 4D; resolve secure sid custody, fan-out cardinality, stable encrypted token persistence and deduplication before implementation.
+
+
+## Issuer Back-Channel Logout design proposal — 2026-12-17
+
+- PR #40 adds `docs/security/issuer-backchannel-logout-design.md` as a proposed architecture only. It recommends protected sid storage, explicit OP-session/client association, exact pairwise fan-out, stable encrypted Logout Token persistence before first send, PostgreSQL lease/fencing, bounded retry/dead-letter, SSRF-safe HTTPS delivery and append-only attempts.
+- The proposal is not owner-approved or implemented. Open decisions include client eligibility, association event boundary, token lifetime/retry horizon, signing-key rollover, destination policy, retry classification and retention.
+- No production code, migration, worker, network delivery or deployment was changed. The previous PR #40 head `f37db390c409ef2cacf9fa12552845f1debb8d22` passed run #50165052407; this new documentation commit requires exact-head CI revalidation.
