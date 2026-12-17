@@ -157,3 +157,27 @@ No production topology, trusted proxy range, shared limiter, key vault/KMS/HSM, 
 ## 8. Review status
 
 This is an initial documentation draft derived from the repository's current BFF security review and operational runbooks. It is not evidence that each threat has been independently tested. Owners and an independent reviewer must validate assumptions, assign risk/severity, record accepted risks and sign off before this document is treated as an approved threat model.
+
+
+## 4C. Issuer logout-delivery implementation boundary — 2026-12-17
+
+A focused source search and review covered `src/AuthGateway.Issuer/Program.cs`, `IssuerEndpoints.cs`, `AuthGateway.Domain/Entities.cs`, and `AuthGateway.Infrastructure/AuthGatewayDbContext.cs` on `master`.
+
+- App-only logout and sign-out-everywhere call `AddLogoutDelivery` in the same issuer database unit of work as the revocation changes. The helper inserts a `LogoutDelivery` with `State=Pending`, target client/session/subject and a deduplication key. This is durable enqueueing only.
+- The current `AddLogoutDelivery` implementation does not populate `EncryptedLogoutToken`; it contains a comment that token generation is deferred until delivery. No issuer dispatcher, delivery worker, `BackgroundService`, or logout-specific `IHostedService` registration was found. The only `AddHostedService` found in product code is the BFF startup validator, unrelated to issuer logout delivery.
+- No product-code writes to `LogoutDeliveryAttempts` or `SecurityOutboxEvents` were found. The DbContext exposes those sets and the domain has delivery states including `InFlight`, `RetryScheduled` and `DeadLetter`, but those declarations do not implement claiming, sending, acknowledgement, retries, dead-letter handling or recovery.
+- Therefore the current issuer can persist pending logout-delivery records, but it does not yet send Back-Channel Logout notifications. Delivery must not be described as operational, at-least-once, retried or acknowledged. The existing isolated POC demonstrates networked OP-to-BFF delivery, but it is not the current issuer product implementation.
+- There is also a design decision to reconcile before implementation: the logical persistence decision requires one stable signed Logout Token to be persisted encrypted and reused for retries, whereas the current helper comment says the token is generated at delivery time and the current row leaves `EncryptedLogoutToken` null. Do not silently choose either behavior; align the implementation proposal and persistence invariants first.
+
+### Required implementation gates
+
+1. Governed client eligibility and exact HTTPS `BackchannelLogoutUri` validation, including SSRF-safe outbound delivery policy and metadata publication.
+2. Atomic claim/lease/fencing for pending deliveries across issuer replicas; bounded batches and cancellation/deadline handling.
+3. Stable Logout Token creation and encrypted persistence with stable `jti`, issuer/client/session scope and signing-key rollover behavior.
+4. HTTP delivery with redirects disabled, response/body/time limits, safe diagnostics and no secret/token logging.
+5. Explicit response classification, bounded exponential retry with jitter, retry budget, `NextAttemptAt`, acknowledgement, terminal/dead-letter policy and operator replay.
+6. Append-only `LogoutDeliveryAttempt` writes and retention/cleanup; metrics, alerts and dashboards for queue age, attempts, terminal failures and delivery latency.
+7. Tests for two issuer processes, concurrent claims, duplicate delivery, crashes before/after send and acknowledgement, consumer outage/recovery, key rotation and poisoned destinations.
+8. Preserve the invariant that central revocation commits independently of consumer availability; a delivery failure must never restore a central session or refresh family.
+
+Until these gates are implemented and tested, Back-Channel Logout sender support remains unimplemented in the issuer product. This finding is static source review, not a deployed test or independent security assessment.
