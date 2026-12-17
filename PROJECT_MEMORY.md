@@ -845,3 +845,15 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - PR #40 CI run 49931749661 failed in required `validate` job: BffTests.EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout raised PostgreSQL 42P07 (`bff_link_transactions` already exists) while test assemblies shared the same test database/default schema. Issuer tests (50) and BFF PostgreSQL tests (24) passed; BFF tests had 31 passed / 1 failed.
 - Follow-up test-only PR #41 isolates that EF-store test in a unique PostgreSQL schema: https://github.com/marcosbrandi/Auth-Gateway/pull/41. Its CI outcome is pending. PR #40 must not be described as passing until revalidated after the test isolation fix.
 - All findings are static source reconciliation, not deployed-topology verification, independent security review, pentest, approved threat model or production approval.
+
+
+## Issuer logout-delivery source review and PR validation — 2026-12-17
+
+- Focused source review of `Program.cs`, `IssuerEndpoints.cs`, `Entities.cs` and `AuthGatewayDbContext.cs` confirms that app logout/sign-out-everywhere persist `LogoutDelivery` rows in `Pending` state, but the current issuer has no logout dispatcher/worker or issuer hosted-service registration for delivery. The only product `AddHostedService` found is the unrelated BFF startup validator.
+- `AddLogoutDelivery` does not populate `EncryptedLogoutToken`; its comment defers token creation until delivery. No product writes to `LogoutDeliveryAttempts` or `SecurityOutboxEvents` were found. Delivery states and DbSet declarations alone do not implement delivery, retry, acknowledgement or dead-letter behavior.
+- The logical persistence decision requires a stable signed Logout Token encrypted at rest and reused for retries. This conflicts with the current helper's generate-at-delivery comment and null token field; reconcile before implementing the sender.
+- Consequently, issuer product currently records pending logout work but does not send Back-Channel Logout notifications. The isolated POC's networked delivery evidence is not evidence that the current product issuer sends them.
+- The full finding and implementation gates are recorded in `docs/security/bff-threat-model.md` section 4C on this branch. Static review only; no production/deployment validation or independent security assessment.
+- PR #41 exact-head CI run [49932259035](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932259035) passed on `29db4215f1b100d24cdaa59aeb8663099e3647e7`; required `validate`, product .NET build/tests, PostgreSQL container lifecycle and Issuer Docker image build all succeeded.
+- PR #40 exact-head CI run [49932240436](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932240436) passed on `2194973c43d607d45eddc99ef47d5c12c5171245`; required `validate`, product .NET build/tests, PostgreSQL container lifecycle and Issuer Docker image build all succeeded. This supersedes the earlier note that #40 still awaited revalidation.
+- PRs #40 and #41 remain open and unmerged. No merge, publication, deployment, production migration or RockPedia integration was performed.
