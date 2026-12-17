@@ -832,3 +832,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - The proposal explicitly separates protocol-specific `LogoutDelivery` from generic `SecurityOutboxEvent`, specifies delivery state invariants, safe HTTP/SSRF handling, response classification, dead-letter and operations gates, and multi-process/fan-out test scenarios.
 - Open items remain open: physical model/migration, protected sid/key protector and recovery, retry/lease/retention/alert values, signing algorithm/token age/clock skew, HTTP classification details, subject-wide client eligibility and egress/DNS architecture. No constants or providers were silently selected.
 - This proposal addresses the current implementation gaps recorded in PR #40 sections 4C/4D; PR #40 itself remains separate documentation reconciliation and unmerged.
+
+
+- Follow-up refinement: automatic retry age must fit within the exact persisted Logout Token's accepted validity window. Do not mint a replacement `jti` for an already-sent token; expired deliveries require an explicit terminal/operator-reconciliation rule.
