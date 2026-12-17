@@ -643,3 +643,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## Issuer Back-Channel Logout delivery design proposal — 2026-12-17
+
+- New proposal: `docs/architecture/backchannel-logout-delivery-design.md`. It describes protected OP sid retention, atomic per-client/per-session fan-out, stable encrypted Logout Token materialization before sending, database leases/fencing, at-least-once retry, durable acknowledgement, dead-letter and tests.
+- The design preserves owner-approved logout/persistence decisions 9E/9F and 11D/11E, and does not authorize physical schema, migration, implementation, retry constants, key provider, deployment or production readiness.
+- Current issuer still only enqueues pending rows; sender/worker is not implemented. PR #40 records source findings; the design proposal is on its own branch/PR.
