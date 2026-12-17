@@ -848,3 +848,53 @@ This is an accepted terminology and architecture direction. It does not
 claim that generalized Other Providers support is implemented. The
 provider model, adapter contracts, credential/token APIs, consumer
 scoping and migration plan remain design work.
+
+
+## Extensible provider platform direction — 2026-12-17
+
+The owner confirmed Auth-Gateway's long-term purpose: any application that
+requires authentication should be able to register and use Auth-Gateway as
+its central identity provider. Auth-Gateway federates upstream authentication
+through configured Identity Providers and issues its own downstream tokens
+to consumer applications.
+
+The owner also confirmed the top-level provider terminology:
+- **Identity Providers**: systems/APIs that authenticate people and establish
+  upstream identities. This includes a future first-party authentication API.
+- **Other Providers**: every external provider that is not an Identity
+  Provider, regardless of domain (music, payments, storage, messaging,
+  arbitrary APIs, etc.). Do not create a top-level Music Providers category.
+
+Classification depends on responsibility, not protocol. An OAuth-enabled
+business API is still an Other Provider. OAuth 2.0 alone is not an identity
+assertion; use OIDC where possible or a reviewed adapter with a verifiable
+identity contract for proprietary authentication APIs.
+
+A shared provider-management foundation may cover definitions, instances,
+lifecycle, capabilities, secure credential references, diagnostics and audit.
+Execution remains category-specific: adapters, credentials, authorization
+flows, token custody/refresh/revocation, consumer contracts and permissions
+must not be conflated.
+
+Auth-Gateway is the downstream issuer for consumer applications. It validates
+the upstream Identity Provider response, applies central account/linking
+policies and issues its own consumer-audience tokens. Consumers continue to
+own local roles, permissions and business authorization.
+
+The design must distinguish provider definition/type, provider instance,
+consumer application, explicit application-provider grant, application
+credential, user-delegated connection and external identity link. Credentials
+belonging to one application must not become available to another without
+explicit authorization and audit.
+
+Current implementation remains OIDC-specific. Existing OIDC provider records,
+ExternalIdentity, client provider allowlists, BFF sessions and token flows must
+not be repurposed as generic Other Provider storage. Generalization must be
+additive and preserve all current OIDC behavior.
+
+A design proposal was added at docs/architecture/provider-platform.md.
+It is a proposal; no generalized Other Provider runtime capability, new
+credential API, custom identity adapter, schema migration or production
+behavior has been implemented. Exact provider model, credential custody,
+consumer grants, broker/proxy contract and delegated-connection lifecycle
+remain open.

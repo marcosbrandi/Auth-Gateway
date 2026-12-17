@@ -4,7 +4,7 @@
 
 ## 1. Purpose
 
-Auth-Gateway is a central identity and authentication service. It federates authentication with external identity providers and acts as an OpenID Connect provider for independent applications.
+Auth-Gateway is a central authentication and external-provider platform for independent applications. It acts as an OpenID Connect provider for consumer applications, federates sign-in through upstream Identity Providers, and is intended to manage Other Providers for non-identity integrations. See [Extensible Provider Platform](provider-platform.md).
 
 Initial consumers:
 - Rockpedia
@@ -57,11 +57,11 @@ The component list is conceptual. It does not prescribe a project-per-component 
 
 Auth-Gateway owns the hosted login page and provider selection. A reusable Blazor component may alternatively render provider buttons inside a consumer's own page and initiate the same OIDC flow. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
 
-## 5. Dynamic external provider administration
+## 5. Provider platform
 
-Provider instances are managed through a proposed Auth-Gateway administration UI. The initial generic adapter target is OpenID Connect. Administrators configure display name, stable internal key, issuer/authority, client ID, client secret, scopes and provider-specific options such as a Microsoft tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI, protects secrets and audits changes. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
+The agreed top-level categories are **Identity Providers** and **Other Providers**. The current dynamic registry and per-client allowlist implement the first category only: upstream OIDC identity federation. Other Providers is the umbrella for every non-identity integration, not a music-specific category. The shared provider-management direction does not imply shared protocol handlers, credentials or token lifecycles. See [Extensible Provider Platform](provider-platform.md).
 
-This is configuration-driven extensibility, not arbitrary endpoint execution. A new tenant or OIDC-compatible provider configuration can be added without code changes when the generic adapter supports its requirements. A new protocol or non-standard provider behavior still requires a reviewed adapter implementation. For standard OIDC federation, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be protected against SSRF, DNS rebinding and credential exfiltration.
+The existing OIDC configuration model remains the compatibility baseline. Its data-driven provider instances, generic OIDC adapter, generated callback URI, protected secrets, client allowlist and SSRF controls are described in [Dynamic External Provider Administration](dynamic-provider-administration.md). A supported OIDC provider configuration can be added without code changes; a new protocol or proprietary identity API requires a reviewed adapter. Other Providers contracts and credential custody remain open design work.
 
 ## 6. Consumer integration contract
 
@@ -130,6 +130,7 @@ The precise project split remains open until the first implementation scaffold d
 ## 10. Decisions still open
 
 - OIDC server library: OpenIddict (7.x, minimum 7.10.1) selected by the owner on 2026-12-12; OP session/BCL/lifecycle are Auth-Gateway responsibilities.
+- Generalized provider platform model, application grants and Other Providers contracts; see the provider platform proposal.
 - Provider administration and generic OIDC adapter capability set; see the dynamic provider administration proposal.
 - Public registration and account recovery policy.
 - Whether Auth-Gateway exposes a first-party account-management UI in the first release.
