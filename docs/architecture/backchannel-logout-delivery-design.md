@@ -184,5 +184,5 @@ Do not duplicate existing BFF multi-process refresh/lease tests; add issuer-spec
 - [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md) — owner decisions 9E/9F.
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
 - [OIDC Client Registration and Delegated Management Policy](oidc-client-registration-policy.md) — exact HTTPS and anti-SSRF endpoint policy.
-- [BFF threat model](../security/bff-threat-model.md) — current issuer implementation gaps and source evidence.
+- [BFF threat model on PR #40](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/bff-threat-model.md) — current issuer implementation gaps and source evidence (not yet merged to master).
 - [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0-final.html).
