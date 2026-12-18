@@ -709,3 +709,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The pinned discovery event supports custom metadata, but built-in OpenIddict discovery does not itself advertise Back-Channel Logout flags. Do not advertise support until the issuer's sender and registration contract are implemented end-to-end.
 - Remaining checks: exact client-registration metadata persistence for `backchannel_logout_uri` and `backchannel_logout_session_required`; verify correct `sid` placement/destination in generated ID Tokens; integration tests for failed issuance, successful issuance, concurrency/retries and response-delivery crash window.
 - Documentation-only investigation. No handler, migration, sender, network delivery or product code changed. PR #40 remains open and unmerged; no merge authorization was given.
+
+
+## RP Back-Channel Logout registration gap — 2026-12-18
+
+- The issuer's domain `OidcClient` already contains `BackchannelLogoutUri`; the admin registration form validates and persists `backchannelLogoutUri`.
+- `SyncApplicationAsync` does not propagate the URI into the OpenIddict application descriptor, and no `BackchannelLogoutSessionRequired` field/input exists. This is partial domain/admin capture, not a complete RP registration contract or functioning sender.
+- `TokenPrincipal` explicitly assigns the OP `sid` with Identity Token and Access Token destinations. Add an end-to-end code-flow test that decodes the issued ID Token and verifies the exact `sid`.
+- Required next work remains metadata propagation/modeling, discovery support flags only after end-to-end implementation, and sender/association integration tests. No code or schema was changed in this documentation update.
