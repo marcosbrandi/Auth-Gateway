@@ -931,3 +931,13 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Exact-head GitHub Actions run [#50403538724](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50403538724) completed successfully on `8f8273d8523785984f0554b21ef6ef795a86d28b`.
 - Required job `validate` passed: relative Markdown links, product .NET build/tests, and Issuer Docker image build.
 - PR #40 remains open and unmerged. This result is CI evidence for the exact branch head, not independent security review, approved threat model, penetration test, production approval, or merge authorization.
+
+
+## PR #50 — provider outbound SSRF connect-boundary tests — 2026-12-18
+
+- PR [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50), branch `test/provider-uri-policy-connect-boundary`, HEAD `e14b7c5a928464975ef264a2c07cfc7d2a06cc23`.
+- Exact-head CI run [#50405003978](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50405003978) passed. Required `validate` succeeded: Markdown relative links, product .NET build/tests, Issuer Docker image build and cleanup.
+- Extracted the DNS-validation/direct-socket-connect operation into an internal injectable helper while production `SocketsHttpHandler.ConnectCallback` still uses the real DNS resolver and socket connector.
+- Added deterministic tests proving mixed public/private DNS answers are rejected before any connection, a later private answer is rejected on a subsequent resolution (DNS-rebinding case), Development localhost accepts loopback only, and handler proxy/redirect/timeout settings remain constrained.
+- Static review of the PR patch found no confirmed blocker. Existing URI policy still restricts HTTP to Development loopback endpoints; this PR does not loosen that rule.
+- The tests do not constitute live-network integration, exhaustive IP-range validation, penetration testing, or independent security review. PR #50 remains open and unmerged; no merge authorization was given.
