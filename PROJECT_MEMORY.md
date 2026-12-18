@@ -924,3 +924,10 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Existing `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` tests literal URI/IP classification but do not execute `SocketsHttpHandler.ConnectCallback`, simulate DNS answers, prove mixed public/private answer rejection or test DNS rebinding at connect time. The production handler contains these controls, but runtime test evidence is missing. Add deterministic resolver/connect tests before calling the outbound SSRF boundary verified.
+
+
+## PR #40 exact-head CI confirmation — 2026-12-18
+
+- Exact-head GitHub Actions run [#50403538724](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50403538724) completed successfully on `8f8273d8523785984f0554b21ef6ef795a86d28b`.
+- Required job `validate` passed: relative Markdown links, product .NET build/tests, and Issuer Docker image build.
+- PR #40 remains open and unmerged. This result is CI evidence for the exact branch head, not independent security review, approved threat model, penetration test, production approval, or merge authorization.
