@@ -905,3 +905,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Existing `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the ID Token and asserts `sid` is present, but does not verify it matches the active `OpSession.SessionIdHash`. Add a safe hash-based equality assertion (`CentralSession.Hash(idTokenSid)`) and verify repeated code redemption for the same OP session emits the same `sid`. Presence alone is not proof of correct session correlation.
+
+
+## OpenIddict 7.10.1 RP metadata persistence path — 2026-12-18
+
+- `OpenIddictApplicationDescriptor.Properties` is `Dictionary<string, JsonElement>`. Exact manager source shows `CreateAsync/UpdateAsync` persist it via `SetPropertiesAsync`, and `PopulateAsync` restores it via `GetPropertiesAsync`; the EF Core application model stores additional properties as a JSON object.
+- OpenIddict 7.10.1 has no built-in Back-Channel Logout property constants. Auth-Gateway must define stable typed property keys for `backchannel_logout_uri` and `backchannel_logout_session_required`, and populate them in every `SyncApplicationAsync` create/update path. Keep the domain `OidcClient` as source of truth; avoid metadata loss on secret-preserving updates.
+- OP discovery capability flags are separate custom discovery metadata; do not advertise until sender support is operational.
+- Design details in `docs/security/issuer-backchannel-logout-design.md` section 11.3. Source inspection only; no product code/schema changed.
