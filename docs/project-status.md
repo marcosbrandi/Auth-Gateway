@@ -736,3 +736,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The existing provider HTTP handler disables redirects and proxies, resolves DNS at connect time, rejects any non-public answer and connects to the validated IP, mitigating DNS rebinding. Production disallows private/loopback/link-local/metadata destinations; Development allows loopback HTTP.
 - Future logout delivery must use the same equivalent dedicated HttpClient handler and revalidate the persisted URI on every attempt. Do not use a default HttpClient or follow redirects.
 - Add sender tests for mixed DNS answers/rebinding, IPv4/IPv6 special ranges, redirects, timeout/cancellation and Development loopback. No sender exists yet; this is not delivery evidence.
+
+
+- Existing `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` tests URI/IP classification but do not execute `SocketsHttpHandler.ConnectCallback`, simulate DNS, prove mixed-answer rejection or exercise DNS rebinding at connect time. The code implements connect-time checks, but runtime test evidence is missing. Add deterministic resolver/connect tests before treating the outbound SSRF boundary as verified.
