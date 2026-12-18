@@ -139,7 +139,7 @@ The design must follow the final OpenID Connect Back-Channel Logout 1.0 specific
 - A client registers an absolute `backchannel_logout_uri` without a fragment. The metadata `backchannel_logout_session_required` defaults to false; when true, the client requires `sid` in each Logout Token.
 - The OP must remember which RPs are logged in. A durable session/client association is therefore the intended server-side tracking mechanism, rather than a best-effort browser cookie.
 - Logout Token required claims include `iss`, `aud`, `iat`, `jti`, and the back-channel logout `events` member. It must contain `sub`, `sid`, or both, and must not contain `nonce`. The token must be signed; `typ=logout+jwt` is recommended.
-- If `sid` is absent, the protocol intent is to log out all RP sessions for the `iss`+`sub` pair. Therefore, this design's exact one-session fan-out must only target clients whose registration requires session-specific `sid`, or else explicitly model and test subject-wide logout semantics. Never silently send a subject-wide token where the product intended one-session logout.
+- If `sid` is absent, the protocol intent is to log out all RP sessions for the `iss`+`sub` pair. This design's one-session fan-out therefore always includes the original session `sid` (and may also include `sub`). `backchannel_logout_session_required=true` means the RP requires `sid`; `false` does not prohibit the OP from sending `sid` and does not imply subject-wide delivery. The initial Auth-Gateway sender must not emit subject-only Logout Tokens. Never silently send a subject-wide token where the product intended one-session logout.
 - The specification encourages short token expiration, preferably no more than two minutes in the future. The durable retry horizon must therefore be bounded by the persisted token's validity; it must not assume a long retry window while retaining the same token. Stop automatic delivery when the token expires. Any operator-authorized replay after expiry must create a new delivery generation and a new `jti`, with duplicate logout behavior proven idempotent at the RP.
 - A successful RP response is HTTP 200 or 204. Retransmission is appropriate only when the OP suspects a recoverable failure and should be delayed to avoid overwhelming the RP.
 
@@ -228,3 +228,68 @@ This reuses a verified issuer control rather than inventing a second SSRF policy
 The current `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` test covers URI rejection for literal metadata/private/loopback addresses, production HTTP rejection, IPv4-mapped metadata, selected IPv6 special ranges, public-address classification, issuer query rejection and endpoint fragment rejection. It does not execute the actual `SocketsHttpHandler.ConnectCallback`, simulate DNS answers, prove mixed-answer rejection, exercise DNS rebinding at connection time, or assert proxy/redirect behavior of the configured handler. The production code implements these checks, but the test suite does not yet provide runtime evidence for them.
 
 Before reusing this policy for security-critical logout delivery, add an injectable resolver/connect abstraction or focused handler tests so DNS and socket behavior can be tested deterministically without external network access. Include mixed public/private answers, resolver changes between validation and connect, IPv4/IPv6 special ranges, proxy bypass, and redirect responses. Do not count URI-only tests as proof of the connect-time SSRF boundary.
+
+
+## 12. Client eligibility and opt-in policy proposal — 2026-12-18
+
+**Status:** Recommended policy for owner decision; not approved and not implemented.
+
+### 12.1 Default-deny eligibility
+
+Back-Channel Logout must be opt-in per client. A configured `backchannel_logout_uri` is necessary but is not, by itself, sufficient evidence that the client is ready to receive logout notifications.
+
+A client is eligible only when all of the following are true:
+
+1. The client registration is active and not blocked, revoked, pending approval or otherwise disabled.
+2. An administrator has explicitly approved Back-Channel Logout for that client and the exact endpoint. A requester-supplied URI or a successful URI syntax/SSRF validation alone does not enable delivery.
+3. The endpoint is an absolute HTTPS URI, has no user-info or fragment, passes the current endpoint policy at registration and passes DNS/connect-time destination validation on every delivery attempt. Redirects are never followed.
+4. The RP has a server-side HTTPS endpoint (not a browser-only callback) that implements the OIDC Back-Channel Logout validation contract and has an operational test proving it can validate the issuer, audience, signature, event, time, `jti`, and session correlation.
+5. The RP can process a session-scoped notification idempotently, including duplicate delivery with the same `jti` and a governed replay with a new `jti`.
+6. The client has actually received an ID Token containing the same OP `sid` that the issuer will later use for logout correlation; durable session/client association is established at the reviewed token-issuance boundary.
+
+Eligibility is re-evaluated at enqueue and immediately before dispatch. A client becoming blocked, disabled, unapproved, or unsafe must stop future delivery. Central revocation still commits even when the client is ineligible or unavailable.
+
+### 12.2 Initial supported client scope
+
+Recommended initial scope:
+
+- **Confidential BFF clients:** eligible after explicit administrator opt-in and successful receiver-contract verification. This is the primary intended integration because the BFF has a server-side endpoint and its current receiver requires `sid`.
+- **Credentialed SPA/public clients:** ineligible in the initial release. A browser-only application cannot receive a server-to-server POST. Reconsider only if the registration represents a separately verified server-side RP endpoint, not merely a browser origin.
+- **Service clients:** ineligible in the initial release because service-to-service credentials do not, by themselves, establish an interactive OP browser session/ID Token relationship. Reconsider only with a distinct documented session model and tests.
+- **Unknown, legacy, pending, blocked or partially configured clients:** ineligible by default.
+
+This is a conservative product support boundary, not a claim that the OIDC specification forbids other RP architectures.
+
+### 12.3 Session semantics and metadata
+
+- The initial sender always creates a session-scoped Logout Token with the original opaque `sid`; it must never omit `sid` and fall back to `sub`-only behavior.
+- Include `sub` as well when the validated session association provides it and the implementation contract requires it; the receiver must still scope the notification by `sid`.
+- For the current AuthGateway.Bff receiver, register `backchannel_logout_session_required=true`, because that package requires `sid` and rejects tokens without it.
+- For a future RP whose receiver supports session-scoped tokens but does not require `sid`, the protocol default `false` may be retained; the OP still sends `sid`. This requires explicit receiver-contract evidence.
+- Do not support subject-wide logout in the initial sender. A future subject-wide mode would need a separate owner-approved product contract, explicit fan-out semantics, stronger impact warnings, and dedicated tests.
+- The absence of a `backchannel_logout_uri`, explicit approval, compatible receiver, or reliable session association means no delivery. Do not infer eligibility from `ClientGrant`, `RefreshTokenFamily`, client type alone, or the mere presence of an endpoint URI.
+
+### 12.4 Registration and administration implications
+
+The existing `OidcClient.BackchannelLogoutUri` is requester-supplied and validated, but the source review did not find a separate enablement/approval state or `BackchannelLogoutSessionRequired` field. Preserve the current URI behavior, but do not interpret it as opt-in approval.
+
+The implementation design must decide, with owner approval, how to represent:
+- explicit Back-Channel Logout enablement/administrator approval;
+- the approved endpoint and its change/re-approval lifecycle;
+- the RP's `backchannel_logout_session_required` metadata (protocol default false);
+- receiver capability/verification evidence and its freshness/revocation rules.
+
+Changing the endpoint, changing session-required semantics, rotating the client registration, or changing receiver capability should invalidate prior verification and require re-approval/retest before delivery resumes. The exact fields, tables, migrations and UI are deliberately not selected here.
+
+### 12.5 Acceptance tests for the eligibility gate
+
+1. URI present but not explicitly approved -> no delivery.
+2. Approved, active confidential BFF with verified `sid` receiver -> exactly one session-scoped delivery per associated client/session pair.
+3. Missing URI, pending approval, blocked/disabled client, invalid destination, stale verification, or missing session/client association -> no delivery.
+4. Credentialed SPA and service clients -> denied by default in the initial scope.
+5. A client with `backchannel_logout_session_required=true` never receives a token without `sid`.
+6. A client with protocol default `false` still receives `sid` from this sender; false does not trigger subject-wide semantics.
+7. Endpoint modification or revocation prevents dispatch to the old endpoint.
+8. Ineligible or unavailable consumers never delay or roll back central revocation.
+
+No schema, field, migration, code, worker, discovery flag, or delivery behavior is authorized by this proposal.
