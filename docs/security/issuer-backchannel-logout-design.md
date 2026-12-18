@@ -221,3 +221,10 @@ A further source check found that the admin Back-Channel Logout URI is already p
 - Registration-time validation is not sufficient by itself: DNS records can change, and persisted data may predate current policy. Revalidate on every attempt and preserve the connect-time DNS check. Redirect responses must be treated as delivery failure; never follow a redirect to a second destination.
 
 This reuses a verified issuer control rather than inventing a second SSRF policy. Still required: tests for public DNS, mixed public/private DNS answers, DNS rebinding, IPv4/IPv6 special ranges, redirect rejection, development loopback behavior, bounded response/body handling, timeout and cancellation. No logout sender currently exists, so these are future sender acceptance tests, not claims of delivered logout safety.
+
+
+### 11.5 Existing SSRF policy test coverage boundary
+
+The current `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` test covers URI rejection for literal metadata/private/loopback addresses, production HTTP rejection, IPv4-mapped metadata, selected IPv6 special ranges, public-address classification, issuer query rejection and endpoint fragment rejection. It does not execute the actual `SocketsHttpHandler.ConnectCallback`, simulate DNS answers, prove mixed-answer rejection, exercise DNS rebinding at connection time, or assert proxy/redirect behavior of the configured handler. The production code implements these checks, but the test suite does not yet provide runtime evidence for them.
+
+Before reusing this policy for security-critical logout delivery, add an injectable resolver/connect abstraction or focused handler tests so DNS and socket behavior can be tested deterministically without external network access. Include mixed public/private answers, resolver changes between validation and connect, IPv4/IPv6 special ranges, proxy bypass, and redirect responses. Do not count URI-only tests as proof of the connect-time SSRF boundary.
