@@ -739,3 +739,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - Existing `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` tests URI/IP classification but do not execute `SocketsHttpHandler.ConnectCallback`, simulate DNS, prove mixed-answer rejection or exercise DNS rebinding at connect time. The code implements connect-time checks, but runtime test evidence is missing. Add deterministic resolver/connect tests before treating the outbound SSRF boundary as verified.
+
+
+## PR #40 — latest exact-head CI passed — 2026-12-18
+
+- Exact-head run [#50403538724](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50403538724) passed on `8f8273d8523785984f0554b21ef6ef795a86d28b`.
+- Required `validate` passed: relative Markdown links, product .NET build/tests, and Issuer Docker image build.
+- PR #40 remains open and unmerged. CI success is not independent security approval, threat-model approval, penetration-test evidence, production approval, or merge authorization.
