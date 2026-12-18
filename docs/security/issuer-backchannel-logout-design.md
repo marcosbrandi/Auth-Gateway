@@ -195,3 +195,16 @@ Implementation must decide whether the domain client record remains the source o
 ### 11.2 Existing ID Token test coverage
 
 The current `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the code-flow ID Token and asserts that a `sid` claim exists. It does not assert that this value is the same opaque `sid` associated with the active `OpSession`. The current session row stores `SessionIdHash`, so the strongest direct assertion is to compare `CentralSession.Hash(idTokenSid)` with the active session's `SessionIdHash` (or an equivalent test-only assertion that does not expose raw session identifiers). Add this before treating ID Token/session correlation as proven. The test should also cover a second code redemption for the same central session and assert that the same `sid` is emitted.
+
+
+### 11.3 Exact OpenIddict application metadata persistence path
+
+The exact OpenIddict 7.10.1 source confirms a supported persistence mechanism for the missing RP metadata:
+
+- `OpenIddictApplicationDescriptor.Properties` is a `Dictionary<string, JsonElement>` for additional application properties.
+- `OpenIddictApplicationManager.CreateAsync/UpdateAsync` persist descriptor properties through `Store.SetPropertiesAsync`; `PopulateAsync` restores them through `Store.GetPropertiesAsync`. The EF Core application model stores these additional properties as a JSON object.
+- OpenIddict does not define Back-Channel Logout property constants in this pinned version. The issuer must deliberately own stable keys and JSON value types for `backchannel_logout_uri` and `backchannel_logout_session_required`, keep the domain `OidcClient` as the authoritative source, and populate both values in every `SyncApplicationAsync` create/update path. Do not silently drop the metadata when client secrets or other registration fields are synchronized.
+- The issuer's sender/eligibility logic should read from the same authoritative domain model or typed wrapper, not depend on loosely typed JSON reads spread across the codebase. The OpenIddict properties should mirror the protocol registration so discovery/management integrations remain consistent.
+- The discovery event's custom `Metadata` dictionary is a separate mechanism: it adds OP capability flags (`backchannel_logout_supported` and, only when applicable, `backchannel_logout_session_supported`) to the OP discovery document. It does not publish individual RP registration values.
+
+Suggested implementation sequence, still requiring design approval: add the nullable session-required field with protocol default false; validate URI as absolute HTTPS with no fragment/user-info and an explicit host/destination policy; define typed constants/serialization for application properties; update descriptor synchronization and round-trip tests; then implement the sender and association pipeline. Only after the sender and RP metadata semantics are operational should discovery advertise support. Add tests that create/update/populate an application and prove both metadata values survive every synchronization path, including secret-preserving updates.
