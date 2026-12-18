@@ -941,3 +941,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Added deterministic tests proving mixed public/private DNS answers are rejected before any connection, a later private answer is rejected on a subsequent resolution (DNS-rebinding case), Development localhost accepts loopback only, and handler proxy/redirect/timeout settings remain constrained.
 - Static review of the PR patch found no confirmed blocker. Existing URI policy still restricts HTTP to Development loopback endpoints; this PR does not loosen that rule.
 - The tests do not constitute live-network integration, exhaustive IP-range validation, penetration testing, or independent security review. PR #50 remains open and unmerged; no merge authorization was given.
+
+
+## Back-Channel Logout eligibility proposal — 2026-12-18
+
+- PR #40 design document now proposes default-deny, per-client Back-Channel Logout eligibility: explicit administrator approval of the exact endpoint, active client, server-side compatible receiver, verified ID Token/session `sid` correlation, and current endpoint safety checks at dispatch.
+- Initial supported scope proposed: confidential BFF clients only; browser-only credentialed SPA/public clients and service clients are ineligible unless a separately reviewed server-side/session model is demonstrated.
+- Initial sender always includes the original `sid`; `backchannel_logout_session_required=true` is required for the current AuthGateway.Bff receiver. Protocol default false does not prohibit the OP from sending `sid`; subject-only logout is excluded from the initial sender.
+- This is a proposal, not owner-approved product policy. No schema, field, migration, product code, worker, discovery flag, or delivery behavior was implemented or authorized. PR #40 remains open/unmerged.
