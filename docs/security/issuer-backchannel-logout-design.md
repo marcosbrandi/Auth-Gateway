@@ -127,3 +127,36 @@ Migrations remain consumer/operator-owned according to the repository's existing
 - Retention period for delivery and attempt history, metrics and alert thresholds.
 
 No production code, migration, worker, network delivery or deployment is implemented by this proposal.
+
+
+## 10. Protocol and authorization-pipeline reconciliation — 2026-12-18
+
+### 10.1 Back-Channel Logout protocol constraints
+
+The design must follow the final OpenID Connect Back-Channel Logout 1.0 specification, not assume a private extension:
+
+- The OP advertises `backchannel_logout_supported=true`; when it supports session-specific logout it also advertises `backchannel_logout_session_supported=true`. The `sid` claim must also be present in ID Tokens when session support is advertised.
+- A client registers an absolute `backchannel_logout_uri` without a fragment. The metadata `backchannel_logout_session_required` defaults to false; when true, the client requires `sid` in each Logout Token.
+- The OP must remember which RPs are logged in. A durable session/client association is therefore the intended server-side tracking mechanism, rather than a best-effort browser cookie.
+- Logout Token required claims include `iss`, `aud`, `iat`, `jti`, and the back-channel logout `events` member. It must contain `sub`, `sid`, or both, and must not contain `nonce`. The token must be signed; `typ=logout+jwt` is recommended.
+- If `sid` is absent, the protocol intent is to log out all RP sessions for the `iss`+`sub` pair. Therefore, this design's exact one-session fan-out must only target clients whose registration requires session-specific `sid`, or else explicitly model and test subject-wide logout semantics. Never silently send a subject-wide token where the product intended one-session logout.
+- The specification encourages short token expiration, preferably no more than two minutes in the future. The durable retry horizon must therefore be bounded by the persisted token's validity; it must not assume a long retry window while retaining the same token. Stop automatic delivery when the token expires. Any operator-authorized replay after expiry must create a new delivery generation and a new `jti`, with duplicate logout behavior proven idempotent at the RP.
+- A successful RP response is HTTP 200 or 204. Retransmission is appropriate only when the OP suspects a recoverable failure and should be delayed to avoid overwhelming the RP.
+
+Official protocol reference: https://openid.net/specs/openid-connect-backchannel-1_0-final.html (sections 2.1–2.8 and 4).
+
+### 10.2 Authorization-code and ID-token issuance boundary
+
+Current issuer source review confirms that `AuthorizeAsync` validates active client, central session, provider acceptance, account state, client access, consent and grant, then returns `Results.SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)`. The OpenIddict server pipeline subsequently processes the sign-in principal and creates the authorization response/code. Thus, writing an association immediately before `Results.SignIn` is not proof that a client received an ID Token and can leave false-positive logged-in-RP records if downstream processing fails.
+
+The association's business meaning is "this RP has successfully established an OIDC session for this OP sid". The preferred implementation boundary is therefore the successful token response that issues the ID Token (for this code flow), not merely the initial authorize controller's acceptance. Investigate a token-endpoint-scoped OpenIddict `ProcessSignInContext` handler and its exact handler ordering in the pinned OpenIddict 7.10.1 source/package. Persist only after the token/ID-token issuance path has succeeded as far as the framework permits, and document the remaining crash window between database commit and HTTP response delivery. If the framework event ordering cannot provide a safe point, use a durable pending association state and promote it at a verified post-issuance stage. Do not implement by guessing handler order or relying on current upstream dev source.
+
+This remains an implementation investigation, not a confirmed hook choice. Tests must prove no association is recorded for rejected authorization, failed code exchange, failed token issuance, or an ID Token response that does not complete; and that successful issuance is recorded exactly once under retries/concurrency.
+
+### 10.3 Required discovery and registration work
+
+The product implementation must verify and test the issuer's discovery metadata and client-registration model for both OP support flags and the RP's `backchannel_logout_uri` / `backchannel_logout_session_required`. A session-specific implementation should fail closed for clients that require `sid` but cannot be served session-scoped delivery. Do not advertise support until the sender, durable tracking, token claims and delivery semantics are implemented end-to-end.
+
+### 10.4 Updated retry and replay state model
+
+A delivery should distinguish at least: pending token creation, ready (persisted token), in-flight, delivered, retry scheduled, expired/terminal, and dead-letter. Automatic retries reuse the same encrypted token and `jti` only while it remains valid. An expired delivery is not automatically resent. A governed operator replay creates a new generation linked to the original logical logout event, with a fresh `jti`; RP-side session termination must remain idempotent across distinct `jti` values. This replay policy and audit trail require owner approval.
