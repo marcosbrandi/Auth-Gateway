@@ -753,3 +753,8 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - PR [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) exact HEAD `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` passed CI run [#50405003978](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50405003978).
 - Required `validate` passed: Markdown relative links, .NET build/tests, Issuer Docker image build and cleanup.
 - The change adds deterministic DNS/connect-boundary tests and a testable internal seam; it is not a pentest or live-network verification. PR #50 remains open and unmerged.
+
+
+## Back-Channel Logout eligibility proposal — 2026-12-18
+
+PR #40 now documents a recommended default-deny eligibility policy: explicit administrator opt-in/approval per client endpoint; initial support limited to verified confidential BFF receivers; public/browser-only SPA and service clients excluded absent a separately reviewed server-side/session contract. The initial sender proposal always includes the original session `sid`; the current AuthGateway.Bff receiver requires `backchannel_logout_session_required=true`. Protocol default false does not mean the OP must omit `sid`. Subject-only logout is excluded from the initial sender. The proposal remains unapproved; no schema, migrations, product code, worker, discovery flags, or runtime delivery changes were made.
