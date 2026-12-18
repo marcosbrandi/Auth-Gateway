@@ -208,3 +208,16 @@ The exact OpenIddict 7.10.1 source confirms a supported persistence mechanism fo
 - The discovery event's custom `Metadata` dictionary is a separate mechanism: it adds OP capability flags (`backchannel_logout_supported` and, only when applicable, `backchannel_logout_session_supported`) to the OP discovery document. It does not publish individual RP registration values.
 
 Suggested implementation sequence, still requiring design approval: add the nullable session-required field with protocol default false; validate URI as absolute HTTPS with no fragment/user-info and an explicit host/destination policy; define typed constants/serialization for application properties; update descriptor synchronization and round-trip tests; then implement the sender and association pipeline. Only after the sender and RP metadata semantics are operational should discovery advertise support. Add tests that create/update/populate an application and prove both metadata values survive every synchronization path, including secret-preserving updates.
+
+
+### 11.4 Existing outbound SSRF controls applicable to logout delivery
+
+A further source check found that the admin Back-Channel Logout URI is already passed through `ProviderUriPolicy.ValidateEndpointUri` at registration. This is stronger than a generic HTTPS-only URI check:
+
+- HTTPS is required in production; HTTP is allowed only for loopback in Development.
+- User-info and fragments are rejected. Literal private, loopback, link-local and metadata destinations are rejected outside the Development loopback exception.
+- The existing `ProviderUriPolicy.CreateHandler` disables automatic redirects and environment proxies, resolves DNS at connection time, rejects any answer containing a non-public address, and connects directly to a validated IP address to close the DNS-rebinding check/connect gap.
+- The existing named OIDC provider HttpClient is configured with this handler. The future logout sender must use an equivalently configured dedicated client (or a deliberately shared named client) and revalidate the stored URI immediately before delivery. It must not use a default HttpClient that follows redirects or routes through an untrusted proxy.
+- Registration-time validation is not sufficient by itself: DNS records can change, and persisted data may predate current policy. Revalidate on every attempt and preserve the connect-time DNS check. Redirect responses must be treated as delivery failure; never follow a redirect to a second destination.
+
+This reuses a verified issuer control rather than inventing a second SSRF policy. Still required: tests for public DNS, mixed public/private DNS answers, DNS rebinding, IPv4/IPv6 special ranges, redirect rejection, development loopback behavior, bounded response/body handling, timeout and cancellation. No logout sender currently exists, so these are future sender acceptance tests, not claims of delivered logout safety.
