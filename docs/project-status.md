@@ -717,3 +717,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - `SyncApplicationAsync` does not propagate the URI into the OpenIddict application descriptor, and no `BackchannelLogoutSessionRequired` field/input exists. This is partial domain/admin capture, not a complete RP registration contract or functioning sender.
 - `TokenPrincipal` explicitly assigns the OP `sid` with Identity Token and Access Token destinations. Add an end-to-end code-flow test that decodes the issued ID Token and verifies the exact `sid`.
 - Required next work remains metadata propagation/modeling, discovery support flags only after end-to-end implementation, and sender/association integration tests. No code or schema was changed in this documentation update.
+
+
+- Existing `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the ID Token and checks only that `sid` exists. It does not correlate the claim to the active `OpSession.SessionIdHash`. Add a hash-based equality assertion and verify repeated code redemption emits the same `sid` before calling the ID Token/session binding proven. This is a test gap; no product code changed.
