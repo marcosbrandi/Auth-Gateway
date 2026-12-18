@@ -894,3 +894,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Pinned OpenIddict's discovery event exposes custom `Metadata` but its built-in discovery handler does not define Back-Channel Logout support flags. Future flags require an explicit configuration-event handler and must not be advertised before end-to-end sender support exists.
 - Outstanding checks before selecting implementation: client registration persistence for `backchannel_logout_uri` and `backchannel_logout_session_required`; verify the generated ID Token includes the correct `sid` with ID Token destination; test failed/successful issuance, concurrency/retry and the response-delivery crash window.
 - Full technical detail in `docs/security/issuer-backchannel-logout-design.md` section 11 and `docs/security/bff-threat-model.md`. PR #40 remains open and unmerged; no merge, migration, worker, network delivery or deployment was performed.
+
+
+## Partial Back-Channel Logout client registration — 2026-12-18
+
+- `OidcClient` already has nullable `BackchannelLogoutUri`; the admin client-request form accepts `backchannelLogoutUri`, validates it with the endpoint URI policy and persists it.
+- `SyncApplicationAsync` does not copy that URI into the OpenIddict `OpenIddictApplicationDescriptor`. No `BackchannelLogoutSessionRequired` field or admin input exists. Thus the current feature is partial domain/admin capture only, not complete RP registration or sender support.
+- `TokenPrincipal` explicitly assigns OP `sid` with Identity Token and Access Token destinations. Add a code-flow integration test that decodes the actual ID Token and verifies the exact `sid`.
+- Full analysis in `docs/security/issuer-backchannel-logout-design.md` section 11.1. No product code/schema changes. PR #40 remains open and unmerged.
