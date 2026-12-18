@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
@@ -643,3 +643,144 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## BFF container-level validation harness — 2026-12-16
+
+- Implementation branch: `test/bff-container-validation-harness`.
+- Added a dedicated non-root Docker image for the existing test-only PostgreSQL worker; default loopback-only behavior remains enforced unless the explicit private-container test opt-in is present.
+- Added a Compose topology with two BFF worker containers, PostgreSQL 17, a shared Data Protection key-ring volume and an internal-only network with no published ports.
+- The smoke test covers cross-container PostgreSQL session visibility and cross-container Data Protection protect/unprotect.
+- CI invokes the Compose harness and removes its containers and volumes even after failure.
+- Exact-head CI has not yet validated this branch. Scope is intentionally narrower than the full future matrix: refresh concurrency, OIDC fake issuer, crash/restart and backup/restore are not covered by this first container slice.
+- PR #34 remains a separate documentation PR; no merge or deployment/publication action was performed.
+
+
+## BFF container harness — CI failure diagnosis — 2026-12-16
+
+- CI #346 failed during worker startup because the test-only containers ran outside Development without the private-key Data Protection encryption certificate that the BFF correctly requires in non-Development environments.
+- The missing bff_sessions relation in PostgreSQL logs was downstream of worker startup failure; do not treat it as an independent schema defect based on this run.
+- The Compose workers now explicitly use ASPNETCORE_ENVIRONMENT=Development for this ephemeral test-only topology. Production validation and the worker's default loopback-only binding are unchanged.
+- Exact-head CI must rerun and pass before claiming container validation. PR #35 remains open/draft; PR #34 remains separate and unmerged.
+
+
+## BFF container harness — exact two-worker environment correction — 2026-12-16
+
+- CI #348 failed because only worker-a had the test-only ASP.NET Core Development setting; worker-b still failed the production Data Protection certificate requirement. The earlier one-worker-only correction was incomplete.
+- Both Compose worker definitions now explicitly set ASPNETCORE_ENVIRONMENT=Development. Exact-head CI #349 (run 49793042828, head ee8bf8d9f8b4a00bbdf98ca9d7d3d3efb8773c64) is queued/pending.
+- Do not claim the container smoke test passes until #349 completes. PR #35 remains open/draft and unmerged; PR #34 remains separate.
+
+
+## BFF container harness — exact-head CI #351 passed — 2026-12-16
+
+- Exact-head CI #351 (run [49793119263](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49793119263)) passed on PR #35 head `58ce55396edb3d3c379baa9f3168c21945a6fb2f`.
+- Product .NET build/tests and Issuer Docker image build passed. The Compose smoke test verified two independent workers, shared PostgreSQL session visibility, and cross-worker Data Protection protect/unprotect.
+- The test runner exited 0; the workflow removed workers, PostgreSQL, the shared key-ring volume and internal network.
+- This first container slice does not yet cover OIDC refresh concurrency/fake issuer behavior, crash windows, container restart recovery, certificate rollover or coordinated backup/restore. Existing OS-process tests remain separate evidence.
+- PR #35 remains open/draft/unmerged. No master changes, publication, deployment, production migration or RockPedia integration. Passing CI is not production approval.
+
+
+## BFF container refresh-concurrency extension — in progress — 2026-12-16
+
+- The prior harness documentation head `eee93907ee0ae2423ed7df69b1c8c931910a721b` passed exact-head CI #353 (run [49801531874](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49801531874)). CI #352 was cancelled.
+- Follow-up implementation branch: `test/bff-container-refresh-concurrency`.
+- Added a deterministic test-only OIDC fake issuer with a controllable refresh-response gate and redemption counter.
+- Compose now includes the private fake issuer alongside worker A, worker B and PostgreSQL. No ports are published; the Docker network remains internal; worker binding protection remains unchanged.
+- Smoke runner now tests one refresh redemption under cross-container contention and verifies worker B observes the committed refreshed ticket after worker A completes.
+- **Not yet validated:** exact-head CI for the new fake-issuer/refresh-concurrency code is required. Do not claim the scenario passes until the complete build and container smoke test succeed on the exact branch head.
+- Remaining container scenarios: crash/restart recovery, certificate rollover and coordinated backup/restore. No merge, package publication, deployment, production migration or RockPedia integration.
+
+- CI #354 (run `49809820134`) failed at compile time with CS1529 because the fake-issuer top-level block preceded the worker's `using` directives. The imports were moved to the file header in commit `c332175532f4be62e6e4d0c0c8e8eba19ffc3922`. Container smoke tests did not run in #354; a new exact-head CI is required.
+
+
+## BFF container refresh-concurrency harness — cookie forwarding correction — 2026-12-16
+
+- Exact-head CI #355 (run [49810227101](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49810227101)) passed product .NET build/tests and Issuer Docker image build, but failed in the container smoke test.
+- Worker A completed one fake-issuer refresh and returned HTTP 200. Worker B returned HTTP 401 before any PostgreSQL session lookup because the smoke test reused curl's worker-A host-only cookie jar against worker B; curl correctly did not send a cookie scoped to the other host. The failure was in test request routing, not evidence of a BFF refresh regression.
+- Corrected the runner to extract the same opaque BFF cookie value and explicitly send it to worker B for contention and post-refresh checks. No BFF production code, authentication validation, network isolation or binding guard was weakened.
+- Fix commit `09e67878a32a897a3806006839bd27dc4598c543`; exact-head CI #359 (run [49813026994](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49813026994)) is in progress. The refresh-concurrency scenario remains unvalidated until the container smoke test passes on this exact head.
+- Do not begin crash/restart recovery until the refresh-concurrency harness is validated. PR #35 remains open/draft/unmerged; no package publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container refresh concurrency passed; crash/restart extension in progress — 2026-12-16
+
+- Exact-head CI #361 (run [49813177506](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49813177506)) passed on `9680f0183767226f0da150eb6142a6d8aa2477d0`. Product .NET build/tests, Issuer image build and the full Compose smoke test succeeded.
+- The log proves shared PostgreSQL sessions and Data Protection, exactly one fake-issuer refresh redemption during contention, and worker B reading worker A's committed refreshed ticket after completion.
+- Follow-up branch `test/bff-container-crash-recovery` adds test-only abrupt process termination, Docker `on-failure:3` restart for worker A, deterministic expiry of the durable dispatch lease, and assertions that the ambiguous session is retired without replaying the refresh token. The independent successful concurrency scenario remains in the same runner.
+- **Not yet validated:** exact-head CI must demonstrate Docker restart and pass the complete Compose smoke test before crash/restart recovery is claimed. Certificate rollover and coordinated backup/restore remain later scenarios.
+- The new crash/expiry probes are conditional on explicit private-container test binding. No production BFF code or security validation was relaxed; the network remains internal, no ports are published and containers remain non-root.
+- No merge, package publication, deployment, production migration or RockPedia integration.
+
+
+## Container crash-recovery harness — first validation attempt — 2026-12-16
+
+- CI #370 (run [49814201071](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49814201071)) passed product .NET build/tests and Issuer image build but failed before reaching the new crash scenario. The cross-container Data Protection smoke request returned HTTP 400 because a script edit removed the escaped JSON quotes from its curl body.
+- Restored the correct JSON quoting in commit `5551e1515e50db0a97feef6be12769103ef1861b`. This is a test-runner quoting correction, not a product Data Protection or crash-recovery defect. The worker crash/restart path remains untested until a complete exact-head run passes.
+
+
+## BFF container crash/restart recovery validated — 2026-12-16
+
+- Exact-head CI #373 (run [49814666689](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49814666689)) passed on `f91e02d23f6f907861b9bee114b5860ecf19dc85`.
+- The Compose logs confirm abrupt worker A termination via the test-only `FailFast` endpoint, Docker restarting the same container, the restarted worker becoming healthy, and worker B expiring the persisted dispatch lease.
+- Worker B's BFF recovery path detected the expired ambiguous dispatch marker, retired the session, returned HTTP 401 and did not redeem the old refresh token again. The runner then also passed the independent single-redemption concurrent refresh scenario and cross-worker refreshed-ticket visibility.
+- The runner exited 0 and Compose removed containers, PostgreSQL, the key-ring volume and internal network. The topology remains internal-only, with no published ports and non-root app containers.
+- CI #370 was an earlier script-quoting failure before the crash scenario; corrected JSON quoting is included in the validated exact head.
+- Next container validation slices: Data Protection certificate rollover, then coordinated database/key-ring backup and restore. This is not production approval. No merge, publication, deployment, production migration or RockPedia integration.
+
+
+## BFF container Data Protection certificate rollover — in progress — 2026-12-16
+
+- Follow-up branch `test/bff-container-certificate-rollover` starts from the exact-head crash/restart validation pass in CI #373.
+- Added ephemeral old/new PFX generation in the private fake-issuer container and a shared certificate volume. Core workers use the old encryption certificate; dedicated rollover workers use the new encryption certificate and both old/new private certificates for decryption.
+- The smoke runner will rotate a new Data Protection key on worker C, protect a new payload, and require worker D to decrypt both the old payload and the new payload using the overlapping decryption certificate set.
+- **Not yet validated:** exact-head CI must pass the full build and Compose harness. The existing OS-process rollover test is separate evidence, not a substitute for this container-level test.
+- No production security validation was relaxed; Compose remains internal-only, no ports are published, and all app containers remain non-root. The generated certificates are ephemeral test fixtures.
+- Coordinated PostgreSQL + Data Protection key-ring backup/restore remains the next container validation slice. No merge, publication, deployment, production migration or RockPedia integration.
+
+
+## Container-level coordinated backup/restore in progress — 2026-12-16
+
+- Branch `test/bff-container-coordinated-backup-restore` starts from the exact-head validated certificate-rollover branch.
+- The harness now adds an isolated PostgreSQL restore instance, a dedicated restored worker, a runner image with PostgreSQL backup tools, and separate backup/restored-key-ring volumes.
+- The runner is being extended to create a custom-format database dump and key-ring archive as one coordinated bundle, restore both into independent containers, then verify a persisted BFF session and decrypt values protected both before and after certificate rollover.
+- This implementation is **not validated** until exact-head CI completes and logs prove the restore assertions. It remains test-only; no production backup schedule, RPO/RTO, off-site custody, or production restore drill is implied.
+
+
+- First coordinated restore CI (#396) reached the restore worker but failed because the extracted key-ring files were owned by the runner user and the application runs non-root. The runner image now executes the restore step as root and explicitly assigns the restored key-ring volume to .NET `APP_UID=1654`; rerun exact-head CI is pending. The failure was a test-harness filesystem ownership issue, not evidence of a broken key or database backup.
+
+
+- CI #401 (run `49821825569`) passed .NET build/tests and Issuer image build but failed the Compose restore scenario. Root cause was a race, not merely ownership: Compose started the restored worker before the runner extracted the key ring, causing Data Protection to initialize against an empty volume and create a key too early. The runner's subsequent `chown` could not undo the startup failure. Added a readiness marker gate: worker E waits for `.restore-ready`; runner creates it only after database restore, key-ring extraction, `chown` to UID 1654 and permissions setup. Latest branch head `57dfd1a03ff1fffd15122a485854cd166efd2e8b`; exact-head CI is required before validation can be marked successful.
+
+
+- CI #405 (run `49822618443`) failed during the expected worker-A crash/restart scenario, not during backup/restore. Root cause was the workflow's `--abort-on-container-exit` behavior: Compose cancelled the test runner as soon as the intentionally crashed worker exited, before its restart/recovery assertions or backup script. Build/tests passed (32 BFF, 50 Issuer, 24 PostgreSQL) and Issuer image build passed. Corrected the workflow to start Compose detached, wait specifically for the test-runner container to exit, print all Compose logs, and propagate that container's exit code. Backup/restore remains **not validated** pending a passing exact-head run.
+
+- Hardened the detached runner lookup to include stopped containers (`docker compose ps --all --quiet test-runner`), avoiding a race if the runner exits before the first status poll. CI #408 is running on the immediately preceding revision and does not validate this final adjustment; a new exact-head CI result is required.
+
+
+## Container-level coordinated backup/restore validated — 2026-12-16
+
+- Exact-head CI #411 (run [49826425777](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49826425777)) passed on `e59c097e46b0ab4274df401848593d8cb4bbeac6`, the exact head of PR #36. The job passed .NET build/tests, Issuer Docker image build, and the complete BFF container validation harness.
+- Compose logs prove the dedicated runner created a coordinated custom-format PostgreSQL dump and Data Protection key-ring archive, restored the database into an independent PostgreSQL 17 instance, restored the matching key ring into a separate volume, and started a dedicated restored worker only after both restores completed.
+- The restored worker became healthy, read the expected persisted BFF session (including the expected subject), and successfully unprotected both the pre-certificate-rollover and post-certificate-rollover payloads. The runner emitted: `Coordinated backup/restore passed: PostgreSQL session state and the matching Data Protection key ring were restored into independent containers.` It then emitted the complete container validation success summary and exited with code 0.
+- The same exact-head run also completed the shared PostgreSQL/Data Protection, crash/restart without refresh replay, single concurrent refresh redemption, cross-worker refreshed-ticket visibility, and certificate-rollover scenarios.
+- CI #411 validates the detached Compose workflow correction: intentional worker-A crash no longer cancels the test runner; the workflow waits for the runner container and propagates its exit code. CI #408 was on the preceding workflow revision and is not used as exact-head evidence.
+- PR #36 remains open/draft and unmerged. This private ephemeral harness is not a production backup/restore drill and does not prove backup scheduling, retention, encryption-at-rest, off-site custody, RPO/RTO, point-in-time recovery, certificate private-key custody, or production readiness. No merge, publication, deployment, production migration, or RockPedia integration was performed.
+
+
+- Documentation/quiescence-scope follow-up commit `9d5a9182e268df4cf97ca3c7f6e7511775fae8ce` passed exact-head CI #415 (run [49850698259](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49850698259)). CI #413 (run `49850214866`) was cancelled and is not treated as validation evidence. No product or harness behavior changed in the follow-up.
+- Review scope: the container harness captures after its mutating scenarios finish and issues no further source-worker write requests during capture, but it does not implement an explicit distributed writer-quiescence gate or test backup under concurrent live writers. The validated claim is paired-artifact restore in a sequential quiescent test window, not online backup coordination.
+
+## Local container harness invocation correction — 2026-12-16
+
+- Corrected the local run instructions on PR #36 branch `test/bff-container-coordinated-backup-restore` in commit `cfb4b136f984a9ef44883bd1a8f2c3bdc1a1dbfc`.
+- The prior `--abort-on-container-exit` command could cancel the runner when worker A intentionally terminates during the crash/restart test. The new instructions start Compose detached, wait for the test-runner container specifically, propagate its exit code, print logs and clean up with an EXIT trap, matching the CI workflow.
+- Documentation-only change; exact-head CI is required to revalidate the updated PR head. No merge, deployment, publication, or production migration.
+
+
+## PR #36 — final exact-head validation — 2026-12-16
+
+- Exact-head GitHub Actions CI #421 (run [49918544880](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49918544880), attempt 1) passed on `6f27a1911d8c76060436c2fa79fd0dad385457bf`. Markdown links, product .NET build/tests, Issuer Docker image build and the complete multi-container BFF validation harness all succeeded.
+- This run validates the final local harness invocation correction: Compose starts detached, the workflow waits for the dedicated test-runner container, propagates its exit code, prints logs and cleans up the test resources.
+- PR #36 remains open, Ready for review, mergeable and unmerged. No review submissions, review threads or discussion comments were present at the latest check. The active `master protection` ruleset requires the `validate` status check and configures zero required approving reviews; independent review remains advisable but is not a repository merge requirement.
+- The harness validates container-level PostgreSQL session sharing, Data Protection sharing, refresh concurrency, crash/restart without refresh replay, certificate rollover, and sequential quiescent paired PostgreSQL/key-ring restore. It does not establish production backup scheduling, retention, off-site/private-key custody, RPO/RTO, online backup under concurrent writers, or production readiness.
+- No merge, deployment, production migration, package publication or RockPedia integration was performed.

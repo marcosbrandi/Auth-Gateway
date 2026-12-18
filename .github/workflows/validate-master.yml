@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - master
+      - 'test/**'
   workflow_dispatch:
 
 permissions:
@@ -157,3 +158,44 @@ jobs:
           if [[ -f src/AuthGateway.Issuer/Dockerfile ]]; then
             docker build -f src/AuthGateway.Issuer/Dockerfile -t auth-gateway-issuer:ci .
           fi
+
+      - name: Build and run BFF container validation
+        if: steps.detect.outputs.has_dotnet == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose_file="tests/AuthGateway.Bff.PostgreSql.Worker/docker-compose.container-validation.yml"
+          cleanup() {
+            docker compose -f "$compose_file" down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+          # The harness intentionally crashes worker-a and relies on Docker's restart policy.
+          # Do not use --abort-on-container-exit: it would cancel the runner on that expected crash.
+          docker compose -f "$compose_file" up --build --detach
+
+          runner_id="$(docker compose -f "$compose_file" ps --all --quiet test-runner)"
+          if [[ -z "$runner_id" ]]; then
+            echo "Compose did not create the test-runner container." >&2
+            exit 1
+          fi
+
+          runner_finished=false
+          for attempt in $(seq 1 300); do
+            runner_status="$(docker inspect --format '{{.State.Status}}' "$runner_id")"
+            if [[ "$runner_status" == "exited" || "$runner_status" == "dead" ]]; then
+              runner_finished=true
+              break
+            fi
+            sleep 2
+          done
+
+          docker compose -f "$compose_file" logs --no-color
+
+          if [[ "$runner_finished" != "true" ]]; then
+            echo "BFF container validation runner did not finish within 10 minutes." >&2
+            exit 1
+          fi
+
+          runner_exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$runner_id")"
+          echo "BFF container validation runner exited with code $runner_exit_code."
+          exit "$runner_exit_code"

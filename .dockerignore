@@ -4,4 +4,9 @@
 .github/
 docs/
 tests/
+!tests/
+tests/*
+!tests/AuthGateway.Bff.PostgreSql.Worker/
+tests/AuthGateway.Bff.PostgreSql.Worker/*
+!tests/AuthGateway.Bff.PostgreSql.Worker/**
 *.md
