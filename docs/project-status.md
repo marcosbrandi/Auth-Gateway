@@ -2,6 +2,12 @@
 
 **Last updated:** 2026-12-15
 
+## Security planning drafts — 2026-12-16
+
+- `docs/security/bff-threat-model.md` is an initial BFF-scoped threat model draft covering assets, trust boundaries, STRIDE scenarios, existing controls, residual requirements and deployment questions.
+- `docs/security/bff-key-management-requirements.md` defines draft requirements for Data Protection keys, certificate private-key custody, rotation, backup/recovery and compromise response.
+- Both are planning artifacts only. They do not represent independent security review, production key-management selection, implementation evidence or approval.
+
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
 - Slice 4 (PR #25) was merged into `master` on 2026-12-13 with the owner's authorization (merge commit `8e43239d`, branch kept; the slice-4 section below saying merge requires authorization is superseded). Owner then chose slice 5 as proposed: the BFF package. Branch `feat/bff-slice5` from master `8e43239d`, fresh code in English, nothing copied from the POC.
