@@ -902,3 +902,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - `SyncApplicationAsync` does not copy that URI into the OpenIddict `OpenIddictApplicationDescriptor`. No `BackchannelLogoutSessionRequired` field or admin input exists. Thus the current feature is partial domain/admin capture only, not complete RP registration or sender support.
 - `TokenPrincipal` explicitly assigns OP `sid` with Identity Token and Access Token destinations. Add a code-flow integration test that decodes the actual ID Token and verifies the exact `sid`.
 - Full analysis in `docs/security/issuer-backchannel-logout-design.md` section 11.1. No product code/schema changes. PR #40 remains open and unmerged.
+
+
+- Existing `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the ID Token and asserts `sid` is present, but does not verify it matches the active `OpSession.SessionIdHash`. Add a safe hash-based equality assertion (`CentralSession.Hash(idTokenSid)`) and verify repeated code redemption for the same OP session emits the same `sid`. Presence alone is not proof of correct session correlation.
