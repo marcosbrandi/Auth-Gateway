@@ -874,3 +874,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - The proposal distinguishes `ClientGrant` (account/client scope) from `RefreshTokenFamily` (session/client only when refresh tokens exist); neither is a complete substitute for an explicit session/client association.
 - Open owner decisions remain: client eligibility, exact association recording point, token lifetime/retry horizon, signing-key rollover, destination controls, HTTP classification/retry budget and retention. No issuer product code, migration or worker was changed.
 - Latest PR #40 exact-head CI run #50165052407 passed required `validate`, .NET build/tests and Issuer Docker image build on HEAD `f37db390c409ef2cacf9fa12552845f1debb8d22` before this design-document follow-up. Revalidate the new head before describing the latest PR head as CI-passing.
+
+
+## Back-Channel Logout standards and association-boundary refinement — 2026-12-18
+
+- Updated `docs/security/issuer-backchannel-logout-design.md` against the final OpenID Connect Back-Channel Logout 1.0 spec. OP discovery flags, RP metadata (`backchannel_logout_uri`, `backchannel_logout_session_required`), required claims, no-`nonce`, and session-vs-subject semantics are now explicit.
+- Important protocol correction: without `sid`, a Logout Token is intended to log out all RP sessions for `iss` + `sub`; one-session fan-out must require/use `sid` and respect client session-required metadata. The OP must remember logged-in RPs.
+- Token lifetime/retry was tightened: spec encourages short expiry (preferably <=2 minutes in the future). Automatic retry horizon must fit within token validity; no expired-token retransmission. Governed replay after expiry needs a new delivery generation/`jti` and RP idempotency.
+- Current issuer `AuthorizeAsync` performs local authorization checks then returns OpenIddict `Results.SignIn`; code creation/authorization response is subsequently handled by OpenIddict. Do not persist session/client association just before that call. Investigate the pinned OpenIddict 7.10.1 token-endpoint sign-in event ordering and post-issuance boundary; no event hook has been selected or implemented.
+- This is a docs-only proposal. No product code, migration, worker or network delivery changed. PR #40 exact-head CI run #50168054264 passed on prior HEAD `58b5e7d1919173fb722de5041fb42a731a1ae74f`; the new follow-up commit requires its own exact-head validation.
