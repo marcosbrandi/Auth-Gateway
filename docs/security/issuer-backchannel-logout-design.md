@@ -177,3 +177,16 @@ The previous investigation question was checked against the exact OpenIddict sou
 Discovery inspection also found that the pinned OpenIddict 7.10.1 `HandleConfigurationRequestContext` exposes a generic `Metadata` dictionary for additional discovery members, but its built-in discovery handler does not itself define Back-Channel Logout support flags. If the issuer later implements this protocol, those flags must be added deliberately through the configuration event and tested from the actual discovery document. No support flag should be advertised before the complete sender contract is implemented.
 
 The handler candidate is not implemented or registered. The remaining code-level checks before choosing it are: inspect the issuer's exact client-registration persistence/API for the two RP metadata values; verify the ID Token principal carries the correct OP `sid` with the ID Token destination; and add integration tests proving one association for successful token-endpoint ID Token issuance, none for rejected/failed issuance, and deterministic behavior under retries/concurrency and the response-delivery crash window.
+
+
+### 11.1 Existing issuer client-registration state
+
+A follow-up source check of the current issuer client model and admin flow found a partial implementation that must be preserved rather than described as wholly absent:
+
+- Domain entity `OidcClient` already has nullable `BackchannelLogoutUri`.
+- The admin client-request form accepts `backchannelLogoutUri`, validates it with the endpoint URI policy, and persists it to the domain client row.
+- However, `SyncApplicationAsync` builds the OpenIddict `OpenIddictApplicationDescriptor` from client ID, display name, type, permissions, requirements, redirect URIs and post-logout redirect URIs; it does not copy the back-channel URI into OpenIddict application properties/metadata.
+- No `BackchannelLogoutSessionRequired` domain field or admin input was found. Therefore the current product has a stored domain URI value but not a complete OIDC RP registration contract, and the value is not yet connected to an issuer delivery worker.
+- `TokenPrincipal` explicitly assigns the OP `sid` claim with both Access Token and Identity Token destinations. This is source evidence for the intended ID Token claim placement, but an integration test must still decode the actual code-flow ID Token and assert the exact `sid` value.
+
+Implementation must decide whether the domain client record remains the source of truth and how its two metadata values are represented in OpenIddict's application properties. Add admin validation and tests for absolute HTTPS endpoint URI, no fragment, session-required default false, and the invariant that session-required clients cannot be issued subject-only logout tokens. The existing URI field alone must not be interpreted as enabled Back-Channel Logout support.
