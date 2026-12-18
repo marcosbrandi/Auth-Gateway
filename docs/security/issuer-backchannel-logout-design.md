@@ -160,3 +160,20 @@ The product implementation must verify and test the issuer's discovery metadata 
 ### 10.4 Updated retry and replay state model
 
 A delivery should distinguish at least: pending token creation, ready (persisted token), in-flight, delivered, retry scheduled, expired/terminal, and dead-letter. Automatic retries reuse the same encrypted token and `jti` only while it remains valid. An expired delivery is not automatically resent. A governed operator replay creates a new generation linked to the original logical logout event, with a fresh `jti`; RP-side session termination must remain idempotent across distinct `jti` values. This replay policy and audit trail require owner approval.
+
+
+## 11. Pinned OpenIddict 7.10.1 pipeline inspection — 2026-12-18
+
+The previous investigation question was checked against the exact OpenIddict source tag used by the issuer, not the upstream development branch:
+
+- Package reference in `src/AuthGateway.Issuer/AuthGateway.Issuer.csproj`: `OpenIddict.AspNetCore 7.10.1`.
+- Source tag `7.10.1` resolves to commit `101aeb482264eed64c1b4b34bf8be11a50ff826b` in `openiddict/openiddict-core`.
+- In the token endpoint pipeline, `HandleTokenRequest` dispatches the token request handler. When it returns a principal, OpenIddict creates and dispatches a `ProcessSignInContext` for that same transaction. Rejected/handled/skipped outcomes short-circuit before normal token response completion.
+- The pinned `ProcessSignInContext` exposes `EndpointType`, `Request`, `Response`, `ClientId` (inherited context), `IdentityToken` and `IdentityTokenPrincipal`.
+- The built-in sign-in handler sequence evaluates generated token types, prepares token principals, generates the tokens, then runs `BeautifyGeneratedTokens` and attaches additional sign-in parameters. `GenerateIdentityToken` sets `context.IdentityToken` only after the token-generation dispatcher returns successfully; a handled/skipped/rejected generation outcome exits early.
+- Therefore, a custom `ProcessSignInContext` handler constrained to `EndpointType == Token` and ordered immediately after the built-in `GenerateIdentityToken` handler is a technically viable candidate to observe a successfully generated ID Token and its principal. It is materially later and safer than persisting just before the authorization endpoint's `Results.SignIn`.
+- This is not proof that the RP received or persisted the token. The candidate handler still runs before the HTTP response is transmitted; a crash or connection failure after the database commit can leave an association for a token the RP never received. The design must explicitly accept this protocol limitation, make delivery harmless/idempotent, and test the failure window. Do not describe this as confirmed RP session establishment.
+
+Discovery inspection also found that the pinned OpenIddict 7.10.1 `HandleConfigurationRequestContext` exposes a generic `Metadata` dictionary for additional discovery members, but its built-in discovery handler does not itself define Back-Channel Logout support flags. If the issuer later implements this protocol, those flags must be added deliberately through the configuration event and tested from the actual discovery document. No support flag should be advertised before the complete sender contract is implemented.
+
+The handler candidate is not implemented or registered. The remaining code-level checks before choosing it are: inspect the issuer's exact client-registration persistence/API for the two RP metadata values; verify the ID Token principal carries the correct OP `sid` with the ID Token destination; and add integration tests proving one association for successful token-endpoint ID Token issuance, none for rejected/failed issuance, and deterministic behavior under retries/concurrency and the response-delivery crash window.
