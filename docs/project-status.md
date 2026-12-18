@@ -720,3 +720,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - Existing `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the ID Token and checks only that `sid` exists. It does not correlate the claim to the active `OpSession.SessionIdHash`. Add a hash-based equality assertion and verify repeated code redemption emits the same `sid` before calling the ID Token/session binding proven. This is a test gap; no product code changed.
+
+
+## OpenIddict RP metadata storage mechanism — 2026-12-18
+
+- Exact OpenIddict 7.10.1 source confirms `OpenIddictApplicationDescriptor.Properties` is a `Dictionary<string, JsonElement>`; manager create/update persists it via `SetPropertiesAsync`, and `PopulateAsync` restores it via `GetPropertiesAsync`. The EF Core application model stores the properties as a JSON object.
+- OpenIddict 7.10.1 defines no built-in Back-Channel Logout property constants. Auth-Gateway must define stable typed keys for `backchannel_logout_uri` and `backchannel_logout_session_required`, preserve the domain client as source of truth, and populate them in every descriptor synchronization path.
+- OP discovery capability flags are separate custom discovery metadata and must not be advertised until sender support is operational.
+- This is source-level design evidence only. No product code/schema changed; PR #40 remains open and unmerged.
