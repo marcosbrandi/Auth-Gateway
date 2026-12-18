@@ -209,3 +209,10 @@ A separate design proposal now records a recommended two-stage durable-outbox fl
 Key recommendations are to protect the raw OP `sid` at session creation while retaining the existing hash for lookup; persist an explicit session/client association rather than infer it from account/client grants or refresh families; enqueue one delivery per eligible client/session pair; persist one encrypted signed Logout Token before its first network send and reuse its stable `jti` for every retry; and use PostgreSQL lease/fencing, bounded retry/dead-letter handling, SSRF-safe HTTPS delivery and append-only attempt records.
 
 The proposal is intentionally not an implementation decision. Client eligibility, the precise authorization event for recording associations, token lifetime versus retry horizon, signing-key rollover, destination policy, retry classification and retention still require owner approval. No production code or migration is included.
+
+
+## Protocol and issuance-boundary refinement — 2026-12-18
+
+The issuer logout design was refined against the final OpenID Connect Back-Channel Logout 1.0 specification and current `AuthorizeAsync` source. Important additions: discovery must advertise OP session support and ID Tokens must carry `sid`; client metadata includes `backchannel_logout_uri` and `backchannel_logout_session_required`; absent `sid` means subject-wide RP logout, not one-session logout; required Logout Token claims and no-`nonce` rule are explicit; recommended short expiry (preferably at most two minutes) constrains automatic retry horizon. Automatic retries reuse one persisted token only while valid; expired operator replay requires a new generation/`jti` and RP idempotency.
+
+The association point is not yet selected: `AuthorizeAsync` returns OpenIddict `Results.SignIn` after local checks, but the framework still creates the authorization response/code. Association before that call can create false-positive RP records. Investigate the pinned OpenIddict 7.10.1 token-endpoint `ProcessSignInContext` pipeline/handler order and post-issuance persistence boundary before implementation. No hook is claimed as confirmed.
