@@ -2,6 +2,12 @@
 
 **Last updated:** 2026-12-15
 
+## Security planning drafts — 2026-12-16
+
+- `docs/security/bff-threat-model.md` is an initial BFF-scoped threat model draft covering assets, trust boundaries, STRIDE scenarios, existing controls, residual requirements and deployment questions.
+- `docs/security/bff-key-management-requirements.md` defines draft requirements for Data Protection keys, certificate private-key custody, rotation, backup/recovery and compromise response.
+- Both are planning artifacts only. They do not represent independent security review, production key-management selection, implementation evidence or approval.
+
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
 - Slice 4 (PR #25) was merged into `master` on 2026-12-13 with the owner's authorization (merge commit `8e43239d`, branch kept; the slice-4 section below saying merge requires authorization is superseded). Owner then chose slice 5 as proposed: the BFF package. Branch `feat/bff-slice5` from master `8e43239d`, fresh code in English, nothing copied from the POC.
@@ -643,3 +649,112 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+## BFF threat-model code reconciliation — 2026-12-16
+
+- Source-reviewed the BFF endpoint mapper, options, ticket store, Back-Channel Logout handler and compiled sample consumer on `master`; the findings are recorded in `docs/security/bff-threat-model.md` on the code-reconciliation branch.
+- Confirmed the mapped route inventory, explicit antiforgery checks on state-changing POST routes, no-store session/CSRF responses, opaque cookie handle with hashed persistence, protected server-side ticket, and production Data Protection key-ring/certificate requirements.
+- The package does not install a rate limiter. The sample applies a 30/minute per-`Connection.RemoteIpAddress` fixed-window policy only to Back-Channel Logout. The sample does not configure forwarded-header middleware; proxy trust remains consumer-owned. Other routes have no limiter shown in the sample.
+- Session cookie defaults to `__Host-authgateway.session`, but the name is configurable, so the prefix is not enforced for every consumer configuration. The threat model now records this as a consumer configuration invariant.
+- This is static source reconciliation only, not a deployed-topology test, independent security review, approved threat model or production sign-off.
+
+## Issuer source reconciliation and validation follow-up — 2026-12-16
+
+- Reviewed issuer Program, options, central session, token/logout handlers, provider endpoints and admin endpoints against master. The central OP cookie is HttpOnly, host-only by default, SameSite=Lax, Secure outside Development, non-sliding; database stores SHA-256 session-id hashes and enforces 8-hour idle / 7-day absolute ceilings.
+- App logout and sign-out-everywhere revoke the relevant refresh families and OpenIddict tokens and create durable per-client logout-delivery records. Source review confirms record creation, not successful delivery/retry operations.
+- Issuer has a process-local global fixed-window limit of 120 requests/minute per Connection.RemoteIpAddress; AttemptLimiter is also in-memory and per process. No forwarded-header middleware/configuration is present in the issuer host. Reverse-proxy deployments must define trusted proxy networks, original HTTPS scheme handling and middleware order; arbitrary forwarded headers must not be trusted. Multi-replica limits are not globally coordinated.
+- Issuer host adds HSTS outside Development and security headers/CSP/no-store for sensitive routes. It does not configure HTTPS redirection or forwarded headers. TLS termination, host filtering, ingress reachability and certificate/key custody remain deployment gates.
+- PR #40 CI run 49931749661 failed in required `validate` job: BffTests.EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout raised PostgreSQL 42P07 (`bff_link_transactions` already exists) while test assemblies shared the same test database/default schema. Issuer tests (50) and BFF PostgreSQL tests (24) passed; BFF tests had 31 passed / 1 failed.
+- Follow-up test-only PR #41 isolates that EF-store test in a unique PostgreSQL schema: https://github.com/marcosbrandi/Auth-Gateway/pull/41. Its CI outcome is pending. PR #40 must not be described as passing until revalidated after the test isolation fix.
+- All findings are static source reconciliation, not deployed-topology verification, independent security review, pentest, approved threat model or production approval.
+
+
+## Logout-delivery implementation gap and exact-head validation — 2026-12-17
+
+- Source review confirms issuer logout currently enqueues durable `LogoutDelivery` rows in `Pending`, but no issuer dispatcher/worker sends them. No issuer hosted service, delivery-attempt writes, outbox processing, acknowledgement, retry scheduler or dead-letter handler was found.
+- `EncryptedLogoutToken` remains unset by `AddLogoutDelivery`; its comment defers token generation until delivery. The logical persistence decision instead requires one stable signed token encrypted and reused across retries. Reconcile this design before implementation. See threat model section 4C.
+- The isolated Back-Channel Logout POC's HTTP delivery tests are not current product sender evidence. Current issuer sender support remains unimplemented; no production BCL support claim is permitted.
+- PR #41 exact-head CI [run 49932259035](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932259035) passed on `29db4215f1b100d24cdaa59aeb8663099e3647e7`.
+- PR #40 exact-head CI [run 49932240436](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/49932240436) passed on `2194973c43d607d45eddc99ef47d5c12c5171245`, after the schema-isolation fix in #41.
+- Both PRs remain open and unmerged. CI success does not constitute independent security approval or production readiness.
+
+
+## OP sid correlation and sign-out-everywhere fan-out gap — 2026-12-17
+
+- Additional source review found that `OpSession` stores only the SHA-256 hash of the opaque OIDC `sid`; `LogoutDelivery.TargetSessionId` currently receives the internal session-row GUID, not the OIDC `sid`. An asynchronous sender cannot reconstruct the required protocol identifier from the hash.
+- Sign-out-everywhere terminates all sessions but currently creates pending deliveries by iterating clients once and using only the initiating session; it does not enqueue each affected client/terminated-session pair.
+- These are pre-implementation contract gaps. Do not treat pending rows as sufficient for session-specific Back-Channel Logout. See threat model section 4D; resolve secure sid custody, fan-out cardinality, stable encrypted token persistence and deduplication before implementation.
+
+
+## Issuer Back-Channel Logout design proposal — 2026-12-17
+
+- PR #40 adds `docs/security/issuer-backchannel-logout-design.md` as a proposed architecture only. It recommends protected sid storage, explicit OP-session/client association, exact pairwise fan-out, stable encrypted Logout Token persistence before first send, PostgreSQL lease/fencing, bounded retry/dead-letter, SSRF-safe HTTPS delivery and append-only attempts.
+- The proposal is not owner-approved or implemented. Open decisions include client eligibility, association event boundary, token lifetime/retry horizon, signing-key rollover, destination policy, retry classification and retention.
+- No production code, migration, worker, network delivery or deployment was changed. The previous PR #40 head `f37db390c409ef2cacf9fa12552845f1debb8d22` passed run #50165052407; this new documentation commit requires exact-head CI revalidation.
+
+
+## Back-Channel Logout standards and issuance-boundary refinement — 2026-12-18
+
+- PR #40's proposed sender design was refined against final OpenID Connect Back-Channel Logout 1.0: discovery support flags, client `backchannel_logout_uri` / `backchannel_logout_session_required`, required token claims, no-`nonce`, and the fact that omitting `sid` requests subject-wide RP logout.
+- Session-specific fan-out must use `sid` and honor client metadata. The OP must durably remember logged-in RPs.
+- The spec recommends short token expiry (preferably no more than two minutes in the future); automatic retries must fit within token validity. Expired delivery is terminal; operator replay would need a new generation and `jti`, plus proven RP idempotency.
+- Source review of `AuthorizeAsync` shows it returns OpenIddict `Results.SignIn` only after local checks; OpenIddict then processes authorization response/code creation. Persisting a session/client association before that call can leave false positives. The exact pinned OpenIddict 7.10.1 token-endpoint issuance event/order remains to be investigated; no hook is selected.
+- Documentation only. No production code, migration, worker, network delivery or deployment changed. Prior exact-head CI #50168054264 passed on `58b5e7d1919173fb722de5041fb42a731a1ae74f`; this update requires a new exact-head CI run.
+
+
+## OpenIddict 7.10.1 issuance-pipeline investigation — 2026-12-18
+
+- Latest PR #40 exact-head CI [run 50374692260](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50374692260) completed successfully on `1e9e60bc99d361eb261ce739af1910fc269dba3a`. Required `validate` passed, including Markdown links, product .NET build/tests and Issuer Docker image build.
+- Inspected the exact OpenIddict source tag `7.10.1` (commit `101aeb482264eed64c1b4b34bf8be11a50ff826b`), matching the issuer's package reference. A token-endpoint `ProcessSignInContext` handler ordered immediately after the built-in ID-token generation handler is a viable candidate: it can observe `context.IdentityToken` after token generation succeeds. It remains before HTTP response transmission, so it cannot prove RP receipt; the response-delivery crash window must be explicit and tested.
+- The pinned discovery event supports custom metadata, but built-in OpenIddict discovery does not itself advertise Back-Channel Logout flags. Do not advertise support until the issuer's sender and registration contract are implemented end-to-end.
+- Remaining checks: exact client-registration metadata persistence for `backchannel_logout_uri` and `backchannel_logout_session_required`; verify correct `sid` placement/destination in generated ID Tokens; integration tests for failed issuance, successful issuance, concurrency/retries and response-delivery crash window.
+- Documentation-only investigation. No handler, migration, sender, network delivery or product code changed. PR #40 remains open and unmerged; no merge authorization was given.
+
+
+## RP Back-Channel Logout registration gap — 2026-12-18
+
+- The issuer's domain `OidcClient` already contains `BackchannelLogoutUri`; the admin registration form validates and persists `backchannelLogoutUri`.
+- `SyncApplicationAsync` does not propagate the URI into the OpenIddict application descriptor, and no `BackchannelLogoutSessionRequired` field/input exists. This is partial domain/admin capture, not a complete RP registration contract or functioning sender.
+- `TokenPrincipal` explicitly assigns the OP `sid` with Identity Token and Access Token destinations. Add an end-to-end code-flow test that decodes the issued ID Token and verifies the exact `sid`.
+- Required next work remains metadata propagation/modeling, discovery support flags only after end-to-end implementation, and sender/association integration tests. No code or schema was changed in this documentation update.
+
+
+- Existing `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the ID Token and checks only that `sid` exists. It does not correlate the claim to the active `OpSession.SessionIdHash`. Add a hash-based equality assertion and verify repeated code redemption emits the same `sid` before calling the ID Token/session binding proven. This is a test gap; no product code changed.
+
+
+## OpenIddict RP metadata storage mechanism — 2026-12-18
+
+- Exact OpenIddict 7.10.1 source confirms `OpenIddictApplicationDescriptor.Properties` is a `Dictionary<string, JsonElement>`; manager create/update persists it via `SetPropertiesAsync`, and `PopulateAsync` restores it via `GetPropertiesAsync`. The EF Core application model stores the properties as a JSON object.
+- OpenIddict 7.10.1 defines no built-in Back-Channel Logout property constants. Auth-Gateway must define stable typed keys for `backchannel_logout_uri` and `backchannel_logout_session_required`, preserve the domain client as source of truth, and populate them in every descriptor synchronization path.
+- OP discovery capability flags are separate custom discovery metadata and must not be advertised until sender support is operational.
+- This is source-level design evidence only. No product code/schema changed; PR #40 remains open and unmerged.
+
+
+## Back-Channel Logout outbound SSRF policy — 2026-12-18
+
+- Admin registration already calls `ProviderUriPolicy.ValidateEndpointUri` for the Back-Channel Logout URI.
+- The existing provider HTTP handler disables redirects and proxies, resolves DNS at connect time, rejects any non-public answer and connects to the validated IP, mitigating DNS rebinding. Production disallows private/loopback/link-local/metadata destinations; Development allows loopback HTTP.
+- Future logout delivery must use the same equivalent dedicated HttpClient handler and revalidate the persisted URI on every attempt. Do not use a default HttpClient or follow redirects.
+- Add sender tests for mixed DNS answers/rebinding, IPv4/IPv6 special ranges, redirects, timeout/cancellation and Development loopback. No sender exists yet; this is not delivery evidence.
+
+
+- Existing `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` tests URI/IP classification but do not execute `SocketsHttpHandler.ConnectCallback`, simulate DNS, prove mixed-answer rejection or exercise DNS rebinding at connect time. The code implements connect-time checks, but runtime test evidence is missing. Add deterministic resolver/connect tests before treating the outbound SSRF boundary as verified.
+
+
+## PR #40 — latest exact-head CI passed — 2026-12-18
+
+- Exact-head run [#50403538724](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50403538724) passed on `8f8273d8523785984f0554b21ef6ef795a86d28b`.
+- Required `validate` passed: relative Markdown links, product .NET build/tests, and Issuer Docker image build.
+- PR #40 remains open and unmerged. CI success is not independent security approval, threat-model approval, penetration-test evidence, production approval, or merge authorization.
+
+
+## PR #50 — exact-head CI passed — 2026-12-18
+
+- PR [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) exact HEAD `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` passed CI run [#50405003978](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50405003978).
+- Required `validate` passed: Markdown relative links, .NET build/tests, Issuer Docker image build and cleanup.
+- The change adds deterministic DNS/connect-boundary tests and a testable internal seam; it is not a pentest or live-network verification. PR #50 remains open and unmerged.
+
+
+## Back-Channel Logout eligibility proposal — 2026-12-18
+
+PR #40 now documents a recommended default-deny eligibility policy: explicit administrator opt-in/approval per client endpoint; initial support limited to verified confidential BFF receivers; public/browser-only SPA and service clients excluded absent a separately reviewed server-side/session contract. The initial sender proposal always includes the original session `sid`; the current AuthGateway.Bff receiver requires `backchannel_logout_session_required=true`. Protocol default false does not mean the OP must omit `sid`. Subject-only logout is excluded from the initial sender. The proposal remains unapproved; no schema, migrations, product code, worker, discovery flags, or runtime delivery changes were made.
