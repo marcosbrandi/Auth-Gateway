@@ -190,3 +190,8 @@ A follow-up source check of the current issuer client model and admin flow found
 - `TokenPrincipal` explicitly assigns the OP `sid` claim with both Access Token and Identity Token destinations. This is source evidence for the intended ID Token claim placement, but an integration test must still decode the actual code-flow ID Token and assert the exact `sid` value.
 
 Implementation must decide whether the domain client record remains the source of truth and how its two metadata values are represented in OpenIddict's application properties. Add admin validation and tests for absolute HTTPS endpoint URI, no fragment, session-required default false, and the invariant that session-required clients cannot be issued subject-only logout tokens. The existing URI field alone must not be interpreted as enabled Back-Channel Logout support.
+
+
+### 11.2 Existing ID Token test coverage
+
+The current `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant` decodes the code-flow ID Token and asserts that a `sid` claim exists. It does not assert that this value is the same opaque `sid` associated with the active `OpSession`. The current session row stores `SessionIdHash`, so the strongest direct assertion is to compare `CentralSession.Hash(idTokenSid)` with the active session's `SessionIdHash` (or an equivalent test-only assertion that does not expose raw session identifiers). Add this before treating ID Token/session correlation as proven. The test should also cover a second code redemption for the same central session and assert that the same `sid` is emitted.
