@@ -921,3 +921,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - The existing `ProviderUriPolicy.CreateHandler` disables redirects and environment proxies, resolves DNS at connect time, rejects any non-public answer, and connects to a validated IP to mitigate DNS rebinding. Production blocks private/loopback/link-local/metadata destinations; Development allows loopback HTTP.
 - A future logout sender must use an equivalently configured dedicated HttpClient handler and revalidate persisted URIs on every attempt. Never use default redirect/proxy behavior.
 - Sender acceptance tests: mixed public/private DNS, rebinding, IPv4/IPv6 special ranges, redirects, timeout/cancellation, Development loopback. No sender currently exists; this is a design requirement only.
+
+
+- Existing `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` tests literal URI/IP classification but do not execute `SocketsHttpHandler.ConnectCallback`, simulate DNS answers, prove mixed public/private answer rejection or test DNS rebinding at connect time. The production handler contains these controls, but runtime test evidence is missing. Add deterministic resolver/connect tests before calling the outbound SSRF boundary verified.
