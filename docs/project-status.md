@@ -691,3 +691,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - PR #40 adds `docs/security/issuer-backchannel-logout-design.md` as a proposed architecture only. It recommends protected sid storage, explicit OP-session/client association, exact pairwise fan-out, stable encrypted Logout Token persistence before first send, PostgreSQL lease/fencing, bounded retry/dead-letter, SSRF-safe HTTPS delivery and append-only attempts.
 - The proposal is not owner-approved or implemented. Open decisions include client eligibility, association event boundary, token lifetime/retry horizon, signing-key rollover, destination policy, retry classification and retention.
 - No production code, migration, worker, network delivery or deployment was changed. The previous PR #40 head `f37db390c409ef2cacf9fa12552845f1debb8d22` passed run #50165052407; this new documentation commit requires exact-head CI revalidation.
+
+
+## Back-Channel Logout standards and issuance-boundary refinement — 2026-12-18
+
+- PR #40's proposed sender design was refined against final OpenID Connect Back-Channel Logout 1.0: discovery support flags, client `backchannel_logout_uri` / `backchannel_logout_session_required`, required token claims, no-`nonce`, and the fact that omitting `sid` requests subject-wide RP logout.
+- Session-specific fan-out must use `sid` and honor client metadata. The OP must durably remember logged-in RPs.
+- The spec recommends short token expiry (preferably no more than two minutes in the future); automatic retries must fit within token validity. Expired delivery is terminal; operator replay would need a new generation and `jti`, plus proven RP idempotency.
+- Source review of `AuthorizeAsync` shows it returns OpenIddict `Results.SignIn` only after local checks; OpenIddict then processes authorization response/code creation. Persisting a session/client association before that call can leave false positives. The exact pinned OpenIddict 7.10.1 token-endpoint issuance event/order remains to be investigated; no hook is selected.
+- Documentation only. No production code, migration, worker, network delivery or deployment changed. Prior exact-head CI #50168054264 passed on `58b5e7d1919173fb722de5041fb42a731a1ae74f`; this update requires a new exact-head CI run.
