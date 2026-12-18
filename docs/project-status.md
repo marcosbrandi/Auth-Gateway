@@ -700,3 +700,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The spec recommends short token expiry (preferably no more than two minutes in the future); automatic retries must fit within token validity. Expired delivery is terminal; operator replay would need a new generation and `jti`, plus proven RP idempotency.
 - Source review of `AuthorizeAsync` shows it returns OpenIddict `Results.SignIn` only after local checks; OpenIddict then processes authorization response/code creation. Persisting a session/client association before that call can leave false positives. The exact pinned OpenIddict 7.10.1 token-endpoint issuance event/order remains to be investigated; no hook is selected.
 - Documentation only. No production code, migration, worker, network delivery or deployment changed. Prior exact-head CI #50168054264 passed on `58b5e7d1919173fb722de5041fb42a731a1ae74f`; this update requires a new exact-head CI run.
+
+
+## OpenIddict 7.10.1 issuance-pipeline investigation — 2026-12-18
+
+- Latest PR #40 exact-head CI [run 50374692260](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50374692260) completed successfully on `1e9e60bc99d361eb261ce739af1910fc269dba3a`. Required `validate` passed, including Markdown links, product .NET build/tests and Issuer Docker image build.
+- Inspected the exact OpenIddict source tag `7.10.1` (commit `101aeb482264eed64c1b4b34bf8be11a50ff826b`), matching the issuer's package reference. A token-endpoint `ProcessSignInContext` handler ordered immediately after the built-in ID-token generation handler is a viable candidate: it can observe `context.IdentityToken` after token generation succeeds. It remains before HTTP response transmission, so it cannot prove RP receipt; the response-delivery crash window must be explicit and tested.
+- The pinned discovery event supports custom metadata, but built-in OpenIddict discovery does not itself advertise Back-Channel Logout flags. Do not advertise support until the issuer's sender and registration contract are implemented end-to-end.
+- Remaining checks: exact client-registration metadata persistence for `backchannel_logout_uri` and `backchannel_logout_session_required`; verify correct `sid` placement/destination in generated ID Tokens; integration tests for failed issuance, successful issuance, concurrency/retries and response-delivery crash window.
+- Documentation-only investigation. No handler, migration, sender, network delivery or product code changed. PR #40 remains open and unmerged; no merge authorization was given.
