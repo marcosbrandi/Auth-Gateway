@@ -728,3 +728,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - OpenIddict 7.10.1 defines no built-in Back-Channel Logout property constants. Auth-Gateway must define stable typed keys for `backchannel_logout_uri` and `backchannel_logout_session_required`, preserve the domain client as source of truth, and populate them in every descriptor synchronization path.
 - OP discovery capability flags are separate custom discovery metadata and must not be advertised until sender support is operational.
 - This is source-level design evidence only. No product code/schema changed; PR #40 remains open and unmerged.
+
+
+## Back-Channel Logout outbound SSRF policy — 2026-12-18
+
+- Admin registration already calls `ProviderUriPolicy.ValidateEndpointUri` for the Back-Channel Logout URI.
+- The existing provider HTTP handler disables redirects and proxies, resolves DNS at connect time, rejects any non-public answer and connects to the validated IP, mitigating DNS rebinding. Production disallows private/loopback/link-local/metadata destinations; Development allows loopback HTTP.
+- Future logout delivery must use the same equivalent dedicated HttpClient handler and revalidate the persisted URI on every attempt. Do not use a default HttpClient or follow redirects.
+- Add sender tests for mixed DNS answers/rebinding, IPv4/IPv6 special ranges, redirects, timeout/cancellation and Development loopback. No sender exists yet; this is not delivery evidence.
