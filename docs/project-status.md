@@ -746,3 +746,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Exact-head run [#50403538724](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50403538724) passed on `8f8273d8523785984f0554b21ef6ef795a86d28b`.
 - Required `validate` passed: relative Markdown links, product .NET build/tests, and Issuer Docker image build.
 - PR #40 remains open and unmerged. CI success is not independent security approval, threat-model approval, penetration-test evidence, production approval, or merge authorization.
+
+
+## PR #50 — exact-head CI passed — 2026-12-18
+
+- PR [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) exact HEAD `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` passed CI run [#50405003978](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50405003978).
+- Required `validate` passed: Markdown relative links, .NET build/tests, Issuer Docker image build and cleanup.
+- The change adds deterministic DNS/connect-boundary tests and a testable internal seam; it is not a pentest or live-network verification. PR #50 remains open and unmerged.
