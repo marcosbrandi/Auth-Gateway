@@ -1,5 +1,18 @@
 # Auth-Gateway — Persistent Project Memory
 
+**Last updated:** 2026-12-16
+
+## Current repository state — 2026-12-16
+
+- Current `master`: `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`. PR #32 was merged at `a357ea96de4f7c169f8fbc2b37f5e1f8b4ab0362`; PR #33 synchronized the documentation and was merged at `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`.
+- PR #36 remains open/unmerged at `a0eaf89f20eec03fd868234c5d9b1ff9c739786c`. Exact-head CI #425 (run `49919689639`) passed, including the full private Compose BFF container-validation harness and coordinated PostgreSQL/Data Protection restore scenario. This is bounded test evidence, not production backup/restore approval.
+- PR #37 remains open/unmerged at `c77ec487b646e9d0221a07d8e11119ae7f6ed286`. Exact-head CI #426 (run `49928618455`) passed the `Validate master` workflow. Its documentation correction does not close residual security findings.
+- BFF security status remains partial static review, not independent assessment or production approval. Outstanding gates include independent threat modelling/security testing, production key custody and recovery, consumer-owned schema/index rollout, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/alerts, and endpoint/proxy/TLS/network policy.
+- No NuGet/GHCR publication, deployment, production migration, production-readiness approval or RockPedia integration has occurred. ADR-005 remains Proposed for the joint final phase. No merge of PR #36 or #37 is authorized by this update.
+
+---
+
+
 **Last updated:** 2026-12-16  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
