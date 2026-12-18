@@ -634,7 +634,6 @@ public sealed class BffTests
         }
         finally
         {
-            NpgsqlConnection.ClearAllPools();
             await using var admin = new NpgsqlConnection(PostgreSqlConnectionString);
             await admin.OpenAsync();
             await using var dropSchema = new NpgsqlCommand(
@@ -1030,62 +1029,90 @@ public sealed class BffTests
         var time = new MutableTimeProvider(now);
         var keyPrefix = $"ef-{Guid.NewGuid():N}";
         var sessionId = $"ef-session-{Guid.NewGuid():N}";
-        var services = new ServiceCollection();
-        services.AddSingleton<TimeProvider>(time);
-        services.AddAuthGatewayBffEntityFrameworkCore(
-            options => options.UseNpgsql(PostgreSqlConnectionString));
-        using var provider = services.BuildServiceProvider();
-        var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
-        await using (var db = await factory.CreateDbContextAsync())
+        var schema = "bff_ef_store_" + Guid.NewGuid().ToString("N");
+        var connection = new NpgsqlConnectionStringBuilder(PostgreSqlConnectionString)
         {
-            await EnsureTablesCreatedInCurrentSchemaAsync(db);
+            SearchPath = schema,
+            ApplicationName = "bff-ef-store-" + Guid.NewGuid().ToString("N")
+        };
+
+        await using (var admin = new NpgsqlConnection(PostgreSqlConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var createSchema = new NpgsqlCommand(
+                $"CREATE SCHEMA {schema}", admin);
+            await createSchema.ExecuteNonQueryAsync();
         }
 
-        var store = provider.GetRequiredService<IBffSessionStore>();
-        async Task Add(string hash, string issuer, string client, string subject)
+        try
         {
-            await store.StoreSessionAsync(new BffSessionRecord
+            var services = new ServiceCollection();
+            services.AddSingleton<TimeProvider>(time);
+            services.AddAuthGatewayBffEntityFrameworkCore(
+                options => options.UseNpgsql(connection.ConnectionString));
+            using var provider = services.BuildServiceProvider();
+            var factory = provider.GetRequiredService<IDbContextFactory<AuthGatewayBffDbContext>>();
+            await using (var db = await factory.CreateDbContextAsync())
             {
-                HandleHash = hash,
-                ClientId = client,
-                Issuer = issuer,
-                Subject = subject,
-                SessionId = sessionId,
-                ProtectedPayload = [1],
-                CreatedAt = now,
-                LastUsedAt = now,
-                IdleExpiresAt = now + TimeSpan.FromHours(1),
-                AbsoluteExpiresAt = now + TimeSpan.FromHours(2)
-            }, CancellationToken.None);
+                await db.Database.OpenConnectionAsync();
+                await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+            }
+
+            var store = provider.GetRequiredService<IBffSessionStore>();
+            async Task Add(string hash, string issuer, string client, string subject)
+            {
+                await store.StoreSessionAsync(new BffSessionRecord
+                {
+                    HandleHash = hash,
+                    ClientId = client,
+                    Issuer = issuer,
+                    Subject = subject,
+                    SessionId = sessionId,
+                    ProtectedPayload = [1],
+                    CreatedAt = now,
+                    LastUsedAt = now,
+                    IdleExpiresAt = now + TimeSpan.FromHours(1),
+                    AbsoluteExpiresAt = now + TimeSpan.FromHours(2)
+                }, CancellationToken.None);
+            }
+
+            var leaseHash = $"{keyPrefix}-lease";
+            var matchingHash = $"{keyPrefix}-matching";
+            var otherClientHash = $"{keyPrefix}-other-client";
+            var otherSubjectHash = $"{keyPrefix}-other-subject";
+            await Add(leaseHash, IssuerBase, ClientId, "subject-1");
+            await Add(matchingHash, IssuerBase, ClientId, "subject-1");
+            await Add(otherClientHash, IssuerBase, "other-client", "subject-1");
+            await Add(otherSubjectHash, IssuerBase, ClientId, "subject-2");
+
+            var fencing = await store.TryAcquireRefreshLeaseAsync(
+                leaseHash, "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
+            Assert.IsNotNull(fencing);
+            Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
+                leaseHash, "ef-owner", fencing.Value, CancellationToken.None));
+            time.UtcNow = now + TimeSpan.FromSeconds(31);
+            Assert.IsFalse(await store.CommitRefreshAsync(
+                leaseHash, "ef-owner", fencing.Value, [2], CancellationToken.None));
+
+            Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+                IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+                sessionId, "subject-1", CancellationToken.None));
+            Assert.IsTrue((await store.RetrieveSessionAsync(matchingHash, CancellationToken.None))!.Revoked);
+            Assert.IsFalse((await store.RetrieveSessionAsync(otherClientHash, CancellationToken.None))!.Revoked);
+            Assert.IsFalse((await store.RetrieveSessionAsync(otherSubjectHash, CancellationToken.None))!.Revoked);
+            Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
+                IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
+                sessionId, "subject-1", CancellationToken.None));
         }
-
-        var leaseHash = $"{keyPrefix}-lease";
-        var matchingHash = $"{keyPrefix}-matching";
-        var otherClientHash = $"{keyPrefix}-other-client";
-        var otherSubjectHash = $"{keyPrefix}-other-subject";
-        await Add(leaseHash, IssuerBase, ClientId, "subject-1");
-        await Add(matchingHash, IssuerBase, ClientId, "subject-1");
-        await Add(otherClientHash, IssuerBase, "other-client", "subject-1");
-        await Add(otherSubjectHash, IssuerBase, ClientId, "subject-2");
-
-        var fencing = await store.TryAcquireRefreshLeaseAsync(
-            leaseHash, "ef-owner", now + TimeSpan.FromSeconds(30), CancellationToken.None);
-        Assert.IsNotNull(fencing);
-        Assert.IsTrue(await store.MarkRefreshDispatchStartedAsync(
-            leaseHash, "ef-owner", fencing.Value, CancellationToken.None));
-        time.UtcNow = now + TimeSpan.FromSeconds(31);
-        Assert.IsFalse(await store.CommitRefreshAsync(
-            leaseHash, "ef-owner", fencing.Value, [2], CancellationToken.None));
-
-        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
-            IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
-            sessionId, "subject-1", CancellationToken.None));
-        Assert.IsTrue((await store.RetrieveSessionAsync(matchingHash, CancellationToken.None))!.Revoked);
-        Assert.IsFalse((await store.RetrieveSessionAsync(otherClientHash, CancellationToken.None))!.Revoked);
-        Assert.IsFalse((await store.RetrieveSessionAsync(otherSubjectHash, CancellationToken.None))!.Revoked);
-        Assert.IsTrue(await store.ProcessBackchannelLogoutAsync(
-            IssuerBase, ClientId, $"{keyPrefix}-jti", time.GetUtcNow() + TimeSpan.FromMinutes(5),
-            sessionId, "subject-1", CancellationToken.None));
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var admin = new NpgsqlConnection(PostgreSqlConnectionString);
+            await admin.OpenAsync();
+            await using var dropSchema = new NpgsqlCommand(
+                $"DROP SCHEMA IF EXISTS {schema} CASCADE", admin);
+            await dropSchema.ExecuteNonQueryAsync();
+        }
     }
 
     [TestMethod]
