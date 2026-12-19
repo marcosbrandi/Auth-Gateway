@@ -687,3 +687,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Current ID Token and access-token lifetimes are five minutes. A retired signing public key therefore must remain discoverable for all tokens signed by it through expiry, agreed clock skew and JWKS/cache propagation—not merely the two-minute recommended maximum Logout Token expiry.
 - OpenIddict supports multiple signing certificates and orders X.509 credentials by validity dates (furthest `NotAfter` preferred), but this does not define automated rotation, custody, or a staged publish-before-use lifecycle. The exact version behavior and JWKS/cache behavior require tests before relying on prepublication.
 - The design now records overlap, old public-key retention, queued token `kid` continuity and distinct compromise handling. Algorithm, cadence, cache windows, custody and retention remain undecided. Documentation only; no code/schema/migration/rotation mechanism added.
+
+
+## PR #45 — OP sid/client association boundary — 2026-12-19
+
+- Added requirements that an eligible client-to-OP-session association be durably committed before an ID Token response containing that `sid` is sent; association persistence failure must fail the eligible issuance path closed.
+- A commit-before-response crash can leave an association for a token the RP did not receive. This is a safe possible-session record only if the receiver handles valid logout idempotently when no local session exists. The association does not prove token delivery.
+- Repeated ID Token issuance in the same OP session must preserve `sid` and association identity; a new OP session gets a distinct `sid`. Eligibility/endpoint approval is checked independently at enqueue and dispatch.
+- PR #40 source investigation identified OpenIddict 7.10.1 `ProcessSignInContext` as a candidate hook after ID Token generation and before response transmission. This remains a candidate requiring source-pinned integration tests, not an implemented/approved hook. No schema/migration/code added.
