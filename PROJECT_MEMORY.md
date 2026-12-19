@@ -856,3 +856,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - 2026-12-19 PR #45 association boundary: documented that eligible client-to-OP-`sid` association must be durably committed before the ID Token response can be sent; if that persistence fails, eligible token issuance fails closed. A commit-before-response crash may leave an association for a token the RP never received, so receiver handling must be idempotent for already-absent sessions. Repeated issuance in the same OP session preserves the same `sid`; a new OP session gets a distinct one. OpenIddict 7.10.1 `ProcessSignInContext` remains a candidate hook from PR #40 source investigation, not implemented/independently validated. No physical relationship or hook is selected.
+
+
+## PR #45 — endpoint approval and queued-delivery lifecycle — 2026-12-19
+
+- Added section 6.2 to docs/architecture/backchannel-logout-delivery-design.md on exact endpoint approval, receiver verification freshness, endpoint/capability change, approval revocation, queued/in-flight work, destination safety and operator reconciliation.
+- Recommended policy: approval binds to the exact client + normalized endpoint + session semantics + verified receiver profile; endpoint or capability changes invalidate prior verification. Existing queued items are not automatically retargeted to a replacement URI.
+- Pending/retry-scheduled work is suppressed when eligibility is withdrawn; claimed work rechecks a configuration revision immediately before dispatch; already initiated HTTP requests cannot be recalled, so their outcome may be ambiguous and later retries to the revoked endpoint must stop. Already acknowledged delivery remains acknowledged.
+- Clarified that successful connectivity is not receiver-contract verification, verification evidence needs freshness, and approval never replaces per-attempt DNS/connect-time anti-SSRF checks.
+- These are recommendations for owner review only. No physical schema/state values, migrations, product code, sender/worker, automatic replay or production behavior were selected or implemented.
