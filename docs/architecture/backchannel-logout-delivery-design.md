@@ -269,3 +269,57 @@ No fields, tables, migrations, UI, discovery flags or implementation details are
 - [OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1](https://openid.net/specs/openid-connect-backchannel-1_0.html) — current claim requirements (`exp`), response semantics (200/204 success; 400 invalid/failure), retransmission guidance and short-expiration recommendation.
 - [OpenIddict — Encryption and signing credentials](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html) — multiple credentials can support rollover; X.509 signing credentials are ordered by validity dates. This does not select Auth-Gateway's rotation/custody policy.
 - [OpenID Connect Back-Channel Logout 1.0 (September 2022)](https://openid.net/specs/openid-connect-backchannel-1_0-final.html) — superseded original final text; retained for historical comparison only.
+
+
+## 6.2 Endpoint approval, change, revocation and queued-delivery lifecycle
+
+This section refines the registration gate in 6.1. It is a recommended operational/security policy for owner review; it does not select physical fields, state values, schema, migrations or implementation.
+
+### Bind approval to an exact receiver configuration
+
+Administrator approval must bind to the tuple of client identity, exact normalized HTTPS endpoint, Back-Channel Logout/session semantics and the receiver capability/profile that was verified. Approval of a client in general, a domain, or a previous URI is not approval of a replacement URI. URI normalization must be deterministic and conservative; do not silently treat materially different paths, ports, hosts or query strings as the same approved endpoint.
+
+Receiver verification is evidence that the specific server-side receiver implements the agreed contract: signature/issuer/audience/time/claims validation, replay protection, sid correlation, durable local invalidation, idempotent duplicate handling and correct 200/204 acknowledgement. A successful TCP/TLS probe or a successful HTTP response alone does not establish those properties. Verification should record who/what performed it, when, which endpoint and protocol profile were tested, and the software/configuration revision or evidence reference. Evidence must have an explicit freshness/expiry policy; stale evidence makes the receiver ineligible until reverified.
+
+### Endpoint or capability changes
+
+Any of the following invalidates the prior approval/verification and blocks new delivery attempts until an administrator explicitly approves and verifies the new configuration:
+
+- endpoint URI, host, port, path or other delivery-relevant URI component changes;
+- client is disabled, suspended, blocked, revoked, or otherwise leaves the eligible state;
+- Back-Channel Logout opt-in or administrator approval is withdrawn;
+- backchannel_logout_session_required, sid/sub semantics, or receiver capability/profile changes;
+- receiver verification expires, is withdrawn, or a security incident makes it unreliable.
+
+### What happens to queued and in-flight work
+
+- **Pending / retry-scheduled, no send started:** suppress/cancel automatic delivery when approval is revoked or the approved configuration changes. Keep enough minimized audit evidence to explain why central revocation has no corresponding consumer acknowledgement. Do not silently delete the intent or report it as acknowledged.
+- **Token materialized but never sent:** retain the protected token only under the approved restricted retention policy. Do not send it to either the old or new endpoint automatically after configuration invalidation. Any later replay/replacement is an operator-governed action and must preserve the original event identity and consumer idempotency semantics.
+- **Claimed but not yet dispatched:** re-check current eligibility, approval and configuration revision immediately before opening the network request. If the revision no longer matches the one under which the worker claimed the item, release/fence the claim and suppress the attempt.
+- **HTTP request already initiated / outcome ambiguous:** a configuration change cannot recall bytes already sent or prove whether the receiver accepted them. Do not claim instantaneous revocation of an in-flight request. Record the outcome as ambiguous when no reliable acknowledgement exists, prevent subsequent automatic retries to the invalidated endpoint, and require operator reconciliation.
+- **Already acknowledged:** retain the acknowledgement and attempt evidence under the existing retention policy. Later endpoint changes do not undo a completed receiver invalidation.
+
+A database check immediately before dispatch narrows the race but cannot make an external HTTP send atomic with an administrator's configuration change. The policy must explicitly acknowledge this boundary. Do not hold a database transaction open across HTTP I/O to simulate atomicity. The implementation must use a short, fenced dispatch authorization/check and define the point after which an in-flight request is considered already initiated.
+
+### Destination safety remains independent of approval
+
+Administrator approval is not a permanent network-safety exemption. At registration and on every attempt, apply the endpoint URI policy and resolve/connect-time anti-SSRF controls. DNS answers must be checked at connection time and the actual socket must connect to a validated address; redirects and proxies remain disabled unless a separately reviewed trusted-egress design says otherwise. A previously safe DNS result, a successful verification probe, or a matching endpoint fingerprint does not authorize a later connection to a newly resolved private, loopback, link-local or metadata address.
+
+Do not log Logout Tokens, raw sid, credentials, full request/response bodies or sensitive URI query values. Operational evidence should use a safe endpoint identifier/fingerprint, configuration revision, attempt outcome and correlation identifier. Administrative changes, approval/revocation, verification, suppression and operator replay decisions require append-only audit evidence.
+
+### Operator reconciliation and replay boundary
+
+A suppressed or ambiguous delivery is not equivalent to successful logout at the RP. Central revocation remains final and is never rolled back, but the operator must be able to distinguish: not sent, possibly sent, acknowledged, and suppressed due to registration/configuration change. Reconciliation must inspect whether any attempt could have reached the previous endpoint, whether the new receiver represents the same logical RP/session store, and whether replay with the same token/jti remains valid. If safe replay cannot be established, keep the item terminal for automatic processing and require an explicit new, audited recovery decision; never mint a replacement token silently.
+
+### Additional acceptance tests
+
+1. URI syntax valid but exact endpoint approval absent -> no delivery.
+2. Change host/path/port/query or session-required semantics after approval -> old verification invalid; no automatic send to old or new URI.
+3. Revoke approval or disable client while an item is pending/retry-scheduled -> automatic delivery suppressed; central revocation remains committed.
+4. Revoke approval after claim but before dispatch authorization -> fencing/revision check prevents network initiation.
+5. Revoke approval after request initiation -> test documents unavoidable in-flight ambiguity; no later retry is sent to the revoked endpoint.
+6. Replace endpoint with a new verified URI -> old queued items are not automatically retargeted; operator reconciliation is required.
+7. Verification evidence expires or is withdrawn -> client becomes ineligible until reverified.
+8. DNS changes between registration/verification and dispatch to a prohibited address -> connect-time policy rejects before socket connection.
+9. Duplicate/replayed delivery during operator reconciliation preserves the agreed token/jti semantics and receiver idempotency.
+10. Audit evidence distinguishes suppressed, ambiguous and acknowledged outcomes without recording token, sid, secrets or sensitive payloads.
