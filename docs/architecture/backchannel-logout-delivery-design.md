@@ -367,3 +367,65 @@ Alerts must distinguish central revocation (which remains committed) from downst
 A dashboard should show aggregate queue health, oldest age, delivery outcomes, retry/dead-letter/suppression/ambiguity trends, worker progress and key/transport failures. Drill-down must require authorization and show only minimized delivery metadata. Runbooks should cover: transient endpoint outage; receiver approval/verification expiry; endpoint replacement; unsafe DNS result; key/certificate unavailability; expired token; ambiguous in-flight outcome; dead-letter reconciliation; audit-store outage; and cleanup/retention verification.
 
 Before production, owners/operators must decide and document delivery objective/SLO, alert thresholds and escalation, reconciliation ownership and time window, dashboard/exporter/retention configuration, audit tamper-evidence, and cleanup verification. The current repository's BFF observability documentation does not provide issuer-side delivery telemetry or production alerting; this proposal must not be read as evidence those controls exist.
+
+
+## 6.4 Operational recovery: audit failure, prolonged outage, expiry and dead-letter
+
+This section defines a proposed recovery model for owner/operator review. It preserves the binding invariant that central revocation and its durable delivery intent are committed atomically, and that downstream availability never delays or reverses central revocation. It does not select physical schema, state enums, retry values, new token generations, implementation or production procedures.
+
+### Audit persistence failure
+
+Distinguish the authoritative transactional security record from an external audit/telemetry sink:
+
+- **Administrative approval, endpoint change, verification, eligibility revocation or operator recovery action:** fail closed if the required append-only security audit event cannot be durably committed with the administrative state change. Do not apply the change, authorize a new endpoint, or initiate manual replay without durable actor/time/target/reason evidence. A failed audit write must not be treated as success.
+- **Central logout/revocation:** do not make downstream delivery or a separate telemetry/export sink a prerequisite. The central state transition, its authoritative revocation event and the complete required delivery-intent fan-out remain one atomic database transaction. If that transaction cannot commit, neither a partial revocation nor partial fan-out may be reported as committed. If it commits, a later failure exporting audit/telemetry must not roll back or delay the already-committed central revocation; raise an operational incident and repair the export path from durable source records.
+- **Before a network send:** persist the durable attempt-start/dispatch evidence required by the approved audit policy before initiating HTTP. If that persistence fails, do not send. The delivery remains pending/held for recovery; central revocation remains committed.
+- **After a network send:** if the receiver may have accepted the token but attempt/acknowledgement persistence fails, the outcome is ambiguous. Do not report acknowledgement, do not discard the stable token, and do not generate a new token. Once durable persistence is restored, reconcile and, if still eligible and valid, retry only the exact same token and `jti` to the same still-approved endpoint. Receiver idempotency handles a duplicate. Preserve a separate indication that the acknowledgement write failed.
+
+An external log exporter outage is not the same as failure of the authoritative transactional audit record. Keep durable source evidence locally; alert on export lag and never silently drop or fabricate audit events.
+
+### Prolonged receiver outage and token expiry
+
+- Continue only the already-approved bounded retry policy while the exact persisted token remains valid, the retry budget remains, the endpoint is still approved/verified, and connect-time destination validation succeeds.
+- Queue age consumes token lifetime. Before every retry, check the token's actual `exp`, the agreed clock-skew allowance and safety margin. Do not dispatch a request that could arrive outside the receiver's accepted validity window.
+- When the retry budget is exhausted, the endpoint becomes ineligible, or the token validity horizon is reached, stop automatic sends and move to an explicit terminal/reconciliation outcome. An expired token is not a retry candidate even if the receiver has recovered.
+- A prolonged outage therefore may result in central revocation being complete while the RP has no confirmed acknowledgement. Surface that distinction to operators and retain minimized audit evidence. Never extend `exp` or silently mint a fresh `jti` merely to make the old queue item deliverable.
+
+### Dead-letter classification and manual reconciliation
+
+Dead-letter/reconciliation must distinguish at least these cases:
+
+1. **Terminal protocol/receiver response:** for example HTTP 400 or a non-retryable response. Preserve the attempt and safe failure class; do not retry the unchanged request automatically.
+2. **Retry budget exhausted or token expired:** no further automatic delivery. The old token is no longer a valid recovery mechanism after expiry.
+3. **Eligibility or endpoint approval withdrawn/changed:** suppress future attempts to the old endpoint. Never retarget the queued item automatically to a replacement URI.
+4. **Ambiguous in-flight result:** request may have reached the RP but no durable acknowledgement was recorded. Treat it as possibly delivered, not as definitely failed or acknowledged.
+5. **Audit persistence failure:** hold before send if dispatch evidence cannot be persisted; after-send persistence failure is ambiguous and requires durable reconciliation before another attempt.
+
+The operator workflow should be explicit and audited:
+
+- Establish the central revocation event and affected client/session scope without exposing raw sid, sub or token material.
+- Inspect append-only attempt history, endpoint/configuration revision, approval/verification status, token validity and whether an HTTP request could have started.
+- Confirm whether the same logical RP and session store still own the approved endpoint. A replacement endpoint is not assumed equivalent.
+- Choose only among supported outcomes: acknowledge from verified durable receiver evidence; resume the same immutable token while it is still valid and the same endpoint/configuration remains approved; suppress/close as unrecoverable; or escalate for a separately authorized recovery design.
+- Record operator identity, timestamp, reason, evidence reference and decision. Do not rewrite historical attempts or convert suppression/dead-letter into acknowledgement without evidence.
+
+### Token-generation boundary during recovery
+
+The current proposal authorizes no automatic replacement generation for an expired or possibly accepted token. A new Logout Token necessarily has a new `jti` and is a distinct protocol delivery generation; it must not be disguised as a retry.
+
+A future owner-approved recovery design would need to define the triggering authority, proof/handling of prior ambiguous delivery, new token issuance and expiry, receiver replay/idempotency semantics across generations, endpoint approval, signing-key availability, audit linkage to the original revocation and cleanup of both generations. Until those rules and tests are explicitly approved, expired or ambiguous items remain terminal for automatic processing. A new unrelated user logout/revocation event follows the normal flow and must not be fabricated solely to bypass expiry.
+
+### Recovery acceptance tests
+
+1. Administrative approval/revocation fails closed when its authoritative audit write cannot commit.
+2. Central revocation + required delivery intents commit atomically; downstream audit exporter outage after commit does not roll back revocation.
+3. Dispatch evidence persistence failure prevents network initiation.
+4. Receiver accepts a request but local acknowledgement persistence fails: state remains ambiguous; recovery retries only the same token/`jti` while valid and eligible.
+5. A recovered receiver after token expiry does not receive the expired token; no replacement `jti` is minted automatically.
+6. Retry-budget exhaustion and terminal protocol response move to an operator-visible terminal state with append-only evidence.
+7. Revoked/changed endpoint blocks future attempts and never retargets old queued work.
+8. Operator reconciliation records actor, evidence and outcome; it cannot mark success without durable receiver evidence.
+9. Duplicate same-token delivery is idempotent at the receiver; a separately generated token is rejected by the workflow unless a distinct approved recovery policy exists.
+10. Cleanup removes expired/unrecoverable protected token payload while retaining the established minimized audit evidence.
+
+No retry constants, numeric recovery windows, SLOs, physical data model, implementation or production runbook owner have been selected here.
