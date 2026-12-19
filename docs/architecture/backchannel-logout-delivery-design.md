@@ -89,13 +89,15 @@ Use the standard OIDC Back-Channel Logout Token profile; do not add business-rea
 - `iss`: exact issuer identifier.
 - `aud`: exactly the receiving `client_id`, never a multi-client audience.
 - `iat`: issuance time.
+- `exp`: required expiration time; the consumer validates it as part of the ID Token claim validation rules.
 - `jti`: unique identifier generated once for this delivery.
 - `events`: required Back-Channel Logout event claim.
 - `sid`: exact OP sid for session-required registrations.
 - `sub`: corresponding immutable Auth-Gateway subject when the profile requires/includes it; when both are present the consumer checks that they match its local mapping.
 - `nonce`: must not be present.
+- JOSE header `typ`: `logout+jwt` is recommended to reduce cross-JWT confusion; requiring it is a new-deployment profile choice and must be consistent with the receiver contract.
 
-The exact signing algorithm allowlist, token age/expiry policy, clock-skew tolerance and key rollover overlap remain explicit security decisions; do not infer them from library defaults. The signing key is held outside the database. The token is encrypted at rest using issuer-controlled protection independent of the signing key.
+The algorithm allowlist and key rollover overlap remain explicit security decisions; do not infer them from library defaults. The current OIDC Back-Channel Logout specification incorporating errata set 1 requires `exp`. Its security considerations recommend short expiration, preferably at most two minutes in the future. Auth-Gateway should adopt that two-minute upper bound as its initial token-lifetime ceiling unless a documented interoperability/security review justifies a stricter value; do not extend expiry to accommodate a long retry queue. The signing key is held outside the database. The token is encrypted at rest using issuer-controlled protection independent of the signing key.
 
 Publish/retain the signing public key needed to validate a queued token throughout its valid delivery/retry window. Signing-key compromise requires an explicit incident procedure: stop affected sends, identify queued tokens signed by the compromised key, revoke/replace the key according to issuer policy, and decide whether affected deliveries must be rematerialized with new `jti` values and consumer-side replay handling. Never silently mutate a previously sent token.
 
@@ -108,22 +110,23 @@ Publish/retain the signing public key needed to validate a queued token througho
 - Use bounded connect/overall timeouts, request and response size limits, cancellation, normal TLS validation, and safe structured diagnostics. Never log the token, request body, response body, secrets or full claim set.
 - Send the standard form-encoded `logout_token` POST to the exact registered URI. Do not forward cookies or browser credentials.
 
-Response classification proposal (exact policy/limits remain open):
-- A 2xx response acknowledges durable consumer acceptance.
-- Network errors, timeouts, 408, 429 and 5xx are retryable; honor a safe bounded `Retry-After` for 429/503 where valid.
-- Redirects are never followed; treat them as endpoint/configuration failure.
-- Other 4xx responses are normally terminal configuration/protocol failures, subject to a deliberately defined exception policy.
+Response classification recommendation, aligned with OIDC Back-Channel Logout 1.0 incorporating errata set 1:
+- Only HTTP 200 OK and 204 No Content acknowledge success. The RP contract requires 200; the OP must also accept 204 for frameworks that substitute it for an empty 200. Do not treat arbitrary 2xx (notably 202 Accepted) as durable logout acknowledgement.
+- HTTP 400 is terminal for that token/request: the specification requires it when the request is invalid or logout failed. Do not retry the same unchanged token automatically after 400; record a protocol/receiver failure for operator investigation.
+- Network errors, connection failures, timeouts, HTTP 408, HTTP 429 and HTTP 5xx are recoverable candidates for bounded retry. Honor `Retry-After` only when valid, safely parsed, capped by local policy, and still within the token's validity window.
+- Redirects are never followed and are terminal endpoint/configuration failures.
+- Other 4xx responses are terminal by default; no automatic retries unless a future explicit interoperability exception is approved.
 - Exhausted retry budget or delivery age moves the row to `DeadLetter`, records the terminal outcome and raises an operator-visible alert.
 
 Use bounded exponential backoff with jitter as already decided. Numeric base delay, cap, maximum attempts, maximum age, lease duration, batch size and alert thresholds remain operational values to be decided and load-tested; this document does not invent them.
 
-On 2xx, atomically append a `LogoutDeliveryAttempt`, set `Acknowledged` and `AcknowledgedAt`, and release the lease. For retryable outcomes, append the attempt and persist `RetryScheduled` + `NextAttemptAt`. For permanent/exhausted outcomes, append the attempt and set `DeadLetter`. Attempt history is append-only and contains only safe diagnostics.
+On 200/204 only, atomically append a `LogoutDeliveryAttempt`, set `Acknowledged` and `AcknowledgedAt`, and release the lease. For retryable outcomes, append the attempt and persist `RetryScheduled` + `NextAttemptAt`. For permanent/exhausted outcomes, append the attempt and set `DeadLetter`. Attempt history is append-only and contains only safe diagnostics.
 
 
 
 ### Token lifetime must bound automatic retry lifetime
 
-Because the token is intentionally immutable after first materialization, the configured maximum delivery age and retry schedule must fit within the token's accepted validity window, including queue delay, clock skew and outage recovery. If the consumer enforces `exp` or a maximum `iat` age, the issuer must stop automatic retries before that token becomes unacceptable. Do not solve an expired already-sent token by silently minting a new `jti`: move the delivery to an explicit terminal/operator-reconciliation path. A replacement token is only safe under a separately specified rule proving that no prior send could have been accepted, or through a governed new revocation/delivery event with consumer idempotency semantics. The exact token age and retry budget remain open and must be selected together.
+Because the current OIDC Back-Channel Logout specification incorporating errata set 1 requires `exp`, and recommends short token expiration (preferably at most two minutes in the future), the immutable token's validity window is the hard upper bound for automatic delivery retries. Queue delay counts against that window. Stop retries early enough to account for the receiver's accepted clock skew and local safety margin; do not schedule a retry that could arrive after `exp` under the agreed validation policy. Do not solve an expired already-sent token by silently minting a new `jti`: move the delivery to an explicit terminal/operator-reconciliation path. A replacement token is only safe under a separately specified rule proving that no prior send could have been accepted, or through a governed new revocation/delivery event with consumer idempotency semantics. The concrete clock-skew allowance, safety margin and retry schedule still require an explicit decision and tests.
 
 ### 3.6 Keep the protocol delivery queue distinct from the generic outbox
 
@@ -228,4 +231,5 @@ No fields, tables, migrations, UI, discovery flags or implementation details are
 - [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
 - [OIDC Client Registration and Delegated Management Policy](oidc-client-registration-policy.md) — exact HTTPS and anti-SSRF endpoint policy.
 - [BFF threat model on PR #40](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/bff-threat-model.md) — current issuer implementation gaps and source evidence (not yet merged to master).
-- [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0-final.html).
+- [OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1](https://openid.net/specs/openid-connect-backchannel-1_0.html) — current claim requirements (`exp`), response semantics (200/204 success; 400 invalid/failure), retransmission guidance and short-expiration recommendation.
+- [OpenID Connect Back-Channel Logout 1.0 (September 2022)](https://openid.net/specs/openid-connect-backchannel-1_0-final.html) — superseded original final text; retained for historical comparison only.
