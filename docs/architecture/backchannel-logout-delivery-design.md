@@ -433,3 +433,27 @@ Owner decision 11D in the logical persistence model says the stable signed Logou
 10. Cleanup behavior for expired/dead-letter token payload follows an explicit owner-approved reconciliation of decision 11D; tests must prevent premature deletion and verify the eventual approved terminal cleanup behavior.
 
 No retry constants, numeric recovery windows, SLOs, physical data model, implementation or production runbook owner have been selected here.
+
+
+## 6.5 Owner decision register before implementation
+
+The following decisions are intentionally left open. The design sections above describe safety constraints, not a complete operational policy. Implementation must not infer defaults from examples or from the fact that a value is technically configurable.
+
+| Decision | Required owner choice | Safety invariant until decided |
+|---|---|---|
+| Delivery success evidence | Define whether only a durable receiver HTTP 200/204 response is sufficient, and whether any separately authenticated receiver evidence may support manual reconciliation. | No operator may mark a delivery acknowledged from an unverified assertion, dashboard observation or absence of an error. |
+| Ambiguous in-flight outcome | Define the accountable owner and maximum reconciliation workflow for a request that may have reached the RP but has no durable acknowledgement. | Treat as possibly delivered; no blind new-token generation, no false acknowledgement. |
+| Retry policy | Select bounded attempt count, backoff/jitter, treatment of Retry-After, timeout and network failure classes. | Retry only the exact persisted token/`jti`, within validity and eligibility; no unbounded retry. |
+| Clock and expiry guard | Select accepted clock skew, safety margin, clock-health gate and behavior when clock uncertainty exceeds the margin. | Never send when receiver acceptance before `exp` cannot reasonably be assured. |
+| Delivery objective and escalation | Define SLO/objective, alert thresholds, escalation channel, reconciliation owner and response window. | Central revocation remains complete even if RP acknowledgement is late or absent; no silent queue ageing. |
+| Endpoint/configuration revocation race | Define how operator UI reports an already-started request and how its result is reconciled after endpoint approval is withdrawn. | A request already initiated cannot be recalled; no subsequent retry to the revoked endpoint and no automatic retarget. |
+| Manual acknowledgement evidence | Define acceptable cryptographic/administrative evidence, provenance, validation and audit linkage for any acknowledgement entered outside the normal HTTP response path. | Manual action cannot rewrite attempt history or convert dead-letter/suppression into success without verifiable evidence. |
+| Terminal token payload retention | Reconcile decision 11D's "until delivery completes" with dead-letter, expiry, operator closure and unrecoverable outcomes; specify the destruction authority and verification. | Do not implement automatic payload deletion for these cases until the owner explicitly resolves the conflict. |
+| New recovery generation | Decide whether a new Logout Token generation is ever allowed after expiry/ambiguity, who authorizes it, how it is linked to the original revocation, and how receiver idempotency spans generations. | No automatic replacement token or new `jti` as a retry. |
+| Key/certificate outage recovery | Define key availability, rollover/retention and whether queued immutable tokens remain deliverable after signing-key changes; separately define compromise response. | Never weaken signature validation or silently re-sign an existing delivery with a different key/token. |
+
+### Decision evidence and change control
+
+Each decision should be recorded with: owner/approver, date, rationale, affected design sections, security/privacy impact, acceptance tests and whether it changes an already-approved logical decision. A decision that changes decision 11D or 11E must update the logical persistence model and all dependent design/status/memory documents in the same reviewed change.
+
+Until these decisions are made, the delivery design remains a proposal. This register does not authorize schema, ORM mappings, migrations, code, UI, worker, retry values, retention behavior, deployment or production operations.
