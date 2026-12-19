@@ -8,6 +8,25 @@ Auth-Gateway centralizes **authentication and identity**. Each consuming applica
 
 > **Current state:** the .NET 11/OpenIddict OIDC issuer and the `AuthGateway.Bff` package implementation are integrated into `master`. The BFF implementation includes durable EF-backed sessions, distributed refresh coordination, RP-Initiated Logout and Back-Channel Logout reception. Its compiled sample and EF persistence tests use PostgreSQL/Npgsql; the reusable EF adapter remains provider-agnostic. The package has **not** been published, its public API contract is not frozen, and neither the issuer nor BFF has been declared production-ready. PostgreSQL/two-instance validation, crash-boundary testing, Data Protection certificate rollover and key-ring backup/restore have automated coverage; bounded expired-session cleanup and opt-in persistence readiness/safe low-cardinality diagnostics are implemented; consumer-owned endpoint exposure, telemetry exporters/alerts and cleanup scheduling/retention policy remain open. A partial static BFF security review has added token-endpoint origin binding, bounded refresh responses, and bounded Back-Channel Logout input; residual cleanup/rate-limit and deployment findings are documented in [BFF Security Review](docs/security/bff-security-review-2026-12-15.md). The reusable Blazor component and `AuthGateway.Templates` package are still planned. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its browser and multi-process results are isolated POC evidence, not production acceptance. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
+## Project progress overview
+
+**Estimated overall progress: 70%.** These are provisional delivery estimates, not a production-readiness claim.
+
+| Phase | Progress |
+|---|---:|
+| Governance and architecture foundation | 100% |
+| OIDC issuer and central sessions | 90% |
+| Upstream Identity Providers | 85% |
+| Client credentialing and administration | 85% |
+| Reusable consumer BFF package | 80% |
+| Security, resilience and operations | 75% |
+| Other Providers (generic external services) | 10% |
+| Release and ecosystem adoption | 15% |
+
+Detailed activities, evidence, priorities and acceptance criteria: [Project roadmap](docs/project-roadmap.md).
+
+---
+
 ## What Auth-Gateway provides
 
 - One central account per person, with support for explicitly linking multiple external identities.
