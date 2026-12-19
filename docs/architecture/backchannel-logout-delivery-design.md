@@ -415,6 +415,10 @@ The current proposal authorizes no automatic replacement generation for an expir
 
 A future owner-approved recovery design would need to define the triggering authority, proof/handling of prior ambiguous delivery, new token issuance and expiry, receiver replay/idempotency semantics across generations, endpoint approval, signing-key availability, audit linkage to the original revocation and cleanup of both generations. Until those rules and tests are explicitly approved, expired or ambiguous items remain terminal for automatic processing. A new unrelated user logout/revocation event follows the normal flow and must not be fabricated solely to bypass expiry.
 
+### Retention decision still requiring reconciliation
+
+Owner decision 11D in the logical persistence model says the stable signed Logout Token is persisted encrypted until delivery completes. The retention proposal in section 6.3 recommends removing protected payload after acknowledgement or explicit terminal closure, and removing expired/unrecoverable payload. The documents do not yet define whether dead-letter, operator closure, or expiry constitutes "delivery completes" for decision 11D. Do not treat this wording as authority to implement deletion on those transitions. Before implementation, the owner must explicitly reconcile the lifecycle meaning, any authorized recovery period, and the point at which encrypted token material may be destroyed. Until then, retain the existing protection requirements and leave automated cleanup behavior undecided; minimized audit evidence remains governed by its separately decided retention period.
+
 ### Recovery acceptance tests
 
 1. Administrative approval/revocation fails closed when its authoritative audit write cannot commit.
@@ -426,6 +430,6 @@ A future owner-approved recovery design would need to define the triggering auth
 7. Revoked/changed endpoint blocks future attempts and never retargets old queued work.
 8. Operator reconciliation records actor, evidence and outcome; it cannot mark success without durable receiver evidence.
 9. Duplicate same-token delivery is idempotent at the receiver; a separately generated token is rejected by the workflow unless a distinct approved recovery policy exists.
-10. Cleanup removes expired/unrecoverable protected token payload while retaining the established minimized audit evidence.
+10. Cleanup behavior for expired/dead-letter token payload follows an explicit owner-approved reconciliation of decision 11D; tests must prevent premature deletion and verify the eventual approved terminal cleanup behavior.
 
 No retry constants, numeric recovery windows, SLOs, physical data model, implementation or production runbook owner have been selected here.
