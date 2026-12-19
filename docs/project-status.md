@@ -739,3 +739,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 ## PR #56 — CI trigger limitation
 
 The current branch has no exact-head workflow run, check-run or commit status. The repository's `.github/workflows/validate-master.yml` only triggers for PRs targeting `master`, pushes to `master`, or manual `workflow_dispatch`. PR #56 is intentionally stacked on `docs/backchannel-logout-delivery-design` (PR #45), so it is outside the automatic trigger filter. This is a workflow-filter limitation, not a successful validation. The connected GitHub tools do not expose workflow dispatch. Do not retarget the stacked PR or change CI policy as an incidental workaround; preserve the explicit no-merge boundary.
+
+
+## PR #56 — receiver compatibility and issuer conformance — 2026-12-19
+
+- Added section 6.7 to the BCL delivery proposal after source-checking the current BFF receiver and issuer implementation on master.
+- Receiver contract: one form `logout_token`; issuer/audience/signature/algorithm/lifetime validation; required `typ=logout+jwt`, `jti`, `iat`, event, no nonce and mandatory `sid`; optional `sub` consistency; 30-second clock skew; five-minute maximum `iat` age; actual JWT `exp` also enforced; durable replay/session invalidation precedes HTTP 200.
+- Sender must stop before the earliest of actual token expiry, receiver age horizon, endpoint eligibility/revocation or approved retry budget. OIDC's recommended short expiry (preferably <=2 minutes) is stricter than the receiver's five-minute maximum age. The receiver's maximum age is not a token-lifetime recommendation.
+- Current issuer gaps are explicit: only sid hash is stored server-side; no durable session/client association; pending rows use internal OpSession GUID instead of OIDC sid; app-only enqueue lacks the proposed eligibility/approval gate; sign-out-everywhere enqueues per grant using only the initiating session instead of all affected session/client pairs; and OpenIddict token revocation occurs after the domain DbContext save, so cross-boundary atomicity must not be assumed.
+- These are source conformance gaps, not changes to decisions 11D–11F. Documentation only; no schema, migration, product code, worker, retry policy, cleanup, discovery flag, deployment or production behavior changed. PR #56 remains open/draft/unmerged.
