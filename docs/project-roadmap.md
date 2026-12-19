@@ -1,0 +1,138 @@
+# Auth-Gateway — Project Roadmap
+
+**Baseline date:** 2026-12-19  
+**Canonical branch for this roadmap:** `master`  
+**Tracking issue:** to be linked when created  
+**Status:** Initial evidence-based baseline; percentages are provisional estimates, not automated metrics.
+
+## Purpose and measurement rules
+
+Auth-Gateway is the shared identity and external-provider platform for ecosystem applications. Its current implemented core is the OIDC issuer, upstream identity federation, client/provider credentialing and the reusable consumer BFF package. The broader **Other Providers** capability is an agreed strategic direction, but its generic contracts and runtime are not yet implemented.
+
+- This roadmap tracks Auth-Gateway only; consumer integration work remains owned by each consumer repository.
+- A task is complete only when its owning PR is merged into the canonical branch for that workstream and required checks pass on the exact merged SHA. Draft/open PR work is reported separately as in progress.
+- Distinguish designed, implemented, tested, merged, operationally validated and production-ready.
+- Update this file and the tracking issue after every completed activity, including percentages, evidence, queue and decision history.
+- Percentages are estimates weighted by acceptance criteria. Recalibrate them when the scope or evidence changes; do not treat them as test coverage.
+- Never merge, publish packages, deploy, apply production migrations or enable providers without explicit owner authorization.
+
+## Executive baseline
+
+| Workstream | Initial estimate | State |
+|---|---:|---|
+| Repository and architecture foundation | 100% | Established |
+| OIDC issuer and token lifecycle | 90% | Core slices integrated; operational gates remain |
+| Upstream Identity Providers | 85% | OIDC federation and credentialing implemented; further review/operations remain |
+| Client credentialing and administration | 85% | Portal implemented; production operation remains |
+| Consumer BFF package | 80% | Package and sample implemented; publication/consumer rollout remain |
+| Security, audit and resilience | 75% | Strong controls implemented; open hardening and independent review remain |
+| Other Providers platform | 10% | Direction agreed; generic model/contracts not implemented |
+| Operations and production readiness | 25% | CI and test evidence exist; deployment/operational gates remain |
+
+**Provisional overall progress: 70%.** This is a planning estimate across the workstreams above, not a claim that Auth-Gateway is production-ready.
+
+## Phases and activities
+
+### Phase 0 — Governance and architecture foundation
+**Estimate: 100% — complete**
+
+- [x] .NET 11, Clean Architecture, Vertical Slices and repository governance.
+- [x] PostgreSQL/EF Core and OpenIddict foundation.
+- [x] CI, security rules and persistent project memory.
+- [x] OIDC issuer architecture and core threat boundaries.
+
+### Phase 1 — OIDC issuer and central session lifecycle
+**Estimate: 90% — core implemented**
+
+- [x] Discovery/JWKS and Authorization Code + PKCE.
+- [x] Authorization, consent, access/ID token issuance and UserInfo.
+- [x] Central sessions, SSO, refresh rotation and replay handling.
+- [x] Local and global logout/revocation semantics.
+- [x] Security audit and rate limiting for critical flows.
+- [ ] Close remaining operational recovery, retention and observability requirements.
+- [ ] Independent protocol/security review and production runbook validation.
+
+### Phase 2 — Upstream Identity Providers
+**Estimate: 85% — implemented, operational hardening ongoing**
+
+- [x] Generic OIDC upstream adapter and provider-instance model.
+- [x] Discovery, SSRF/DNS protections and ID-token validation.
+- [x] Identity keyed by exact issuer + subject; no email-only account linking.
+- [x] Provider/client/user availability intersection and session dependency checks.
+- [ ] Complete remaining review items and verify provider lifecycle under production-like conditions.
+- [ ] Define and approve the initial production provider set; do not infer provider enablement from implementation.
+
+### Phase 3 — Client credentialing and administration portal
+**Estimate: 85% — implemented**
+
+- [x] Client registration and administrator approval.
+- [x] Confidential BFF, credentialed SPA and service client categories.
+- [x] Redirect allowlists, client assignment and provider allowlists.
+- [x] One-time secret display, secure verifier storage and rotation.
+- [x] Provider registration, write-only secret handling and connection test gate.
+- [ ] Resolve documented limitations and validate administrator recovery/operational procedures.
+- [ ] Production migration and bootstrap procedure review.
+
+### Phase 4 — Reusable consumer BFF package
+**Estimate: 80% — implementation integrated, release not complete**
+
+- [x] OIDC Authorization Code + PKCE consumer BFF.
+- [x] Consumer-owned local identity provisioning and explicit account linking.
+- [x] Durable protected session storage and refresh lease/fencing behavior.
+- [x] Logout, CSRF, back-channel logout validation and sample application.
+- [ ] Finish remaining package/recovery documentation and supported-version policy.
+- [ ] Publish package only after explicit authorization.
+- [ ] Validate adoption in consumer applications (RockPedia and Sentinel) through their own roadmaps.
+
+### Phase 5 — Security, resilience and operations
+**Estimate: 75% — partially complete**
+
+- [x] SSRF-resistant provider discovery and endpoint validation.
+- [x] Audit events, rate limits, session revocation and replay protections.
+- [x] CI build/test/container validation on documented exact SHAs.
+- [ ] Complete BCL operational recovery design and implementation (open Draft PR #56 is not integrated).
+- [ ] Finish remaining threat-model, security-review and operational-recovery items.
+- [ ] Define telemetry, alerting, backup/restore, retention and incident response.
+- [ ] Validate production migration, key-ring persistence, TLS/proxy and endpoint policy.
+
+### Phase 6 — Other Providers (generic external services)
+**Estimate: 10% — architecture direction only**
+
+- [x] Agree that Auth-Gateway is broader than an OIDC identity-provider aggregator.
+- [x] Establish the distinction between Identity Providers and Other Providers.
+- [ ] Define generic provider lifecycle, category/capability model and adapter contracts.
+- [ ] Define application-level credentials, scoped retrieval, secret custody and rotation.
+- [ ] Define user-delegated OAuth/token custody, refresh and revocation.
+- [ ] Define consumer grants, authorization boundaries, audit and diagnostics.
+- [ ] Implement the first non-identity provider end-to-end with MusicHub as the initial consumer candidate.
+- [ ] Preserve OIDC identity federation as a distinct category and protocol.
+
+### Phase 7 — Release and ecosystem adoption
+**Estimate: 15% — not production-ready**
+
+- [ ] Finalize versioning and package publication policy.
+- [ ] Production deployment topology, secrets, Data Protection key management and migrations.
+- [ ] Backup/restore and disaster-recovery drills with explicit RPO/RTO.
+- [ ] Monitoring, alerts, security review and operational runbooks.
+- [ ] Consumer contract tests and staged rollout with RockPedia, AI-Gateway (where applicable) and Sentinel.
+- [ ] Production readiness review and owner authorization.
+
+## Current queue
+
+| Order | Activity | Priority | Status |
+|---:|---|---|---|
+| 1 | Reconcile live PRs and exact-head CI, especially security/recovery work | Critical | In progress |
+| 2 | Complete BCL operational recovery and remaining BFF/security review items | High | Partially implemented; PR #56 is Draft |
+| 3 | Consolidate remaining issuer/provider operational gaps into acceptance criteria | High | Planned |
+| 4 | Design generic Other Providers model and contracts jointly with MusicHub | High | Not started |
+| 5 | Production operations and release readiness | Later | Deferred pending owner gates |
+
+## Open PRs and boundaries observed at baseline
+
+- PR #56 — BCL operational recovery: open Draft; not integrated.
+- Other open Auth-Gateway PRs exist in the security/BFF/provider workstreams. Revalidate their live head/base/checks before assigning roadmap completion.
+- No package publication, production deployment or consumer cutover is implied by merged implementation work.
+
+## Change history
+
+- **2026-12-19:** Initial roadmap and governance baseline created. Percentages are provisional and require task-level evidence reconciliation.
