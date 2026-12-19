@@ -724,3 +724,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - Follow-up consistency check identified an unresolved wording boundary: logical persistence decision 11D says the stable encrypted Logout Token is retained until delivery completes, while proposal section 6.3 suggests removal after acknowledgement/terminal closure/expiry. Section 6.4 now explicitly flags that "delivery completes" must be reconciled by the owner before implementing cleanup; automated deletion semantics remain undecided. No cleanup behavior was implemented.
+
+
+- PR #56 section 6.5 adds an explicit owner decision register before BCL implementation: delivery-success evidence, ambiguous-outcome ownership, retry/backoff policy, clock/expiry guard, SLO/escalation, endpoint-revocation race, manual acknowledgement evidence, token-payload retention reconciliation, new recovery-generation authorization and key/certificate outage recovery. These remain open; no defaults or numeric values were selected.
