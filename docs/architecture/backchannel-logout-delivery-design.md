@@ -43,6 +43,24 @@ At OP-session creation, the raw random `sid` is available in memory and is place
 
 The exact physical representation (field, envelope format, protector/KMS, key identifiers and retention) remains open for a separate schema/key-management decision.
 
+
+### 3.1.1 Establish the client-to-OP-session association before issuing the ID Token
+
+A later logout can only target an RP session if the issuer durably remembers that the client received (or may have received) an ID Token containing the corresponding OP `sid`. The association is per client and OP session; it must not be inferred later from a grant, refresh-token family or the internal `OpSession.Id`.
+
+The source investigation recorded in [PR #40's issuer Back-Channel Logout design](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/issuer-backchannel-logout-design.md) identified OpenIddict's `ProcessSignInContext` as a candidate hook after ID Token generation and before the token response is transmitted. This is a candidate commit boundary, not yet an implemented or independently verified integration.
+
+Required ordering and failure semantics:
+
+1. For a client approved and enabled for Back-Channel Logout, capture the exact OP `sid`, client identifier and immutable subject association from the issuance context.
+2. Durably commit the association before the HTTP response containing the ID Token can be sent. If the association cannot be committed, do not issue that ID Token for a client whose logout contract depends on the association; fail the issuance path closed.
+3. Do not claim that the RP received the token merely because the association was committed. A network failure can occur after commit and before the RP receives the response.
+4. Treat an association committed before a lost response as a safe possible-session record. A later valid Logout Token for a session the RP never created or has already cleared must still be accepted idempotently and acknowledged, consistent with the OIDC logout action semantics.
+5. Repeated ID Token issuance for the same client/OP session must preserve the same `sid` and association identity; a new OP session must produce a distinct `sid`.
+6. The association lifecycle must follow central session termination/retention without deleting evidence needed by a pending delivery. Endpoint eligibility and approval are revalidated separately at enqueue and dispatch.
+
+The exact OpenIddict event registration, transaction participation, persistence boundary, idempotency key and cleanup/retention rules require source-pinned integration tests against OpenIddict 7.10.1. No hook or physical relationship is selected or implemented by this document.
+
 ### 3.2 Atomically revoke and enqueue the complete target set
 
 Within the same database transaction that changes central session/grant/family state and records the `RevocationEvent`:
