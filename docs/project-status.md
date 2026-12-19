@@ -712,3 +712,62 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Reuses existing retention decisions without changing them: two years for security/administrative audit and one year for access logs. Distinguishes encrypted delivery payload from minimized audit evidence; expired/unrecoverable payload should not be retained merely as audit material.
 - Identifies operational alert conditions for backlog/age, dead-letter, expiry, ambiguous outcomes, retry failures, worker/lease progress, eligibility changes, key/clock failures, anti-SSRF rejections and audit persistence failure.
 - SLOs, numeric thresholds, escalation, reconciliation ownership, tamper-evidence and production telemetry remain open. Documentation proposal only; no schema, migration, product code, sender/worker or production controls changed. PR #45 remains open and unmerged.
+
+
+## PR #45 follow-up — operational recovery model — 2026-12-19
+
+- Added section 6.4 to `docs/architecture/backchannel-logout-delivery-design.md` on authoritative audit persistence failure, prolonged receiver outage, token expiry, dead-letter classification, operator reconciliation and token-generation boundaries.
+- Administrative approval/configuration/recovery actions fail closed if their authoritative audit write cannot commit. Central revocation and its required delivery-intent fan-out remain atomic; a separate downstream audit/telemetry export outage after commit cannot roll back central revocation.
+- Dispatch evidence must be durable before HTTP initiation. If persistence fails after a request may have reached the RP, classify the result as ambiguous; do not claim acknowledgement or mint a new token. Recovery may retry only the exact same token/`jti` while still valid and while the same endpoint/configuration remains approved.
+- Expired tokens, exhausted retry budgets, terminal protocol responses and withdrawn endpoints stop automatic delivery and require audited operator reconciliation. No automatic replacement token generation or endpoint retargeting is permitted by this proposal.
+- Documentation only. No schema, migration, state enum, product code, sender/worker, retry constants, new token generation policy, deployment or production operation was added. PR #45 remains open/unmerged; this follow-up is on a separate documentation branch pending review.
+
+
+- Follow-up consistency check identified an unresolved wording boundary: logical persistence decision 11D says the stable encrypted Logout Token is retained until delivery completes, while proposal section 6.3 suggests removal after acknowledgement/terminal closure/expiry. Section 6.4 now explicitly flags that "delivery completes" must be reconciled by the owner before implementing cleanup; automated deletion semantics remain undecided. No cleanup behavior was implemented.
+
+
+- PR #56 section 6.5 adds an explicit owner decision register before BCL implementation: delivery-success evidence, ambiguous-outcome ownership, retry/backoff policy, clock/expiry guard, SLO/escalation, endpoint-revocation race, manual acknowledgement evidence, token-payload retention reconciliation, new recovery-generation authorization and key/certificate outage recovery. These remain open; no defaults or numeric values were selected.
+
+## PR #56 — logical decision reconciliation
+
+- Section 6.6 cross-checks the BCL delivery proposal against owner-approved logical persistence decisions 11D–11F.
+- 11E is clarified as one transaction for central revocation, the RevocationEvent and the complete required delivery-intent set. Signing/token materialization may happen asynchronously after intent commit but must be persisted encrypted before first send; network delivery and telemetry do not gate revocation.
+- 11D requires the exact signed Logout Token and stable jti to be reused across retries. “Until delivery completes” still does not define payload cleanup after acknowledgement, dead-letter, expiry or operator closure. Automatic deletion remains blocked pending owner decision.
+- 11F audit history (two years for security/administration; one year for access logs) is separate from encrypted delivery payload and aggregate telemetry.
+- Documentation only. No physical schema, mappings, migrations, product code, sender/worker, retry values, cleanup behavior, deployment or production controls were changed.
+
+## PR #56 — CI trigger limitation
+
+The current branch has no exact-head workflow run, check-run or commit status. The repository's `.github/workflows/validate-master.yml` only triggers for PRs targeting `master`, pushes to `master`, or manual `workflow_dispatch`. PR #56 is intentionally stacked on `docs/backchannel-logout-delivery-design` (PR #45), so it is outside the automatic trigger filter. This is a workflow-filter limitation, not a successful validation. The connected GitHub tools do not expose workflow dispatch. Do not retarget the stacked PR or change CI policy as an incidental workaround; preserve the explicit no-merge boundary.
+
+
+## PR #56 — receiver compatibility and issuer conformance — 2026-12-19
+
+- Added section 6.7 to the BCL delivery proposal after source-checking the current BFF receiver and issuer implementation on master.
+- Receiver contract: one form `logout_token`; issuer/audience/signature/algorithm/lifetime validation; required `typ=logout+jwt`, `jti`, `iat`, event, no nonce and mandatory `sid`; optional `sub` consistency; 30-second clock skew; five-minute maximum `iat` age; actual JWT `exp` also enforced; durable replay/session invalidation precedes HTTP 200.
+- Sender must stop before the earliest of actual token expiry, receiver age horizon, endpoint eligibility/revocation or approved retry budget. OIDC's recommended short expiry (preferably <=2 minutes) is stricter than the receiver's five-minute maximum age. The receiver's maximum age is not a token-lifetime recommendation.
+- Current issuer gaps are explicit: only sid hash is stored server-side; no durable session/client association; pending rows use internal OpSession GUID instead of OIDC sid; app-only enqueue lacks the proposed eligibility/approval gate; sign-out-everywhere enqueues per grant using only the initiating session instead of all affected session/client pairs; and OpenIddict token revocation occurs after the domain DbContext save, so cross-boundary atomicity must not be assumed.
+- These are source conformance gaps, not changes to decisions 11D–11F. Documentation only; no schema, migration, product code, worker, retry policy, cleanup, discovery flag, deployment or production behavior changed. PR #56 remains open/draft/unmerged.
+
+
+- Additional PR #56 source inventory: the current admin client-block path revokes domain grants/families and records a RevocationEvent/audit event but does not enqueue LogoutDelivery rows; the reviewed issuer AdminEndpoints/ProviderEndpoints do not implement ExternalIdentity unlink/disable operations with dependent-session notification or a provider-disable fan-out action. Existing user app/everywhere logout enqueue is therefore not a complete revocation-trigger-to-delivery mechanism. A complete trigger inventory and exact client/session fan-out/transaction proof remain pre-implementation gates. This is a source gap, not an approved new policy; no product code or schema changed.
+
+
+- PR #56 section 6.8 adds a source-pinned revocation-trigger matrix against the decided consumer revocation contract and account security lifecycle policy. It distinguishes implemented app logout/everywhere, client block and provider disable from missing account suspend/close, identity unlink/disable, provider-dependent session revocation, session-expiry delivery and direct admin session revoke flows. It also records login replacement revoking a prior session without a corresponding delivery intent, refresh replay's family-only scope, and consumer-local logout correctly excluded from notification-to-self. Required next artifact is a command-by-command affected-set/provenance/transaction/idempotency inventory. Current Account identity links must not be used as a substitute for historical authentication-event dependencies. No new semantics or implementation approved.
+
+
+- PR #56 section 6.9 adds command-level transaction/consistency analysis. It corrects the earlier inventory: the provider-disable endpoint does exist via `ProviderStateAsync`, but it does not revoke sessions authenticated through that provider or enqueue BCL intents. Account suspend/close and ExternalIdentity unlink/disable remain policy-defined but no command was found in reviewed issuer endpoints. The matrix covers app logout, sign-out-everywhere, client block, provider disable, identity/account revocation, admin-role removal, refresh replay, login session replacement and idle/absolute expiry. It distinguishes domain transaction from OpenIddict manager operations and requires immutable AuthenticationEventDependency provenance, exact affected sets, append-only evidence, idempotency and failure recovery. No new policy or implementation authorized.
+
+
+- PR #56 section 6.10 records concurrency windows from current issuer source. PostgreSQL xmin optimistic concurrency detects stale updates to the same entity but does not serialize multi-row affected-set queries or prevent phantom sessions/grants. RP logout domain changes share one SaveChanges transaction, while reads and later OpenIddict manager revocation are outside that explicit boundary. Provider callback has a relational transaction, but provider eligibility is not re-read inside it after external exchange. Delivery dedup keys include a fresh RevocationEvent ID and therefore do not provide command-level idempotency. Race matrix covers duplicate logout, app logout vs global logout, sign-out-everywhere vs new sessions/grants, client block vs authorize/token issuance, provider disable vs callback, identity change vs callback, multi-replica callback replay, parallel same-browser sign-in, refresh rotation vs revocation, and sender vs endpoint approval withdrawal. Adds eight invariants and minimum PostgreSQL multi-process/barrier tests. No locking/isolation/schema/implementation choice is made.
+
+
+## PR #56 — cross-store consistency and recovery architecture — 2026-12-19
+
+- Added design section 6.11 separating the authoritative domain revocation transaction, OpenIddict protocol-artifact convergence, and downstream RP Back-Channel Logout delivery. These are distinct outcomes; a single “logout complete” flag would conceal partial failure.
+- Reasserts logical decision 11E: central revocation, immutable RevocationEvent, authoritative audit and the complete required client/session LogoutDelivery intent set commit atomically. No OpenIddict mutation or HTTP request is allowed to proceed as though that transaction committed if it rolls back.
+- OpenIddict owns protocol artifacts (11C); current source has no proven shared transaction with the domain DbContext. Proposed recovery is durable, event-scoped, idempotent reconciliation that never rolls back central revocation or recreates artifacts. This work is separate from BCL delivery.
+- BCL remains at-least-once (11D): persist the exact encrypted signed token and stable jti before first send; persist dispatch evidence before HTTP; treat lost response/post-send persistence failure as ambiguous; retry only the same token while valid and the same endpoint remains approved. Receiver replay/idempotency handles duplicates.
+- Added a failure-window matrix for domain rollback/commit, partial OpenIddict operations, incomplete intent detection, token materialization, pre/post-dispatch crash, RP processing with lost acknowledgement, and endpoint withdrawal before/after dispatch. Added invariants and fault-injection acceptance scenarios.
+- Candidate architecture only: durable OpenIddict reconciliation work, a separate BCL delivery worker, lease/fencing, append-only attempts and separate audit/telemetry lifecycles. No choice of table/schema, ORM, migration, isolation/locking, idempotency format, retry values, cleanup, key provider or implementation was approved. Decision 11D payload retention remains unresolved.
+- Documentation only; no product code, schema, migration, worker, deployment or production operation changed. PR #56 remains stacked on PR #45, draft/open/unmerged. Exact-head CI must be checked independently; the workflow trigger limitation remains.
