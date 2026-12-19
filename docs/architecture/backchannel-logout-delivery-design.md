@@ -457,3 +457,31 @@ The following decisions are intentionally left open. The design sections above d
 Each decision should be recorded with: owner/approver, date, rationale, affected design sections, security/privacy impact, acceptance tests and whether it changes an already-approved logical decision. A decision that changes decision 11D or 11E must update the logical persistence model and all dependent design/status/memory documents in the same reviewed change.
 
 Until these decisions are made, the delivery design remains a proposal. This register does not authorize schema, ORM mappings, migrations, code, UI, worker, retry values, retention behavior, deployment or production operations.
+
+## 6.6 Cross-document reconciliation with logical decisions 11D–11F
+
+A source-of-truth check against the owner-decided `docs/architecture/logical-persistence-model.md` (master, decisions dated 2026-12-12) establishes the following boundaries. This section clarifies existing decisions; it does not add or amend them.
+
+### 11D — stable encrypted delivery token
+
+- The exact signed Logout Token for one delivery must be persisted encrypted and reused unchanged, including its `jti`, for every retry. A database dump alone must not disclose a usable token, and the token must never appear in logs or audit metadata.
+- The logical decision does not require signing or storing the token inside the central-revocation transaction. It requires the token to be durably materialized before the first HTTP send; the proposed worker may create it after claiming an already-committed delivery intent, then persist it conditionally under its lease/fencing token before network I/O.
+- This distinction preserves 11E: central revocation and the complete required delivery-intent set commit atomically, while signing, token persistence, network attempts and acknowledgement occur asynchronously.
+- The phrase “until delivery completes” remains authoritative but does not define whether post-ack retention includes a grace window or when an unrecoverable dead-letter/expired item may be erased. Sections 3.3 and 6.3 contain proposed cleanup wording that cannot override 11D. No automatic deletion on acknowledgement, dead-letter, expiry or operator closure is authorized until the owner resolves that lifecycle.
+
+### 11E — atomic revocation and delivery-intent creation
+
+- The authoritative transaction covers the central state changes, the append-only `RevocationEvent`, and every required `LogoutDelivery` for the affected client/target-scope set. It must not make central revocation depend on DNS, TLS, receiver availability, HTTP response or telemetry export.
+- The set must be complete for the revocation trigger: app-only logout is scoped to its selected client and current OP session; sign-out-everywhere and identity unlink/disable derive all affected sessions/grants and eligible clients rather than reusing only the initiating browser session.
+- Network dispatch, retry scheduling, acknowledgement and delivery-attempt history are subsequent durable work. A failed send cannot roll back central revocation or delete the already-committed intent. A consumer acknowledgement is valid only after durable local invalidation under the receiver contract.
+- Session/client correlation required to build a session-specific token must be available to the asynchronous dispatcher without substituting internal `OpSession.Id` for OIDC `sid`. The association/issuance boundary and failure window documented in the issuer design remain unresolved implementation gates; this section does not select a new hook or persistence representation.
+
+### 11F — audit is not delivery payload or telemetry
+
+- Security audit history remains append-only and immutable, with the existing two-year security/administration retention; access logs retain the existing one-year period. Delivery lifecycle evidence belongs to security/administrative audit, with minimized identifiers and no token, raw `sid`/`sub`, cookie, secret or full HTTP payload.
+- The encrypted Logout Token is delivery material, not an audit record. Retaining or deleting that payload does not change audit retention. Metrics/exporter failures after the authoritative transaction commits must not roll back revocation or erase audit evidence.
+- Where a privileged administrative approval/configuration/recovery action requires an authoritative audit event, the proposed fail-closed behavior remains appropriate if that event cannot commit. This does not turn best-effort telemetry into a transaction prerequisite.
+
+### Reconciliation outcome
+
+No contradiction was found between the atomic intent requirement (11E) and lazy token materialization before send. The unresolved owner decision is the terminal encrypted-payload lifecycle under 11D, plus the operational choices already listed in section 6.5. Any change to the approved 11D/11E/11F semantics requires an explicit owner decision and a coordinated update to the logical persistence model and dependent documents. No physical schema, migration, product code or operational default is authorized by this reconciliation.
