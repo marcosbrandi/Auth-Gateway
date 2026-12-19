@@ -887,3 +887,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Consistency note added to PR #56 section 6.4: logical persistence decision 11D requires the stable signed Logout Token to remain encrypted until delivery completes, while proposed section 6.3 describes cleanup after acknowledgement/terminal closure/expiry. The meaning of "delivery completes" for dead-letter, closure and expiry is not yet decided. The document now blocks implementation of automatic payload cleanup until the owner reconciles this lifecycle; tests must guard against premature deletion. No implementation or retention decision changed.
+
+
+- PR #56 section 6.5 records the remaining owner decisions before BCL implementation: what counts as durable/manual delivery success, ambiguous request reconciliation ownership, bounded retry/backoff/Retry-After, clock-skew and expiry margin, SLO/escalation, endpoint revocation race, acceptable manual acknowledgement evidence, reconciliation of decision 11D payload retention, authorization for a new token generation and key/certificate outage recovery. Safety constraints remain in force; no operational values, physical model or implementation are approved.
