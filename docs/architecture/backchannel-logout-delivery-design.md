@@ -485,3 +485,40 @@ A source-of-truth check against the owner-decided `docs/architecture/logical-per
 ### Reconciliation outcome
 
 No contradiction was found between the atomic intent requirement (11E) and lazy token materialization before send. The unresolved owner decision is the terminal encrypted-payload lifecycle under 11D, plus the operational choices already listed in section 6.5. Any change to the approved 11D/11E/11F semantics requires an explicit owner decision and a coordinated update to the logical persistence model and dependent documents. No physical schema, migration, product code or operational default is authorized by this reconciliation.
+
+
+## 6.7 Receiver contract and current issuer conformance gaps — 2026-12-19
+
+This section reconciles the proposed sender with the current BFF receiver implementation and current issuer source on `master`. It records compatibility requirements and implementation gaps; it does not approve or implement a sender.
+
+### Current BFF receiver contract (source-verified)
+
+The current `src/AuthGateway.Bff/BackchannelLogout.cs` implementation:
+
+- Requires one form field named `logout_token`, limits the request body to 32 KiB and the compact token to 16 KiB, and returns `no-store` responses.
+- Validates issuer against discovery, audience against the configured client ID, lifetime/expiry, issuer signing key and an explicit RSA/ECDSA algorithm allowlist. Unknown signing key triggers a JWKS refresh request and HTTP 503; other invalid tokens are HTTP 400.
+- Requires `typ=logout+jwt`, a non-empty `jti`, integer `iat`, the Back-Channel Logout event, no `nonce`, and a non-empty `sid`. `sub` is optional; when present it is passed as an additional consistency constraint to the durable session store.
+- Uses 30 seconds of clock skew and rejects an `iat` more than five minutes old (plus skew) or more than skew into the future. The replay record expiry is derived from `iat + 5 minutes + 30 seconds`. The JWT lifetime validator separately enforces the token's actual `exp`.
+- Calls the session store to atomically record replay protection and revoke matching issuer/client/sid sessions; it returns HTTP 200 after that call completes.
+
+Consequences for the sender proposal:
+
+1. The sender must always include the original OP `sid`; subject-only delivery is incompatible with this receiver. Include `sub` only when the verified association supplies it and preserve the receiver's sid-first scoping.
+2. The sender must set an explicit `exp` and stop retries before the earliest applicable boundary: token `exp`, the receiver's five-minute `iat` acceptance horizon, endpoint eligibility expiry/revocation, or the approved retry budget, with owner-approved safety margin. The OIDC specification's short-expiry recommendation (preferably no more than two minutes) is stricter than the receiver's five-minute maximum age; the receiver limit is not permission to issue five-minute tokens.
+3. A 200 response is meaningful only because this receiver persists replay and session invalidation before returning it. A 204 is protocol-valid in OIDC, but the current receiver returns 200. The sender may treat either as protocol success only after the owner-approved response contract is fixed; do not infer manual acknowledgement from logs or telemetry.
+4. A repeated identical token is idempotent at the receiver through `(issuer, client, jti)` replay handling and durable session revocation. A distinct `jti` is a distinct protocol generation, not a retry; any post-expiry replay requires a separately approved policy and explicit linkage to the original logical revocation.
+
+### Current issuer source gaps (not merely future hardening)
+
+The current issuer implementation does not yet satisfy the proposed sender prerequisites:
+
+- `CentralSession.CreateAsync` generates the raw `sid`, stores only `SessionIdHash` in `OpSession`, and returns the raw value to the protected OP cookie/principal. No recoverable protected server-side `sid` field exists for an asynchronous sender.
+- `TokenPrincipal` assigns `sid` to both Access Token and Identity Token destinations, but the issuer has no durable session/client association proving which client received an ID Token for that OP session. PR #40's pinned OpenIddict pipeline investigation identifies a possible token-endpoint `ProcessSignInContext` observation point after ID Token generation, but it is not implemented and still has a response-delivery crash window.
+- Current `AddLogoutDelivery` writes the internal `OpSession.Id` GUID to `TargetSessionId`, not the OIDC `sid`. It also documents token generation at delivery time, while decision 11D requires one stable signed token encrypted before first send and reused unchanged on retries. The existing pending row is an intent, not a ready-to-send notification.
+- App-only logout currently calls `AddLogoutDelivery` for a resolved client without checking a durable session/client association or the proposed default-deny administrator approval/receiver-verification gate. A registered URI alone is not proof of eligibility.
+- Sign-out-everywhere obtains all active sessions from `TerminateAllAsync`, but the current enqueue loop iterates grants and passes only the initiating browser's `session` to each delivery. It therefore does not create the complete client/session pair set required by decision 11E and the consumer contract. The intended pairwise fan-out remains unimplemented.
+- In the current logout handler, domain session/family changes, `RevocationEvent` and pending delivery rows are saved together through the issuer DbContext. OpenIddict token revocation is invoked afterward through the OpenIddict manager. Because decision 11C assigns protocol artifacts to OpenIddict, do not overstate this as one proven atomic transaction spanning both the domain records and every OpenIddict token artifact; preserve the library boundary and verify its transaction semantics separately before changing it.
+
+### Reconciliation and implementation gate
+
+The logical decisions remain authoritative: 11D governs stable encrypted token custody; 11E governs complete atomic domain revocation plus required delivery-intent fan-out; 11F governs append-only audit. The current source findings above are conformance gaps, not amendments to those decisions. Before any sender implementation, the owner-approved design must resolve session/client association and its issuance boundary, protected sid custody, eligibility/approval, complete pairwise fan-out, response/retry timing against the receiver's actual limits, and the domain/OpenIddict transaction boundary. No physical schema, migration, product code, worker, discovery capability flag, retry value, cleanup policy or production behavior is authorized here.
