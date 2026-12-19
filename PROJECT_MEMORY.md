@@ -822,3 +822,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Roadmap governance — adopted 2026-12-19
+
+- Canonical progress document: `docs/project-roadmap.md`; tracking issue: [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57).
+- After every completed activity, update the roadmap and issue before starting the next activity. Record activity/phase/overall estimates, exact branch and SHA, PR/merge evidence, exact-SHA CI, validation level, next queue and decision history.
+- Open/Draft PRs are not integrated. Distinguish design, implementation, test, runtime validation and production readiness.
+- Percentages are provisional estimates until recalibrated against acceptance criteria. Preserve all owner deferrals and explicit authorization gates.
