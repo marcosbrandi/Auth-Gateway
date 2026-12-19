@@ -670,3 +670,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 - Workflow `Validate master`, run [#50490455499](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50490455499), completed successfully on exact PR HEAD `5d08168befc939bf3c5fc9721e453df90ddc1500`. Required `validate` passed Markdown link validation, product .NET build/tests, Issuer Docker image build and container cleanup.
 - The run validates the documentation branch and current product build/tests only. Back-Channel Logout delivery remains unimplemented; the eligibility section remains a proposal requiring owner approval. No schema, migration, deployment or production approval is implied. PR #45 remains open and unmerged.
+
+
+## PR #45 — OIDC errata alignment for token lifetime and delivery responses — 2026-12-19
+
+- Updated `docs/architecture/backchannel-logout-delivery-design.md` on the PR branch to use the current OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1 as the protocol baseline.
+- Corrected the Logout Token profile: `exp` is REQUIRED; short expiration is recommended, preferably at most two minutes in the future; `typ=logout+jwt` is recommended but mandatory enforcement is a deployment-profile decision.
+- Tightened acknowledgements: only HTTP 200/204 are success; arbitrary 2xx/202 is not sufficient. HTTP 400 is terminal for that request. Network/timeouts/408/429/5xx are bounded retry candidates; redirects and other 4xx are terminal by default. `Retry-After` is accepted only when valid, capped and within the token validity window.
+- Automatic retries must stop before `exp`, accounting for agreed clock skew and safety margin. Exact skew/retry constants, signing algorithm, rollover and key custody remain open. No product code, schema, migration, worker, or delivery behavior was changed.
+- Reference: https://openid.net/specs/openid-connect-backchannel-1_0.html
