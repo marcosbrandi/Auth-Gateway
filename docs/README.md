@@ -5,7 +5,8 @@
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
 | [Aspire + Docker development environment](operations/development-environment.md) | Accepted DEV policy: Aspire orchestration, Docker execution, independent project workflows and shared PostgreSQL with isolated databases/users |
 | [Hosting and deployment reference](operations/hosting-and-deployment.md) | Deferred HML/PRD deployment reference; not the current DEV setup |
-| [Dynamic provider administration](architecture/dynamic-provider-administration.md) | Admin-managed external provider instances, OIDC configuration, Microsoft example and endpoint/secret security |
+| [Extensible provider platform](architecture/provider-platform.md) | Agreed Identity Providers / Other Providers direction, multi-consumer purpose, custom identity APIs, credential boundaries and open design decisions |
+| [Dynamic provider administration](architecture/dynamic-provider-administration.md) | Current OIDC Identity Provider registry, admin-managed instances, Microsoft example and endpoint/secret security |
 | [Consumer provider setup wizard](architecture/consumer-provider-setup-wizard.md) | Consumer-client provider selection, server-side allowlist and generated JSON configuration |
 | [User-level provider preferences](architecture/user-provider-preferences.md) | User-owned linking and enable/disable preferences, distinct from global and per-client provider policy |
 | [Auth-Gateway account administration](architecture/credentials-account-administration.md) | First-party portal authentication, bootstrap administrator, internal roles and administrator management |
