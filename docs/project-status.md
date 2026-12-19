@@ -704,3 +704,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Pending/retry-scheduled deliveries are suppressed after eligibility revocation. Claimed work rechecks current configuration immediately before dispatch. Once an HTTP request has begun, a configuration change cannot recall it; ambiguous outcomes stop automatic retries to the revoked endpoint and require operator reconciliation. Acknowledged deliveries remain acknowledged.
 - Registration approval remains separate from DNS/connect-time anti-SSRF checks. Receiver verification requires protocol/behavior evidence and freshness; connectivity alone is insufficient.
 - Documentation proposal only. No physical schema/state values, migrations, product code, sender/worker, automatic replay, deployment or production behavior changed. PR #45 remains open and unmerged.
+
+
+## PR #45 — BCL retention, audit, telemetry and alerting — 2026-12-19
+
+- Added section 6.3 to the Back-Channel Logout delivery design covering audit evidence, payload retention, privacy-safe telemetry, alert conditions, dashboards and runbooks.
+- Reuses existing retention decisions without changing them: two years for security/administrative audit and one year for access logs. Distinguishes encrypted delivery payload from minimized audit evidence; expired/unrecoverable payload should not be retained merely as audit material.
+- Identifies operational alert conditions for backlog/age, dead-letter, expiry, ambiguous outcomes, retry failures, worker/lease progress, eligibility changes, key/clock failures, anti-SSRF rejections and audit persistence failure.
+- SLOs, numeric thresholds, escalation, reconciliation ownership, tamper-evidence and production telemetry remain open. Documentation proposal only; no schema, migration, product code, sender/worker or production controls changed. PR #45 remains open and unmerged.
