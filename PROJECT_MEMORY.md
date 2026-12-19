@@ -838,3 +838,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Link correction: the BFF threat-model evidence is linked to its open PR #40 branch rather than a relative path that does not yet exist on master; the design PR remains independently reviewable before #40 merges.
+
+
+- 2026-12-19 reconciliation on PR #45: `docs/architecture/backchannel-logout-delivery-design.md` now includes section 6.1 aligning its client eligibility gate with PR #40 section 12. Recommended default-deny, explicit administrator approval of the exact endpoint, receiver-contract verification, revalidation at enqueue/dispatch, initial confidential-BFF-only scope, and no subject-wide delivery in the initial scope. This remains a recommendation for owner decision; no schema, fields, migrations, UI, discovery flags or product code were added.
