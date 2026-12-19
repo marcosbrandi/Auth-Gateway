@@ -874,3 +874,13 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Separates encrypted Logout Token delivery material from audit evidence. Retain protected payload only while delivery/recovery remains valid under owner decision 11D; remove after acknowledgement or explicit terminal closure/expired unrecoverable state, while retaining minimized audit evidence for the established period.
 - Defines privacy-safe, low-cardinality aggregate telemetry and alert conditions for queue aging, dead-letter, expiry, ambiguous outcomes, retry spikes, worker/lease failure, endpoint eligibility, key/clock issues, SSRF rejection and audit persistence failure.
 - Numeric SLOs, thresholds, paging, channels, reconciliation ownership, tamper-evidence and production exporter setup remain open owner/operator decisions. No schema, migrations, product code, sender/worker, retention-period change or production behavior was implemented.
+
+
+## PR #45 follow-up — BCL operational recovery — 2026-12-19
+
+- Documentation-only branch `docs/bcl-operational-recovery`, based on PR #45 exact-head CI-validated commit `6d642ca9e02cfd2c59c4dc3cce35fa2aaa56d61d`.
+- Added proposed section 6.4 to the BCL delivery design: distinguish authoritative transactional audit from external telemetry/export; fail closed for administrative approval/configuration/recovery writes when authoritative audit cannot commit; preserve atomic central revocation + delivery-intent fan-out; require durable dispatch evidence before HTTP; treat post-send acknowledgement persistence failure as ambiguous.
+- Prolonged outage: retry only within the immutable token validity window, while retry budget and endpoint eligibility remain valid; expired tokens and exhausted/terminal deliveries stop automatic processing. No silent expiry extension or replacement `jti`.
+- Dead-letter/manual recovery classifies terminal protocol response, expiry/budget exhaustion, endpoint withdrawal/change, ambiguous in-flight outcome and audit persistence failure. Operator decisions require append-only evidence; no automatic endpoint retargeting.
+- A new Logout Token generation is not authorized as a retry. Any future recovery generation needs a separate owner-approved policy for authority, ambiguous prior delivery, receiver idempotency across generations, endpoint approval, audit linkage and cleanup.
+- No physical schema, mappings, migrations, product code, sender/worker, retry constants, production controls or deployment were changed. PR #45 remains open/unmerged; this is a separate documentation branch awaiting review.
