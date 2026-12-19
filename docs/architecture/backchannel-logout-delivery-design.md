@@ -597,3 +597,61 @@ This section maps the current issuer command boundaries to the owner-decided lif
 - This correction supersedes the earlier shorthand that provider disable itself was not implemented.
 
 No policy decision, physical schema, ORM mapping, migration, product code, sender/worker, retry/retention behavior, or production operation is approved by this section.
+
+
+
+## 6.10 Concurrency windows and required invariants — 2026-12-19
+
+This section records source-derived race conditions and the behavioral invariants that future implementation and PostgreSQL integration tests must prove. It does not select a locking strategy, isolation level, schema, retry policy or implementation.
+
+### Existing concurrency controls and their limits
+
+- AuthGatewayDbContext maps PostgreSQL xmin as an optimistic concurrency token for domain entities. A stale update to the same tracked row can therefore fail with DbUpdateConcurrencyException; it is not a substitute for serializing a multi-row command or protecting a query-derived affected set from phantoms.
+- EF Core SaveChangesAsync provides a transaction for the changes in that single save when the provider supports transactions. In RP logout, the domain revocation event, family/session mutations, audit and pending delivery rows are staged in one context and saved together. The endpoint does not wrap its preceding reads and the later OpenIddict manager calls in one explicit transaction.
+- Provider callback has an explicit relational transaction around account/identity/session/provenance/audit persistence. It uses the provider instance read earlier in the callback and does not re-read/lock its enabled state inside that transaction after the external code exchange.
+- The unique delivery deduplication index protects a repeated key. The current key includes a newly created RevocationEvent.Id; it prevents duplicate rows for the same event/client/session tuple, but does not make two separately submitted commands for the same logical revocation idempotent.
+
+### Race matrix
+
+| Concurrent operations | Source-derived window | Required invariant / test outcome |
+|---|---|---|
+| Two app-only logouts for the same client and OP session | Both can read the same active refresh families and create distinct RevocationEvent IDs. Concurrent family updates may conflict through xmin; each command has a separate delivery dedup key. | One logical revocation must not create duplicate semantic delivery intents. A stale-row conflict must not be reported as success; a safe retry must re-evaluate state and be idempotent. |
+| App-only logout vs sign-out-everywhere | Both can target the same refresh-family rows; app logout scopes to one session, everywhere scopes all account families and sessions. | Central state must converge to revoked; no family may be resurrected or omitted. Conflict/retry must recompute the full authorized scope. Delivery fan-out must reflect the event's actual scope, not a stale snapshot. |
+| Two simultaneous sign-out-everywhere commands | Both enumerate active sessions/grants/families before the save. xmin can detect conflicting updates to rows both mutate, but each command creates a different RevocationEvent and distinct delivery keys. | A single account-level logical operation must be idempotent; all sessions/grants that are in scope at its serialization point must be revoked and each eligible client/session pair represented exactly once for that operation. |
+| Sign-out-everywhere vs new login/session creation | The sign-out query can enumerate active sessions before a concurrent login transaction inserts and commits a new session. Default transaction isolation does not by itself make the query's result a stable account-wide set. | Define an account-level serialization boundary so a session is either included in the sign-out or is created after its completion and cannot inherit stale authorization. Test both commit orders and a concurrent start barrier. |
+| Sign-out-everywhere vs new authorization/grant creation | Existing grants are enumerated before commit; an authorize request can create a grant concurrently. | A grant/session authorization cannot escape the global sign-out boundary. Re-check account/session generation or equivalent approved invariant at the authorization/token boundary. |
+| Client block vs authorize/token issuance | AuthorizeAsync reads client status and grant state before issuing an authorization result; TokenAsync rechecks client status and grant, but those reads are not serialized with the admin block transaction. Block saves domain state before revoking OpenIddict artifacts. | Once block is committed, no subsequent authorization or token issuance may succeed. Requests racing with block must have a defined linearization point; test block-before-check, block-between-check-and-issuance, and block-after-issuance. |
+| Provider disable vs provider callback | Callback rechecks provider/client offering before exchanging the code, then performs external exchange; its relational transaction starts later and does not re-read provider state. Disable can commit in that interval. | A callback may create a session only if provider and client policy are still eligible at the chosen commit boundary. Test disable before recheck, during exchange, immediately before transaction, and during transaction. |
+| Identity disable/unlink vs callback | Future command is absent; callback resolves identity in its transaction after earlier provider offering check. | Identity must still be active at the session/provenance commit boundary. The exact affected set for later revocation must use immutable authentication dependencies. |
+| Two callback requests / parallel sign-ins in one browser | Provider-flow replay consumption is an IMemoryCache check/set per issuer process; source comments acknowledge it is not cross-replica. Parallel valid flows can both replace the same cookie session and create separate sessions. | State/code replay must be single-use across replicas. For same-browser replacement, only one successor session should remain active or the loser must be safely terminated. Test same-instance and multi-instance races. |
+| Refresh rotation/replay vs logout or client block | Token handler reads grant/session/family and may rotate a family while a revocation command changes the same records; OpenIddict token artifacts are also mutated through its manager. | A revoked family/grant/session cannot produce a valid successor token after the revocation linearization point. Any concurrency conflict must fail closed and must not leave a successor refresh token usable. |
+| Delivery sender vs endpoint/client eligibility revocation | Proposed worker claims a delivery while an administrator disables the client, revokes endpoint approval or changes its config. | Eligibility/config revision must be revalidated at the last safe point before dispatch; a stale claim must be fenced. A request already initiated cannot be recalled; no later retry/retarget is allowed after revocation. |
+
+### Required concurrency invariants
+
+1. **Linearizable revocation boundary:** each owner-approved revocation command has one defined point at which its affected account/session/client set is fixed. Concurrent session/grant creation must serialize before or after that boundary; it must not slip through a completed account-wide revocation.
+2. **Atomic domain write set:** the central revocation state, immutable revocation event, audit evidence and complete required delivery-intent set commit or roll back together. If a stale xmin or unique constraint aborts the save, the command must not report success or continue to OpenIddict token revocation as if the domain commit succeeded.
+3. **Idempotent command semantics:** retrying the same request after timeout must resolve to the same logical revocation result and not mint a second semantic event/delivery set. A unique index whose key includes a fresh event ID is only row-level deduplication, not command idempotency.
+4. **No stale authorization after revocation:** authorization-code creation, token issuance, refresh rotation and client/provider eligibility must observe the revocation boundary. No read-before-write snapshot may authorize after the relevant revocation has committed.
+5. **No false all-session claim:** sign-out-everywhere must include sessions created concurrently according to its serialization rule; its audit count and delivery set must correspond to the same committed affected set.
+6. **Provider/identity provenance is checked at commit:** provider/identity status and client allowlist eligibility must be validated at the session creation commit boundary, not only before a remote round trip. Historical provenance remains immutable after sign-in.
+7. **Cross-store recovery is explicit:** if domain commit succeeds but OpenIddict artifact revocation fails, the operation remains centrally revoked and the failure is durably recoverable; if domain commit fails, OpenIddict revocation must not proceed as though the coordinated operation committed. No shared transaction is assumed.
+8. **At-least-once delivery remains separate:** sender concurrency, lease fencing and duplicate requests must preserve the same immutable token/jti; receiver replay/idempotency handles duplicates. Endpoint revocation fences future attempts, not an HTTP request already in flight.
+
+### Minimum PostgreSQL concurrency test scenarios
+
+- Two concurrent app-only logout requests for the same tuple: one semantic intent, no false success, no active family remains.
+- App-only logout racing sign-out-everywhere: all affected families revoked, complete and correctly scoped intents, deterministic conflict/retry outcome.
+- Two concurrent sign-out-everywhere requests: idempotent result, no duplicate semantic deliveries.
+- New session and new grant creation racing sign-out-everywhere: each operation serializes on a documented boundary; no post-completion escape.
+- Client block racing authorize and refresh/token issuance: no token is issued after block's linearization point.
+- Provider disable racing callback at each boundary, including remote code exchange: no session commits against a disabled provider.
+- Two callback replicas consume the same state concurrently: exactly one accepted callback.
+- Two valid parallel callbacks for the same browser session: no orphan active session.
+- Refresh rotation racing family/session/client revocation: no usable successor token after revocation.
+- Sender claim racing endpoint approval revocation: stale claim fenced; no retry to revoked endpoint.
+- Inject failure before domain save, after domain save but before OpenIddict manager completion, and after HTTP dispatch but before acknowledgement persistence; assert durable recovery state and truthful outcome.
+
+These tests require real PostgreSQL and independent processes/DbContexts with barriers, not only in-memory tests. The exact isolation/locking primitive, command idempotency token, account serialization mechanism and recovery worker remain design choices for a separately approved implementation proposal.
+
+No owner policy decision, physical schema, ORM mapping, migration, product code, worker, retry/retention behavior, deployment or production operation is approved by this section.
