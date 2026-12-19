@@ -101,6 +101,23 @@ The algorithm allowlist and key rollover overlap remain explicit security decisi
 
 Publish/retain the signing public key needed to validate a queued token throughout its valid delivery/retry window. Signing-key compromise requires an explicit incident procedure: stop affected sends, identify queued tokens signed by the compromised key, revoke/replace the key according to issuer policy, and decide whether affected deliveries must be rematerialized with new `jti` values and consumer-side replay handling. Never silently mutate a previously sent token.
 
+
+### Signing-key rollover and queued Logout Tokens
+
+The current issuer configuration has one `SigningCertificatePath` and registers one signing certificate at startup; there is no automatic signing-key rotation lifecycle. The current OIDC token lifetimes include five-minute ID Tokens and five-minute access tokens, so signing-key retirement cannot be based only on the shorter Back-Channel Logout token lifetime.
+
+OpenIddict supports registering multiple signing certificates and orders X.509 signing credentials by validity dates, preferring the certificate with the furthest `NotAfter` date; this supports overlap but is not itself an automated rotation, publication scheduler or key-custody solution. The issuer must explicitly provision, load and later retire credentials. The exact OpenIddict 7.10.1 behavior must be covered by source-pinned tests before relying on any staged-publication behavior.
+
+Recommended lifecycle requirements:
+
+1. Provision the next signing key/certificate through the separately approved key-custody process; never generate a new unrelated key on each restart.
+2. Ensure consumers can discover and validate the new public key before or at first use. Because the documented OpenIddict credential ordering may select the newest-validity certificate as soon as it is registered, do not assume that merely loading two certificates creates a publish-only pre-activation phase. Prove the actual JWKS and cache behavior with tests.
+3. During normal rollover, keep the previous public key available through JWKS until every token signed by it has expired, plus the agreed clock-skew allowance and the maximum relevant JWKS/cache propagation window. Calculate this across all signed token classes, not just Logout Tokens; current ID/access token lifetimes are five minutes.
+4. Do not remove old private/public material from recovery before the required operational retention and incident window has elapsed. Separate the need to retain a verification public key from the need to retain a private signing key; the latter should be restricted and need not remain usable for new signatures after retirement.
+5. For a queued immutable Logout Token, preserve the exact token and its original `kid` through its validity window. A normal rollover must not make its public key undiscoverable before the token expires. A suspected signing-key compromise is different: stop affected sends and use an explicit incident/revocation procedure; do not blindly retain a compromised key as trusted or silently re-sign a possibly delivered event.
+
+The exact key algorithm, certificate validity, rotation cadence, JWKS cache assumptions, prepublication mechanism, private-key custody, compromise procedure and retention periods remain open decisions. No key provider or rotation schedule is selected by this proposal.
+
 ### 3.5 Claiming, sending and acknowledgement
 
 - Use a database-backed claim/lease with a monotonically increasing fencing/version value. Claim bounded batches; a worker must not hold a database transaction open during HTTP I/O.
@@ -232,4 +249,5 @@ No fields, tables, migrations, UI, discovery flags or implementation details are
 - [OIDC Client Registration and Delegated Management Policy](oidc-client-registration-policy.md) — exact HTTPS and anti-SSRF endpoint policy.
 - [BFF threat model on PR #40](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/bff-threat-model.md) — current issuer implementation gaps and source evidence (not yet merged to master).
 - [OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1](https://openid.net/specs/openid-connect-backchannel-1_0.html) — current claim requirements (`exp`), response semantics (200/204 success; 400 invalid/failure), retransmission guidance and short-expiration recommendation.
+- [OpenIddict — Encryption and signing credentials](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html) — multiple credentials can support rollover; X.509 signing credentials are ordered by validity dates. This does not select Auth-Gateway's rotation/custody policy.
 - [OpenID Connect Back-Channel Logout 1.0 (September 2022)](https://openid.net/specs/openid-connect-backchannel-1_0-final.html) — superseded original final text; retained for historical comparison only.
