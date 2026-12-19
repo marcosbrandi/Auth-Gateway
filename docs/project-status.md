@@ -712,3 +712,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Reuses existing retention decisions without changing them: two years for security/administrative audit and one year for access logs. Distinguishes encrypted delivery payload from minimized audit evidence; expired/unrecoverable payload should not be retained merely as audit material.
 - Identifies operational alert conditions for backlog/age, dead-letter, expiry, ambiguous outcomes, retry failures, worker/lease progress, eligibility changes, key/clock failures, anti-SSRF rejections and audit persistence failure.
 - SLOs, numeric thresholds, escalation, reconciliation ownership, tamper-evidence and production telemetry remain open. Documentation proposal only; no schema, migration, product code, sender/worker or production controls changed. PR #45 remains open and unmerged.
+
+
+## PR #45 follow-up — operational recovery model — 2026-12-19
+
+- Added section 6.4 to `docs/architecture/backchannel-logout-delivery-design.md` on authoritative audit persistence failure, prolonged receiver outage, token expiry, dead-letter classification, operator reconciliation and token-generation boundaries.
+- Administrative approval/configuration/recovery actions fail closed if their authoritative audit write cannot commit. Central revocation and its required delivery-intent fan-out remain atomic; a separate downstream audit/telemetry export outage after commit cannot roll back central revocation.
+- Dispatch evidence must be durable before HTTP initiation. If persistence fails after a request may have reached the RP, classify the result as ambiguous; do not claim acknowledgement or mint a new token. Recovery may retry only the exact same token/`jti` while still valid and while the same endpoint/configuration remains approved.
+- Expired tokens, exhausted retry budgets, terminal protocol responses and withdrawn endpoints stop automatic delivery and require audited operator reconciliation. No automatic replacement token generation or endpoint retargeting is permitted by this proposal.
+- Documentation only. No schema, migration, state enum, product code, sender/worker, retry constants, new token generation policy, deployment or production operation was added. PR #45 remains open/unmerged; this follow-up is on a separate documentation branch pending review.
