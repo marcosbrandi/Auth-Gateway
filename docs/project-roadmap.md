@@ -2,7 +2,7 @@
 
 **Baseline date:** 2026-12-19  
 **Canonical branch for this roadmap:** `master`  
-**Tracking issue:** to be linked when created  
+**Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Status:** Initial evidence-based baseline; percentages are provisional estimates, not automated metrics.
 
 ## Purpose and measurement rules
