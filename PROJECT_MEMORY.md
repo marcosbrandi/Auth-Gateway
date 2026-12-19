@@ -865,3 +865,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Pending/retry-scheduled work is suppressed when eligibility is withdrawn; claimed work rechecks a configuration revision immediately before dispatch; already initiated HTTP requests cannot be recalled, so their outcome may be ambiguous and later retries to the revoked endpoint must stop. Already acknowledged delivery remains acknowledged.
 - Clarified that successful connectivity is not receiver-contract verification, verification evidence needs freshness, and approval never replaces per-attempt DNS/connect-time anti-SSRF checks.
 - These are recommendations for owner review only. No physical schema/state values, migrations, product code, sender/worker, automatic replay or production behavior were selected or implemented.
+
+
+## PR #45 — BCL retention, audit, telemetry and alerting — 2026-12-19
+
+- Added section 6.3 to docs/architecture/backchannel-logout-delivery-design.md.
+- Applies existing logical-model retention decisions: two years for security/administrative audit evidence and one year for access logs. BCL approval, verification, suppression, attempts, acknowledgements, retries, dead-letter and operator decisions are security/administrative audit events.
+- Separates encrypted Logout Token delivery material from audit evidence. Retain protected payload only while delivery/recovery remains valid under owner decision 11D; remove after acknowledgement or explicit terminal closure/expired unrecoverable state, while retaining minimized audit evidence for the established period.
+- Defines privacy-safe, low-cardinality aggregate telemetry and alert conditions for queue aging, dead-letter, expiry, ambiguous outcomes, retry spikes, worker/lease failure, endpoint eligibility, key/clock issues, SSRF rejection and audit persistence failure.
+- Numeric SLOs, thresholds, paging, channels, reconciliation ownership, tamper-evidence and production exporter setup remain open owner/operator decisions. No schema, migrations, product code, sender/worker, retention-period change or production behavior was implemented.
