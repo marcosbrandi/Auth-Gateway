@@ -656,3 +656,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - The design proposal references the threat-model evidence on open PR #40 explicitly; it does not assume that PR #40 has merged into master.
+
+
+## PR #45 — client eligibility cross-PR reconciliation — 2026-12-19
+
+- Updated `docs/architecture/backchannel-logout-delivery-design.md` on branch `docs/backchannel-logout-delivery-design` (commit `6bd9bf0cee49fe4f7c7fd18f44065ba6ccf480d2`) with section 6.1, aligning the delivery proposal with PR #40 section 12.
+- The recommended policy is default-deny: explicit administrator approval for the exact endpoint, verified server-side receiver contract, durable OP sid/client association, and eligibility checks at enqueue and dispatch. Initial scope recommends confidential BFF only; SPA/public and service clients remain ineligible by default; subject-wide delivery is out of initial scope.
+- This is documentation-only and remains a proposal for owner decision. No schema, migration, product code, worker, discovery metadata, or network delivery was implemented or authorized.
+- Exact-head CI for `6bd9bf0cee49fe4f7c7fd18f44065ba6ccf480d2` was not yet available at the time of this update; do not treat validation as passed until the workflow result is checked.
