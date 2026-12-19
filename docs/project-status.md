@@ -664,3 +664,9 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The recommended policy is default-deny: explicit administrator approval for the exact endpoint, verified server-side receiver contract, durable OP sid/client association, and eligibility checks at enqueue and dispatch. Initial scope recommends confidential BFF only; SPA/public and service clients remain ineligible by default; subject-wide delivery is out of initial scope.
 - This is documentation-only and remains a proposal for owner decision. No schema, migration, product code, worker, discovery metadata, or network delivery was implemented or authorized.
 - Exact-head CI for `6bd9bf0cee49fe4f7c7fd18f44065ba6ccf480d2` was not yet available at the time of this update; do not treat validation as passed until the workflow result is checked.
+
+
+## PR #45 exact-head validation — 2026-12-19
+
+- Workflow `Validate master`, run [#50490455499](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50490455499), completed successfully on exact PR HEAD `5d08168befc939bf3c5fc9721e453df90ddc1500`. Required `validate` passed Markdown link validation, product .NET build/tests, Issuer Docker image build and container cleanup.
+- The run validates the documentation branch and current product build/tests only. Back-Channel Logout delivery remains unimplemented; the eligibility section remains a proposal requiring owner approval. No schema, migration, deployment or production approval is implied. PR #45 remains open and unmerged.
