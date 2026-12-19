@@ -323,3 +323,47 @@ A suppressed or ambiguous delivery is not equivalent to successful logout at the
 8. DNS changes between registration/verification and dispatch to a prohibited address -> connect-time policy rejects before socket connection.
 9. Duplicate/replayed delivery during operator reconciliation preserves the agreed token/jti semantics and receiver idempotency.
 10. Audit evidence distinguishes suppressed, ambiguous and acknowledged outcomes without recording token, sid, secrets or sensitive payloads.
+
+
+## 6.3 Retention, audit evidence, telemetry and operational alerting
+
+This section is a proposed operational policy for owner review. It applies the existing logical-model retention decisions; it does not create new retention periods, SLOs, alert thresholds, physical fields, schema, migrations or implementation.
+
+### Separate durable audit evidence from delivery payload
+
+Use the existing retention decisions in the logical persistence model:
+- Security and administrative audit evidence: retain for two years.
+- Access logs: retain for one year.
+
+Back-Channel Logout registration and delivery lifecycle events belong to security/administrative audit, not ordinary access logs. Record, at minimum: approval requested/granted/rejected/revoked; endpoint or receiver-profile change; verification performed/expired/withdrawn; client eligibility change; delivery intent created; attempt started; acknowledgement; retry scheduling; terminal failure/dead-letter; suppression; ambiguous outcome; operator reconciliation/replay/closure. Each event should identify actor or system principal, UTC time, client reference, safe endpoint fingerprint/configuration revision, correlation/intent reference, outcome and reason. Record approval actor separately from the actor who requested a change. Preserve append-only history; do not overwrite an earlier approval or verification event when configuration changes.
+
+Do not copy protocol payloads into audit records. Never record compact Logout Tokens, raw sid/sub, access/refresh/ID tokens, client secrets, private keys, cookies, authorization codes, full HTTP bodies, unredacted exception messages, or sensitive URI query values. Use opaque internal correlation references and minimized, non-secret endpoint identifiers. Apply restricted access, tamper-evidence and export controls consistently with the existing security-audit policy; the exact tamper-evidence mechanism remains open.
+
+The encrypted stable Logout Token is delivery material, not audit evidence. Keep it protected and access-restricted only while required for the delivery lifecycle under the existing owner decision 11D. On acknowledgement or explicit terminal closure, remove the payload according to the approved cleanup process while retaining the minimized audit trail for the established two-year security/administrative period. A dead-letter item is not an acknowledgement: retain its payload only while a valid, explicitly authorized recovery remains possible and the token is still within its validity window. Once expired or recovery is abandoned/closed, the payload is no longer useful for protocol delivery and should be removed; retain the fact and reason for terminal closure. Do not invent a new long-lived token-retention period or retain expired tokens merely for forensic convenience.
+
+### Metrics and traces
+
+Expose operational signals with low-cardinality dimensions only. Suitable aggregate measurements include queue depth by delivery outcome, age of oldest pending item, attempts and acknowledgements, retry counts, dead-letter count, suppressed count, ambiguous outcomes, token-expiry-before-ack count, worker heartbeat/lease acquisition and lease-expiry/fencing counts, endpoint eligibility failures, and transport failure classes.
+
+Allowed dimensions should be bounded categories such as outcome class, HTTP status class, retryable/terminal classification and environment. Do not use client IDs, user IDs, subject, sid, token jti, endpoint URI/host/path, correlation IDs, session handles, IP addresses or exception messages as metric labels. Detailed per-delivery investigation belongs in access-controlled audit/operational records, not metric dimensions. Traces must not capture request/response bodies, authorization headers, tokens or raw sensitive URLs.
+
+### Alert conditions and operator response
+
+The following conditions should be observable and alertable. Numeric thresholds, evaluation windows, paging severity, notification channels and service objectives remain owner/operator decisions and must be set before production:
+
+- Oldest pending/retry-scheduled delivery exceeds the approved delivery objective, or queue depth grows persistently.
+- Any delivery reaches dead-letter, expires before acknowledgement, or remains ambiguous after the configured reconciliation window.
+- Acknowledgement rate falls materially or retryable network/408/429/5xx failures rise persistently.
+- A client becomes ineligible while deliveries are pending, or a queued item is suppressed due to endpoint/approval/verification changes.
+- Worker heartbeat stops, leases repeatedly expire, fencing rejects stale workers, or no worker is making progress while the queue is non-empty.
+- Signing/decryption key material is unavailable, token materialization fails, clock skew threatens token validity, or the remaining retry horizon is insufficient.
+- Destination validation rejects a DNS/connect-time address, redirect, proxy path or other anti-SSRF condition.
+- Audit persistence fails or an administrative approval/revocation action cannot be durably recorded.
+
+Alerts must distinguish central revocation (which remains committed) from downstream RP acknowledgement (which may be delayed or absent). A downstream delivery failure must never reverse or delay central revocation. Suppressed, dead-letter and ambiguous outcomes require an accountable operator workflow; do not auto-clear alerts merely because the queue item was deleted or its token expired.
+
+### Operational dashboards and runbooks
+
+A dashboard should show aggregate queue health, oldest age, delivery outcomes, retry/dead-letter/suppression/ambiguity trends, worker progress and key/transport failures. Drill-down must require authorization and show only minimized delivery metadata. Runbooks should cover: transient endpoint outage; receiver approval/verification expiry; endpoint replacement; unsafe DNS result; key/certificate unavailability; expired token; ambiguous in-flight outcome; dead-letter reconciliation; audit-store outage; and cleanup/retention verification.
+
+Before production, owners/operators must decide and document delivery objective/SLO, alert thresholds and escalation, reconciliation ownership and time window, dashboard/exporter/retention configuration, audit tamper-evidence, and cleanup verification. The current repository's BFF observability documentation does not provide issuer-side delivery telemetry or production alerting; this proposal must not be read as evidence those controls exist.
