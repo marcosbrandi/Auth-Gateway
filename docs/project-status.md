@@ -695,3 +695,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - A commit-before-response crash can leave an association for a token the RP did not receive. This is a safe possible-session record only if the receiver handles valid logout idempotently when no local session exists. The association does not prove token delivery.
 - Repeated ID Token issuance in the same OP session must preserve `sid` and association identity; a new OP session gets a distinct `sid`. Eligibility/endpoint approval is checked independently at enqueue and dispatch.
 - PR #40 source investigation identified OpenIddict 7.10.1 `ProcessSignInContext` as a candidate hook after ID Token generation and before response transmission. This remains a candidate requiring source-pinned integration tests, not an implemented/approved hook. No schema/migration/code added.
+
+
+## PR #45 — endpoint approval and queued-delivery lifecycle — 2026-12-19
+
+- Added section 6.2 to docs/architecture/backchannel-logout-delivery-design.md defining a proposed lifecycle for exact endpoint approval, receiver verification freshness, endpoint/capability changes, approval revocation and already-enqueued work.
+- Approval is bound to the exact client, normalized endpoint, session semantics and verified receiver profile. Endpoint/capability changes invalidate prior approval/verification; queued deliveries are not automatically redirected to a replacement URI.
+- Pending/retry-scheduled deliveries are suppressed after eligibility revocation. Claimed work rechecks current configuration immediately before dispatch. Once an HTTP request has begun, a configuration change cannot recall it; ambiguous outcomes stop automatic retries to the revoked endpoint and require operator reconciliation. Acknowledged deliveries remain acknowledged.
+- Registration approval remains separate from DNS/connect-time anti-SSRF checks. Receiver verification requires protocol/behavior evidence and freshness; connectivity alone is insufficient.
+- Documentation proposal only. No physical schema/state values, migrations, product code, sender/worker, automatic replay, deployment or production behavior changed. PR #45 remains open and unmerged.
