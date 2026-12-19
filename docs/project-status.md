@@ -727,3 +727,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - PR #56 section 6.5 adds an explicit owner decision register before BCL implementation: delivery-success evidence, ambiguous-outcome ownership, retry/backoff policy, clock/expiry guard, SLO/escalation, endpoint-revocation race, manual acknowledgement evidence, token-payload retention reconciliation, new recovery-generation authorization and key/certificate outage recovery. These remain open; no defaults or numeric values were selected.
+
+## PR #56 — logical decision reconciliation
+
+- Section 6.6 cross-checks the BCL delivery proposal against owner-approved logical persistence decisions 11D–11F.
+- 11E is clarified as one transaction for central revocation, the RevocationEvent and the complete required delivery-intent set. Signing/token materialization may happen asynchronously after intent commit but must be persisted encrypted before first send; network delivery and telemetry do not gate revocation.
+- 11D requires the exact signed Logout Token and stable jti to be reused across retries. “Until delivery completes” still does not define payload cleanup after acknowledgement, dead-letter, expiry or operator closure. Automatic deletion remains blocked pending owner decision.
+- 11F audit history (two years for security/administration; one year for access logs) is separate from encrypted delivery payload and aggregate telemetry.
+- Documentation only. No physical schema, mappings, migrations, product code, sender/worker, retry values, cleanup behavior, deployment or production controls were changed.
