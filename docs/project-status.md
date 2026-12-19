@@ -679,3 +679,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Tightened acknowledgements: only HTTP 200/204 are success; arbitrary 2xx/202 is not sufficient. HTTP 400 is terminal for that request. Network/timeouts/408/429/5xx are bounded retry candidates; redirects and other 4xx are terminal by default. `Retry-After` is accepted only when valid, capped and within the token validity window.
 - Automatic retries must stop before `exp`, accounting for agreed clock skew and safety margin. Exact skew/retry constants, signing algorithm, rollover and key custody remain open. No product code, schema, migration, worker, or delivery behavior was changed.
 - Reference: https://openid.net/specs/openid-connect-backchannel-1_0.html
+
+
+## PR #45 — signing-key rollover requirements — 2026-12-19
+
+- Added a signing-key rollover subsection to the BCL delivery design after source inspection of `master`: `IssuerOptions` exposes one `SigningCertificatePath`; `Program.cs` loads/registers one signing certificate. No automatic key rotation is currently implemented.
+- Current ID Token and access-token lifetimes are five minutes. A retired signing public key therefore must remain discoverable for all tokens signed by it through expiry, agreed clock skew and JWKS/cache propagation—not merely the two-minute recommended maximum Logout Token expiry.
+- OpenIddict supports multiple signing certificates and orders X.509 credentials by validity dates (furthest `NotAfter` preferred), but this does not define automated rotation, custody, or a staged publish-before-use lifecycle. The exact version behavior and JWKS/cache behavior require tests before relying on prepublication.
+- The design now records overlap, old public-key retention, queued token `kid` continuity and distinct compromise handling. Algorithm, cadence, cache windows, custody and retention remain undecided. Documentation only; no code/schema/migration/rotation mechanism added.
