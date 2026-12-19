@@ -735,3 +735,7 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - 11D requires the exact signed Logout Token and stable jti to be reused across retries. “Until delivery completes” still does not define payload cleanup after acknowledgement, dead-letter, expiry or operator closure. Automatic deletion remains blocked pending owner decision.
 - 11F audit history (two years for security/administration; one year for access logs) is separate from encrypted delivery payload and aggregate telemetry.
 - Documentation only. No physical schema, mappings, migrations, product code, sender/worker, retry values, cleanup behavior, deployment or production controls were changed.
+
+## PR #56 — CI trigger limitation
+
+The current branch has no exact-head workflow run, check-run or commit status. The repository's `.github/workflows/validate-master.yml` only triggers for PRs targeting `master`, pushes to `master`, or manual `workflow_dispatch`. PR #56 is intentionally stacked on `docs/backchannel-logout-delivery-design` (PR #45), so it is outside the automatic trigger filter. This is a workflow-filter limitation, not a successful validation. The connected GitHub tools do not expose workflow dispatch. Do not retarget the stacked PR or change CI policy as an incidental workaround; preserve the explicit no-merge boundary.
