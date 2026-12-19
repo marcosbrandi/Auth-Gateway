@@ -63,6 +63,27 @@ Provider instances are managed through a proposed Auth-Gateway administration UI
 
 This is configuration-driven extensibility, not arbitrary endpoint execution. A new tenant or OIDC-compatible provider configuration can be added without code changes when the generic adapter supports its requirements. A new protocol or non-standard provider behavior still requires a reviewed adapter implementation. For standard OIDC federation, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be protected against SSRF, DNS rebinding and credential exfiltration.
 
+## 5.1 Future direction: Other Providers
+
+**Status: future requirement; not part of the current OIDC implementation phase.**
+
+The provider platform is expected to evolve beyond upstream Identity Providers to support **Other Providers**: any non-identity external service such as music, payments, storage or arbitrary APIs. These are the only two agreed top-level categories: **Identity Providers** and **Other Providers**. Music providers must not become a separate top-level category.
+
+This future capability must be generic and consumer-oriented, not a MusicHub-specific feature. Its design must distinguish:
+
+- **Application-level provider credentials**, granted to a registered consumer application and used for service access (for example API keys or OAuth client-credentials grants).
+- **User-delegated provider connections**, where an individual authorizes access to their own provider account (for example OAuth authorization-code flows).
+
+Both are separate from Auth-Gateway's own downstream OIDC login and from upstream OIDC identity federation. The design must define explicit consumer grants, least-privilege scopes, secure credential/token custody, rotation, revocation, auditing, endpoint/SSRF protections and a versioned consumer integration contract. It must not expose long-lived secrets to consumer applications.
+
+The current OIDC provider registry, per-client identity-provider allowlist, ExternalIdentity model, OIDC grants and BFF sessions must not be repurposed as generic Other Provider infrastructure. Existing OIDC behavior and consumers must remain compatible. OAuth 2.0 alone does not classify a service as an Identity Provider; responsibility determines the category.
+
+MusicHub is the first identified consumer requirement: Auth-Gateway would own shared provider registration, grants and credential/delegated-authorization custody, while MusicHub would continue to execute music API requests, normalize metadata and expose Discovery. MusicHub must not depend on this capability until a stable contract is designed, reviewed and implemented.
+
+This requirement is tracked for future prioritization in [GitHub issue #43](https://github.com/marcosbrandi/Auth-Gateway/issues/43). Its prioritization and phase assignment remain under the normal Auth-Gateway workflow; this note does not authorize implementation or advance any current phase.
+
+---
+
 ## 6. Consumer integration contract
 
 Each consumer must:
