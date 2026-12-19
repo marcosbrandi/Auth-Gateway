@@ -841,3 +841,9 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - 2026-12-19 reconciliation on PR #45: `docs/architecture/backchannel-logout-delivery-design.md` now includes section 6.1 aligning its client eligibility gate with PR #40 section 12. Recommended default-deny, explicit administrator approval of the exact endpoint, receiver-contract verification, revalidation at enqueue/dispatch, initial confidential-BFF-only scope, and no subject-wide delivery in the initial scope. This remains a recommendation for owner decision; no schema, fields, migrations, UI, discovery flags or product code were added.
+
+
+## PR #45 exact-head validation — 2026-12-19
+
+- Workflow `Validate master`, run [#50490455499](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50490455499), completed successfully on exact PR HEAD `5d08168befc939bf3c5fc9721e453df90ddc1500` (branch `docs/backchannel-logout-delivery-design`). Required `validate` job passed Markdown link validation, product .NET build/tests, Issuer Docker image build and container cleanup.
+- This validates the current documentation proposal and existing product build/tests; it does not implement or validate a Back-Channel Logout sender, approve the proposed eligibility policy, authorize schema/migrations, or establish production readiness. PR #45 remains open and unmerged.
