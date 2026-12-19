@@ -896,3 +896,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - PR #56 remains documentation-only and draft/open. No schema, ORM mapping, migration, product code, sender/worker, retry constants, cleanup behavior or production operation was authorized.
 
 - PR #56 CI investigation (2026-12-19): current head `ae2a17f810388931aac1b872828abf96b146d1e9` has no pull_request or push workflow runs, no check-runs and no commit statuses. The branch's `.github/workflows/validate-master.yml` is filtered to pull requests targeting `master`, pushes to `master`, or manual `workflow_dispatch`; PR #56 targets `docs/backchannel-logout-delivery-design`, so the absence of CI is explained by the workflow filter, not a passing result. No workflow-dispatch action is exposed by the connected GitHub tools. Do not claim current-head CI passed; do not retarget the stacked PR or change workflow policy without a deliberate decision.
+
+
+## PR #56 — receiver compatibility and issuer conformance — 2026-12-19
+
+- Added section 6.7 to the BCL delivery proposal after source-checking the current BFF receiver and issuer implementation on master.
+- Receiver contract: one form `logout_token`; issuer/audience/signature/algorithm/lifetime validation; required `typ=logout+jwt`, `jti`, `iat`, event, no nonce and mandatory `sid`; optional `sub` consistency; 30-second clock skew; five-minute maximum `iat` age; actual JWT `exp` also enforced; durable replay/session invalidation precedes HTTP 200.
+- Sender must stop before the earliest of actual token expiry, receiver age horizon, endpoint eligibility/revocation or approved retry budget. OIDC's recommended short expiry (preferably <=2 minutes) is stricter than the receiver's five-minute maximum age. The receiver's maximum age is not a token-lifetime recommendation.
+- Current issuer gaps are explicit: only sid hash is stored server-side; no durable session/client association; pending rows use internal OpSession GUID instead of OIDC sid; app-only enqueue lacks the proposed eligibility/approval gate; sign-out-everywhere enqueues per grant using only the initiating session instead of all affected session/client pairs; and OpenIddict token revocation occurs after the domain DbContext save, so cross-boundary atomicity must not be assumed.
+- These are source conformance gaps, not changes to decisions 11D–11F. Documentation only; no schema, migration, product code, worker, retry policy, cleanup, discovery flag, deployment or production behavior changed. PR #56 remains open/draft/unmerged.
