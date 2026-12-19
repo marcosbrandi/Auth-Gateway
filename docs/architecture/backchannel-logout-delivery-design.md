@@ -178,6 +178,49 @@ Do not duplicate existing BFF multi-process refresh/lease tests; add issuer-spec
 - Whether subject-wide notifications are enabled for any initial client (BFF default remains sid-required).
 - Operational proxy/egress/DNS architecture and how destination validation is bound to the actual socket connection.
 
+
+## 6.1 Client eligibility and registration gate — cross-PR reconciliation
+
+This section aligns this delivery proposal with the client-eligibility proposal in [PR #40, section 12](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/issuer-backchannel-logout-design.md#12-client-eligibility-and-opt-in-policy-proposal-2026-12-18). It is a recommendation for owner review, not an approved product policy.
+
+### Recommended default-deny rule
+
+A configured `backchannel_logout_uri` is necessary but never sufficient to enable delivery. Eligibility should require all of the following:
+
+1. The client registration is active and not pending, blocked, revoked or disabled.
+2. An administrator has explicitly approved Back-Channel Logout for that client and the exact endpoint. URI syntax validation or requester configuration alone is not approval.
+3. The endpoint is absolute HTTPS, contains no user-info or fragment, passes registration-time policy and is revalidated with DNS/connect-time destination checks on every attempt. Redirects are never followed.
+4. The receiver is a server-side HTTPS endpoint whose OIDC Logout Token validation, replay protection, durable invalidation and idempotency have been verified.
+5. The receiver can correlate the original OP `sid` to its local session. The issuer has a durable client/session association established at the reviewed ID Token issuance boundary.
+6. Eligibility is checked both when the delivery intent is created and immediately before dispatch. Revocation of approval, endpoint changes, client disablement or stale receiver verification prevents future sends; it never rolls back central revocation.
+
+### Recommended initial client scope
+
+- Confidential BFF clients may be eligible after explicit administrator approval and receiver-contract verification. This is the initial intended integration.
+- Credentialed SPA/public clients and service clients are ineligible by default in the initial release. Reconsider only with a separately verified server-side receiver and a documented session model.
+- Unknown, legacy, pending, blocked and partially configured clients remain ineligible.
+- The initial sender always emits session-scoped tokens containing the original OP `sid`; it does not silently fall back to subject-only logout. For the current Auth-Gateway BFF receiver, registration must state `backchannel_logout_session_required=true`.
+- Subject-wide notifications are outside the recommended initial scope. Any later support requires a separate owner-approved contract, explicit registration permission, impact analysis and dedicated tests.
+
+This is a conservative product eligibility recommendation, not a claim that OIDC forbids other RP architectures.
+
+### Registration lifecycle and verification
+
+The exact approved endpoint, administrator approval, RP session-required metadata and receiver-verification evidence must be governed together. Changing the endpoint, client registration, session-required semantics or receiver capability invalidates prior verification and requires re-approval/retest before delivery resumes.
+
+No fields, tables, migrations, UI, discovery flags or implementation details are selected here. In particular, this proposal does not authorize physical schema or product-code changes.
+
+### Acceptance tests for eligibility
+
+1. URI present without explicit administrator approval -> no delivery.
+2. Active approved confidential BFF with verified receiver and matching session association -> exactly one session-scoped delivery per client/OP-session pair.
+3. Missing URI, pending approval, disabled client, unsafe destination, stale verification or missing association -> no delivery.
+4. SPA/public and service clients -> denied by default in the initial scope.
+5. A session-required receiver never receives a token without `sid`.
+6. A receiver whose protocol metadata default is false still receives `sid` from this initial sender; false does not cause subject-wide delivery.
+7. Endpoint change or approval revocation blocks dispatch to the old endpoint.
+8. Consumer outage or ineligibility never delays or rolls back central revocation.
+
 ## 7. References
 
 - [Logical Persistence Model and Transaction Invariants](logical-persistence-model.md) — owner decisions 11A–11F.
