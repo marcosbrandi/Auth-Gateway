@@ -514,12 +514,11 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             {
                 services.AddHttpContextAccessor();
                 services.AddScoped<TestTokenEntryAssociationProbe>();
-                services.AddTransient<IStartupFilter, TestTokenGenerationTransactionStartupFilter>();
                 services.PostConfigure<OpenIddictServerOptions>(options =>
                     options.Handlers.Add(
                         OpenIddictServerHandlerDescriptor.CreateBuilder<OpenIddictServerEvents.GenerateTokenContext>()
                             .UseScopedHandler<TestTokenEntryAssociationProbe>()
-                            .SetOrder(OpenIddictServerHandlers.Protection.CreateTokenEntry.Descriptor.Order + 500)
+                            .SetOrder(OpenIddictServerHandlers.Protection.CreateTokenEntry.Descriptor.Order + 501)
                             .SetType(OpenIddictServerHandlerType.Custom)
                             .Build()));
             });
@@ -669,23 +668,13 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
-        await db.Database.OpenConnectionAsync();
-        await using var command = db.Database.GetDbConnection().CreateCommand();
-        command.CommandText =
-            "SELECT token_id, sid, client_id, token_type, expires_at " +
-            "FROM test_token_session_associations ORDER BY token_id";
-        await using var reader = await command.ExecuteReaderAsync();
-        var entries = new List<TokenAssociationSnapshot>();
-        while (await reader.ReadAsync())
-        {
-            entries.Add(new TokenAssociationSnapshot(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.GetString(3),
-                reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4)));
-        }
-        return entries;
+        return await db.TokenSessionAssociations.AsNoTracking()
+            .OrderBy(entry => entry.TokenEntryId)
+            .Select(entry => new TokenAssociationSnapshot(
+                entry.TokenEntryId, entry.OpSessionId, entry.OidcClientId,
+                entry.ClientGrantId, entry.RefreshTokenFamilyId, entry.Resource,
+                entry.TokenType, entry.ExpiresAt))
+            .ToListAsync();
     }
 
     private static async Task<string> GetCodeAsync(HttpClient client, string scope, string verifier)
@@ -828,20 +817,9 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             await insert.ExecuteNonQueryAsync();
         }
 
-        // Test-only association table: deliberately not part of the EF model or
-        // any production migration. The probe writes through the request DbContext.
-        await using var associationTable = new NpgsqlCommand(
-            """
-            CREATE TABLE test_token_session_associations (
-                token_id text PRIMARY KEY,
-                sid text NOT NULL,
-                client_id text NOT NULL,
-                token_type text NOT NULL,
-                expires_at timestamp with time zone NULL
-            );
-            """, connection);
-        await associationTable.ExecuteNonQueryAsync();
     }
+
+    private static async Task DropDatabaseAsync    }
 
     private static async Task DropDatabaseAsync(NpgsqlConnectionStringBuilder database)
     {
@@ -859,5 +837,6 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     private sealed record TokenSet(string Code, string AccessToken, string IdToken, string RefreshToken);
     private sealed record TokenSnapshot(string Type, string Status, string? ApplicationId, string? Payload);
     private sealed record TokenAssociationSnapshot(
-        string TokenId, string Sid, string ClientId, string TokenType, DateTimeOffset? ExpiresAt);
+        string TokenEntryId, Guid OpSessionId, Guid OidcClientId, Guid ClientGrantId,
+        Guid? RefreshTokenFamilyId, string Resource, string TokenType, DateTimeOffset ExpiresAt);
 }
