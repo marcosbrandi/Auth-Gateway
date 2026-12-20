@@ -110,7 +110,7 @@ public sealed class PostgreSqlMigrationTests
                 "The same provider + issuer + subject tuple must remain unique.");
 
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            var known = (await db.Database.GetMigrations()).ToArray();
+            var known = (db.Database.GetMigrations()).ToArray();
             CollectionAssert.AreEqual(known, applied);
         }
         finally
