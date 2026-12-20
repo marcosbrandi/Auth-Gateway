@@ -535,13 +535,20 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                                item.RefreshTokenFamilyId == secondFamily.Id)
                 .ToListAsync();
             var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+            var firstFamilyStatuses = new List<string>();
             foreach (var association in associations.Where(item => item.RefreshTokenFamilyId == firstFamily.Id))
             {
                 var token = await tokens.FindByIdAsync(association.OpenIddictTokenEntryId);
                 Assert.IsNotNull(token);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked,
-                    await tokens.GetStatusAsync(token!));
+                firstFamilyStatuses.Add(await tokens.GetStatusAsync(token!));
             }
+            Assert.IsTrue(firstFamilyStatuses.Contains(OpenIddictConstants.Statuses.Redeemed),
+                "The presented refresh token remains terminally redeemed in OpenIddict.");
+            Assert.IsTrue(firstFamilyStatuses.Contains(OpenIddictConstants.Statuses.Revoked),
+                "The successor refresh token must be revoked when concurrent reuse is detected.");
+            Assert.IsTrue(firstFamilyStatuses.All(status =>
+                status is OpenIddictConstants.Statuses.Redeemed or OpenIddictConstants.Statuses.Revoked),
+                "No refresh token in the compromised family may remain valid.");
             foreach (var association in associations.Where(item => item.RefreshTokenFamilyId == secondFamily.Id))
             {
                 var token = await tokens.FindByIdAsync(association.OpenIddictTokenEntryId);
