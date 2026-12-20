@@ -684,3 +684,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The daily 02:00 UTC worker implements the 90-day token-creation-age threshold and a maximum 500 orphan-association batch under a PostgreSQL advisory lock. The 180-day refresh-history and 365-day security-audit purges remain approved but not implemented; they are explicitly separate follow-up work.
 - This entry supersedes earlier PR #63 status lines in this file that describe the pre-rebase head, branch divergence, or exact-head CI as pending. Those statements remain historical snapshots only.
 - No merge, production migration, deployment or package publication was performed or authorized. Merge remains a separate owner decision.
+
+## Issue #60 — PostgreSQL migration correction in progress — 2026-12-20
+
+- Opened Draft PR #62 (`fix/postgres-external-identity-index-migration`) against `master`.
+- Corrected `AddProviderInstanceFields` to drop `IX_external_identities_issuer_namespace_exact_subject`, matching the exact quoted identifier created by `InitialCreate`; corrected `Down` to recreate the same exact original name.
+- Added real PostgreSQL integration tests for fresh full-chain migration and upgrade from `InitialCreate` with a persisted external identity row, final migration history, expected index name and provider-scoped uniqueness behavior.
+- Test code head `50afa661999c07c7baa51c49ae91556e7c76e121`; exact-head CI not yet reported. No test result claimed.
+- No production migration execution, deployment or data operation. PR #62 remains Draft/open/unmerged pending exact-head CI and review.
