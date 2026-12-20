@@ -374,7 +374,58 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand("CREATE DATABASE \"" + database.Database + "\"", connection);
         await command.ExecuteNonQueryAsync();
+        await InitializeCurrentModelAsync(database.ConnectionString);
         return database;
+    }
+
+    private static async Task InitializeCurrentModelAsync(string connectionString)
+    {
+        var services = new ServiceCollection();
+        services.AddDbContext<AuthGatewayDbContext>(options =>
+        {
+            options.UseNpgsql(connectionString);
+            options.UseOpenIddict();
+        });
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+
+        // This token-flow probe targets current runtime persistence behavior.
+        // EnsureCreated uses the current model; marking its known migrations as
+        // applied avoids the separate, already-reported fresh-database migration
+        // index-name mismatch. This setup deliberately does not validate migrations.
+        await db.Database.EnsureCreatedAsync();
+        var migrations = db.Database.GetMigrations().ToArray();
+
+        await db.Database.OpenConnectionAsync();
+        var connection = (NpgsqlConnection)db.Database.GetDbConnection();
+        await using (var history = new NpgsqlCommand(
+            """
+            CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+                "MigrationId" character varying(150) NOT NULL,
+                "ProductVersion" character varying(32) NOT NULL,
+                CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+            );
+            """, connection))
+        {
+            await history.ExecuteNonQueryAsync();
+        }
+
+        await using var insert = new NpgsqlCommand(
+            """
+            INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+            VALUES (@migrationId, @productVersion)
+            ON CONFLICT ("MigrationId") DO NOTHING;
+            """, connection);
+        insert.Parameters.AddWithValue("migrationId", string.Empty);
+        insert.Parameters.AddWithValue("productVersion", "11.0.1");
+
+        foreach (var migration in migrations)
+        {
+            insert.Parameters["migrationId"].Value = migration;
+            await insert.ExecuteNonQueryAsync();
+        }
     }
 
     private static async Task DropDatabaseAsync(NpgsqlConnectionStringBuilder database)
