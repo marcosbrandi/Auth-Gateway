@@ -5,6 +5,12 @@
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Status:** Initial evidence-based baseline; percentages are provisional estimates, not automated metrics.
 
+## Project autonomy and README synchronization
+
+This project owns its scope, architecture, priorities, roadmap, acceptance criteria and releases independently. Other projects are integration partners, not governance authorities. Record cross-project dependencies as versioned contracts, risks and integration status; each owner validates its own deliverables with repository evidence. Contract changes require coordination, not unilateral changes to another project's priorities.
+
+After each completed activity, update this roadmap and its tracking issue. Keep the master README's compact phase/percentage table and roadmap link synchronized with this document; do not duplicate task details there. Update the README through a PR, respecting branch protection. Percentages remain estimates, not production-readiness claims.
+
 ## Purpose and measurement rules
 
 Auth-Gateway is the shared identity and external-provider platform for ecosystem applications. Its current implemented core is the OIDC issuer, upstream identity federation, client/provider credentialing and the reusable consumer BFF package. The broader **Other Providers** capability is an agreed strategic direction, but its generic contracts and runtime are not yet implemented.
