@@ -215,9 +215,10 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             {
                 var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
-                var firstFamilyEntries = associations.Where(entry =>
+                var afterReplayAssociations = await GetAssociationsAsync(factory.Services);
+                var firstFamilyEntries = afterReplayAssociations.Where(entry =>
                     entry.RefreshTokenFamilyId == firstFamilyId).ToList();
-                var secondFamilyEntries = associations.Where(entry =>
+                var secondFamilyEntries = afterReplayAssociations.Where(entry =>
                     entry.RefreshTokenFamilyId == secondFamilyId).ToList();
                 Assert.IsTrue(firstFamilyEntries.Count >= 1);
                 Assert.IsTrue(secondFamilyEntries.Count >= 1);
