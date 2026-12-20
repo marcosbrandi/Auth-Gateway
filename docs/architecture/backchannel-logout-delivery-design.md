@@ -804,4 +804,18 @@ No tests were run as part of this source review. These are acceptance requiremen
 
 The first engineering experiment should validate Candidate A on PostgreSQL with the real scoped context, token cache behavior and failure injection. Only if that experiment cannot establish atomic, complete and bounded token revocation should Candidate B's durable reconciler be selected. The refresh-replay scope discrepancy also needs an explicit policy resolution.
 
+
+
+### 6.12.8 Source references
+
+The OpenIddict implementation details above were checked against the exact 7.10.1 source tag, not inferred from current main:
+
+- [OpenIddictEntityFrameworkCoreBuilder.cs — UseDbContext](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.EntityFrameworkCore/OpenIddictEntityFrameworkCoreBuilder.cs)
+- [OpenIddictEntityFrameworkCoreContext.cs — scoped context adapter](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.EntityFrameworkCore/OpenIddictEntityFrameworkCoreContext.cs)
+- [OpenIddictEntityFrameworkCoreTokenStore.cs — subject enumeration and SaveChangesAsync](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.EntityFrameworkCore/Stores/OpenIddictEntityFrameworkCoreTokenStore.cs)
+- [OpenIddictTokenManager.cs — FindBySubjectAsync and TryRevokeAsync result semantics](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Core/Managers/OpenIddictTokenManager.cs)
+- [OpenIddictTokenCache.cs — process-local subject-list cache](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Core/Caches/OpenIddictTokenCache.cs)
+
+Auth-Gateway source reviewed on this branch: src/AuthGateway.Issuer/Program.cs, src/AuthGateway.Issuer/IssuerEndpoints.cs, src/AuthGateway.Issuer/AdminEndpoints.cs, src/AuthGateway.Domain/Entities.cs, src/AuthGateway.Infrastructure/AuthGatewayDbContext.cs, src/AuthGateway.Issuer/AuthGateway.Issuer.csproj and src/AuthGateway.Issuer/packages.lock.json.
+
 This is source-derived architecture analysis only. It does not authorize product code, schema/ORM changes, migrations, cache configuration changes, transaction/locking/isolation choices, a reconciler, sender/worker, retry/retention values, key-provider selection, deployment or production operation. Logical decisions 11C–11F and owner decisions in 6.5 remain controlling.
