@@ -29,7 +29,7 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     private const string Subject = "development:developer";
 
     [TestMethod]
-    public async Task PostgreSqlTokenPayloadsAndRefreshReplay_ExposeSidAndCrossSessionRevocationScope()
+    public async Task PostgreSqlTokenPayloadsAndRefreshReplay_RevokeOnlyTheMatchedFamily()
     {
         var database = await CreateDatabaseAsync();
         try
@@ -68,6 +68,7 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             string clientApplicationId;
             Guid firstFamilyId;
             Guid secondFamilyId;
+            Guid secondResourceFamilyId;
 
             using (var scope = factory.Services.CreateScope())
             {
@@ -89,7 +90,20 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                     f.ClientGrantId == grant.Id && f.OpSessionId == firstSession.Id);
                 var secondFamily = await db.RefreshTokenFamilies.SingleAsync(f =>
                     f.ClientGrantId == grant.Id && f.OpSessionId == secondSession.Id);
+                var secondResourceFamily = new RefreshTokenFamily
+                {
+                    ClientGrantId = grant.Id,
+                    OpSessionId = firstSession.Id,
+                    Resource = "https://resource-two.example/api",
+                    State = RefreshFamilyState.Active,
+                    AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
+                };
+                db.RefreshTokenFamilies.Add(secondResourceFamily);
+                await db.SaveChangesAsync();
+                secondResourceFamilyId = secondResourceFamily.Id;
 
+                Assert.AreEqual(ClientId, firstFamily.Resource);
+                Assert.AreEqual(ClientId, secondFamily.Resource);
                 Assert.AreEqual(RefreshFamilyState.Active, firstFamily.State);
                 Assert.AreEqual(RefreshFamilyState.Active, secondFamily.State);
                 Assert.AreNotEqual(firstFamily.Id, secondFamily.Id);
@@ -108,19 +122,18 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             // OpenIddict stores token-entry metadata by default, but does not
             // persist JWT access/identity token or opaque refresh-token payloads
             // unless reference access/refresh tokens are explicitly enabled.
-            Assert.AreEqual(firstSid, ExtractJwtSid(firstTokens.AccessToken));
+            Assert.IsNull(ExtractJwtSid(firstTokens.AccessToken),
+                "sid is not part of the baseline Access Token claim profile.");
             Assert.AreEqual(firstSid, ExtractJwtSid(firstTokens.IdToken));
-            Assert.AreEqual(secondSid, ExtractJwtSid(secondTokens.AccessToken));
+            Assert.IsNull(ExtractJwtSid(secondTokens.AccessToken));
             Assert.AreEqual(secondSid, ExtractJwtSid(secondTokens.IdToken));
             Assert.IsFalse(firstTokens.RefreshToken.Contains(firstSid!, StringComparison.Ordinal));
             Assert.IsFalse(secondTokens.RefreshToken.Contains(secondSid!, StringComparison.Ordinal));
 
-            // The test-only GenerateTokenContext probe must observe every persisted
-            // entry immediately after CreateTokenEntry, including opaque refresh tokens.
             var associations = await GetAssociationsAsync(factory.Services);
-            foreach (var sid in new[] { firstSid!, secondSid! })
+            foreach (var sessionId in new[] { firstSessionId, secondSessionId })
             {
-                var sessionAssociations = associations.Where(entry => entry.Sid == sid).ToList();
+                var sessionAssociations = associations.Where(entry => entry.OpSessionId == sessionId).ToList();
                 CollectionAssert.AreEquivalent(
                     new[]
                     {
@@ -129,11 +142,10 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                         OpenIddictConstants.TokenTypeIdentifiers.IdentityToken,
                         OpenIddictConstants.TokenTypeIdentifiers.RefreshToken
                     },
-                    sessionAssociations.Select(entry => entry.TokenType).ToArray(),
-                    "Each authorization-code, access, ID and opaque refresh token must be associated with its exact sid.");
+                    sessionAssociations.Select(entry => entry.TokenType).ToArray());
                 Assert.IsTrue(sessionAssociations.All(entry =>
-                    entry.ClientId == ClientId && entry.ExpiresAt is not null));
-                Assert.AreEqual(4, sessionAssociations.Select(entry => entry.TokenId).Distinct().Count());
+                    entry.Resource == ClientId && entry.ExpiresAt > DateTimeOffset.UtcNow));
+                Assert.AreEqual(4, sessionAssociations.Select(entry => entry.TokenEntryId).Distinct().Count());
             }
 
             using (var scope = factory.Services.CreateScope())
@@ -183,10 +195,8 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                     await beforeReplay.Content.ReadAsStringAsync());
             }
 
-            // Rotate the first session's refresh token, then replay its consumed
-            // predecessor. The current replay path revokes every OpenIddict
-            // token for subject + client, while the domain family remains
-            // session-scoped. This probes the existing scope mismatch only.
+            // Rotate and replay the first session's refresh token. Revocation is
+            // limited to the exact family; the other session and resource stay independent.
             using (var refreshed = await RefreshAsync(firstClient, firstTokens.RefreshToken))
             {
                 var refreshedBody = await refreshed.Content.ReadAsStringAsync();
@@ -204,43 +214,50 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                 var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
                 var firstFamily = await db.RefreshTokenFamilies.SingleAsync(f => f.Id == firstFamilyId);
                 var secondFamily = await db.RefreshTokenFamilies.SingleAsync(f => f.Id == secondFamilyId);
+                var secondResourceFamily = await db.RefreshTokenFamilies.SingleAsync(f => f.Id == secondResourceFamilyId);
 
                 Assert.AreEqual(RefreshFamilyState.Revoked, firstFamily.State);
-                Assert.AreEqual(RefreshFamilyState.Active, secondFamily.State,
-                    "Refresh replay should only revoke the domain family that owns the consumed refresh token.");
+                Assert.AreEqual(RefreshFamilyState.Active, secondFamily.State);
+                Assert.AreEqual(RefreshFamilyState.Active, secondResourceFamily.State);
                 Assert.AreEqual(firstSessionId, firstFamily.OpSessionId);
                 Assert.AreEqual(secondSessionId, secondFamily.OpSessionId);
+                Assert.AreNotEqual(firstFamily.Resource, secondResourceFamily.Resource);
             }
 
             using (var scope = factory.Services.CreateScope())
             {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
-                var inventory = await GetTokenInventoryAsync(tokens);
-                var refreshEntries = inventory.Where(entry =>
-                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken &&
-                    entry.ApplicationId == clientApplicationId).ToList();
-                Assert.IsTrue(refreshEntries.Count >= 2);
-                Assert.IsTrue(refreshEntries.All(entry =>
-                    entry.Status == OpenIddictConstants.Statuses.Revoked),
-                    "The current subject+client replay revocation revokes refresh-token entries across both sessions.");
+                var firstRefreshAssociation = await db.TokenSessionAssociations
+                    .Where(entry => entry.RefreshTokenFamilyId == firstFamilyId &&
+                                    entry.TokenType == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken)
+                    .OrderByDescending(entry => entry.CreatedAt).FirstAsync();
+                var secondRefreshAssociation = await db.TokenSessionAssociations
+                    .Where(entry => entry.RefreshTokenFamilyId == secondFamilyId &&
+                                    entry.TokenType == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken)
+                    .OrderByDescending(entry => entry.CreatedAt).FirstAsync();
+                var firstRefreshEntry = await tokens.FindByIdAsync(firstRefreshAssociation.TokenEntryId);
+                var secondRefreshEntry = await tokens.FindByIdAsync(secondRefreshAssociation.TokenEntryId);
+                Assert.IsNotNull(firstRefreshEntry);
+                Assert.IsNotNull(secondRefreshEntry);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, await tokens.GetStatusAsync(firstRefreshEntry!));
+                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await tokens.GetStatusAsync(secondRefreshEntry!));
             }
 
-            // The second session's domain family is still active, but the
-            // subject+client OpenIddict token revocation invalidates its access
-            // JWT at the protected UserInfo endpoint.
+            // The unrelated session's access token remains accepted.
             using (var userInfoRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo"))
             {
                 userInfoRequest.Headers.Authorization =
                     new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secondTokens.AccessToken);
                 using var userInfo = await secondClient.SendAsync(userInfoRequest);
-                Assert.AreEqual(HttpStatusCode.Unauthorized, userInfo.StatusCode,
+                Assert.AreEqual(HttpStatusCode.OK, userInfo.StatusCode,
                     await userInfo.Content.ReadAsStringAsync());
             }
 
-            using (var rejected = await RefreshAsync(secondClient, secondTokens.RefreshToken))
+            using (var unaffectedRefresh = await RefreshAsync(secondClient, secondTokens.RefreshToken))
             {
-                Assert.AreEqual(HttpStatusCode.BadRequest, rejected.StatusCode,
-                    "The second session's refresh token is rejected even though its domain family remains active.");
+                Assert.AreEqual(HttpStatusCode.OK, unaffectedRefresh.StatusCode,
+                    await unaffectedRefresh.Content.ReadAsStringAsync());
             }
         }
         finally
@@ -339,7 +356,7 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     }
 
     [TestMethod]
-    public async Task AppOnlyLogout_RevokesOnlyTargetRefreshFamilyButLeavesDefaultJwtEntriesUsable()
+    public async Task AppOnlyLogout_RevokesOnlyTargetClientAndSessionEntries()
     {
         var database = await CreateDatabaseAsync();
         try
@@ -367,8 +384,6 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             Guid secondSessionId;
             Guid firstFamilyId;
             Guid secondFamilyId;
-            string clientApplicationId;
-
             using (var scope = factory.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
@@ -382,16 +397,10 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                     f.ClientGrantId == grant.Id && f.OpSessionId == firstSession.Id);
                 var secondFamily = await db.RefreshTokenFamilies.SingleAsync(f =>
                     f.ClientGrantId == grant.Id && f.OpSessionId == secondSession.Id);
-                var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
-                var application = await applications.FindByClientIdAsync(ClientId)
-                    ?? throw new AssertFailedException("The development OpenIddict application was not found.");
-
                 firstSessionId = firstSession.Id;
                 secondSessionId = secondSession.Id;
                 firstFamilyId = firstFamily.Id;
                 secondFamilyId = secondFamily.Id;
-                clientApplicationId = await applications.GetIdAsync(application)
-                    ?? throw new AssertFailedException("The development OpenIddict application has no id.");
             }
 
             await AppOnlyLogoutAsync(firstClient);
@@ -413,29 +422,27 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
 
             using (var scope = factory.Services.CreateScope())
             {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
-                var inventory = await GetTokenInventoryAsync(tokens);
-                var accessEntries = inventory.Where(entry =>
-                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.AccessToken &&
-                    entry.ApplicationId == clientApplicationId).ToList();
-                var identityEntries = inventory.Where(entry =>
-                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.IdentityToken &&
-                    entry.ApplicationId == clientApplicationId).ToList();
-                var refreshEntries = inventory.Where(entry =>
-                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken &&
-                    entry.ApplicationId == clientApplicationId).ToList();
-
-                Assert.AreEqual(2, accessEntries.Count);
-                Assert.AreEqual(2, identityEntries.Count);
-                Assert.AreEqual(2, refreshEntries.Count);
-                Assert.IsTrue(accessEntries.All(entry =>
-                    entry.Status == OpenIddictConstants.Statuses.Valid),
-                    "The session-specific sid filter cannot revoke default access-token entries when their payload is null.");
-                Assert.IsTrue(identityEntries.All(entry =>
-                    entry.Status == OpenIddictConstants.Statuses.Valid));
-                Assert.IsTrue(refreshEntries.All(entry =>
-                    entry.Status == OpenIddictConstants.Statuses.Valid),
-                    "The domain refresh-family state, not the OpenIddict token entry, rejects the logged-out session's refresh token.");
+                var associations = await db.TokenSessionAssociations.AsNoTracking()
+                    .Where(entry => entry.TokenType != OpenIddictConstants.TokenTypeIdentifiers.Private.AuthorizationCode)
+                    .ToListAsync();
+                var firstEntries = associations.Where(entry => entry.OpSessionId == firstSessionId).ToList();
+                var secondEntries = associations.Where(entry => entry.OpSessionId == secondSessionId).ToList();
+                Assert.AreEqual(3, firstEntries.Count);
+                Assert.AreEqual(3, secondEntries.Count);
+                foreach (var entry in firstEntries)
+                {
+                    var token = await tokens.FindByIdAsync(entry.TokenEntryId);
+                    Assert.IsNotNull(token);
+                    Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, await tokens.GetStatusAsync(token!));
+                }
+                foreach (var entry in secondEntries)
+                {
+                    var token = await tokens.FindByIdAsync(entry.TokenEntryId);
+                    Assert.IsNotNull(token);
+                    Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await tokens.GetStatusAsync(token!));
+                }
             }
 
             using (var firstRefresh = await RefreshAsync(firstClient, firstTokens.RefreshToken))
@@ -452,8 +459,8 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
 
             using (var firstUserInfo = await GetUserInfoAsync(firstClient, firstTokens.AccessToken))
             {
-                Assert.AreEqual(HttpStatusCode.OK, firstUserInfo.StatusCode,
-                    "The target session's access JWT remains accepted after app-only logout because its default token entry payload is null.");
+                Assert.AreEqual(HttpStatusCode.Unauthorized, firstUserInfo.StatusCode,
+                    "The target session's access token entry is revoked by app-only logout.");
             }
 
             using (var secondUserInfo = await GetUserInfoAsync(secondClient, secondTokens.AccessToken))
