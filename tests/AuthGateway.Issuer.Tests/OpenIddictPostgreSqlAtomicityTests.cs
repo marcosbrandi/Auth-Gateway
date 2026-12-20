@@ -157,7 +157,7 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
     }
 
     [TestMethod]
-    public async Task SubjectEnumeration_SeesTokensCreatedByAnotherReplica()
+    public async Task SubjectEnumerationCache_IsScopedAndNewScopeSeesRemoteInsert()
     {
         var database = await CreateDatabaseAsync();
         try
@@ -174,7 +174,9 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 await CreateTokenAsync(tokens, subject);
             }
 
-            Assert.AreEqual(1, await CountBySubjectAsync(cachedReplica, subject));
+            await using var cachedScope = cachedReplica.CreateAsyncScope();
+            var cachedTokens = cachedScope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+            Assert.AreEqual(1, await CountBySubjectAsync(cachedTokens, subject));
 
             await using (var scope = writer.CreateAsyncScope())
             {
@@ -182,8 +184,10 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 await CreateTokenAsync(tokens, subject);
             }
 
+            Assert.AreEqual(1, await CountBySubjectAsync(cachedTokens, subject),
+                "A subject enumeration may remain cached within the same request scope after a remote insert.");
             Assert.AreEqual(2, await CountBySubjectAsync(cachedReplica, subject),
-                "Subject enumeration must observe a token inserted by another replica.");
+                "A new request scope must query PostgreSQL and observe the remote insert.");
             Assert.AreEqual(2, await CountBySubjectAsync(uncachedReplica, subject),
                 "Disabling entity caching must also observe the current subject token set.");
         }
@@ -194,7 +198,7 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
     }
 
     [TestMethod]
-    public async Task EntityCache_ObservesTokenRevocationCommittedByAnotherReplica()
+    public async Task TokenEntityCache_IsScopedAndNewScopeSeesRemoteRevocation()
     {
         var database = await CreateDatabaseAsync();
         try
@@ -213,13 +217,11 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 tokenId = await tokens.GetIdAsync(token) ?? throw new AssertFailedException("Token ID was not created.");
             }
 
-            await using (var scope = cachedReplica.CreateAsyncScope())
-            {
-                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
-                var token = await tokens.FindByIdAsync(tokenId);
-                Assert.IsNotNull(token);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await tokens.GetStatusAsync(token));
-            }
+            await using var cachedScope = cachedReplica.CreateAsyncScope();
+            var cachedTokens = cachedScope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+            var cachedToken = await cachedTokens.FindByIdAsync(tokenId);
+            Assert.IsNotNull(cachedToken);
+            Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await cachedTokens.GetStatusAsync(cachedToken));
 
             await using (var scope = writer.CreateAsyncScope())
             {
@@ -229,13 +231,18 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 Assert.IsTrue(await tokens.TryRevokeAsync(token));
             }
 
-            await using (var scope = cachedReplica.CreateAsyncScope())
+            var sameScopeToken = await cachedTokens.FindByIdAsync(tokenId);
+            Assert.IsNotNull(sameScopeToken);
+            Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await cachedTokens.GetStatusAsync(sameScopeToken),
+                "An entity already cached in a long-lived request scope can remain stale after a remote revocation.");
+
+            await using (var freshScope = cachedReplica.CreateAsyncScope())
             {
-                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
-                var token = await tokens.FindByIdAsync(tokenId);
-                Assert.IsNotNull(token);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, await tokens.GetStatusAsync(token),
-                    "A new scope on this replica must observe the revocation committed by another replica.");
+                var freshTokens = freshScope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var freshToken = await freshTokens.FindByIdAsync(tokenId);
+                Assert.IsNotNull(freshToken);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, await freshTokens.GetStatusAsync(freshToken),
+                    "A new request scope must observe the revocation committed by another replica.");
             }
 
             await using (var scope = uncachedReplica.CreateAsyncScope())
@@ -270,6 +277,11 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
     {
         await using var scope = services.CreateAsyncScope();
         var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+        return await CountBySubjectAsync(tokens, subject);
+    }
+
+    private static async Task<long> CountBySubjectAsync(IOpenIddictTokenManager tokens, string subject)
+    {
         long count = 0;
         await foreach (var _ in tokens.FindBySubjectAsync(subject))
         {
