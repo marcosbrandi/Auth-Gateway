@@ -840,3 +840,16 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - After every completed activity, update the roadmap and issue before starting the next activity. Record activity/phase/overall estimates, exact branch and SHA, PR/merge evidence, exact-SHA CI, validation level, next queue and decision history.
 - Open/Draft PRs are not integrated. Distinguish design, implementation, test, runtime validation and production readiness.
 - Percentages are provisional estimates until recalibrated against acceptance criteria. Preserve all owner deferrals and explicit authorization gates.
+
+
+## Current Auth-Gateway roadmap/probe update — 2026-12-20
+
+- Roadmap PR #58 branch head 46caf2163b0fe6952e50af559c5d6f6e2a5d0220; exact-head workflow #531 is still in progress. The detailed roadmap and compact README phase summary remain unmerged; master README has not been changed.
+- Test PR #59 branch test/issuer-openiddict-postgres-atomicity, current head 1db79e1bab2dbca804865b1a3a6178b7c2c6a9e7, Draft/open/unmerged. Exact-head CI #537 passed: 242 Markdown links/55 files, Release build, 57/57 Issuer tests, 32/32 BFF tests, 24/24 BFF PostgreSQL tests and issuer Docker build.
+- Actual two-session PostgreSQL tests confirm default access/identity/refresh token entries have null persisted payload; returned access/ID JWTs carry sid. Their private oi_tkn_id claims resolve to the matching OpenIddict token entries.
+- App-only logout under-revocation: both OP sessions remain Active; only target domain refresh family is revoked; default access/identity/refresh token entries remain Valid; target refresh fails through family state, other refresh succeeds, and both access tokens remain accepted by UserInfo.
+- Refresh replay over-revocation: replaying one session's consumed refresh token revokes subject+client token entries across both sessions. The other session's domain family remains Active, but its refresh request fails and UserInfo rejects its access token.
+- These opposite scope defects are tracked in issue #61. PR #56 documentation branch head b1f127d2c6f5c9364df58430599d092cb856a896 contains sections 6.12.13–6.12.14, including a candidate token-entry-ID to OpSession association via a GenerateTokenContext handler after CreateTokenEntry. PR #56 remains stacked/Draft and has no automatic CI.
+- Fresh PostgreSQL migration index-case defect is tracked separately in issue #60. PR #59 uses EnsureCreated plus synthetic migration-history rows only to isolate runtime token behavior; it does not validate migrations.
+- Next test-only feasibility step: invoke the pinned OpenIddict CreateTokenEntry handler in an isolated PostgreSQL scope, capture token ID/sid/client/type for opaque refresh tokens, and prove association metadata can commit/rollback with the token entry under one outer transaction. This does not authorize a production entity, migration, handler or transaction wrapper.
+- Provisional progress remains Phase 1 90%, overall 70%; no percentage increase for open Draft PRs. No merge, production migration, deployment or runtime security change is authorized.
