@@ -21,7 +21,7 @@ public partial class AddTokenEntryAssociations : Migration
             WHERE family.client_grant_id = grant_record.id
               AND family.resource IS NULL;
 
-            DO $$
+            DO $resource_check$
             BEGIN
                 IF EXISTS (
                     SELECT 1
@@ -30,9 +30,10 @@ public partial class AddTokenEntryAssociations : Migration
                 ) THEN
                     RAISE EXCEPTION 'Cannot backfill refresh-token family resource: an owning grant/client could not be resolved.';
                 END IF;
-            END $;
+            END;
+            $resource_check$;
 
-            DO $
+            DO $family_check$
             BEGIN
                 IF EXISTS (
                     SELECT 1
@@ -43,7 +44,8 @@ public partial class AddTokenEntryAssociations : Migration
                 ) THEN
                     RAISE EXCEPTION 'Cannot enforce active refresh-family uniqueness: duplicate grant/session/resource families exist.';
                 END IF;
-            END $;
+            END;
+            $family_check$;
             """);
 
         migrationBuilder.AlterColumn<string>(
