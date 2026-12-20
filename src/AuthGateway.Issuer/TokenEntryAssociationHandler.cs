@@ -95,7 +95,7 @@ public sealed class TokenEntryAssociationHandler : IOpenIddictServerHandler<Open
         }
 
         Guid? familyId = null;
-        if (string.Equals(context.TokenType, TokenTypeHints.RefreshToken, StringComparison.Ordinal))
+        if (string.Equals(context.TokenType, TokenTypeIdentifiers.RefreshToken, StringComparison.Ordinal))
         {
             var resource = TokenResourceContext.FromPrincipal(principal);
             if (resource is null)
