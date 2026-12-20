@@ -820,3 +820,45 @@ The OpenIddict implementation details above were checked against the exact 7.10.
 Auth-Gateway source reviewed on this branch: src/AuthGateway.Issuer/Program.cs, src/AuthGateway.Issuer/IssuerEndpoints.cs, src/AuthGateway.Issuer/AdminEndpoints.cs, src/AuthGateway.Domain/Entities.cs, src/AuthGateway.Infrastructure/AuthGatewayDbContext.cs, src/AuthGateway.Issuer/AuthGateway.Issuer.csproj and src/AuthGateway.Issuer/packages.lock.json.
 
 This is source-derived architecture analysis only. It does not authorize product code, schema/ORM changes, migrations, cache configuration changes, transaction/locking/isolation choices, a reconciler, sender/worker, retry/retention values, key-provider selection, deployment or production operation. Logical decisions 11C–11F and owner decisions in 6.5 remain controlling.
+
+
+### 6.12.13 — Default token-payload persistence and OP-session revocation scope
+
+The prior 6.12 analysis assumed that `GetPayloadAsync` could inspect the persisted token payload to find the raw `sid`. That assumption is not valid for the Issuer's current default OpenIddict configuration.
+
+Pinned OpenIddict 7.10.1 source behavior:
+- Access-token generation sets `PersistTokenPayload` from `UseReferenceAccessTokens`; the default is false and the Issuer does not enable reference access tokens.
+- Identity-token generation sets `PersistTokenPayload=false`.
+- Refresh-token generation sets `PersistTokenPayload` from `UseReferenceRefreshTokens`; the default is false and the Issuer does not enable reference refresh tokens.
+- The OpenIddict token entry is still persisted (token storage is enabled), but `GetPayloadAsync` returns null for these ordinary access, identity and refresh token entries.
+- The returned access and ID JWTs do contain the `sid` claim because `TokenPrincipal` assigns it to those token destinations. The opaque refresh token does not expose the raw `sid` in its returned representation.
+
+Consequences for current Issuer code:
+1. `RevokeOpenIddictTokensAsync(..., sessionId: <sid>)` queries by subject and application, then uses `GetPayloadAsync` + `payload.Contains(sid)`. For ordinary access/identity/refresh token entries, payload is null, so the session-specific filter skips them. The persisted token metadata does not currently provide an alternative durable OP-session association.
+2. The domain `RefreshTokenFamily` is associated with an `OpSession`, so domain refresh-family revocation remains session-scoped. That is not equivalent to having an OpenIddict token-entry-to-session association.
+3. The refresh-replay path passes no session ID to OpenIddict token revocation. It therefore revokes token entries by subject + client across all OP sessions for that account/client.
+4. A real two-browser PostgreSQL test in Draft PR #59 observed the second session's domain refresh family still Active while replay of the first session's consumed refresh token caused the second session's access token to be rejected by `/connect/userinfo`. Run #518 reached this assertion and observed HTTP Unauthorized; its sole failure was the test expecting HTTP OK. The corrected exact-head test asserts success before replay and Unauthorized after replay; run #522 is pending. This is behavior evidence, not an approved policy.
+
+This finding is tracked separately in [issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61). The fresh-database migration failure that required the test harness to use `EnsureCreated` is tracked in [issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60).
+
+Candidate design directions, none selected:
+- Persist a protected, durable association between each OpenIddict token-entry ID and the exact OP session/client at issuance, with a transactionally defined write boundary.
+- Consider reference access/refresh tokens only if the owner explicitly accepts their token-format, storage, confidentiality, rotation and operational consequences.
+- Decide separately whether resource-server validation must enforce token-entry revocation for already issued JWTs. Enabling token-entry validation alone does not solve the missing session association and can still produce cross-session over-revocation if the wrong token set is revoked.
+- Keep refresh-family revocation distinct from OP-session termination; never broaden a session-scoped action to all subject/client tokens when the affected set cannot be proven.
+
+Required tests:
+- Real PostgreSQL OIDC flow for two independent sessions sharing one account/client.
+- Decode returned access/ID JWTs and prove the exact `sid` claim; inspect token-entry type, application, status and nullable persisted payload for access, ID, refresh and authorization-code entries.
+- Prove the current session-specific payload filter cannot match default access/ID/refresh entries when payload is null.
+- Prove refresh replay's domain family scope and actual OpenIddict/UserInfo effects across the second session.
+- Add app-only logout coverage before selecting a mitigation, including refresh and access-token behavior.
+- Repeat with any proposed association/reference-token/validation design only after explicit owner approval.
+
+Source references:
+- [OpenIddictServerHandlers.cs — token-type payload-persistence decisions, 7.10.1](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.cs)
+- [OpenIddictServerHandlers.Protection.cs — token payload persistence, 7.10.1](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.Protection.cs)
+- [OpenIddictServerOptions.cs — reference-token options, 7.10.1](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerOptions.cs)
+- [Issuer TokenPrincipal and revocation helper](https://github.com/marcosbrandi/Auth-Gateway/blob/master/src/AuthGateway.Issuer/IssuerEndpoints.cs)
+
+No runtime code, reference-token option, token validation option, schema, migration, association table, key-management choice, or production behavior is authorized by this documentation update.
