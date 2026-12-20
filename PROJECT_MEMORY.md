@@ -5,6 +5,14 @@
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
 
+## Correction — OpenIddict 7.10.1 default token payload persistence — 2026-12-20
+
+- OpenIddict 7.10.1 sets access-token payload persistence from `UseReferenceAccessTokens`, identity-token persistence to false, and refresh-token persistence from `UseReferenceRefreshTokens`. The current Issuer does not enable reference access or refresh tokens.
+- Therefore token-entry metadata exists, but `GetPayloadAsync` is null for ordinary access, ID and refresh token entries. Returned access/ID JWTs contain `sid`, but the token store does not persist those JWT payloads; opaque refresh tokens do not expose raw `sid`.
+- The current session-specific helper's `GetPayloadAsync(...).Contains(sid)` filter consequently skips those default token entries. Durable token-entry-to-OP-session association is unresolved and tracked in issue #61.
+- The refresh-replay path uses subject+client scope without session ID. The two-session PostgreSQL test in PR #59 observed that session two's domain refresh family remains Active while its access token is rejected by UserInfo after session one's refresh replay. Corrected exact-head CI #522 is pending for branch head `950a3e7871d9f8265c750808c0bb957193084f9b`.
+- PR #56 section 6.12.13 records this as a source/test finding, not an approved policy or implementation. No runtime, token-format, validation, schema or key-management changes.
+
 ## Correction — OpenIddict 7.10.1 token-cache lifetime — 2026-12-20
 
 - The earlier section 6.12 wording that described the OpenIddict token cache as process-local/cross-replica persistent was too broad.
