@@ -660,3 +660,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 
 
 - Follow-up exact-head CI #50678308551 failed during compilation only: one remaining `await` wrapped the synchronous `DatabaseFacade.GetMigrations()` call in the upgrade test. Removed the invalid await in commit `e337906eecc34204f31099212304e94032370061`. No migration tests executed in that attempt; exact-head validation remains pending.
+
+### PR #62 exact-head migration CI passed — 2026-12-20
+
+- Workflow #50678480044 passed on exact test code head `4d41796e1e8b908102e22d4dff1bd0398197e557`: Markdown links (242/55 files), Release build, Issuer **52/52**, BFF **32/32**, BFF PostgreSQL **24/24**, and Issuer Docker image build.
+- The new PostgreSQL migration tests ran as part of the 52 passing Issuer tests. The full fresh migration chain and upgrade-from-initial path passed, including the preserved identity row and provider-scoped unique-index assertions.
+- Earlier runs #50678119056 and #50678308551 failed only at compilation; their MSTest/EF API errors were corrected before this successful run.
+- PR #62 remains Draft/open/unmerged. The exact CI evidence applies to `4d41796...`; this following status update is documentation-only. No production migration or deployment was executed.
