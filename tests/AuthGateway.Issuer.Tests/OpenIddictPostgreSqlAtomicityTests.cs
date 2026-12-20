@@ -157,7 +157,7 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
     }
 
     [TestMethod]
-    public async Task DisablingEntityCaching_SeesTokensCreatedByAnotherReplica()
+    public async Task SubjectEnumeration_SeesTokensCreatedByAnotherReplica()
     {
         var database = await CreateDatabaseAsync();
         try
@@ -182,11 +182,69 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 await CreateTokenAsync(tokens, subject);
             }
 
-            Assert.AreEqual(1, await CountBySubjectAsync(cachedReplica, subject),
-                "A separately running replica may retain its local subject enumeration cache after another replica inserts a token.");
-
+            Assert.AreEqual(2, await CountBySubjectAsync(cachedReplica, subject),
+                "Subject enumeration must observe a token inserted by another replica.");
             Assert.AreEqual(2, await CountBySubjectAsync(uncachedReplica, subject),
-                "A replica with entity caching disabled must query PostgreSQL for the current subject token set.");
+                "Disabling entity caching must also observe the current subject token set.");
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
+    public async Task EntityCache_UsesReplicaLocalTokenInstancesAfterAnotherReplicaRevokes()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            await using var writer = CreateServices(database.ConnectionString);
+            await using var cachedReplica = CreateServices(database.ConnectionString);
+            await using var uncachedReplica = CreateServices(database.ConnectionString, disableEntityCaching: true);
+            await EnsureCreatedAsync(writer);
+
+            var subject = "atomicity-stale-token-" + Guid.NewGuid().ToString("N");
+            string tokenId;
+            await using (var scope = writer.CreateAsyncScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var token = await CreateTokenAsync(tokens, subject);
+                tokenId = await tokens.GetIdAsync(token) ?? throw new AssertFailedException("Token ID was not created.");
+            }
+
+            await using (var scope = cachedReplica.CreateAsyncScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var token = await tokens.FindByIdAsync(tokenId);
+                Assert.IsNotNull(token);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await tokens.GetStatusAsync(token));
+            }
+
+            await using (var scope = writer.CreateAsyncScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var token = await tokens.FindByIdAsync(tokenId);
+                Assert.IsNotNull(token);
+                Assert.IsTrue(await tokens.TryRevokeAsync(token));
+            }
+
+            await using (var scope = cachedReplica.CreateAsyncScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var token = await tokens.FindByIdAsync(tokenId);
+                Assert.IsNotNull(token);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await tokens.GetStatusAsync(token),
+                    "This assertion characterizes whether another replica's update invalidates the local entity cache.");
+            }
+
+            await using (var scope = uncachedReplica.CreateAsyncScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var token = await tokens.FindByIdAsync(tokenId);
+                Assert.IsNotNull(token);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, await tokens.GetStatusAsync(token));
+            }
         }
         finally
         {
