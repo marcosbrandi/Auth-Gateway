@@ -657,3 +657,6 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - First exact-head run #50678119056 failed at compile time in `PostgreSqlMigrationTests.cs`: MSTest's current Assert API did not expose `ThrowsExceptionAsync`, and EF Core's `DatabaseFacade` has synchronous `GetMigrations()` rather than `GetMigrationsAsync()`.
 - Replaced the unsupported async assertion with an explicit filtered `PostgresException` catch checking SQLSTATE `23505`; corrected every migration-list call.
 - Fix commit `7415c42d3345b10e9c772ddf7e95335117307b79`; exact-head CI for the corrected branch head is pending. No migration tests ran in the failed attempt.
+
+
+- Follow-up exact-head CI #50678308551 failed during compilation only: one remaining `await` wrapped the synchronous `DatabaseFacade.GetMigrations()` call in the upgrade test. Removed the invalid await in commit `e337906eecc34204f31099212304e94032370061`. No migration tests executed in that attempt; exact-head validation remains pending.
