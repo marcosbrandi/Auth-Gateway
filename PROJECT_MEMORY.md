@@ -822,3 +822,11 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+## Fresh PostgreSQL migration-chain defect — PR #62 — 2026-12-20
+
+- Issue #60 identified a quoted PostgreSQL identifier mismatch: `InitialCreate` creates `IX_external_identities_issuer_namespace_exact_subject`, while `AddProviderInstanceFields.Up` attempted to drop the lowercase `ix_...` name. PostgreSQL treats these quoted identifiers as case-sensitive.
+- Branch `fix/postgres-external-identity-index-migration`; Draft PR #62 targets `master`. The migration now drops the exact uppercase identifier and the `Down` path recreates that same original identifier.
+- Added `PostgreSqlMigrationTests` with isolated real PostgreSQL databases: (1) fresh database applies the full migration chain and asserts applied history/final index; (2) upgrade from `InitialCreate` preserves an existing identity row, applies the replacement provider-scoped unique index, allows same issuer+subject across different provider instances and rejects duplicate provider+issuer+subject.
+- Test code head before this memory synchronization: `50afa661999c07c7baa51c49ae91556e7c76e121`. Exact-head CI is pending/not yet reported; no local test execution is claimed.
+- No model change, new migration, schema redesign, production migration execution, runtime behavior, data operation or deployment. Do not merge PR #62 without explicit owner authorization.
