@@ -135,6 +135,15 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                     entry.Status == OpenIddictConstants.Statuses.Valid));
             }
 
+            using (var beforeReplayRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo"))
+            {
+                beforeReplayRequest.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secondTokens.AccessToken);
+                using var beforeReplay = await secondClient.SendAsync(beforeReplayRequest);
+                Assert.AreEqual(HttpStatusCode.OK, beforeReplay.StatusCode,
+                    await beforeReplay.Content.ReadAsStringAsync());
+            }
+
             // Rotate the first session's refresh token, then replay its consumed
             // predecessor. The current replay path revokes every OpenIddict
             // token for subject + client, while the domain family remains
@@ -177,16 +186,15 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                     "The current subject+client replay revocation revokes refresh-token entries across both sessions.");
             }
 
-            // OpenIddict's default JWT validation does not enforce token-entry
-            // status for each request. The second access JWT remains usable until
-            // its short cryptographic lifetime expires, despite the entry being
-            // marked revoked by the subject+client replay operation.
+            // The second session's domain family is still active, but the
+            // subject+client OpenIddict token revocation invalidates its access
+            // JWT at the protected UserInfo endpoint.
             using (var userInfoRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo"))
             {
                 userInfoRequest.Headers.Authorization =
                     new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secondTokens.AccessToken);
                 using var userInfo = await secondClient.SendAsync(userInfoRequest);
-                Assert.AreEqual(HttpStatusCode.OK, userInfo.StatusCode,
+                Assert.AreEqual(HttpStatusCode.Unauthorized, userInfo.StatusCode,
                     await userInfo.Content.ReadAsStringAsync());
             }
 
