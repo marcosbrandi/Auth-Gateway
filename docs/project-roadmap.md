@@ -55,7 +55,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 - [x] Central sessions, SSO, refresh rotation and replay handling.
 - [x] Local and global logout/revocation semantics.
 - [x] Security audit and rate limiting for critical flows.
-- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback and stale concurrent revocation; characterize cross-replica subject enumeration and token-status freshness (Draft PR #59; prior head `95c71c18d9002a0d85a7cc6069f09a0e50009b65` passed exact-head CI #499 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); current head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` adds same-scope versus new-scope cache probes and is awaiting CI #503; real token payload/sid tests remain; not integrated).
+- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback and stale concurrent revocation; characterize cross-replica subject enumeration and token-status freshness (Draft PR #59; prior head `95c71c18d9002a0d85a7cc6069f09a0e50009b65` passed exact-head CI #499 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); current head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` passed exact-head CI #503 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); same-scope stale cache and new-scope freshness are confirmed; real token payload/sid tests remain; not integrated).
 - [ ] Close remaining operational recovery, retention and observability requirements.
 - [ ] Independent protocol/security review and production runbook validation.
 
@@ -128,7 +128,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 | Order | Activity | Priority | Status |
 |---:|---|---|---|
-| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency and cache-feasibility probes (PR #59) | Critical | Draft PR; prior exact-head CI #499 passed; current head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` adds same-scope cache tests; CI #503 queued; not integrated |
+| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency and cache-feasibility probes (PR #59) | Critical | Draft PR; prior exact-head CI #499 passed; current head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0`; exact-head CI #503 passed; same-scope stale cache/new-scope freshness confirmed; token payload/sid tests next; not integrated |
 | 2 | Reconcile live PRs and exact-head CI, especially security/recovery work | Critical | In progress |
 | 3 | Complete BCL operational recovery and remaining BFF/security review items | High | Partially implemented; PR #56 is Draft |
 | 4 | Consolidate remaining issuer/provider operational gaps into acceptance criteria | High | Planned |
