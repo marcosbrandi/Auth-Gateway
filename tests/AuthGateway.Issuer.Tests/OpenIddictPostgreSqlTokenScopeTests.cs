@@ -513,6 +513,7 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             builder.ConfigureTestServices(services =>
             {
                 services.AddHttpContextAccessor();
+                services.AddScoped<TestTokenEntryAssociationProbe>();
                 services.AddTransient<IStartupFilter, TestTokenGenerationTransactionStartupFilter>();
                 services.PostConfigure<OpenIddictServerOptions>(options =>
                     options.Handlers.Add(
