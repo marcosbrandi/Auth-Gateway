@@ -22,6 +22,7 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
     public DbSet<ClientGrant> ClientGrants => Set<ClientGrant>();
     public DbSet<RefreshTokenFamily> RefreshTokenFamilies => Set<RefreshTokenFamily>();
     public DbSet<RefreshTokenRecord> RefreshTokenRecords => Set<RefreshTokenRecord>();
+    public DbSet<TokenEntryAssociation> TokenEntryAssociations => Set<TokenEntryAssociation>();
     public DbSet<RevocationEvent> RevocationEvents => Set<RevocationEvent>();
     public DbSet<LogoutDelivery> LogoutDeliveries => Set<LogoutDelivery>();
     public DbSet<LogoutDeliveryAttempt> LogoutDeliveryAttempts => Set<LogoutDeliveryAttempt>();
@@ -128,6 +129,9 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
         ForeignKey<RefreshTokenFamily, ClientGrant>(modelBuilder, e => e.ClientGrantId);
         ForeignKey<RefreshTokenFamily, OpSession>(modelBuilder, e => e.OpSessionId);
         ForeignKey<RefreshTokenRecord, RefreshTokenFamily>(modelBuilder, e => e.RefreshTokenFamilyId);
+        ForeignKey<TokenEntryAssociation, OpSession>(modelBuilder, e => e.OpSessionId);
+        ForeignKey<TokenEntryAssociation, ClientGrant>(modelBuilder, e => e.ClientGrantId);
+        ForeignKey<TokenEntryAssociation, RefreshTokenFamily>(modelBuilder, e => e.RefreshTokenFamilyId);
         ForeignKey<RefreshTokenRecord, RefreshTokenRecord>(modelBuilder, e => e.ReplacementTokenId);
         ForeignKey<RevocationEvent, Account>(modelBuilder, e => e.AccountId);
         ForeignKey<LogoutDelivery, RevocationEvent>(modelBuilder, e => e.RevocationEventId);
@@ -158,6 +162,18 @@ public sealed class AuthGatewayDbContext(DbContextOptions<AuthGatewayDbContext> 
         modelBuilder.Entity<OpSession>().HasIndex(e => e.SessionIdHash).IsUnique();
         modelBuilder.Entity<ClientGrant>().HasIndex(e => new { e.AccountId, e.OidcClientId }).IsUnique();
         modelBuilder.Entity<RefreshTokenRecord>().HasIndex(e => e.KeyedHash).IsUnique();
+        modelBuilder.Entity<TokenEntryAssociation>().HasIndex(e => e.OpenIddictTokenEntryId).IsUnique();
+        modelBuilder.Entity<TokenEntryAssociation>().HasIndex(e => e.OpSessionId);
+        modelBuilder.Entity<TokenEntryAssociation>().HasIndex(e => e.ClientGrantId);
+        modelBuilder.Entity<TokenEntryAssociation>().HasIndex(e => e.RefreshTokenFamilyId);
+        var activeRefreshFamilyIndex = modelBuilder.Entity<RefreshTokenFamily>()
+            .HasIndex(e => new { e.ClientGrantId, e.OpSessionId, e.Resource })
+            .IsUnique()
+            .HasDatabaseName("UX_refresh_token_families_active_key");
+        if (Database.IsRelational())
+        {
+            activeRefreshFamilyIndex.HasFilter("\"state\" = 0");
+        }
         modelBuilder.Entity<LogoutDelivery>().HasIndex(e => e.DeduplicationKey).IsUnique();
 
         foreach (var relationship in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
