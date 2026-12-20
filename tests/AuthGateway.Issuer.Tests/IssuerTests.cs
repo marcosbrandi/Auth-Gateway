@@ -165,9 +165,10 @@ public sealed class IssuerTests
         {
             var migrations = db.GetService<IMigrationsAssembly>();
             var differ = db.GetService<IMigrationsModelDiffer>();
+            var designTimeModel = db.GetService<IDesignTimeModel>().Model;
             var operations = differ.GetDifferences(
                 migrations.ModelSnapshot?.Model.GetRelationalModel(),
-                db.Model.GetRelationalModel());
+                designTimeModel.GetRelationalModel());
             var details = string.Join(Environment.NewLine, operations.Select(operation =>
                 $"{operation.GetType().Name}: {JsonSerializer.Serialize(operation, operation.GetType())}"));
             Assert.Fail($"The current model differs from the latest snapshot:{Environment.NewLine}{details}");
