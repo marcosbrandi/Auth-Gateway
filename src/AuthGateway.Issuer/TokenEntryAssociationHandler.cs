@@ -49,55 +49,58 @@ public sealed class TokenEntryAssociationHandler : IOpenIddictServerHandler<Open
             throw new ArgumentNullException(nameof(httpContextAccessor));
     }
 
+    public const string OpSessionIdItemKey = "AuthGateway.TokenAssociation.OpSessionId";
+    public const string ClientGrantIdItemKey = "AuthGateway.TokenAssociation.ClientGrantId";
+
     public async ValueTask HandleAsync(OpenIddictServerEvents.GenerateTokenContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var principal = context.Principal;
         var tokenEntryId = principal.GetTokenId();
-        var sid = principal.FindFirstValue("sid");
         var subject = principal.FindFirstValue(Claims.Subject);
         var clientId = context.ClientId;
+        var httpContext = _httpContextAccessor.HttpContext;
 
         if (string.IsNullOrWhiteSpace(tokenEntryId) ||
-            string.IsNullOrWhiteSpace(sid) ||
             string.IsNullOrWhiteSpace(subject) ||
-            string.IsNullOrWhiteSpace(clientId))
+            string.IsNullOrWhiteSpace(clientId) ||
+            httpContext is null ||
+            !httpContext.Items.TryGetValue(OpSessionIdItemKey, out var sessionValue) ||
+            sessionValue is not Guid sessionId ||
+            !httpContext.Items.TryGetValue(ClientGrantIdItemKey, out var grantValue) ||
+            grantValue is not Guid grantId)
         {
-            var missing = new List<string>();
-            if (string.IsNullOrWhiteSpace(tokenEntryId)) missing.Add("token-entry-id");
-            if (string.IsNullOrWhiteSpace(sid)) missing.Add("sid");
-            if (string.IsNullOrWhiteSpace(subject)) missing.Add("subject");
-            if (string.IsNullOrWhiteSpace(clientId)) missing.Add("client-id");
-
             throw new InvalidOperationException(
-                $"Cannot associate OpenIddict token type '{context.TokenType}'; missing required context: {string.Join(", ", missing)}.");
+                $"Cannot associate OpenIddict token type '{context.TokenType}'; token ID, subject, client and request-scoped session/grant context are required.");
         }
 
-        var cancellationToken = _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var sessionHash = CentralSession.Hash(sid);
+        var cancellationToken = httpContext.RequestAborted;
         var session = await _db.OpSessions.SingleOrDefaultAsync(
-            item => item.SessionIdHash == sessionHash, cancellationToken);
-        var account = await _db.Accounts.SingleOrDefaultAsync(
-            item => item.Subject == subject, cancellationToken);
-        var client = await _db.OidcClients.SingleOrDefaultAsync(
-            item => item.ClientId == clientId, cancellationToken);
+            item => item.Id == sessionId, cancellationToken);
+        var grant = await _db.ClientGrants.SingleOrDefaultAsync(
+            item => item.Id == grantId, cancellationToken);
 
-        if (session is null || account is null || client is null || session.AccountId != account.Id)
+        if (session is null || grant is null ||
+            session.AccountId != grant.AccountId)
         {
             throw new InvalidOperationException(
-                "Cannot associate an OpenIddict token entry with a matching Auth-Gateway account and OP session.");
+                "Cannot associate an OpenIddict token entry with the request's OP session and client grant.");
         }
 
-        var grant = await _db.ClientGrants.SingleOrDefaultAsync(
-            item => item.AccountId == account.Id && item.OidcClientId == client.Id,
-            cancellationToken);
-        if (grant is null ||
+        var account = await _db.Accounts.SingleOrDefaultAsync(
+            item => item.Id == session.AccountId, cancellationToken);
+        var client = await _db.OidcClients.SingleOrDefaultAsync(
+            item => item.Id == grant.OidcClientId, cancellationToken);
+
+        if (account is null || client is null ||
+            !string.Equals(account.Subject, subject, StringComparison.Ordinal) ||
+            !string.Equals(client.ClientId, clientId, StringComparison.Ordinal) ||
             grant.State is not (GrantState.Active or GrantState.Narrowed) ||
             grant.ExpiresAt is { } grantExpiry && grantExpiry <= DateTimeOffset.UtcNow)
         {
             throw new InvalidOperationException(
-                "Cannot associate an OpenIddict token entry with an active client grant.");
+                "Cannot associate an OpenIddict token entry with a matching active account/client grant.");
         }
 
         Guid? familyId = null;
@@ -153,5 +156,4 @@ public sealed class TokenEntryAssociationHandler : IOpenIddictServerHandler<Open
         });
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-}
+    }}
