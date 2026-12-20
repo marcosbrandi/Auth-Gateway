@@ -2,6 +2,13 @@
 
 **Last updated:** 2026-12-20
 
+## OpenIddict 7.10.1 default token-payload/session-scope finding — 2026-12-20
+
+- Default OpenIddict access/identity token entries and non-reference refresh token entries do not persist token payloads; `GetPayloadAsync` returns null for those entries. Returned access/ID JWTs carry `sid`, but their payload is not stored in the token entry.
+- The current session-specific payload substring filter therefore cannot associate default access/identity/refresh entries with an OP session. Issue #61 tracks the design decision.
+- The two-session PostgreSQL replay probe observed session two's domain family remains Active while its access token is rejected by UserInfo after session one's refresh replay. Corrected test head `950a3e7871d9f8265c750808c0bb957193084f9b` is pending exact-head CI #522.
+- No runtime/token-format/schema change.
+
 ## OpenIddict 7.10.1 scoped-cache correction — 2026-12-20
 
 - Corrected PR #56 section 6.12: OpenIddict token cache is registered scoped, not process-wide. Same-scope enumerations/entities can be stale during a concurrent remote mutation; a new request scope gets a fresh cache and reads PostgreSQL.
