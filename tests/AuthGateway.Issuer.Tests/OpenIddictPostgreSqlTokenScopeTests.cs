@@ -481,6 +481,73 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
         }
     }
 
+    [TestMethod]
+    public async Task RefreshFamilies_AreIsolatedByResourceAndUniqueWhileActive()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var client = CreateClient(factory);
+            const string verifier = "verifier-resource-family-0123456789-abcdef";
+
+            await SignInAsync(client, AuthorizeUrl("openid offline_access", verifier, "resource-family"));
+            var tokens = await AuthorizeAndExchangeAsync(client, verifier, approveConsent: true);
+            var sid = ExtractJwtSid(tokens.IdToken);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(sid));
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+            var oidcClient = await db.OidcClients.SingleAsync(item => item.ClientId == ClientId);
+            var grant = await db.ClientGrants.SingleAsync(item => item.OidcClientId == oidcClient.Id);
+            var session = await db.OpSessions.SingleAsync(
+                item => item.SessionIdHash == CentralSession.Hash(sid!));
+
+            db.RefreshTokenFamilies.Add(new RefreshTokenFamily
+            {
+                ClientGrantId = grant.Id,
+                OpSessionId = session.Id,
+                Resource = "https://resource-b.example",
+                State = RefreshFamilyState.Active,
+                AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
+            });
+            await db.SaveChangesAsync();
+
+            Assert.AreEqual(2, await db.RefreshTokenFamilies.CountAsync(item =>
+                item.ClientGrantId == grant.Id &&
+                item.OpSessionId == session.Id &&
+                item.State == RefreshFamilyState.Active));
+
+            db.RefreshTokenFamilies.Add(new RefreshTokenFamily
+            {
+                ClientGrantId = grant.Id,
+                OpSessionId = session.Id,
+                Resource = "https://resource-b.example",
+                State = RefreshFamilyState.Active,
+                AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
+            });
+
+            try
+            {
+                await db.SaveChangesAsync();
+                Assert.Fail("The database must reject duplicate active families for the same grant/session/resource key.");
+            }
+            catch (DbUpdateException)
+            {
+                db.ChangeTracker.Clear();
+            }
+
+            Assert.AreEqual(2, await db.RefreshTokenFamilies.CountAsync(item =>
+                item.ClientGrantId == grant.Id &&
+                item.OpSessionId == session.Id &&
+                item.State == RefreshFamilyState.Active));
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
     private static async Task AppOnlyLogoutAsync(HttpClient client)
     {
         var logoutUrl = "/connect/logout?client_id=" + ClientId +
