@@ -56,6 +56,11 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             Assert.AreNotEqual(firstSid, secondSid,
                 "Independent browser sessions for the same account/client must receive different sid values.");
 
+            var firstAccessTokenId = ExtractJwtClaim(firstTokens.AccessToken, OpenIddictConstants.Claims.Private.TokenId);
+            var firstIdentityTokenId = ExtractJwtClaim(firstTokens.IdToken, OpenIddictConstants.Claims.Private.TokenId);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(firstAccessTokenId));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(firstIdentityTokenId));
+
             Guid firstSessionId;
             Guid secondSessionId;
             string clientApplicationId;
@@ -111,6 +116,17 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             using (var scope = factory.Services.CreateScope())
             {
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var firstAccessEntry = await tokens.FindByIdAsync(firstAccessTokenId!);
+                var firstIdentityEntry = await tokens.FindByIdAsync(firstIdentityTokenId!);
+                Assert.IsNotNull(firstAccessEntry,
+                    "The access JWT's private token-id claim must identify its persisted OpenIddict token entry.");
+                Assert.IsNotNull(firstIdentityEntry,
+                    "The ID JWT's private token-id claim must identify its persisted OpenIddict token entry.");
+                Assert.AreEqual(OpenIddictConstants.TokenTypeIdentifiers.AccessToken,
+                    await tokens.GetTypeAsync(firstAccessEntry!));
+                Assert.AreEqual(OpenIddictConstants.TokenTypeIdentifiers.IdentityToken,
+                    await tokens.GetTypeAsync(firstIdentityEntry!));
+
                 var inventory = await GetTokenInventoryAsync(tokens);
                 var accessEntries = inventory.Where(entry =>
                     entry.Type == OpenIddictConstants.TokenTypeIdentifiers.AccessToken &&
@@ -518,7 +534,10 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
         return entries;
     }
 
-    private static string? ExtractJwtSid(string token)
+    private static string? ExtractJwtSid(string token) =>
+        ExtractJwtClaim(token, "sid");
+
+    private static string? ExtractJwtClaim(string token, string claimType)
     {
         var segments = token.Split('.');
         if (segments.Length != 3)
@@ -527,8 +546,8 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
         }
 
         using var payload = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(segments[1]));
-        return payload.RootElement.TryGetProperty("sid", out var sid)
-            ? sid.GetString()
+        return payload.RootElement.TryGetProperty(claimType, out var claim)
+            ? claim.GetString()
             : null;
     }
 
