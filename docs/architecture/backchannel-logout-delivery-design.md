@@ -837,7 +837,7 @@ Consequences for current Issuer code:
 1. `RevokeOpenIddictTokensAsync(..., sessionId: <sid>)` queries by subject and application, then uses `GetPayloadAsync` + `payload.Contains(sid)`. For ordinary access/identity/refresh token entries, payload is null, so the session-specific filter skips them. The persisted token metadata does not currently provide an alternative durable OP-session association.
 2. The domain `RefreshTokenFamily` is associated with an `OpSession`, so domain refresh-family revocation remains session-scoped. That is not equivalent to having an OpenIddict token-entry-to-session association.
 3. The refresh-replay path passes no session ID to OpenIddict token revocation. It therefore revokes token entries by subject + client across all OP sessions for that account/client.
-4. A real two-browser PostgreSQL test in Draft PR #59 observed the second session's domain refresh family still Active while replay of the first session's consumed refresh token caused the second session's access token to be rejected by `/connect/userinfo`. Run #518 reached this assertion and observed HTTP Unauthorized; its sole failure was the test expecting HTTP OK. The corrected exact-head test asserts success before replay and Unauthorized after replay; run #522 is pending. This is behavior evidence, not an approved policy.
+4. A real two-browser PostgreSQL test in Draft PR #59 passed exact-head workflow #522 on `950a3e7871d9f8265c750808c0bb957193084f9b`. It confirms the second session's domain refresh family remains Active while replay of the first session's consumed refresh token causes the second session's refresh request to fail and its access token to be rejected by `/connect/userinfo` (HTTP Unauthorized). The test also confirms success at UserInfo before replay. This is behavior evidence, not an approved policy.
 
 This finding is tracked separately in [issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61). The fresh-database migration failure that required the test harness to use `EnsureCreated` is tracked in [issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60).
 
@@ -852,7 +852,7 @@ Required tests:
 - Decode returned access/ID JWTs and prove the exact `sid` claim; inspect token-entry type, application, status and nullable persisted payload for access, ID, refresh and authorization-code entries.
 - Prove the current session-specific payload filter cannot match default access/ID/refresh entries when payload is null.
 - Prove refresh replay's domain family scope and actual OpenIddict/UserInfo effects across the second session.
-- Add app-only logout coverage before selecting a mitigation, including refresh and access-token behavior.
+- Add app-only logout coverage before selecting a mitigation, including refresh and access-token behavior. The current replay test does not establish app-only logout behavior.
 - Repeat with any proposed association/reference-token/validation design only after explicit owner approval.
 
 Source references:
