@@ -482,6 +482,94 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     }
 
     [TestMethod]
+    public async Task AddTokenEntryAssociationsMigration_BackfillsExistingFamilyResource()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+
+            var now = DateTimeOffset.UtcNow;
+            var account = new Account { Subject = "migration-test:" + Guid.NewGuid().ToString("N") };
+            var client = new OidcClient
+            {
+                ClientId = "migration-client-" + Guid.NewGuid().ToString("N"),
+                DisplayName = "Migration test",
+                ClientType = OidcClientType.ConfidentialBff,
+                Status = OidcClientStatus.Active
+            };
+            var session = new OpSession
+            {
+                SessionIdHash = Guid.NewGuid().ToString("N"),
+                AccountId = account.Id,
+                IdleExpiresAt = now.AddHours(8),
+                AbsoluteExpiresAt = now.AddHours(12)
+            };
+            var grant = new ClientGrant
+            {
+                AccountId = account.Id,
+                OidcClientId = client.Id,
+                ScopeCeiling = "openid offline_access"
+            };
+            var family = new RefreshTokenFamily
+            {
+                ClientGrantId = grant.Id,
+                OpSessionId = session.Id,
+                Resource = client.ClientId,
+                State = RefreshFamilyState.Active,
+                AbsoluteExpiresAt = now.AddDays(7)
+            };
+
+            db.AddRange(account, client, session, grant, family);
+            await db.SaveChangesAsync();
+
+            // Recreate the schema state immediately before this migration.
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE token_entry_associations");
+            await db.Database.ExecuteSqlRawAsync("DROP INDEX \"UX_refresh_token_families_active_key\"");
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE INDEX \"IX_refresh_token_families_client_grant_id\" ON refresh_token_families (client_grant_id)");
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE refresh_token_families ALTER COLUMN resource DROP NOT NULL");
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE refresh_token_families SET resource = NULL WHERE id = {0}", family.Id);
+            await db.Database.ExecuteSqlRawAsync(
+                "DELETE FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" = {0}",
+                "20261220230000_AddTokenEntryAssociations");
+
+            db.ChangeTracker.Clear();
+            await db.Database.MigrateAsync();
+            db.ChangeTracker.Clear();
+
+            var migrated = await db.RefreshTokenFamilies.SingleAsync(item => item.Id == family.Id);
+            Assert.AreEqual(client.ClientId, migrated.Resource);
+            CollectionAssert.Contains(
+                (await db.Database.GetAppliedMigrationsAsync()).ToArray(),
+                "20261220230000_AddTokenEntryAssociations");
+
+            await db.Database.OpenConnectionAsync();
+            try
+            {
+                await using var command = db.Database.GetDbConnection().CreateCommand();
+                command.CommandText = "SELECT to_regclass('token_entry_associations') IS NOT NULL";
+                Assert.AreEqual(true, await command.ExecuteScalarAsync());
+
+                command.CommandText = "SELECT to_regclass('\"UX_refresh_token_families_active_key\"') IS NOT NULL";
+                Assert.AreEqual(true, await command.ExecuteScalarAsync());
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
     public async Task RefreshFamilies_AreIsolatedByResourceAndUniqueWhileActive()
     {
         var database = await CreateDatabaseAsync();
