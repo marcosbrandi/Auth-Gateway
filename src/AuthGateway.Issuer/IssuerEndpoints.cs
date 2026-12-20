@@ -971,7 +971,7 @@ public static class IssuerEndpoints
             identity.AddClaim(claim);
         }
         Add(Claims.Subject, account.Subject, Destinations.AccessToken, Destinations.IdentityToken);
-        Add("sid", sessionId, Destinations.AccessToken, Destinations.IdentityToken);
+        Add("sid", sessionId, Destinations.IdentityToken);
         Add(Claims.AuthenticationTime, session.AuthenticatedAt.ToUnixTimeSeconds().ToString(),
             Destinations.IdentityToken);
         if (scopes.Contains(Scopes.Profile))
