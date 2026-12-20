@@ -103,6 +103,10 @@ public partial class AddTokenEntryAssociations : Migration
             table: "token_entry_associations",
             column: "refresh_token_family_id");
 
+        migrationBuilder.DropIndex(
+            name: "IX_refresh_token_families_client_grant_id",
+            table: "refresh_token_families");
+
         migrationBuilder.CreateIndex(
             name: "UX_refresh_token_families_active_key",
             table: "refresh_token_families",
@@ -118,6 +122,11 @@ public partial class AddTokenEntryAssociations : Migration
         migrationBuilder.DropIndex(
             name: "UX_refresh_token_families_active_key",
             table: "refresh_token_families");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_refresh_token_families_client_grant_id",
+            table: "refresh_token_families",
+            column: "client_grant_id");
 
         migrationBuilder.AlterColumn<string>(
             name: "resource",
