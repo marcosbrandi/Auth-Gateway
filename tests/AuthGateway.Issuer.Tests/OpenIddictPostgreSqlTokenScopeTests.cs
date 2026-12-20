@@ -98,32 +98,41 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                 secondFamilyId = secondFamily.Id;
             }
 
-            // The persisted payload for JWT token types is the compact JWT and
-            // exposes sid as a structured claim. Refresh tokens are opaque.
+            // OpenIddict stores token-entry metadata by default, but does not
+            // persist JWT access/identity token or opaque refresh-token payloads
+            // unless reference access/refresh tokens are explicitly enabled.
+            Assert.AreEqual(firstSid, ExtractJwtSid(firstTokens.AccessToken));
+            Assert.AreEqual(firstSid, ExtractJwtSid(firstTokens.IdToken));
+            Assert.AreEqual(secondSid, ExtractJwtSid(secondTokens.AccessToken));
+            Assert.AreEqual(secondSid, ExtractJwtSid(secondTokens.IdToken));
+            Assert.IsFalse(firstTokens.RefreshToken.Contains(firstSid!, StringComparison.Ordinal));
+            Assert.IsFalse(secondTokens.RefreshToken.Contains(secondSid!, StringComparison.Ordinal));
+
             using (var scope = factory.Services.CreateScope())
             {
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var inventory = await GetTokenInventoryAsync(tokens);
+                var accessEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.AccessToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
+                var identityEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.IdentityToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
+                var refreshEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
 
-                var firstAccess = await FindTokenByPayloadAsync(tokens, firstTokens.AccessToken);
-                var firstIdentity = await FindTokenByPayloadAsync(tokens, firstTokens.IdToken);
-                var firstRefresh = await FindTokenByPayloadAsync(tokens, firstTokens.RefreshToken);
-                var secondRefresh = await FindTokenByPayloadAsync(tokens, secondTokens.RefreshToken);
-
-                Assert.AreEqual(OpenIddictConstants.TokenTypeHints.AccessToken, firstAccess.Type);
-                Assert.AreEqual(OpenIddictConstants.TokenTypeHints.RefreshToken, firstRefresh.Type);
-                Assert.AreEqual(OpenIddictConstants.TokenTypeHints.RefreshToken, secondRefresh.Type);
-                Assert.AreEqual(firstSid, ExtractJwtSid(firstAccess.Payload!));
-                Assert.AreEqual(firstSid, ExtractJwtSid(firstIdentity.Payload!));
-                Assert.IsFalse(firstRefresh.Payload!.Contains(firstSid!, StringComparison.Ordinal),
-                    "The opaque refresh-token payload does not expose the raw sid for substring matching.");
-                Assert.IsFalse(secondRefresh.Payload!.Contains(secondSid!, StringComparison.Ordinal),
-                    "The second opaque refresh-token payload does not expose the raw sid for substring matching.");
-
-                Assert.AreEqual(clientApplicationId, firstAccess.ApplicationId);
-                Assert.AreEqual(clientApplicationId, firstRefresh.ApplicationId);
-                Assert.AreEqual(clientApplicationId, secondRefresh.ApplicationId);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, firstRefresh.Status);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, secondRefresh.Status);
+                Assert.AreEqual(2, accessEntries.Count);
+                Assert.AreEqual(2, identityEntries.Count);
+                Assert.AreEqual(2, refreshEntries.Count);
+                Assert.IsTrue(accessEntries.All(entry => entry.Payload is null),
+                    "Default JWT access-token entries contain metadata but no persisted payload.");
+                Assert.IsTrue(identityEntries.All(entry => entry.Payload is null),
+                    "Identity-token entries do not persist their JWT payload.");
+                Assert.IsTrue(refreshEntries.All(entry => entry.Payload is null),
+                    "Default opaque refresh-token entries contain metadata but no persisted payload.");
+                Assert.IsTrue(refreshEntries.All(entry =>
+                    entry.Status == OpenIddictConstants.Statuses.Valid));
             }
 
             // Rotate the first session's refresh token, then replay its consumed
@@ -158,9 +167,27 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             using (var scope = factory.Services.CreateScope())
             {
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
-                var secondRefresh = await FindTokenByPayloadAsync(tokens, secondTokens.RefreshToken);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, secondRefresh.Status,
-                    "The current subject+client OpenIddict replay revocation also revokes the other session's token.");
+                var inventory = await GetTokenInventoryAsync(tokens);
+                var refreshEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
+                Assert.IsTrue(refreshEntries.Count >= 2);
+                Assert.IsTrue(refreshEntries.All(entry =>
+                    entry.Status == OpenIddictConstants.Statuses.Revoked),
+                    "The current subject+client replay revocation revokes refresh-token entries across both sessions.");
+            }
+
+            // OpenIddict's default JWT validation does not enforce token-entry
+            // status for each request. The second access JWT remains usable until
+            // its short cryptographic lifetime expires, despite the entry being
+            // marked revoked by the subject+client replay operation.
+            using (var userInfoRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo"))
+            {
+                userInfoRequest.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secondTokens.AccessToken);
+                using var userInfo = await secondClient.SendAsync(userInfoRequest);
+                Assert.AreEqual(HttpStatusCode.OK, userInfo.StatusCode,
+                    await userInfo.Content.ReadAsStringAsync());
             }
 
             using (var rejected = await RefreshAsync(secondClient, secondTokens.RefreshToken))
@@ -307,23 +334,20 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                 ["refresh_token"] = refreshToken
             }));
 
-    private static async Task<TokenSnapshot> FindTokenByPayloadAsync(
-        IOpenIddictTokenManager tokens, string payload)
+    private static async Task<IReadOnlyList<TokenSnapshot>> GetTokenInventoryAsync(
+        IOpenIddictTokenManager tokens)
     {
+        var entries = new List<TokenSnapshot>();
         await foreach (var token in tokens.FindBySubjectAsync(Subject))
         {
-            var currentPayload = await tokens.GetPayloadAsync(token);
-            if (string.Equals(currentPayload, payload, StringComparison.Ordinal))
-            {
-                return new TokenSnapshot(
-                    await tokens.GetTypeAsync(token) ?? string.Empty,
-                    await tokens.GetStatusAsync(token) ?? string.Empty,
-                    await tokens.GetApplicationIdAsync(token),
-                    currentPayload!);
-            }
+            entries.Add(new TokenSnapshot(
+                await tokens.GetTypeAsync(token) ?? string.Empty,
+                await tokens.GetStatusAsync(token) ?? string.Empty,
+                await tokens.GetApplicationIdAsync(token),
+                await tokens.GetPayloadAsync(token)));
         }
 
-        throw new AssertFailedException("No OpenIddict token entry matched the issued token payload.");
+        return entries;
     }
 
     private static string? ExtractJwtSid(string token)
@@ -442,5 +466,5 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     }
 
     private sealed record TokenSet(string Code, string AccessToken, string IdToken, string RefreshToken);
-    private sealed record TokenSnapshot(string Type, string Status, string? ApplicationId, string Payload);
+    private sealed record TokenSnapshot(string Type, string Status, string? ApplicationId, string? Payload);
 }
