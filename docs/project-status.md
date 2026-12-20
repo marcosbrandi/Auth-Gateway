@@ -1,6 +1,14 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-20
+
+## Issuer/OpenIddict PostgreSQL atomicity feasibility probe — 2026-12-20
+
+- Test-only Draft PR #59 on `test/issuer-openiddict-postgres-atomicity`; current head `95c71c18d9002a0d85a7cc6069f09a0e50009b65`.
+- The PostgreSQL integration probes cover domain + OpenIddict EF commit/rollback under one explicit transaction, stale concurrent `TryRevokeAsync`, subject enumeration freshness, and token-status freshness after cross-replica revocation.
+- Prior run #495 failed one incorrect subject-enumeration expectation. Run #497 failed one incorrect cached-token-status expectation; actual behavior was fresh/revoked. In run #497, 54/55 Issuer tests and 24/24 BFF PostgreSQL tests passed.
+- The current test assertions now require fresh subject enumeration and revoked status. Exact-head CI for `95c71c18d9002a0d85a7cc6069f09a0e50009b65` is not yet reported.
+- No product/runtime, schema, migration, cache configuration or operational behavior changed. No production acceptance or merge is implied.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
