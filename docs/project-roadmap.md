@@ -55,7 +55,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 - [x] Central sessions, SSO, refresh rotation and replay handling.
 - [x] Local and global logout/revocation semantics.
 - [x] Security audit and rate limiting for critical flows.
-- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback and stale concurrent revocation; characterize cross-replica subject enumeration and cached token-instance freshness (Draft PR #59; exact head `8f17617bb7ffaa23465b40d0f01d45dc53c8bbfe`, CI #497 in progress; not integrated).
+- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback and stale concurrent revocation; characterize cross-replica subject enumeration and token-status freshness (Draft PR #59; exact head `95c71c18d9002a0d85a7cc6069f09a0e50009b65`; prior CI #497 failed on an incorrect stale-cache expectation; next exact-head CI pending; not integrated).
 - [ ] Close remaining operational recovery, retention and observability requirements.
 - [ ] Independent protocol/security review and production runbook validation.
 
@@ -128,7 +128,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 | Order | Activity | Priority | Status |
 |---:|---|---|---|
-| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency and cache-feasibility probes (PR #59) | Critical | Draft PR; exact-head CI #497 is running; prior run #495 failed on an incorrect cache-enumeration expectation; not integrated |
+| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency and cache-feasibility probes (PR #59) | Critical | Draft PR; run #497 failed on an incorrect stale-cache expectation; corrected head `95c71c18d9002a0d85a7cc6069f09a0e50009b65` awaiting exact-head CI; not integrated |
 | 2 | Reconcile live PRs and exact-head CI, especially security/recovery work | Critical | In progress |
 | 3 | Complete BCL operational recovery and remaining BFF/security review items | High | Partially implemented; PR #56 is Draft |
 | 4 | Consolidate remaining issuer/provider operational gaps into acceptance criteria | High | Planned |
@@ -138,11 +138,11 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 ## Open PRs and boundaries observed at baseline
 
 - PR #56 — BCL operational recovery: open Draft; not integrated.
-- PR #59 — PostgreSQL/OpenIddict 7.10.1 atomicity probes: open Draft; current head `8f17617bb7ffaa23465b40d0f01d45dc53c8bbfe`; exact-head CI run [#50674778181](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50674778181) is in progress. Prior run [#50674260568](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50674260568) failed only in the cache test because it expected stale subject enumeration, while PostgreSQL returned the newly inserted token. The test has been corrected to assert fresh subject enumeration and now probes cached token-instance status after cross-replica revocation. No result is claimed for the current head.
+- PR #59 — PostgreSQL/OpenIddict 7.10.1 atomicity probes: open Draft; current head `95c71c18d9002a0d85a7cc6069f09a0e50009b65`; the latest attempt [#50674778181](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50674778181) failed one test because it expected a cached token lookup to remain `valid` after another replica revoked it; the actual status was `revoked`. The other 54 Issuer tests and all 24 BFF PostgreSQL tests passed. The current test now requires the default-cache lookup to observe `revoked`; exact-head CI for `95c71c18d9002a0d85a7cc6069f09a0e50009b65` has not yet been reported. Earlier run [#50674260568](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50674260568) had one incorrect subject-enumeration expectation (actual count 2, expected 1). No current-head result is claimed.
 - Other open Auth-Gateway PRs exist in the security/BFF/provider workstreams. Revalidate their live head/base/checks before assigning roadmap completion.
 - No package publication, production deployment or consumer cutover is implied by merged implementation work.
 
 ## Change history
 
 - **2026-12-19:** Initial roadmap and governance baseline created. Percentages are provisional and require task-level evidence reconciliation.
-- **2026-12-20:** Added the issuer/OpenIddict PostgreSQL atomicity feasibility activity to the critical queue. The first exact-head run (#495) passed 53/54 Issuer tests and 24/24 BFF PostgreSQL tests; its sole failure was an incorrect expectation that subject enumeration would remain stale after a remote insert. The probe now asserts that enumeration is fresh and separately tests whether a previously cached token instance can retain stale status after another replica revokes it. Updated test head `8f17617bb7ffaa23465b40d0f01d45dc53c8bbfe` is under exact-head CI #497. No implementation or percentage increase is counted before validation and merge.
+- **2026-12-20:** Added the issuer/OpenIddict PostgreSQL atomicity feasibility activity to the critical queue. Run #495 (prior head) passed 53/54 Issuer tests and 24/24 BFF PostgreSQL tests; its sole failure was an incorrect expectation that subject enumeration would remain stale after a remote insert. Run #497 passed 54/55 Issuer tests and 24/24 BFF PostgreSQL tests; its sole failure was an incorrect expectation that a cached token lookup would remain valid after remote revocation, while the observed status was revoked. The test now asserts the observed freshness behavior. Current head `95c71c18d9002a0d85a7cc6069f09a0e50009b65` awaits exact-head CI. No implementation or percentage increase is counted before validation and merge.
