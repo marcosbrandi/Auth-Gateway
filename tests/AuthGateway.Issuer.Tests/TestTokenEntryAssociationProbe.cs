@@ -92,7 +92,13 @@ public sealed class TestTokenGenerationTransactionStartupFilter : IStartupFilter
                 {
                     await nextRequest(context);
 
-                    if (context.Response.StatusCode >= StatusCodes.Status400BadRequest)
+                    // Roll back only the explicitly injected association failure.
+                    // A normal protocol error (for example refresh-token replay) can
+                    // still perform security writes that must be committed.
+                    var injectedAssociationFailure =
+                        context.Request.Headers["X-Test-Fail-Token-Association"].ToString() == "true";
+
+                    if (injectedAssociationFailure)
                     {
                         await transaction.RollbackAsync(context.RequestAborted);
                     }
