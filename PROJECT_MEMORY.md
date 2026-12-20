@@ -836,3 +836,6 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Exact-head CI #50678119056 on `7c2c675c4af4b13f0ca2916a3aaa4d6f302ed038` failed during test-project compilation, before migration tests ran. It reported unsupported `Assert.ThrowsExceptionAsync` usage and a remaining `GetMigrationsAsync` call (the EF API is synchronous).
 - Corrected the test to assert the expected PostgreSQL unique-violation SQLSTATE with explicit try/catch and changed all migration-list calls to `GetMigrations()`. Correction commit: `7415c42d3345b10e9c772ddf7e95335117307b79`.
 - A new exact-head CI run is required. Do not treat the failed run as migration behavior evidence; no PostgreSQL migration test had executed.
+
+
+- Follow-up exact-head CI #50678308551 on `c6577a87864250eec41f506e5e3d2fd9d13d0382` found one remaining `await` applied to synchronous `DatabaseFacade.GetMigrations()` in the upgrade test. Corrected in commit `e337906eecc34204f31099212304e94032370061`; migration tests still had not executed. A new exact-head CI run is required.
