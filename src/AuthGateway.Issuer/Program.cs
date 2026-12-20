@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
@@ -64,6 +65,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ProviderSecretProtector>();
 builder.Services.AddScoped<ProviderRegistry>();
 builder.Services.AddScoped<OidcProviderAdapter>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<TokenEntryAssociationHandler>();
 // Upstream provider calls: no redirects, short timeout, and a connect
 // callback that re-validates resolved addresses against SSRF (item 7).
 builder.Services.AddHttpClient(OidcProviderAdapter.HttpClientName, client =>
@@ -91,6 +94,10 @@ builder.Services.AddOpenIddict()
     .AddServer(options =>
     {
         options.SetIssuer(issuerUri);
+        options.AddEventHandler<OpenIddictServerEvents.GenerateTokenContext>(handler =>
+            handler.UseScopedHandler<TokenEntryAssociationHandler>()
+                .SetOrder(OpenIddictServerHandlers.Protection.CreateTokenEntry.Descriptor.Order + 500)
+                .SetType(OpenIddictServerHandlerType.Custom));
         options.SetAuthorizationEndpointUris("connect/authorize");
         options.SetTokenEndpointUris("connect/token");
         options.SetUserInfoEndpointUris("connect/userinfo");
@@ -224,6 +231,42 @@ app.Use(async (context, next) =>
         context.Response.Headers.CacheControl = "no-store";
     }
     await next();
+});
+
+// Token entries and their domain associations must commit or roll back together.
+// Protocol errors are normal responses and still commit intentional security writes;
+// only an exception (including association failure) rolls the request transaction back.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    var tokenPipelineRequest =
+        path.Equals("/connect/authorize", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/connect/token", StringComparison.OrdinalIgnoreCase);
+
+    if (!tokenPipelineRequest)
+    {
+        await next();
+        return;
+    }
+
+    var db = context.RequestServices.GetRequiredService<AuthGatewayDbContext>();
+    if (!db.Database.IsRelational())
+    {
+        await next();
+        return;
+    }
+
+    await using var transaction = await db.Database.BeginTransactionAsync(context.RequestAborted);
+    try
+    {
+        await next();
+        await transaction.CommitAsync(context.RequestAborted);
+    }
+    catch
+    {
+        await transaction.RollbackAsync(CancellationToken.None);
+        throw;
+    }
 });
 
 // Refresh replay detection must run before OpenIddict validation rejects
