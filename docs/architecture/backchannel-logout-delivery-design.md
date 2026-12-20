@@ -665,7 +665,7 @@ This section turns the source and race analysis in 6.8–6.10 into a conceptual 
 
 **A. Authoritative domain transaction.** The owner-approved logical decision 11E requires the central revocation state, its immutable RevocationEvent, append-only authoritative audit evidence, and the complete required LogoutDelivery intent set for the exact affected client/session pairs to commit atomically in the domain relational transaction. If this transaction rolls back, none of those effects is authoritative and no later OpenIddict revocation or network notification may be reported as having completed. The affected set must be derived from the immutable authentication provenance and the command's defined serialization boundary; incomplete provenance must not be expanded by guessing.
 
-**B. OpenIddict protocol-artifact convergence.** OpenIddict owns its authorization/token artifacts under logical decision 11C. The current source invokes OpenIddict token-manager revocation after the domain SaveChanges boundary; a shared transaction has not been demonstrated. Therefore domain revocation is authoritative once committed, even if one or more OpenIddict operations subsequently fail. The system needs a durable, idempotent way to discover and repair unfinished protocol-artifact revocation without resurrecting domain state or falsely reporting full convergence. A repair operation must be scoped to the original revocation event and its recorded affected grants/families/tokens, and its progress must be distinguishable from the domain commit.
+**B. OpenIddict protocol-artifact convergence.** OpenIddict owns its protocol token artifacts under logical decision 11C, but this is a logical ownership boundary, not a separate database boundary in the current host. Source review of the pinned OpenIddict.EntityFrameworkCore 7.10.1 implementation confirms that UseDbContext<AuthGatewayDbContext>() supplies the same scoped AuthGatewayDbContext used by issuer endpoints. OpenIddict token-store updates call SaveChangesAsync on that context. Current handlers nevertheless save the domain transaction before enumerating and revoking token entries, without an explicit transaction spanning both stages; partial token revocation can therefore follow an already committed domain revocation. A single explicit relational transaction spanning the domain write set and all required OpenIddict token-status updates is technically plausible and should be evaluated before introducing a separate reconciler. If exact token enumeration, cache consistency, concurrency handling or transaction cost prevents that guarantee, a durable event-scoped reconciliation mechanism remains the fallback. In either design, never resurrect domain state or report protocol-artifact convergence until the exact required token set is verified.
 
 **C. Downstream BCL delivery.** LogoutDelivery is a protocol-specific durable intent, not proof that an RP received or processed a Logout Token. Delivery is asynchronous and at-least-once. The exact signed Logout Token and stable jti must be encrypted and durably persisted before the first HTTP request, then reused unchanged for retries. The receiver's durable replay protection and idempotent session invalidation absorb duplicate delivery. An HTTP acknowledgement is a separate outcome from central revocation and OpenIddict artifact convergence.
 
@@ -692,18 +692,18 @@ A generic SecurityOutboxEvent may be useful for dispatching internal work, but i
 The following is a candidate separation of responsibilities, not a physical design or implementation authorization:
 
 1. **Revocation command boundary:** validate the command, establish its idempotency identity, compute the exact affected set from immutable provenance, and commit central state + RevocationEvent + authoritative audit + all required LogoutDelivery intents atomically. A failed commit has no externally reported success.
-2. **OpenIddict reconciliation work:** record durable work or an equivalent discoverable reconciliation condition in the same authoritative domain commit. A dedicated reconciler processes the original event's protocol-artifact targets, retries idempotently, and records enough evidence to distinguish pending, partial and converged outcomes. It never reopens central state. This is separate from the BCL sender because protocol-store repair and RP HTTP delivery have different owners, failure modes and success criteria.
+2. **OpenIddict protocol-artifact consistency:** first validate whether one explicit transaction can include the domain write set and all required OpenIddict token status changes through the shared scoped DbContext. If it can, commit them atomically and treat any unsuccessful token update as a transaction failure. Only if this cannot be made reliable should a durable reconciliation signal and separate event-scoped reconciler be introduced. That reconciler never reopens central state and remains separate from the BCL sender because protocol-store repair and RP HTTP delivery have different owners, failure modes and success criteria.
 3. **BCL materialization and delivery worker:** claim an eligible delivery with lease/fencing; revalidate exact endpoint approval/configuration and anti-SSRF constraints; materialize and persist the immutable encrypted token before first send; persist dispatch evidence before initiating HTTP; send outside database transactions; then persist acknowledgement or a classified ambiguous/terminal/retry outcome. The worker never owns or delays central revocation.
 4. **Audit and telemetry paths:** authoritative security/admin audit is committed with the domain operation where required and remains append-only. Operational telemetry/export is downstream and may fail independently after commit; its outage must not undo revocation. Delivery payload, audit evidence and telemetry have separate access, retention and deletion lifecycles.
 5. **Reconciliation/operations view:** report at least four separate facts: domain revocation committed; OpenIddict artifact convergence pending/complete/failed; BCL intent pending/acknowledged/suppressed/ambiguous/terminal; and audit/telemetry health. Never present an aggregate “logout complete” status that hides one of these boundaries.
 
-Potential implementation mechanisms include a transactional outbox/reconciliation marker for OpenIddict work, a separate protocol-specific BCL delivery worker, PostgreSQL-backed leases/fencing, append-only attempt evidence and periodic integrity reconciliation. These are candidates only. In particular, this section does not choose whether the existing RevocationEvent, SecurityOutboxEvent or a new logical work item is the authoritative repair signal; it does not define state enums, tables, columns, indexes, isolation levels, locks, worker count, retry constants, timeouts, payload cleanup, or key custody.
+Potential implementation mechanisms include one explicit domain-plus-OpenIddict transaction (to be validated first), a transactional outbox/reconciliation marker only if atomic token revocation is not viable, a separate protocol-specific BCL delivery worker, PostgreSQL-backed leases/fencing, append-only attempt evidence and periodic integrity reconciliation. These are candidates only. In particular, this section does not choose whether the existing RevocationEvent, SecurityOutboxEvent or a new logical work item is the authoritative repair signal; it does not define state enums, tables, columns, indexes, isolation levels, locks, worker count, retry constants, timeouts, payload cleanup, or key custody.
 
 ### Required invariants and acceptance tests
 
 - Domain commit is the sole authoritative revocation boundary; a rollback leaves no partial domain event/intent set and causes no subsequent OpenIddict/HTTP side effect.
 - The committed event and intent set represent the same exact affected set and are idempotent under duplicate command submission and process restart.
-- Every committed revocation that requires OpenIddict artifact revocation has durable, discoverable reconciliation work until all required targets are verified converged; partial progress survives restart and retry.
+- Every committed revocation that requires OpenIddict artifact revocation either includes the exact token-status changes in the same committed transaction or has durable, discoverable reconciliation work until all required targets are verified converged; partial progress survives restart and retry.
 - OpenIddict repair is idempotent, scoped to the original event, and cannot reactivate domain grants, families, sessions or tokens.
 - Every BCL first send has a previously committed immutable encrypted token and durable dispatch evidence; retries preserve byte-for-byte token and jti identity.
 - No HTTP request occurs inside the authoritative domain transaction or an OpenIddict repair transaction.
@@ -715,3 +715,93 @@ Potential implementation mechanisms include a transactional outbox/reconciliatio
 Minimum fault-injection coverage must include: rollback before domain commit; crash immediately after commit; OpenIddict failure before any target, between targets and after all target operations but before progress persistence; restart during repair; missing/incomplete intent-set detection; crash before token persistence; crash after token persistence but before dispatch; crash after dispatch-start but before HTTP; RP processing with lost response; acknowledgement received but not persisted; endpoint withdrawal before claim, after claim and after dispatch; and independent audit-export/telemetry outage. Tests must assert the distinct persisted outcomes, not merely eventual HTTP status.
 
 This section is architecture analysis only. It does not approve a physical schema, ORM mapping, migration, isolation/locking primitive, idempotency-token format, OpenIddict repair implementation, sender/worker implementation, retry/clock policy, retention cleanup, key provider, deployment or production operation. Owner decisions in 6.5 and the logical decisions 11C–11F remain controlling.
+
+
+## 6.12 Issuer/OpenIddict token inventory and atomicity feasibility — 2026-12-20
+
+This section records a source-level review of the exact PR #56 branch, the locked OpenIddict 7.10.1 package and its corresponding EF Core implementation. It qualifies section 6.11: the issuer and OpenIddict have separate logical ownership, but they do not currently use separate database contexts or separate databases.
+
+### 6.12.1 Runtime wiring: one scoped DbContext
+
+The issuer registers AuthGatewayDbContext with AddDbContext and configures PostgreSQL (or the Development-only in-memory provider). options.UseOpenIddict() is applied to that context. OpenIddict Core is configured with UseEntityFrameworkCore().UseDbContext<AuthGatewayDbContext>(). The project lock resolves OpenIddict.EntityFrameworkCore 7.10.1.
+
+The pinned OpenIddict 7.10.1 source establishes the relevant mechanics:
+
+- OpenIddictEntityFrameworkCoreBuilder.UseDbContext<TContext>() replaces the scoped IOpenIddictEntityFrameworkCoreContext with OpenIddictEntityFrameworkCoreContext<TContext>.
+- That context adapter receives TContext and GetDbContextAsync() returns the injected context instance.
+- OpenIddictEntityFrameworkCoreTokenStore.UpdateAsync() updates the token entity and calls context.SaveChangesAsync().
+- AuthGatewayDbContext is scoped; within the same request scope, the domain endpoint and OpenIddict EF store therefore use the same scoped context instance.
+
+Consequently, a relational transaction opened through db.Database.BeginTransactionAsync() can potentially encompass domain writes and OpenIddict manager store updates, because the manager's internal SaveChangesAsync() calls participate in the already-open transaction on that same context. This is a feasibility finding, not proof that the current handlers already do so. They do not open such a spanning transaction.
+
+The current code first calls db.SaveChangesAsync() for domain revocation/event/audit/delivery rows. It then calls the token manager, whose store saves token status changes in later SaveChangesAsync() calls. With no outer transaction, those later saves are independent commits. A process failure or token update failure can therefore leave the domain revocation committed while some OpenIddict token entries remain usable at the OP.
+
+### 6.12.2 Authorization storage is disabled; token storage is not
+
+Program.cs explicitly calls options.DisableAuthorizationStorage() and its comment states that domain ClientGrant is the authorization record while OpenIddict token entries continue to back protocol-token revocation. There is no corresponding DisableTokenStorage() call in the reviewed configuration.
+
+Implications:
+
+- Do not design recovery around an OpenIddict authorization row or FindByAuthorizationIdAsync; authorization storage is deliberately disabled.
+- The relevant OpenIddict artifacts are token entries. The default EF token model carries fields such as subject, application, token type, status, creation/expiry/redemption dates, reference ID and payload.
+- Domain ClientGrant and RefreshTokenFamily do not store OpenIddict token-entry IDs. RefreshTokenRecord stores a keyed hash of the raw refresh token, not an OpenIddict token ID.
+- OpSession stores only SessionIdHash; the raw OIDC sid is not recoverable from that hash. TokenPrincipal adds sid to access-token and ID-token destinations. The exact availability and representation of sid in each persisted token type, especially refresh-token entries, must be demonstrated by integration tests rather than assumed.
+
+### 6.12.3 What the current manager APIs actually enumerate
+
+In OpenIddict 7.10.1, the EF Core store implementation of FindBySubjectAsync(subject) filters on token.Subject only. It does not add a status or token-type filter. The manager's FindBySubjectAsync therefore yields token entries for that subject across statuses and types, subject to its entity-cache behavior.
+
+The manager exposes token metadata accessors including GetIdAsync, GetApplicationIdAsync, GetTypeAsync, GetStatusAsync, GetCreationDateAsync, GetExpirationDateAsync and GetPayloadAsync. A recovery inventory should use these exact fields to build and verify a target set; it must not equate “returned by FindBySubject” with “currently active and in scope.”
+
+GetPayloadAsync returns the stored payload string. The current issuer's session filter uses payload.Contains(sessionId, StringComparison.Ordinal). This is not an exact claim comparison. A future implementation must parse the actual OpenIddict payload representation and compare the sid claim value exactly, or use a separately persisted, integrity-protected token-to-session association. It must not infer session membership from substring matching. Missing payload or missing sid must be classified explicitly per token type; silently skipping such entries cannot establish complete revocation.
+
+### 6.12.4 Existing revocation paths and source-level gaps
+
+| Path | Domain write currently committed first | OpenIddict enumeration/revocation | Gap requiring resolution |
+|---|---|---|---|
+| RP-initiated app-only logout | Current grant's active refresh families for the current OP session; RevocationEvent, audit and one delivery row | Find subject; filter application ID; filter session by payload.Contains(raw sid); call TryRevokeAsync | No spanning transaction; substring sid match; all statuses/types are attempted; TryRevokeAsync result is ignored. |
+| Sign-out-everywhere | Terminate all account sessions; revoke active families for account grants; RevocationEvent, audit and delivery rows | Find all tokens by subject, with no application or session filter | No spanning transaction; all token statuses/types are attempted; result ignored. Delivery rows still use the initiating session as already recorded in 6.8–6.10. |
+| Administrator client block | Block client; revoke all non-revoked grants and active families; RevocationEvent and audit | Find tokens by OpenIddict application ID | No spanning transaction; TryRevokeAsync result is ignored. |
+| Refresh-token replay | Revoke the one matched domain RefreshTokenFamily and audit | Find all token entries for subject + application; sessionId is null, so no OP-session filter | The protocol-token scope is broader than the domain family scope: other OP sessions for the same account/client can have their token entries revoked. Confirm whether this is intentional policy or an over-revocation defect before treating it as canonical. |
+
+The source currently ignores the Boolean returned by IOpenIddictTokenManager.TryRevokeAsync. In OpenIddict 7.10.1 this method returns false on a concurrency failure and also catches non-fatal update exceptions and returns false; it does not guarantee that every attempted update succeeded merely because no exception escaped to the caller. The current helper and client-block loop do not inspect that result. Therefore they can continue to a success response after a token entry failed to transition to revoked. This is a concrete convergence/evidence gap.
+
+FindBySubjectAsync also uses OpenIddict's entity cache unless DisableEntityCaching() is configured. The 7.10.1 token cache stores a subject-to-token-list result in an in-process MemoryCache; updates invalidate the corresponding subject query cache in that process. A different issuer replica cannot invalidate another replica's local memory cache. A cached enumeration on one replica can therefore omit token entries created on another replica after the cache was populated. A security-critical complete token inventory must not rely on that cache without a demonstrated cross-replica invalidation guarantee. Candidate mitigations are to disable entity caching for the relevant OpenIddict core configuration or use a transactionally consistent direct store query that bypasses the subject-list cache; neither is selected here.
+
+### 6.12.5 Preferred transaction candidate and fallback
+
+**Candidate A — one explicit domain + OpenIddict transaction (evaluate first).**
+
+1. Establish the exact affected domain set and exact OpenIddict token-entry set from authoritative provenance and protocol metadata.
+2. Begin one explicit relational transaction on the scoped AuthGatewayDbContext.
+3. Apply domain session/grant/family revocation, append the immutable RevocationEvent and audit event, and create the complete required LogoutDelivery intents.
+4. Revoke every in-scope OpenIddict token entry using the same scoped context. Check every TryRevokeAsync result. A false result is not success: roll back the whole transaction or re-read/retry the whole command under an approved idempotency/concurrency policy. Do not continue after a partial token update.
+5. Commit only when both the domain write set and the exact required OpenIddict token set are verified in the transaction. No HTTP request or RP delivery occurs inside this transaction; BCL remains a separate asynchronous worker after commit.
+
+This candidate avoids a second durable repair queue for OpenIddict if, and only if, complete token enumeration, cache bypass, transaction participation, concurrency behavior, acceptable transaction duration and all token-type/session matching can be proven. Per-token TryRevokeAsync performs its own SaveChangesAsync, but those saves can participate in the ambient explicit transaction on the shared context. Its Boolean result must be checked because OpenIddict deliberately converts several update failures into false.
+
+**Candidate B — durable OpenIddict reconciliation (fallback).**
+
+If Candidate A cannot guarantee a complete and acceptably bounded token set in one transaction, the domain transaction must atomically commit a durable reconciliation signal containing enough immutable scope/provenance to rediscover the exact required token targets. A separate reconciler then processes the original event idempotently, records per-target outcomes and remains pending/partial until verified complete. It must not use a stale subject cache, infer current session membership from mutable account links, or broaden a family/session revocation to an account/client-wide revocation. This fallback is not implemented or selected.
+
+### 6.12.6 Required verification tests before selecting either candidate
+
+Use real PostgreSQL and the pinned OpenIddict 7.10.1 package:
+
+- Assert through the actual DI scope that the injected issuer AuthGatewayDbContext and OpenIddict EF adapter resolve to the same context instance.
+- Begin an explicit transaction, mutate a domain record, invoke TryRevokeAsync, roll back, and prove both domain and OpenIddict token status changes rolled back. Repeat with commit and prove both persisted.
+- Inject a failure/false result on the first, middle and final token update. Prove the caller cannot report success or commit a partial set.
+- Exercise concurrency-token conflict and process termination before commit, after token updates and immediately after commit.
+- Create token entries on replica A, warm subject enumeration cache on replica B, then add more tokens on A; prove the selected enumeration mechanism on B cannot omit the new entries.
+- Inventory each token type issued by the configured authorization-code/refresh flow. For each type, assert persisted subject, application, status, payload availability, expiry, and exact sid extraction behavior. Include missing/null payload and expired/redeemed/revoked entries.
+- Verify app-only logout affects only the intended application + OP session, sign-out-everywhere covers every intended session/client, and client block covers only the blocked application.
+- Verify refresh-token replay's intended scope explicitly: the current code revokes the matched domain family but enumerates all tokens for that account/client without session filter. Test at least two OP sessions to expose cross-session effects.
+- Verify the documented five-minute offline JWT residual validity remains distinct from OpenIddict token-entry status; revoking a stored JWT entry does not by itself make an offline-validating resource server reject the JWT immediately.
+
+No tests were run as part of this source review. These are acceptance requirements for a separately authorized implementation/validation slice.
+
+### 6.12.7 Decision status
+
+The first engineering experiment should validate Candidate A on PostgreSQL with the real scoped context, token cache behavior and failure injection. Only if that experiment cannot establish atomic, complete and bounded token revocation should Candidate B's durable reconciler be selected. The refresh-replay scope discrepancy also needs an explicit policy resolution.
+
+This is source-derived architecture analysis only. It does not authorize product code, schema/ORM changes, migrations, cache configuration changes, transaction/locking/isolation choices, a reconciler, sender/worker, retry/retention values, key-provider selection, deployment or production operation. Logical decisions 11C–11F and owner decisions in 6.5 remain controlling.
