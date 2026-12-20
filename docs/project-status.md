@@ -1,6 +1,13 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-20
+
+## OpenIddict 7.10.1 scoped-cache correction — 2026-12-20
+
+- Corrected PR #56 section 6.12: OpenIddict token cache is registered scoped, not process-wide. Same-scope enumerations/entities can be stale during a concurrent remote mutation; a new request scope gets a fresh cache and reads PostgreSQL.
+- Source reference: OpenIddict 7.10.1 `OpenIddictCoreExtensions.cs` registers `IOpenIddictTokenCache<T>` with `TryAddScoped`; `OpenIddictTokenCache.cs` caches subject results and token entities within that scope.
+- Test-only Draft PR #59 current head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` now tests this same-scope/new-scope distinction; exact-head CI #503 is queued. No result is claimed.
+- No runtime cache setting, product behavior, schema or migration changed.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
