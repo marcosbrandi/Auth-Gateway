@@ -171,3 +171,10 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 
 - **2026-12-20 — Token-entry/session association pipeline probe implemented (test-only):** PR #59 branch head `723fdfd19f6a403e4689c5c990faf83e2ac5c7d7` adds a scoped `GenerateTokenContext` observer at `CreateTokenEntry.Descriptor.Order + 500`, capturing token ID, `sid`, client ID, token type and expiry for authorization-code, access, ID and opaque refresh tokens. A test-only PostgreSQL association table and request middleware wrap `/connect/authorize` and `/connect/token` in one outer EF transaction. A failure-injection test verifies rollback of token-entry creation and authorization-code redemption, then retries the same code. Exact-head workflow #553 is running; no test result is claimed yet. No production model/schema/migration/runtime behavior changed. Phase 1 remains 90%, overall 70%; no progress credit until test evidence and integration gates are met.
+
+
+- **2026-12-20 — CI compile correction for token association probe:**
+
+  - First probe head `723fdfd19f6a403e4689c5c990faf83e2ac5c7d7` failed during compilation only because the test observer lacked `using Microsoft.AspNetCore.Http` for `IHttpContextAccessor`; no tests executed.
+  - Added the missing namespace import in commit `b505d276eadb6cac56941c8aa9c0654d8cc08b64`.
+  - Exact-head workflow #555 is queued on the corrected commit. No runtime or transaction behavior result is claimed yet.
