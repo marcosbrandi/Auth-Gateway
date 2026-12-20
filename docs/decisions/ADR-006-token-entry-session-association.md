@@ -35,6 +35,10 @@ The association is a lookup/index owned by Auth-Gateway; OpenIddict remains owne
 
 Existing family rows with null resource are backfilled from their owning grant's registered client ID before the column becomes required. The migration must fail rather than silently invent a value when the grant/client relationship cannot be resolved.
 
+## Rollout compatibility
+
+OpenIddict token payloads are not reliably persisted for the current JWT access/ID and opaque refresh-token profile. Therefore pre-existing refresh-token entries cannot be safely backfilled to an internal OP session and exact family using payload inspection. After this association implementation is deployed, those legacy refresh tokens fail closed at refresh and their clients must reauthenticate. Existing domain refresh-family rows are migrated by backfilling the current registered client ID as their resource context. The five-minute self-contained access-token residual window remains unchanged.
+
 ## Cleanup and diagnostics
 
 Association retention must be coordinated with OpenIddict token-entry pruning. Cleanup is idempotent and must not remove an association while its token entry can still be selected for revocation or audit. Missing associations during security operations fail closed and emit safe diagnostics. Audit records use internal IDs and reason codes only; no raw tokens or raw `sid`.
