@@ -561,7 +561,7 @@ public static class IssuerEndpoints
                 }
             }
             var familyError = await RotateFamilyAsync(
-                db, grant, session, tokenEntryId, resourceContext, request.RefreshToken, cancellationToken);
+                db, tokens, grant, session, tokenEntryId, resourceContext, request.RefreshToken, cancellationToken);
             if (familyError is not null)
             {
                 return TokenError(Errors.InvalidGrant, familyError);
@@ -877,7 +877,8 @@ public static class IssuerEndpoints
     /// error description when refresh must be rejected.
     /// </summary>
     private static async Task<string?> RotateFamilyAsync(
-        AuthGatewayDbContext db, ClientGrant grant, OpSession? session,
+        AuthGatewayDbContext db, IOpenIddictTokenManager tokens,
+        ClientGrant grant, OpSession? session,
         string? tokenEntryId, string? resource, string? presentedToken,
         CancellationToken cancellationToken)
     {
@@ -913,8 +914,13 @@ public static class IssuerEndpoints
         var now = DateTimeOffset.UtcNow;
         if (family.State != RefreshFamilyState.Active)
         {
-            return "The refresh token family was revoked.";
+            await RevokeAssociatedTokensAsync(
+                tokens,
+                db.TokenEntryAssociations.Where(item => item.RefreshTokenFamilyId == family.Id),
+                cancellationToken);
+            return "The refresh token family was revoked or expired.";
         }
+
         if (now >= family.AbsoluteExpiresAt)
         {
             family.State = RefreshFamilyState.Expired;
@@ -922,41 +928,81 @@ public static class IssuerEndpoints
                 accountId: grant.AccountId, targetType: "refresh-family",
                 targetId: family.Id.ToString());
             await db.SaveChangesAsync(cancellationToken);
+            await RevokeAssociatedTokensAsync(
+                tokens,
+                db.TokenEntryAssociations.Where(item => item.RefreshTokenFamilyId == family.Id),
+                cancellationToken);
             return "The refresh token family has expired.";
         }
+
         var keyedHash = CentralSession.Hash(presentedToken);
         var existing = await db.RefreshTokenRecords
-            .SingleOrDefaultAsync(r => r.KeyedHash == keyedHash, cancellationToken);
+            .SingleOrDefaultAsync(record => record.KeyedHash == keyedHash, cancellationToken);
         if (existing is not null)
         {
-            // Already consumed: replay. OpenIddict normally rejects this
-            // before the handler; if it reaches here, kill the family.
+            // Already consumed: replay. Revoke only this family and its
+            // associated refresh-token entries, never every token for the subject/client.
             family.State = RefreshFamilyState.Revoked;
             family.RevokedAt = now;
             SecurityAudit.Record(db, "refresh-replay", "family-revoked",
                 accountId: grant.AccountId, targetType: "refresh-family",
                 targetId: family.Id.ToString());
             await db.SaveChangesAsync(cancellationToken);
+            await RevokeAssociatedTokensAsync(
+                tokens,
+                db.TokenEntryAssociations.Where(item => item.RefreshTokenFamilyId == family.Id),
+                cancellationToken);
             return "The refresh token was already used.";
         }
-        db.RefreshTokenRecords.Add(new RefreshTokenRecord
+
+        var previousRotationVersion = family.RotationVersion;
+        var previousLastRotatedAt = family.LastRotatedAt;
+        var consumedRecord = new RefreshTokenRecord
         {
             RefreshTokenFamilyId = family.Id,
             KeyedHash = keyedHash,
             ExpiresAt = family.AbsoluteExpiresAt,
             ConsumedAt = now
-        });
+        };
+        db.RefreshTokenRecords.Add(consumedRecord);
         family.RotationVersion++;
         family.LastRotatedAt = now;
-        await db.SaveChangesAsync(cancellationToken);
-        return null;
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            // Two requests can pass the replay pre-check concurrently. The
+            // unique keyed-hash constraint elects one winner. EF rolls back
+            // this SaveChanges to its transaction savepoint; if the winner's
+            // record now exists, treat the loser as replay and revoke the family.
+            db.Entry(consumedRecord).State = EntityState.Detached;
+            var concurrentUse = await db.RefreshTokenRecords.AsNoTracking()
+                .AnyAsync(record => record.KeyedHash == keyedHash, cancellationToken);
+            if (!concurrentUse)
+            {
+                throw;
+            }
+
+            family.RotationVersion = previousRotationVersion;
+            family.LastRotatedAt = previousLastRotatedAt;
+            family.State = RefreshFamilyState.Revoked;
+            family.RevokedAt = DateTimeOffset.UtcNow;
+            SecurityAudit.Record(db, "refresh-replay", "concurrent-reuse-family-revoked",
+                accountId: grant.AccountId, targetType: "refresh-family",
+                targetId: family.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+            await RevokeAssociatedTokensAsync(
+                tokens,
+                db.TokenEntryAssociations.Where(item => item.RefreshTokenFamilyId == family.Id),
+                cancellationToken);
+            return "The refresh token was already used by a concurrent request.";
+        }
     }
 
-    /// <summary>
-    /// Replay of a consumed refresh token (rejected by OpenIddict before the
-    /// handler): revoke the domain family and every token of that client for
-    /// the account, so the successor issued from the consumed token dies too.
-    /// </summary>
     private static async Task<bool> RevokeFamilyOnReplayAsync(
         AuthGatewayDbContext db, IOpenIddictTokenManager tokens,
         string presentedToken, CancellationToken cancellationToken)
