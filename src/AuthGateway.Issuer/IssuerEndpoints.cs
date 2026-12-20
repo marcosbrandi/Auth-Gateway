@@ -286,6 +286,9 @@ public static class IssuerEndpoints
             return AuthorizeError(request, Errors.AccessDenied, "The grant for this client was revoked.");
         }
 
+        context.Items[TokenEntryAssociationHandler.OpSessionIdItemKey] = session.Id;
+        context.Items[TokenEntryAssociationHandler.ClientGrantIdItemKey] = grant.Id;
+
         var displayName = context.User.FindFirstValue(Claims.Name) ?? account.Subject;
         var principal = TokenPrincipal(account, session, sessionId, displayName, scopes, client.ClientId);
         return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
@@ -435,7 +438,6 @@ public static class IssuerEndpoints
         var principal = result.Principal;
         var subject = principal.FindFirstValue(Claims.Subject);
         var scopes = principal.GetScopes().ToArray();
-        var sessionId = principal.FindFirstValue("sid");
         var tokenEntryId = principal.GetTokenId();
         var resourceContext = TokenResourceContext.FromPrincipal(principal);
 
@@ -466,6 +468,58 @@ public static class IssuerEndpoints
         {
             return TokenError(Errors.InvalidGrant, "The grant for this client was revoked.");
         }
+
+        // The presented authorization-code/refresh-token entry is the
+        // authoritative link to its internal OP session and client grant.
+        // This avoids relying on sid being present in a filtered access-token principal.
+        var expectedTokenType = request.IsRefreshTokenGrantType()
+            ? TokenTypeIdentifiers.RefreshToken
+            : TokenTypeIdentifiers.Private.AuthorizationCode;
+        var tokenAssociation = string.IsNullOrWhiteSpace(tokenEntryId)
+            ? null
+            : await db.TokenEntryAssociations.SingleOrDefaultAsync(
+                item => item.OpenIddictTokenEntryId == tokenEntryId &&
+                        item.TokenType == expectedTokenType,
+                cancellationToken);
+        if (tokenAssociation is null || tokenAssociation.ClientGrantId != grant.Id)
+        {
+            return TokenError(Errors.InvalidGrant,
+                "The presented token has no valid OP-session/client-grant association.");
+        }
+
+        var session = await db.OpSessions.AsNoTracking().SingleOrDefaultAsync(
+            item => item.Id == tokenAssociation.OpSessionId,
+            cancellationToken);
+        if (session is null || session.AccountId != account.Id)
+        {
+            return TokenError(Errors.InvalidGrant,
+                "The presented token is not associated with a valid OP session.");
+        }
+
+        context.Items[TokenEntryAssociationHandler.OpSessionIdItemKey] = session.Id;
+        context.Items[TokenEntryAssociationHandler.ClientGrantIdItemKey] = grant.Id;
+
+        if (request.IsRefreshTokenGrantType())
+        {
+            if (tokenAssociation.RefreshTokenFamilyId is not { } familyId)
+            {
+                return TokenError(Errors.InvalidGrant,
+                    "The refresh token has no resource-specific family association.");
+            }
+
+            var familyResource = await db.RefreshTokenFamilies.AsNoTracking()
+                .Where(item => item.Id == familyId)
+                .Select(item => item.Resource)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (familyResource is null ||
+                resourceContext is not null && resourceContext != familyResource)
+            {
+                return TokenError(Errors.InvalidGrant,
+                    "The refresh token resource context does not match its family.");
+            }
+
+            resourceContext ??= familyResource;
+        }
         // Rechecks at issuance/refresh (items 4 and 6): revoking consent,
         // removing client access or narrowing the grant scope ceiling stops
         // future issuance, including offline refresh already in the wild.
@@ -485,9 +539,7 @@ public static class IssuerEndpoints
             return TokenError(Errors.InvalidGrant, "Consent for offline access was revoked.");
         }
 
-        var session = await FindSessionAsync(db, sessionId, cancellationToken);
-        if (session is not null &&
-            !await SessionProviderAcceptedAsync(db, session, client.Id, cancellationToken))
+        if (!await SessionProviderAcceptedAsync(db, session, client.Id, cancellationToken))
         {
             // Provider/identity disabled or allowlist removed since sign-in
             // stops issuance and refresh too, not only authorize.
@@ -496,12 +548,17 @@ public static class IssuerEndpoints
         }
         if (request.IsRefreshTokenGrantType())
         {
-            if (!scopes.Contains(Scopes.OfflineAccess) &&
-                !await CentralSession.IsLiveAsync(db, sessionId, cancellationToken))
+            if (!scopes.Contains(Scopes.OfflineAccess))
             {
-                // Defense in depth: a non-offline refresh dies with the
-                // central session (item 4).
-                return TokenError(Errors.InvalidGrant, "The central session has ended.");
+                var now = DateTimeOffset.UtcNow;
+                if (session.State != OpSessionState.Active ||
+                    now >= session.IdleExpiresAt ||
+                    now >= session.AbsoluteExpiresAt)
+                {
+                    // Defense in depth: a non-offline refresh dies with the
+                    // central session (item 4).
+                    return TokenError(Errors.InvalidGrant, "The central session has ended.");
+                }
             }
             var familyError = await RotateFamilyAsync(
                 db, grant, session, tokenEntryId, resourceContext, request.RefreshToken, cancellationToken);
