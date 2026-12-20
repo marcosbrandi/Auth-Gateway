@@ -1,0 +1,67 @@
+# ADR-006: Token-entry, OP-session and refresh-family association
+
+**Status:** Accepted by owner on 2026-12-20; implementation in progress on `feature/session-token-entry-associations`.
+**Decision scope:** Production persistence and issuance/revocation behavior for OpenIddict token entries. This ADR does not authorize merge, deployment or production migration execution.
+
+## Context
+
+The read-only review recorded in [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61) found that refresh families were selected without a resource discriminator, replay revoked every token for an account/client, and app-only logout selected token entries by searching an OpenIddict payload for the raw `sid`. The test-only PostgreSQL probe in PR #59 demonstrated that an outer request transaction can cover OpenIddict token-entry writes and an association write for the exercised authorization-code/token paths.
+
+## Accepted decisions
+
+1. **Grant cardinality remains one logical ClientGrant per Account + OidcClient.** Refresh families are separate by OP session and resource context.
+2. **Refresh family key:** `(ClientGrantId, OpSessionId, CanonicalResourceContext)`. The canonical resource context is derived only from the validated token principal's resource/audience set. Values are normalized deterministically and must not be taken from an untrusted raw request parameter. In the current implementation, `SetResources(client.ClientId)` establishes exactly one resource: the registered client ID. No-resource refresh issuance fails closed. If multi-resource issuance is introduced later, its sorted canonical resource set becomes the family discriminator.
+3. **Active-family uniqueness:** PostgreSQL enforces at most one active family for the complete key. Historical revoked/expired families may coexist.
+4. **Token association:** each OpenIddict token entry generated for an authenticated OP session is associated with exactly one internal `OpSession` and `ClientGrant`, keyed by the opaque OpenIddict token-entry ID. A refresh-token entry additionally references exactly one `RefreshTokenFamily`; other token types do not receive a fabricated family association. Raw tokens and raw `sid` are never persisted in this association.
+5. **Fail closed:** missing/mismatched session, client, grant, resource context or required refresh family, and association persistence failures abort token issuance. An existing token-entry ID may not be silently reassigned to another session/grant/family.
+6. **Access-token claim profile:** `sid` is removed from the Access Token destination and retained in the ID Token destination. The server-side token-generation principal still carries `sid` long enough to resolve and persist the internal session association. The ID Token session/logout contract remains unchanged.
+7. **JWT residual validity:** self-contained JWT access tokens retain the accepted five-minute lifetime and may remain usable until expiry after central revocation. No introspection or online validation is introduced by this ADR.
+8. **Refresh rotation:** lookup, consumption and successor association use the exact family key. Rotation remains atomic and has no grace window.
+9. **Replay:** replay revokes only the exact family identified by the consumed token's keyed hash and the OpenIddict token entries associated with that family. It must not revoke all tokens for the Account + ClientGrant. Access JWTs not represented as family refresh entries remain subject to the accepted five-minute residual window.
+10. **App-only logout:** preserve FLOW-09. It ends only the selected consumer application's session for the current OP session: revoke the matching ClientGrant's families and all associated token entries for that ClientGrant + OP session. It does **not** terminate the central OP session and does not affect another OP session for the same account/client.
+11. **Sign-out everywhere:** remains the separate explicit operation. It terminates all OP sessions for the account and revokes all associated token entries and refresh families across those sessions.
+12. **Production transaction:** one PostgreSQL transaction encloses OpenIddict token-entry creation, domain association persistence, refresh-family state changes and authorization-code/refresh consumption. Normal OAuth/OIDC protocol errors that intentionally persist security state (notably replay revocation) commit that state. Unexpected exceptions and association failures roll back. HTTP 4xx alone is not a rollback criterion.
+
+## Persistence design
+
+Introduce a domain association entity with:
+- unique `OpenIddictTokenEntryId` (opaque ID from OpenIddict after `CreateTokenEntry`);
+- required `OpSessionId`;
+- required `ClientGrantId`;
+- nullable `RefreshTokenFamilyId`, required only for refresh-token entries;
+- token type and expiry metadata needed for precise querying and bounded cleanup.
+
+The association is a lookup/index owned by Auth-Gateway; OpenIddict remains owner of protocol token artifacts. It stores no raw token, raw payload or raw `sid`. The FK to the OpenIddict table is intentionally not duplicated as a domain relationship; the opaque entry ID is protected by a unique constraint and verified against OpenIddict before revocation.
+
+Existing family rows with null resource are backfilled from their owning grant's registered client ID before the column becomes required. The migration must fail rather than silently invent a value when the grant/client relationship cannot be resolved.
+
+## Cleanup and diagnostics
+
+Association retention must be coordinated with OpenIddict token-entry pruning. Cleanup is idempotent and must not remove an association while its token entry can still be selected for revocation or audit. Missing associations during security operations fail closed and emit safe diagnostics. Audit records use internal IDs and reason codes only; no raw tokens or raw `sid`.
+
+## Acceptance tests
+
+- Same Account + Client, two OP sessions: replay in A cannot revoke B.
+- Same session, two resource contexts: replay/rotation in A cannot affect B.
+- App-only logout revokes only selected ClientGrant + OP session; central OP session and other sessions remain active.
+- Sign-out everywhere revokes all sessions/families/token associations for the account.
+- Refresh rotation selects the exact resource family and rejects missing/ambiguous context.
+- Duplicate active-family creation and concurrent rotation are deterministic under PostgreSQL constraints.
+- Token association is unique, idempotent where safe, and fails closed on mismatches.
+- Injected association failure rolls back token entries and authorization-code redemption.
+- Replay protocol error commits the targeted security revocation.
+- Pruning/cleanup is idempotent and does not create a revocation gap.
+- Access JWT omits `sid`; ID Token retains it; access-token lifetime remains five minutes.
+
+## Implementation sequence
+
+A. Resource normalization, null-resource backfill, non-null constraint and active-family uniqueness.
+B. Token-entry association entity, EF mapping and migration.
+C. OpenIddict generation observer ordered after `CreateTokenEntry`, plus production request transaction boundary.
+D. Exact-family rotation/replay and association-based app/global logout revocation.
+E. Cleanup, audit/diagnostics, PostgreSQL concurrency and lifecycle acceptance tests.
+F. Update the roadmap only after exact-head CI validates the implementation PR; integration and production migration remain separate gates.
+
+## Explicit exclusions
+
+No introspection/reference-token conversion, no access-token lifetime change, no new client/audience API, no global logout UX change, no merge, no deployment and no execution of a production migration are included.
