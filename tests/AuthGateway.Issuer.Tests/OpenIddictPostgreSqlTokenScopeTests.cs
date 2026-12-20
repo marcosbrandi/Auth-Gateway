@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using AuthGateway.Domain;
 using AuthGateway.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
