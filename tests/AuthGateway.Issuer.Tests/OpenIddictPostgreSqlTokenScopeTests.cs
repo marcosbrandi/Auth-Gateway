@@ -515,10 +515,13 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             var secondSessionHash = CentralSession.Hash(ExtractJwtSid(secondTokens.IdToken)!);
             var firstSession = await db.OpSessions.SingleAsync(item => item.SessionIdHash == firstSessionHash);
             var secondSession = await db.OpSessions.SingleAsync(item => item.SessionIdHash == secondSessionHash);
+            var oidcClientId = await db.OidcClients
+                .Where(client => client.ClientId == ClientId)
+                .Select(client => client.Id)
+                .SingleAsync();
             var grant = await db.ClientGrants.SingleAsync(item =>
                 item.AccountId == firstSession.AccountId &&
-                item.OidcClientId == db.OidcClients.Where(client => client.ClientId == ClientId)
-                    .Select(client => client.Id).Single());
+                item.OidcClientId == oidcClientId);
             var firstFamily = await db.RefreshTokenFamilies.SingleAsync(item =>
                 item.ClientGrantId == grant.Id && item.OpSessionId == firstSession.Id);
             var secondFamily = await db.RefreshTokenFamilies.SingleAsync(item =>
