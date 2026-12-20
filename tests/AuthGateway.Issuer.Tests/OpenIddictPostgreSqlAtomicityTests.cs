@@ -182,6 +182,9 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 await CreateTokenAsync(tokens, subject);
             }
 
+            Assert.AreEqual(1, await CountBySubjectAsync(cachedReplica, subject),
+                "A separately running replica may retain its local subject enumeration cache after another replica inserts a token.");
+
             Assert.AreEqual(2, await CountBySubjectAsync(uncachedReplica, subject),
                 "A replica with entity caching disabled must query PostgreSQL for the current subject token set.");
         }
