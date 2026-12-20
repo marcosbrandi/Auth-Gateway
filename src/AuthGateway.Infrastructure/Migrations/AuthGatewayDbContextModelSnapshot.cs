@@ -16,7 +16,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213164932_AddCredentialingPortal";
+    public override string LastMigrationId => "20261220230000_AddTokenSessionAssociations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1061,6 +1061,29 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("AuthGateway.Domain.TokenSessionAssociation", b =>
+            {
+                b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid").HasColumnName("id");
+                b.Property<Guid>("ClientGrantId").HasColumnType("uuid").HasColumnName("client_grant_id");
+                b.Property<Guid>("OidcClientId").HasColumnType("uuid").HasColumnName("oidc_client_id");
+                b.Property<Guid>("OpSessionId").HasColumnType("uuid").HasColumnName("op_session_id");
+                b.Property<Guid?>("RefreshTokenFamilyId").HasColumnType("uuid").HasColumnName("refresh_token_family_id");
+                b.Property<string>("Resource").IsRequired().HasMaxLength(512).HasColumnType("character varying(512)").HasColumnName("resource");
+                b.Property<string>("TokenEntryId").IsRequired().HasMaxLength(512).HasColumnType("character varying(512)").HasColumnName("token_entry_id");
+                b.Property<string>("TokenType").IsRequired().HasMaxLength(512).HasColumnType("character varying(512)").HasColumnName("token_type");
+                b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone").HasColumnName("expires_at");
+                b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                b.HasKey("Id");
+                b.HasIndex("ClientGrantId");
+                b.HasIndex("OidcClientId");
+                b.HasIndex("OpSessionId", "OidcClientId").HasDatabaseName("ix_token_session_associations_session_client");
+                b.HasIndex("RefreshTokenFamilyId").HasDatabaseName("ix_token_session_associations_family");
+                b.HasIndex("TokenEntryId").IsUnique().HasDatabaseName("ix_token_session_associations_token_entry");
+                b.ToTable("token_session_associations");
+            });
+
         modelBuilder.Entity("AuthGateway.Domain.RefreshTokenFamily", b =>
             {
                 b.Property<Guid>("Id")
@@ -1089,6 +1112,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("op_session_id");
 
                 b.Property<string>("Resource")
+                    .IsRequired()
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
                     .HasColumnName("resource");
@@ -1120,6 +1144,11 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ClientGrantId");
 
                 b.HasIndex("OpSessionId");
+
+                b.HasIndex("ClientGrantId", "OpSessionId", "Resource")
+                    .IsUnique()
+                    .HasDatabaseName("ix_refresh_families_active_resource")
+                    .HasFilter("\"state\" = 0");
 
                 b.ToTable("refresh_token_families", t =>
                     {
@@ -1910,6 +1939,14 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OpSessionId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("AuthGateway.Domain.TokenSessionAssociation", b =>
+            {
+                b.HasOne("AuthGateway.Domain.ClientGrant", null).WithMany().HasForeignKey("ClientGrantId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                b.HasOne("AuthGateway.Domain.OidcClient", null).WithMany().HasForeignKey("OidcClientId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                b.HasOne("AuthGateway.Domain.OpSession", null).WithMany().HasForeignKey("OpSessionId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                b.HasOne("AuthGateway.Domain.RefreshTokenFamily", null).WithMany().HasForeignKey("RefreshTokenFamilyId").OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("AuthGateway.Domain.RefreshTokenRecord", b =>

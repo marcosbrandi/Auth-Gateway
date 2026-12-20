@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
@@ -83,6 +84,9 @@ builder.Services.AddAntiforgery(options =>
         : CookieSecurePolicy.Always;
 });
 
+builder.Services.AddScoped<TokenSessionAssociationHandler>();
+builder.Services.AddTransient<IStartupFilter, TokenGenerationTransactionStartupFilter>();
+
 builder.Services.AddOpenIddict()
     .AddCore(options =>
     {
@@ -145,6 +149,14 @@ builder.Services.AddOpenIddict()
             aspNetCore.DisableTransportSecurityRequirement();
         }
     });
+
+builder.Services.PostConfigure<OpenIddictServerOptions>(options =>
+    options.Handlers.Add(
+        OpenIddictServerHandlerDescriptor.CreateBuilder<OpenIddictServerEvents.GenerateTokenContext>()
+            .UseScopedHandler<TokenSessionAssociationHandler>()
+            .SetOrder(OpenIddictServerHandlers.Protection.CreateTokenEntry.Descriptor.Order + 500)
+            .SetType(OpenIddictServerHandlerType.Custom)
+            .Build()));
 
 builder.Services.AddRateLimiter(options =>
 {
