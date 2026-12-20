@@ -909,3 +909,11 @@ similarity, shared tooling, or historical lineage.
 - The 90-day OpenIddict token-creation-age cleanup and bounded 500-row orphan-association cleanup are implemented. The separate approved 180-day refresh-history and 365-day security-audit purges remain unimplemented and out of this PR's automated cleanup scope.
 - Documentation synchronization is recorded in this commit. Earlier entries below that cite heads `1828346b527db952cea5158e29ac2e7ac7e545dd`, `7558b55bee747ebac452c846d2da2c6be3811e34`, or say exact-head CI/rebase is pending are historical snapshots superseded by this entry.
 - PR #63 remains Draft/open/unmerged. No merge, production migration, deployment or package publication was performed or authorized.
+
+## Fresh PostgreSQL migration-chain defect — PR #62 — 2026-12-20
+
+- Issue #60 identified a quoted PostgreSQL identifier mismatch: `InitialCreate` creates `IX_external_identities_issuer_namespace_exact_subject`, while `AddProviderInstanceFields.Up` attempted to drop the lowercase `ix_...` name. PostgreSQL treats these quoted identifiers as case-sensitive.
+- Branch `fix/postgres-external-identity-index-migration`; Draft PR #62 targets `master`. The migration now drops the exact uppercase identifier and the `Down` path recreates that same original identifier.
+- Added `PostgreSqlMigrationTests` with isolated real PostgreSQL databases: (1) fresh database applies the full migration chain and asserts applied history/final index; (2) upgrade from `InitialCreate` preserves an existing identity row, applies the replacement provider-scoped unique index, allows same issuer+subject across different provider instances and rejects duplicate provider+issuer+subject.
+- Test code head before this memory synchronization: `50afa661999c07c7baa51c49ae91556e7c76e121`. Exact-head CI is pending/not yet reported; no local test execution is claimed.
+- No model change, new migration, schema redesign, production migration execution, runtime behavior, data operation or deployment. Do not merge PR #62 without explicit owner authorization.
