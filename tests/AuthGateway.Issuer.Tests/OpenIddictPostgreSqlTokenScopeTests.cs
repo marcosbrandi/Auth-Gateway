@@ -89,8 +89,11 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
 
                 firstSessionId = firstSession.Id;
                 secondSessionId = secondSession.Id;
-                clientApplicationId = client.OpenIddictApplicationId
-                    ?? throw new AssertFailedException("The development OIDC client has no OpenIddict application id.");
+                var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+                var application = await applications.FindByClientIdAsync(ClientId)
+                    ?? throw new AssertFailedException("The development OpenIddict application was not found.");
+                clientApplicationId = await applications.GetIdAsync(application)
+                    ?? throw new AssertFailedException("The development OpenIddict application has no id.");
                 firstFamilyId = firstFamily.Id;
                 secondFamilyId = secondFamily.Id;
             }
