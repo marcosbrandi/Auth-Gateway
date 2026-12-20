@@ -49,7 +49,7 @@ public partial class AddTokenEntryAssociations : Migration
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
-                openiddict_token_entry_id = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                open_iddict_token_entry_id = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
                 op_session_id = table.Column<Guid>(type: "uuid", nullable: false),
                 client_grant_id = table.Column<Guid>(type: "uuid", nullable: false),
                 refresh_token_family_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -93,9 +93,9 @@ public partial class AddTokenEntryAssociations : Migration
             column: "op_session_id");
 
         migrationBuilder.CreateIndex(
-            name: "IX_token_entry_associations_openiddict_token_entry_id",
+            name: "IX_token_entry_associations_open_iddict_token_entry_id",
             table: "token_entry_associations",
-            column: "openiddict_token_entry_id",
+            column: "open_iddict_token_entry_id",
             unique: true);
 
         migrationBuilder.CreateIndex(
