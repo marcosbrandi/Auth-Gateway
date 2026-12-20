@@ -830,3 +830,9 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Added `PostgreSqlMigrationTests` with isolated real PostgreSQL databases: (1) fresh database applies the full migration chain and asserts applied history/final index; (2) upgrade from `InitialCreate` preserves an existing identity row, applies the replacement provider-scoped unique index, allows same issuer+subject across different provider instances and rejects duplicate provider+issuer+subject.
 - Test code head before this memory synchronization: `50afa661999c07c7baa51c49ae91556e7c76e121`. Exact-head CI is pending/not yet reported; no local test execution is claimed.
 - No model change, new migration, schema redesign, production migration execution, runtime behavior, data operation or deployment. Do not merge PR #62 without explicit owner authorization.
+
+### CI compile correction — 2026-12-20
+
+- Exact-head CI #50678119056 on `7c2c675c4af4b13f0ca2916a3aaa4d6f302ed038` failed during test-project compilation, before migration tests ran. It reported unsupported `Assert.ThrowsExceptionAsync` usage and a remaining `GetMigrationsAsync` call (the EF API is synchronous).
+- Corrected the test to assert the expected PostgreSQL unique-violation SQLSTATE with explicit try/catch and changed all migration-list calls to `GetMigrations()`. Correction commit: `7415c42d3345b10e9c772ddf7e95335117307b79`.
+- A new exact-head CI run is required. Do not treat the failed run as migration behavior evidence; no PostgreSQL migration test had executed.
