@@ -302,7 +302,6 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("requested_scopes");
 
                 b.Property<string>("Resource")
-                    .IsRequired()
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
                     .HasColumnName("resource");
@@ -1118,8 +1117,6 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("xmin");
 
                 b.HasKey("Id");
-
-                b.HasIndex("ClientGrantId");
 
                 b.HasIndex("ClientGrantId", "OpSessionId", "Resource")
                     .IsUnique()
