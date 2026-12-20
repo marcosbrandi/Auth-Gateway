@@ -651,3 +651,9 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Added real PostgreSQL integration tests for fresh full-chain migration and upgrade from `InitialCreate` with a persisted external identity row, final migration history, expected index name and provider-scoped uniqueness behavior.
 - Test code head `50afa661999c07c7baa51c49ae91556e7c76e121`; exact-head CI not yet reported. No test result claimed.
 - No production migration execution, deployment or data operation. PR #62 remains Draft/open/unmerged pending exact-head CI and review.
+
+### PR #62 CI correction — 2026-12-20
+
+- First exact-head run #50678119056 failed at compile time in `PostgreSqlMigrationTests.cs`: MSTest's current Assert API did not expose `ThrowsExceptionAsync`, and EF Core's `DatabaseFacade` has synchronous `GetMigrations()` rather than `GetMigrationsAsync()`.
+- Replaced the unsupported async assertion with an explicit filtered `PostgresException` catch checking SQLSTATE `23505`; corrected every migration-list call.
+- Fix commit `7415c42d3345b10e9c772ddf7e95335117307b79`; exact-head CI for the corrected branch head is pending. No migration tests ran in the failed attempt.
