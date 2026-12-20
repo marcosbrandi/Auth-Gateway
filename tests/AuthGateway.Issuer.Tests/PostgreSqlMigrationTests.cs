@@ -94,13 +94,23 @@ public sealed class PostgreSqlMigrationTests
                 "https://issuer.example", "same-subject", now);
 
             // The exact provider + issuer + subject tuple remains unique.
-            var duplicate = await Assert.ThrowsExceptionAsync<PostgresException>(async () =>
+            var duplicateRejected = false;
+            try
+            {
                 await InsertIdentityAsync(connection, Guid.NewGuid(), secondAccountId, secondProviderId,
-                    "https://issuer.example", "same-subject", now));
-            Assert.AreEqual(PostgresErrorCodes.UniqueViolation, duplicate.SqlState);
+                    "https://issuer.example", "same-subject", now);
+            }
+            catch (PostgresException exception) when (
+                exception.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                duplicateRejected = true;
+            }
+
+            Assert.IsTrue(duplicateRejected,
+                "The same provider + issuer + subject tuple must remain unique.");
 
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            var known = (await db.Database.GetMigrationsAsync()).ToArray();
+            var known = (await db.Database.GetMigrations()).ToArray();
             CollectionAssert.AreEqual(known, applied);
         }
         finally
