@@ -241,7 +241,9 @@ app.Use(async (context, next) =>
     var path = context.Request.Path;
     var tokenPipelineRequest =
         path.Equals("/connect/authorize", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("/connect/token", StringComparison.OrdinalIgnoreCase);
+        path.Equals("/connect/token", StringComparison.OrdinalIgnoreCase) ||
+        (path.Equals("/connect/logout", StringComparison.OrdinalIgnoreCase) &&
+         HttpMethods.IsPost(context.Request.Method));
 
     if (!tokenPipelineRequest)
     {
