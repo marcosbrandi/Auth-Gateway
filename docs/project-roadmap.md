@@ -55,7 +55,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 - [x] Central sessions, SSO, refresh rotation and replay handling.
 - [x] Local and global logout/revocation semantics.
 - [x] Security audit and rate limiting for critical flows.
-- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback and stale concurrent revocation; characterize cross-replica subject enumeration and token-status freshness (Draft PR #59; prior head `95c71c18d9002a0d85a7cc6069f09a0e50009b65` passed exact-head CI #499 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); prior head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` passed exact-head CI #503 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); current head `c958204c70fb06a64d9b817d254e37df27c89b01` corrects the token inventory probe after OpenIddict returned null persisted payload for default access tokens; exact-head CI #518 is queued; migration defect #60 remains separate; not integrated).
+- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback and stale concurrent revocation; characterize cross-replica subject enumeration and token-status freshness (Draft PR #59; prior head `95c71c18d9002a0d85a7cc6069f09a0e50009b65` passed exact-head CI #499 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); prior head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` passed exact-head CI #503 (55/55 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Docker build); current head `950a3e7871d9f8265c750808c0bb957193084f9b` corrects the UserInfo expectation after refresh replay revoked the second session's access token; exact-head CI #522 is queued; migration defect #60 and token/session association issue #61 remain separate; not integrated).
 - [ ] Close remaining operational recovery, retention and observability requirements.
 - [ ] Independent protocol/security review and production runbook validation.
 
@@ -133,7 +133,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 | Order | Activity | Priority | Status |
 |---:|---|---|---|
-| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency, cache and token/session-scope probes (PR #59) | Critical | Draft PR; current head `c958204c70fb06a64d9b817d254e37df27c89b01`; exact-head CI #518 queued; default token-payload behavior under test; migration defect #60 and token/session association decision #61 tracked separately; not integrated |
+| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency, cache and token/session-scope probes (PR #59) | Critical | Draft PR; current head `950a3e7871d9f8265c750808c0bb957193084f9b`; exact-head CI #522 queued; real token inventory confirms null default payloads and refresh replay invalidates a second session's access token while its domain family remains active; issues #60/#61 tracked separately; not integrated |
 | 2 | Reconcile live PRs and exact-head CI, especially security/recovery work | Critical | In progress |
 | 3 | Complete BCL operational recovery and remaining BFF/security review items | High | Partially implemented; PR #56 is Draft |
 | 4 | Consolidate remaining issuer/provider operational gaps into acceptance criteria | High | Planned |
