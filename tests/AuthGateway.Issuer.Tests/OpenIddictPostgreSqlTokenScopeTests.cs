@@ -482,6 +482,82 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     }
 
     [TestMethod]
+    public async Task ConcurrentRefreshReuse_RevokesOnlyTheExactSessionFamily()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var firstClient = CreateClient(factory);
+            using var secondClient = CreateClient(factory);
+            const string firstVerifier = "verifier-concurrent-refresh-0123456789-abcdef";
+            const string secondVerifier = "verifier-concurrent-other-0123456789-abcdef";
+
+            await SignInAsync(firstClient, AuthorizeUrl("openid offline_access", firstVerifier, "concurrent-first"));
+            var firstTokens = await AuthorizeAndExchangeAsync(firstClient, firstVerifier, approveConsent: true);
+            await SignInAsync(secondClient, AuthorizeUrl("openid offline_access", secondVerifier, "concurrent-second"));
+            var secondTokens = await AuthorizeAndExchangeAsync(secondClient, secondVerifier, approveConsent: true);
+
+            var concurrentResponses = await Task.WhenAll(
+                RefreshAsync(firstClient, firstTokens.RefreshToken),
+                RefreshAsync(firstClient, firstTokens.RefreshToken));
+            using var responseOne = concurrentResponses[0];
+            using var responseTwo = concurrentResponses[1];
+
+            Assert.AreEqual(1, concurrentResponses.Count(response => response.StatusCode == HttpStatusCode.OK),
+                "Exactly one request may win refresh-token rotation.");
+            Assert.AreEqual(1, concurrentResponses.Count(response => response.StatusCode == HttpStatusCode.BadRequest),
+                "The concurrent reuse must be rejected as a protocol error, not surface as HTTP 500.");
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+            var firstSessionHash = CentralSession.Hash(ExtractJwtSid(firstTokens.IdToken)!);
+            var secondSessionHash = CentralSession.Hash(ExtractJwtSid(secondTokens.IdToken)!);
+            var firstSession = await db.OpSessions.SingleAsync(item => item.SessionIdHash == firstSessionHash);
+            var secondSession = await db.OpSessions.SingleAsync(item => item.SessionIdHash == secondSessionHash);
+            var grant = await db.ClientGrants.SingleAsync(item =>
+                item.AccountId == firstSession.AccountId &&
+                item.OidcClientId == db.OidcClients.Where(client => client.ClientId == ClientId)
+                    .Select(client => client.Id).Single());
+            var firstFamily = await db.RefreshTokenFamilies.SingleAsync(item =>
+                item.ClientGrantId == grant.Id && item.OpSessionId == firstSession.Id);
+            var secondFamily = await db.RefreshTokenFamilies.SingleAsync(item =>
+                item.ClientGrantId == grant.Id && item.OpSessionId == secondSession.Id);
+
+            Assert.AreEqual(RefreshFamilyState.Revoked, firstFamily.State);
+            Assert.AreEqual(RefreshFamilyState.Active, secondFamily.State);
+
+            var associations = await db.TokenEntryAssociations.AsNoTracking()
+                .Where(item => item.RefreshTokenFamilyId == firstFamily.Id ||
+                               item.RefreshTokenFamilyId == secondFamily.Id)
+                .ToListAsync();
+            var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+            foreach (var association in associations.Where(item => item.RefreshTokenFamilyId == firstFamily.Id))
+            {
+                var token = await tokens.FindByIdAsync(association.OpenIddictTokenEntryId);
+                Assert.IsNotNull(token);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked,
+                    await tokens.GetStatusAsync(token!));
+            }
+            foreach (var association in associations.Where(item => item.RefreshTokenFamilyId == secondFamily.Id))
+            {
+                var token = await tokens.FindByIdAsync(association.OpenIddictTokenEntryId);
+                Assert.IsNotNull(token);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Valid,
+                    await tokens.GetStatusAsync(token!));
+            }
+
+            using var secondRefresh = await RefreshAsync(secondClient, secondTokens.RefreshToken);
+            Assert.AreEqual(HttpStatusCode.OK, secondRefresh.StatusCode,
+                "Concurrent reuse in the first session must not affect the other session.");
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
     public async Task AddTokenEntryAssociationsMigration_BackfillsExistingFamilyResource()
     {
         var database = await CreateDatabaseAsync();
