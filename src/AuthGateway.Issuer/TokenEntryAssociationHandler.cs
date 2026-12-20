@@ -64,8 +64,14 @@ public sealed class TokenEntryAssociationHandler : IOpenIddictServerHandler<Open
             string.IsNullOrWhiteSpace(subject) ||
             string.IsNullOrWhiteSpace(clientId))
         {
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(tokenEntryId)) missing.Add("token-entry-id");
+            if (string.IsNullOrWhiteSpace(sid)) missing.Add("sid");
+            if (string.IsNullOrWhiteSpace(subject)) missing.Add("subject");
+            if (string.IsNullOrWhiteSpace(clientId)) missing.Add("client-id");
+
             throw new InvalidOperationException(
-                "Cannot associate an OpenIddict token entry without token ID, OP session, subject and client.");
+                $"Cannot associate OpenIddict token type '{context.TokenType}'; missing required context: {string.Join(", ", missing)}.");
         }
 
         var cancellationToken = _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
