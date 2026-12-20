@@ -911,6 +911,19 @@ public static class IssuerEndpoints
             return "The refresh token family does not match this session and resource.";
         }
 
+        // Serialize rotations for this family. The row lock makes a second
+        // request observe the first request's committed consumed-token record
+        // before it can attempt a competing insert.
+        var lockedFamily = await db.RefreshTokenFamilies
+            .FromSqlInterpolated($"SELECT * FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        if (lockedFamily is null)
+        {
+            return "The refresh token family no longer exists.";
+        }
+        await db.Entry(family).ReloadAsync(cancellationToken);
+
         var now = DateTimeOffset.UtcNow;
         if (family.State != RefreshFamilyState.Active)
         {
@@ -955,8 +968,6 @@ public static class IssuerEndpoints
             return "The refresh token was already used.";
         }
 
-        var previousRotationVersion = family.RotationVersion;
-        var previousLastRotatedAt = family.LastRotatedAt;
         var consumedRecord = new RefreshTokenRecord
         {
             RefreshTokenFamilyId = family.Id,
@@ -987,14 +998,16 @@ public static class IssuerEndpoints
                 throw;
             }
 
-            family.RotationVersion = previousRotationVersion;
-            family.LastRotatedAt = previousLastRotatedAt;
-            family.State = RefreshFamilyState.Revoked;
-            family.RevokedAt = DateTimeOffset.UtcNow;
-            SecurityAudit.Record(db, "refresh-replay", "concurrent-reuse-family-revoked",
-                accountId: grant.AccountId, targetType: "refresh-family",
-                targetId: family.Id.ToString());
-            await db.SaveChangesAsync(cancellationToken);
+            await db.Entry(family).ReloadAsync(cancellationToken);
+            if (family.State == RefreshFamilyState.Active)
+            {
+                family.State = RefreshFamilyState.Revoked;
+                family.RevokedAt = DateTimeOffset.UtcNow;
+                SecurityAudit.Record(db, "refresh-replay", "concurrent-reuse-family-revoked",
+                    accountId: grant.AccountId, targetType: "refresh-family",
+                    targetId: family.Id.ToString());
+                await db.SaveChangesAsync(cancellationToken);
+            }
             await RevokeAssociatedTokensAsync(
                 tokens,
                 db.TokenEntryAssociations.Where(item => item.RefreshTokenFamilyId == family.Id),
