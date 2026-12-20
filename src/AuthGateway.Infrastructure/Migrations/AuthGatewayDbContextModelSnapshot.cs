@@ -1157,7 +1157,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
-                    .HasColumnName("openiddict_token_entry_id");
+                    .HasColumnName("open_iddict_token_entry_id");
 
                 b.Property<Guid>("OpSessionId")
                     .HasColumnType("uuid")
