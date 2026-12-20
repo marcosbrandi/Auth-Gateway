@@ -156,4 +156,5 @@ public sealed class TokenEntryAssociationHandler : IOpenIddictServerHandler<Open
         });
 
         await _db.SaveChangesAsync(cancellationToken);
-    }}
+    }
+}
