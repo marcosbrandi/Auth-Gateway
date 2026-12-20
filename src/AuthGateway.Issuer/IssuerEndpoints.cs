@@ -56,9 +56,8 @@ public static class IssuerEndpoints
         }
         var db = context.RequestServices.GetRequiredService<AuthGatewayDbContext>();
         var tokens = context.RequestServices.GetRequiredService<IOpenIddictTokenManager>();
-        var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
         await RevokeFamilyOnReplayAsync(
-            db, tokens, applications, form["refresh_token"].FirstOrDefault()!,
+            db, tokens, form["refresh_token"].FirstOrDefault()!,
             context.RequestAborted);
     }
 
@@ -406,8 +405,7 @@ public static class IssuerEndpoints
 
     private static async Task<IResult> TokenAsync(
         HttpContext context, AuthGatewayDbContext db, AttemptLimiter limiter,
-        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
-        CancellationToken cancellationToken)
+        IOpenIddictTokenManager tokens, CancellationToken cancellationToken)
     {
         var request = context.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
@@ -423,7 +421,7 @@ public static class IssuerEndpoints
             // A redeemed refresh token presented again is replay: kill the
             // whole family, including the successor already issued (item 4).
             if (request.IsRefreshTokenGrantType() && !string.IsNullOrEmpty(request.RefreshToken) &&
-                await RevokeFamilyOnReplayAsync(db, tokens, applications, request.RefreshToken, cancellationToken))
+                await RevokeFamilyOnReplayAsync(db, tokens, request.RefreshToken, cancellationToken))
             {
                 return TokenError(Errors.InvalidGrant, "The refresh token was already used.");
             }
@@ -449,6 +447,14 @@ public static class IssuerEndpoints
         {
             return TokenError(Errors.InvalidGrant, "The client or account is not active.");
         }
+        var resources = principal.GetResources().Distinct(StringComparer.Ordinal).ToArray();
+        if (resources.Length != 1 ||
+            !string.Equals(resources[0], client.ClientId, StringComparison.Ordinal))
+        {
+            return TokenError(Errors.InvalidScope,
+                "The token resource context is not registered for this client.");
+        }
+        var resource = resources[0];
         if (account.Status == AccountStatus.Pending && scopes.Intersect(SensitiveScopes).Any())
         {
             return TokenError(Errors.InvalidGrant,
@@ -503,7 +509,7 @@ public static class IssuerEndpoints
                 return TokenError(Errors.InvalidGrant, "The central session has ended.");
             }
             var familyError = await RotateFamilyAsync(
-                db, grant, session, request.RefreshToken, cancellationToken);
+                db, grant, session, resource, request.RefreshToken, cancellationToken);
             if (familyError is not null)
             {
                 return TokenError(Errors.InvalidGrant, familyError);
@@ -513,14 +519,14 @@ public static class IssuerEndpoints
         {
             // First offline issuance opens the domain refresh family under
             // the single grant (item 11B), with its absolute ceiling.
-            await EnsureFamilyAsync(db, grant, session, cancellationToken);
+            await EnsureFamilyAsync(db, grant, session, resource, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
         }
 
         var identity = new ClaimsIdentity(principal.Claims, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         var renewed = new ClaimsPrincipal(identity);
         renewed.SetScopes(scopes);
-        renewed.SetResources(client.ClientId);
+        renewed.SetResources(resource);
         return Results.SignIn(renewed, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
@@ -543,11 +549,6 @@ public static class IssuerEndpoints
             return Results.Challenge(authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
         var claims = new Dictionary<string, object?> { [Claims.Subject] = account.Subject };
-        var sessionId = principal.FindFirstValue("sid");
-        if (!string.IsNullOrEmpty(sessionId))
-        {
-            claims["sid"] = sessionId;
-        }
         if (principal.HasScope(Scopes.Profile))
         {
             var name = principal.FindFirstValue(Claims.Name);
@@ -561,8 +562,7 @@ public static class IssuerEndpoints
 
     private static async Task<IResult> LogoutAsync(
         HttpContext context, AuthGatewayDbContext db, IAntiforgery antiforgery,
-        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
-        CancellationToken cancellationToken)
+        IOpenIddictTokenManager tokens, CancellationToken cancellationToken)
     {
         if (!await IsAntiforgeryValidAsync(context, antiforgery))
         {
@@ -643,8 +643,9 @@ public static class IssuerEndpoints
                 accountId: account.Id, actor: account.Subject,
                 safeMetadata: $"sessions={sessions.Count};clients={grants.Count}");
             await db.SaveChangesAsync(cancellationToken);
-            await RevokeOpenIddictTokensAsync(tokens, applications, account.Subject,
-                applicationId: null, sessionId: null, cancellationToken);
+            await RevokeAssociatedOpenIddictTokensAsync(
+                db, tokens, opSessionId: null, oidcClientId: null,
+                refreshTokenFamilyId: null, accountId: account.Id, cancellationToken);
             await context.SignOutAsync(CentralSession.Scheme);
         }
         else
@@ -676,12 +677,9 @@ public static class IssuerEndpoints
             await db.SaveChangesAsync(cancellationToken);
             if (client is not null)
             {
-                var application = await applications.FindByClientIdAsync(client.ClientId, cancellationToken);
-                var applicationId = application is null
-                    ? null
-                    : await applications.GetIdAsync(application, cancellationToken);
-                await RevokeOpenIddictTokensAsync(tokens, applications, account.Subject,
-                    applicationId, sessionId, cancellationToken);
+                await RevokeAssociatedOpenIddictTokensAsync(
+                    db, tokens, opSessionId: session.Id, oidcClientId: client.Id,
+                    refreshTokenFamilyId: null, accountId: null, cancellationToken);
             }
         }
         return LogoutResponse(validatedRedirect, state);
@@ -718,39 +716,41 @@ public static class IssuerEndpoints
         });
     }
 
-    private static async Task RevokeOpenIddictTokensAsync(
-        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
-        string subject, string? applicationId, string? sessionId,
-        CancellationToken cancellationToken)
+    private static async Task<int> RevokeAssociatedOpenIddictTokensAsync(
+        AuthGatewayDbContext db, IOpenIddictTokenManager tokens,
+        Guid? opSessionId, Guid? oidcClientId, Guid? refreshTokenFamilyId,
+        Guid? accountId, CancellationToken cancellationToken)
     {
-        await foreach (var token in tokens.FindBySubjectAsync(subject, cancellationToken))
+        var query = db.TokenSessionAssociations.AsNoTracking().AsQueryable();
+        if (opSessionId is { } sessionId)
+            query = query.Where(a => a.OpSessionId == sessionId);
+        if (oidcClientId is { } clientId)
+            query = query.Where(a => a.OidcClientId == clientId);
+        if (refreshTokenFamilyId is { } familyId)
+            query = query.Where(a => a.RefreshTokenFamilyId == familyId);
+        if (accountId is { } accountKey)
+            query = query.Where(a => db.OpSessions.Any(
+                session => session.Id == a.OpSessionId && session.AccountId == accountKey));
+
+        var tokenEntryIds = await query.Select(a => a.TokenEntryId)
+            .Distinct().ToListAsync(cancellationToken);
+        var revoked = 0;
+        foreach (var tokenEntryId in tokenEntryIds)
         {
-            if (applicationId is not null &&
-                await tokens.GetApplicationIdAsync(token, cancellationToken) != applicationId)
-            {
-                continue;
-            }
-            if (sessionId is not null)
-            {
-                // Limit revocation to tokens issued under this central
-                // session; the stored principal payload carries the sid.
-                var payload = await tokens.GetPayloadAsync(token, cancellationToken);
-                if (payload is null || !payload.Contains(sessionId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-            }
-            await tokens.TryRevokeAsync(token, cancellationToken);
+            var token = await tokens.FindByIdAsync(tokenEntryId, cancellationToken);
+            if (token is not null && await tokens.TryRevokeAsync(token, cancellationToken))
+                revoked++;
         }
+        return revoked;
     }
 
     private static async Task<RefreshTokenFamily> EnsureFamilyAsync(
-        AuthGatewayDbContext db, ClientGrant grant, OpSession session,
+        AuthGatewayDbContext db, ClientGrant grant, OpSession session, string resource,
         CancellationToken cancellationToken)
     {
         var family = await db.RefreshTokenFamilies
             .Where(f => f.ClientGrantId == grant.Id && f.OpSessionId == session.Id &&
-                        f.State == RefreshFamilyState.Active)
+                        f.Resource == resource && f.State == RefreshFamilyState.Active)
             .OrderByDescending(f => f.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
         if (family is not null)
@@ -761,6 +761,7 @@ public static class IssuerEndpoints
         {
             ClientGrantId = grant.Id,
             OpSessionId = session.Id,
+            Resource = resource,
             State = RefreshFamilyState.Active
         };
         // Absolute ceiling: exactly the refresh lifetime from family
@@ -777,18 +778,23 @@ public static class IssuerEndpoints
     /// error description when refresh must be rejected.
     /// </summary>
     private static async Task<string?> RotateFamilyAsync(
-        AuthGatewayDbContext db, ClientGrant grant, OpSession? session,
+        AuthGatewayDbContext db, ClientGrant grant, OpSession? session, string resource,
         string? presentedToken, CancellationToken cancellationToken)
     {
-        if (session is null || string.IsNullOrEmpty(presentedToken))
-        {
-            return "The refresh token is invalid.";
-        }
+        if (session is null || session.State != OpSessionState.Active ||
+            DateTimeOffset.UtcNow >= session.IdleExpiresAt ||
+            DateTimeOffset.UtcNow >= session.AbsoluteExpiresAt ||
+            string.IsNullOrEmpty(presentedToken))
+            return "The refresh token is invalid or its OP session has ended.";
+
         var family = await db.RefreshTokenFamilies
-            .Where(f => f.ClientGrantId == grant.Id && f.OpSessionId == session.Id)
+            .Where(f => f.ClientGrantId == grant.Id && f.OpSessionId == session.Id &&
+                        f.Resource == resource)
             .OrderByDescending(f => f.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken)
-            ?? await EnsureFamilyAsync(db, grant, session, cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
+        if (family is null)
+            return "The refresh token family could not be resolved.";
+
         var now = DateTimeOffset.UtcNow;
         if (family.State != RefreshFamilyState.Active)
         {
@@ -837,8 +843,7 @@ public static class IssuerEndpoints
     /// the account, so the successor issued from the consumed token dies too.
     /// </summary>
     private static async Task<bool> RevokeFamilyOnReplayAsync(
-        AuthGatewayDbContext db, IOpenIddictTokenManager tokens,
-        IOpenIddictApplicationManager applications, string presentedToken,
+        AuthGatewayDbContext db, IOpenIddictTokenManager tokens, string presentedToken,
         CancellationToken cancellationToken)
     {
         var keyedHash = CentralSession.Hash(presentedToken);
@@ -869,21 +874,16 @@ public static class IssuerEndpoints
             accountId: grant?.AccountId, targetType: "refresh-family",
             targetId: family.Id.ToString());
         await db.SaveChangesAsync(cancellationToken);
-        if (grant is not null)
+        var revokedEntries = await RevokeAssociatedOpenIddictTokensAsync(
+            db, tokens, opSessionId: family.OpSessionId,
+            oidcClientId: grant?.OidcClientId, refreshTokenFamilyId: family.Id,
+            accountId: null, cancellationToken);
+        if (revokedEntries == 0)
         {
-            var account = await db.Accounts.AsNoTracking()
-                .SingleOrDefaultAsync(a => a.Id == grant.AccountId, cancellationToken);
-            var client = await db.OidcClients.AsNoTracking()
-                .SingleOrDefaultAsync(c => c.Id == grant.OidcClientId, cancellationToken);
-            if (account is not null && client is not null)
-            {
-                var application = await applications.FindByClientIdAsync(client.ClientId, cancellationToken);
-                var applicationId = application is null
-                    ? null
-                    : await applications.GetIdAsync(application, cancellationToken);
-                await RevokeOpenIddictTokensAsync(tokens, applications, account.Subject,
-                    applicationId, sessionId: null, cancellationToken);
-            }
+            SecurityAudit.Record(db, "refresh-replay", "family-revoked-without-token-associations",
+                accountId: grant?.AccountId, targetType: "refresh-family",
+                targetId: family.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
         }
         return true;
     }
@@ -914,7 +914,7 @@ public static class IssuerEndpoints
             identity.AddClaim(claim);
         }
         Add(Claims.Subject, account.Subject, Destinations.AccessToken, Destinations.IdentityToken);
-        Add("sid", sessionId, Destinations.AccessToken, Destinations.IdentityToken);
+        Add("sid", sessionId, Destinations.IdentityToken);
         Add(Claims.AuthenticationTime, session.AuthenticatedAt.ToUnixTimeSeconds().ToString(),
             Destinations.IdentityToken);
         if (scopes.Contains(Scopes.Profile))
