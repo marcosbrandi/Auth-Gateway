@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
 
@@ -45,7 +46,7 @@ public sealed class TestTokenEntryAssociationProbe :
         }
 
         if (_httpContextAccessor.HttpContext?.Request.Headers[
-                "X-Test-Fail-Token-Association"] == "true")
+                "X-Test-Fail-Token-Association"].ToString() == "true")
         {
             throw new InvalidOperationException(
                 "Injected test failure while persisting the token-to-session association.");
@@ -53,7 +54,7 @@ public sealed class TestTokenEntryAssociationProbe :
 
         // Execute directly against the request-scoped DbContext. The surrounding
         // test-only middleware opens the outer transaction before OpenIddict runs.
-        await _db.Database.ExecuteSqlInterpolatedAsync($"""
+        await _db.Database.ExecuteSqlAsync($"""
             INSERT INTO test_token_session_associations
                 (token_id, sid, client_id, token_type, expires_at)
             VALUES ({tokenId}, {sid}, {clientId}, {context.TokenType}, {expiresAt});
