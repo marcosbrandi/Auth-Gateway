@@ -71,6 +71,10 @@ public partial class AddTokenSessionAssociations : Migration
                 table.ForeignKey("FK_token_session_associations_refresh_token_families_refresh_token_family_id",
                     x => x.refresh_token_family_id, "refresh_token_families", "id", onDelete: ReferentialAction.Restrict);
             });
+        migrationBuilder.CreateIndex("IX_token_session_associations_client_grant_id",
+            "token_session_associations", "client_grant_id");
+        migrationBuilder.CreateIndex("IX_token_session_associations_oidc_client_id",
+            "token_session_associations", "oidc_client_id");
         migrationBuilder.CreateIndex("ix_token_session_associations_token_entry",
             "token_session_associations", "token_entry_id", unique: true);
         migrationBuilder.CreateIndex("ix_token_session_associations_session_client",
