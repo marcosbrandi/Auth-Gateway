@@ -30,7 +30,20 @@ public partial class AddTokenEntryAssociations : Migration
                 ) THEN
                     RAISE EXCEPTION 'Cannot backfill refresh-token family resource: an owning grant/client could not be resolved.';
                 END IF;
-            END $$;
+            END $;
+
+            DO $
+            BEGIN
+                IF EXISTS (
+                    SELECT 1
+                    FROM refresh_token_families
+                    WHERE state = 0
+                    GROUP BY client_grant_id, op_session_id, resource
+                    HAVING COUNT(*) > 1
+                ) THEN
+                    RAISE EXCEPTION 'Cannot enforce active refresh-family uniqueness: duplicate grant/session/resource families exist.';
+                END IF;
+            END $;
             """);
 
         migrationBuilder.AlterColumn<string>(
