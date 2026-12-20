@@ -1,9 +1,17 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-20  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
+
+## Correction — OpenIddict 7.10.1 token-cache lifetime — 2026-12-20
+
+- The earlier section 6.12 wording that described the OpenIddict token cache as process-local/cross-replica persistent was too broad.
+- Exact 7.10.1 source shows `IOpenIddictTokenCache<T>` is registered with `TryAddScoped` in `OpenIddictCoreExtensions.cs`. Each DI request scope gets its own cache; it is not a process-wide singleton.
+- The scoped cache can retain a subject enumeration and token entity during one long-lived request. A concurrent remote insert/revocation cannot invalidate that already-running scope's cache. A new scope receives a fresh cache and observes committed PostgreSQL state.
+- Test-only branch `test/issuer-openiddict-postgres-atomicity`, current head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0`, explicitly tests same-scope cached reads versus fresh-scope reads. Exact-head CI #503 is queued; no result is claimed.
+- PR #56 design section 6.12.3/6.12.6 and source references have been corrected on `docs/bcl-operational-recovery` (commit `cfab748752a91030fc53d719e2210c0354261d5a`). No runtime cache configuration or product behavior is changed.
 
 ## Cross-repository working rule
 
