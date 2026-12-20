@@ -7,11 +7,13 @@ using AuthGateway.Domain;
 using AuthGateway.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
 
 namespace AuthGateway.Issuer.Tests;
 
@@ -112,6 +114,27 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             Assert.AreEqual(secondSid, ExtractJwtSid(secondTokens.IdToken));
             Assert.IsFalse(firstTokens.RefreshToken.Contains(firstSid!, StringComparison.Ordinal));
             Assert.IsFalse(secondTokens.RefreshToken.Contains(secondSid!, StringComparison.Ordinal));
+
+            // The test-only GenerateTokenContext probe must observe every persisted
+            // entry immediately after CreateTokenEntry, including opaque refresh tokens.
+            var associations = await GetAssociationsAsync(factory.Services);
+            foreach (var sid in new[] { firstSid!, secondSid! })
+            {
+                var sessionAssociations = associations.Where(entry => entry.Sid == sid).ToList();
+                CollectionAssert.AreEquivalent(
+                    new[]
+                    {
+                        OpenIddictConstants.TokenTypeIdentifiers.Private.AuthorizationCode,
+                        OpenIddictConstants.TokenTypeIdentifiers.AccessToken,
+                        OpenIddictConstants.TokenTypeIdentifiers.IdentityToken,
+                        OpenIddictConstants.TokenTypeIdentifiers.RefreshToken
+                    },
+                    sessionAssociations.Select(entry => entry.TokenType).ToArray(),
+                    "Each authorization-code, access, ID and opaque refresh token must be associated with its exact sid.");
+                Assert.IsTrue(sessionAssociations.All(entry =>
+                    entry.ClientId == ClientId && entry.ExpiresAt is not null));
+                Assert.AreEqual(4, sessionAssociations.Select(entry => entry.TokenId).Distinct().Count());
+            }
 
             using (var scope = factory.Services.CreateScope())
             {
@@ -219,6 +242,95 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
                 Assert.AreEqual(HttpStatusCode.BadRequest, rejected.StatusCode,
                     "The second session's refresh token is rejected even though its domain family remains active.");
             }
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
+    public async Task TokenAssociationFailure_RollsBackTokenEntryAndKeepsAuthorizationCodeRedeemable()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var client = CreateClient(factory);
+            const string verifier = "verifier-association-failure-0123456789-abcdef";
+
+            await SignInAsync(client, AuthorizeUrl("openid offline_access", verifier, "association-failure"));
+            var code = await AuthorizeForCodeAsync(client, verifier, "association-failure");
+
+            using (var request = new HttpRequestMessage(HttpMethod.Post, "/connect/token")
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "authorization_code",
+                    ["client_id"] = ClientId,
+                    ["client_secret"] = ClientSecret,
+                    ["code"] = code,
+                    ["redirect_uri"] = RedirectUri,
+                    ["code_verifier"] = verifier
+                })
+            })
+            {
+                request.Headers.Add("X-Test-Fail-Token-Association", "true");
+                HttpResponseMessage? failedResponse = null;
+                try
+                {
+                    failedResponse = await client.SendAsync(request);
+                }
+                catch (Exception exception) when (
+                    exception is HttpRequestException or InvalidOperationException)
+                {
+                    // TestServer may propagate an unhandled pipeline exception instead
+                    // of converting it into an HTTP 500 response.
+                }
+
+                Assert.IsTrue(failedResponse is null || !failedResponse.IsSuccessStatusCode,
+                    "A token response must not succeed when the association write fails.");
+                failedResponse?.Dispose();
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var inventory = await GetTokenInventoryAsync(tokens);
+                Assert.AreEqual(1, inventory.Count(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.Private.AuthorizationCode));
+                Assert.AreEqual(0, inventory.Count(entry =>
+                    entry.Type is OpenIddictConstants.TokenTypeIdentifiers.AccessToken or
+                        OpenIddictConstants.TokenTypeIdentifiers.IdentityToken or
+                        OpenIddictConstants.TokenTypeIdentifiers.RefreshToken),
+                    "The token-entry creation performed before the injected association failure must roll back.");
+                var codeEntry = inventory.Single(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.Private.AuthorizationCode);
+                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, codeEntry.Status,
+                    "The authorization code redemption must roll back with the failed token issuance.");
+            }
+
+            var afterFailure = await GetAssociationsAsync(factory.Services);
+            Assert.AreEqual(1, afterFailure.Count);
+            Assert.AreEqual(
+                OpenIddictConstants.TokenTypeIdentifiers.Private.AuthorizationCode,
+                afterFailure[0].TokenType);
+
+            // Reusing the same authorization code proves its redemption and all
+            // token-entry changes were rolled back with the failed association.
+            using var retry = await ExchangeCodeAsync(client, code, verifier);
+            var retryBody = await retry.Content.ReadAsStringAsync();
+            Assert.AreEqual(HttpStatusCode.OK, retry.StatusCode, retryBody);
+            var afterRetry = await GetAssociationsAsync(factory.Services);
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    OpenIddictConstants.TokenTypeIdentifiers.Private.AuthorizationCode,
+                    OpenIddictConstants.TokenTypeIdentifiers.AccessToken,
+                    OpenIddictConstants.TokenTypeIdentifiers.IdentityToken,
+                    OpenIddictConstants.TokenTypeIdentifiers.RefreshToken
+                },
+                afterRetry.Select(entry => entry.TokenType).ToArray());
         }
         finally
         {
@@ -398,6 +510,18 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             builder.UseSetting("Issuer:DevelopmentClient:RedirectUri", RedirectUri);
             builder.UseSetting("Issuer:DevelopmentClient:PostLogoutRedirectUri", PostLogoutRedirectUri);
             builder.UseSetting("Issuer:DevelopmentClient:OfflineAccessCredentialed", "true");
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddHttpContextAccessor();
+                services.AddTransient<IStartupFilter, TestTokenGenerationTransactionStartupFilter>();
+                services.PostConfigure<OpenIddictServerOptions>(options =>
+                    options.Handlers.Add(
+                        OpenIddictServerHandlerDescriptor.CreateBuilder<OpenIddictServerEvents.GenerateTokenContext>()
+                            .UseScopedHandler<TestTokenEntryAssociationProbe>()
+                            .SetOrder(OpenIddictServerHandlers.Protection.CreateTokenEntry.Descriptor.Order + 500)
+                            .SetType(OpenIddictServerHandlerType.Custom)
+                            .Build()));
+            });
         });
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
@@ -496,6 +620,71 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             json.RootElement.GetProperty("access_token").GetString()!,
             json.RootElement.GetProperty("id_token").GetString()!,
             json.RootElement.GetProperty("refresh_token").GetString()!);
+    }
+
+    private static async Task<string> AuthorizeForCodeAsync(
+        HttpClient client, string verifier, string state)
+    {
+        const string scope = "openid offline_access";
+        var authorize = await client.GetAsync(AuthorizeUrl(scope, verifier, state));
+        Assert.AreEqual(HttpStatusCode.Redirect, authorize.StatusCode,
+            await authorize.Content.ReadAsStringAsync());
+        var location = authorize.Headers.Location!.ToString();
+        if (location.Contains("/consent?returnUrl=", StringComparison.Ordinal))
+        {
+            var page = await client.GetStringAsync(location);
+            var antiforgery = Regex.Match(page,
+                "name=\\\"__RequestVerificationToken\\\" value=\\\"([^\\\"]+)\\\"").Groups[1].Value;
+            var returnUrl = ParseQuery(location)["returnUrl"];
+            using var decision = await client.PostAsync("/consent", new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = antiforgery,
+                    ["returnUrl"] = returnUrl,
+                    ["decision"] = "approve"
+                }));
+            Assert.AreEqual(HttpStatusCode.Redirect, decision.StatusCode);
+            return await GetCodeAsync(client, scope, verifier);
+        }
+
+        Assert.IsTrue(location.StartsWith(RedirectUri, StringComparison.Ordinal), location);
+        return ParseQuery(location)["code"];
+    }
+
+    private static Task<HttpResponseMessage> ExchangeCodeAsync(
+        HttpClient client, string code, string verifier) =>
+        client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = ClientId,
+            ["client_secret"] = ClientSecret,
+            ["code"] = code,
+            ["redirect_uri"] = RedirectUri,
+            ["code_verifier"] = verifier
+        }));
+
+    private static async Task<IReadOnlyList<TokenAssociationSnapshot>> GetAssociationsAsync(
+        IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+        await db.Database.OpenConnectionAsync();
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText =
+            "SELECT token_id, sid, client_id, token_type, expires_at " +
+            "FROM test_token_session_associations ORDER BY token_id";
+        await using var reader = await command.ExecuteReaderAsync();
+        var entries = new List<TokenAssociationSnapshot>();
+        while (await reader.ReadAsync())
+        {
+            entries.Add(new TokenAssociationSnapshot(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4)));
+        }
+        return entries;
     }
 
     private static async Task<string> GetCodeAsync(HttpClient client, string scope, string verifier)
@@ -637,6 +826,20 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             insert.Parameters["migrationId"].Value = migration;
             await insert.ExecuteNonQueryAsync();
         }
+
+        // Test-only association table: deliberately not part of the EF model or
+        // any production migration. The probe writes through the request DbContext.
+        await using var associationTable = new NpgsqlCommand(
+            """
+            CREATE TABLE test_token_session_associations (
+                token_id text PRIMARY KEY,
+                sid text NOT NULL,
+                client_id text NOT NULL,
+                token_type text NOT NULL,
+                expires_at timestamp with time zone NULL
+            );
+            """, connection);
+        await associationTable.ExecuteNonQueryAsync();
     }
 
     private static async Task DropDatabaseAsync(NpgsqlConnectionStringBuilder database)
@@ -654,4 +857,6 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
 
     private sealed record TokenSet(string Code, string AccessToken, string IdToken, string RefreshToken);
     private sealed record TokenSnapshot(string Type, string Status, string? ApplicationId, string? Payload);
+    private sealed record TokenAssociationSnapshot(
+        string TokenId, string Sid, string ClientId, string TokenType, DateTimeOffset? ExpiresAt);
 }
