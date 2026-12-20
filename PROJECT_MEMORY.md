@@ -1,9 +1,19 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-20  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
+
+## Issuer/OpenIddict PostgreSQL atomicity probe — 2026-12-20
+
+- Test-only Draft PR #59: `test/issuer-openiddict-postgres-atomicity`, current head `95c71c18d9002a0d85a7cc6069f09a0e50009b65`.
+- The isolated PostgreSQL tests exercise an explicit outer EF transaction around domain state + OpenIddict EF token revocation, both rollback and commit, stale concurrent `TryRevokeAsync` returning false, subject enumeration freshness after another replica inserts a token, and token-status freshness after another replica revokes it.
+- Prior exact-head run #495 failed one assertion because the test incorrectly expected stale subject enumeration; PostgreSQL returned the new row.
+- Run #497 failed one assertion because the test incorrectly expected a cached token lookup to remain valid after a remote revocation; the observed status was `revoked`. In that run, 54/55 Issuer tests and 24/24 BFF PostgreSQL tests passed.
+- Current test changes now assert fresh subject enumeration and fresh token status. Exact-head CI for `95c71c18d9002a0d85a7cc6069f09a0e50009b65` is pending/not yet observed. Do not claim a pass until exact-head checks complete.
+- No Issuer runtime behavior, cache settings, production schema, migration, token semantics, worker, reconciler, retry policy, deployment or production operation changed. PR #59 remains Draft/open/unmerged; no merge authorization.
+- This probe does not yet cover real token payload/sid extraction, all token types, full command-level revocation transaction boundaries, refresh-family versus OP-session scope, or production readiness.
 
 ## Cross-repository working rule
 
