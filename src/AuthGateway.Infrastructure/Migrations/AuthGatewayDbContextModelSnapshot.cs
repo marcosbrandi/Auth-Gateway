@@ -1090,6 +1090,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("op_session_id");
 
                 b.Property<string>("Resource")
+                    .IsRequired()
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
                     .HasColumnName("resource");
