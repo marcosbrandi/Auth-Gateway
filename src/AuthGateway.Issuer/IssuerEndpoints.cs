@@ -567,8 +567,7 @@ public static class IssuerEndpoints
 
     private static async Task<IResult> LogoutAsync(
         HttpContext context, AuthGatewayDbContext db, IAntiforgery antiforgery,
-        IOpenIddictTokenManager tokens, IOpenIddictApplicationManager applications,
-        CancellationToken cancellationToken)
+        IOpenIddictTokenManager tokens, CancellationToken cancellationToken)
     {
         if (!await IsAntiforgeryValidAsync(context, antiforgery))
         {
@@ -672,11 +671,6 @@ public static class IssuerEndpoints
                         family.State = RefreshFamilyState.Revoked;
                         family.RevokedAt = now;
                     }
-                    await RevokeAssociatedTokensAsync(
-                        db, tokens,
-                        db.TokenEntryAssociations.Where(a =>
-                            a.ClientGrantId == grant.Id && a.OpSessionId == session.Id),
-                        cancellationToken);
                 }
                 AddLogoutDelivery(db, revocation, client.Id, session, account.Subject);
             }
@@ -696,7 +690,7 @@ public static class IssuerEndpoints
                 if (grantId is not null)
                 {
                     await RevokeAssociatedTokensAsync(
-                        db, tokens,
+                        tokens,
                         db.TokenEntryAssociations.Where(a =>
                             a.ClientGrantId == grantId.Value && a.OpSessionId == session.Id),
                         cancellationToken);
@@ -750,7 +744,7 @@ public static class IssuerEndpoints
     }
 
     private static async Task RevokeAssociatedTokensAsync(
-        AuthGatewayDbContext db, IOpenIddictTokenManager tokens,
+        IOpenIddictTokenManager tokens,
         IQueryable<TokenEntryAssociation> associations,
         CancellationToken cancellationToken)
     {
@@ -945,7 +939,7 @@ public static class IssuerEndpoints
         // The association is the exact family boundary. Never revoke every
         // token belonging to the account/client as a replay side effect.
         await RevokeAssociatedTokensAsync(
-            db, tokens,
+            tokens,
             db.TokenEntryAssociations.Where(item => item.RefreshTokenFamilyId == family.Id),
             cancellationToken);
         return true;
