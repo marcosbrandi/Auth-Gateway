@@ -911,18 +911,23 @@ public static class IssuerEndpoints
             return "The refresh token family does not match this session and resource.";
         }
 
-        // Serialize rotations for this family. The row lock makes a second
-        // request observe the first request's committed consumed-token record
-        // before it can attempt a competing insert.
-        var lockedFamilies = await db.RefreshTokenFamilies
-            .FromSqlInterpolated($"SELECT *, xmin FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
-        if (lockedFamilies.Count == 0)
+        // Serialize rotations for this family on PostgreSQL. The in-memory
+        // test provider does not support relational raw SQL or row locks.
+        if (string.Equals(
+            db.Database.ProviderName,
+            "Npgsql.EntityFrameworkCore.PostgreSQL",
+            StringComparison.Ordinal))
         {
-            return "The refresh token family no longer exists.";
+            var lockedFamilies = await db.RefreshTokenFamilies
+                .FromSqlInterpolated($"SELECT *, xmin FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+            if (lockedFamilies.Count == 0)
+            {
+                return "The refresh token family no longer exists.";
+            }
+            await db.Entry(family).ReloadAsync(cancellationToken);
         }
-        await db.Entry(family).ReloadAsync(cancellationToken);
 
         var now = DateTimeOffset.UtcNow;
         if (family.State != RefreshFamilyState.Active)
