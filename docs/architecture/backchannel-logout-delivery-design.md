@@ -852,7 +852,7 @@ Required tests:
 - Decode returned access/ID JWTs and prove the exact `sid` claim; inspect token-entry type, application, status and nullable persisted payload for access, ID, refresh and authorization-code entries.
 - Prove the current session-specific payload filter cannot match default access/ID/refresh entries when payload is null.
 - Prove refresh replay's domain family scope and actual OpenIddict/UserInfo effects across the second session.
-- Add app-only logout coverage before selecting a mitigation, including refresh and access-token behavior. The current replay test does not establish app-only logout behavior.
+- App-only logout coverage now passes in Draft PR #59 exact-head CI #527 on `6f869ac3dd7293e5d8fafc6619ce3931b716688e`. Across two sessions for one account/client, app-only logout leaves both OP sessions Active, revokes only the target domain refresh family, and leaves the default access/identity/refresh OpenIddict token entries Valid because their persisted payload is null. The target refresh request is rejected by its revoked domain family, the other session's refresh succeeds, and both access tokens remain accepted by UserInfo. This confirms the current session-specific OpenIddict payload filter under-revokes the target access token. The test is behavior evidence, not an approved policy.
 - Repeat with any proposed association/reference-token/validation design only after explicit owner approval.
 
 Source references:
