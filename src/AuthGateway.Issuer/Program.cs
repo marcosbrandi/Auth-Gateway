@@ -262,7 +262,7 @@ app.Use(async (context, next) =>
     try
     {
         await next();
-        await transaction.CommitAsync(context.RequestAborted);
+        await transaction.CommitAsync(CancellationToken.None);
     }
     catch
     {
