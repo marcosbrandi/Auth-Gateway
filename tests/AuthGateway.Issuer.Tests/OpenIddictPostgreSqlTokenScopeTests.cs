@@ -58,7 +58,7 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
 
             Guid firstSessionId;
             Guid secondSessionId;
-            Guid clientApplicationId;
+            string clientApplicationId;
             Guid firstFamilyId;
             Guid secondFamilyId;
 
