@@ -188,3 +188,10 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 
 - **2026-12-20 — Corrected token association probe head under validation:** PR #59 current head `e9ae8f5b603d4170eedf01682d8ff0ee07c87cef`; exact-head workflow #557 is running. Earlier heads #553 and #555 failed at compilation only and were corrected; no tests have passed yet on the current head. Roadmap/README branch current head `4b6989eb9e3a683c5ff7635a285118726dae5bc7`; exact-head workflow #558 queued. Previous documentation head `d46b79...` run #556 was cancelled after supersession; earlier `7bc87cf...` passed #551. Estimates unchanged (Phase 1 90%, overall 70%).
+
+
+- **2026-12-20 — Token association probe DI correction:**
+
+  - Exact-head workflow #557 on `e9ae8f5b603d4170eedf01682d8ff0ee07c87cef` compiled successfully but failed 3 of 58 Issuer tests because the test-only `TestTokenEntryAssociationProbe` descriptor was added through `PostConfigure<OpenIddictServerOptions>` without registering its scoped implementation in DI. The handler could not be resolved during authorization-code generation. No transaction behavior was validated; other Issuer tests passed 55/58 and BFF PostgreSQL tests passed 24/24.
+  - Added `services.AddScoped<TestTokenEntryAssociationProbe>()` to the test host in commit `90997d1bffcfeac8a6624df39e4c759982b8d767`.
+  - Exact-head CI for this correction is pending. No production code, model, migration or runtime behavior changed.
