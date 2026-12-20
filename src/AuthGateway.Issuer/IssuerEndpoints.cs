@@ -1020,12 +1020,6 @@ public static class IssuerEndpoints
         {
             return false;
         }
-        if (family.State != RefreshFamilyState.Active)
-        {
-            // Already revoked/expired: replay is still rejected by
-            // OpenIddict, but do not audit the same revocation twice.
-            return true;
-        }
         var now = DateTimeOffset.UtcNow;
         if (family.State == RefreshFamilyState.Active)
         {
