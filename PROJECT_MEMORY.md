@@ -839,3 +839,10 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 
 
 - Follow-up exact-head CI #50678308551 on `c6577a87864250eec41f506e5e3d2fd9d13d0382` found one remaining `await` applied to synchronous `DatabaseFacade.GetMigrations()` in the upgrade test. Corrected in commit `e337906eecc34204f31099212304e94032370061`; migration tests still had not executed. A new exact-head CI run is required.
+
+### Exact-head PostgreSQL migration validation passed — 2026-12-20
+
+- Exact-head workflow #50678480044 passed on test code commit `4d41796e1e8b908102e22d4dff1bd0398197e557`: 242 Markdown links/55 files, Release build, Issuer **52/52**, BFF **32/32**, BFF PostgreSQL **24/24**, and Issuer Docker image build.
+- This run includes both new migration tests: fresh database applying the complete migration chain, and upgrade from `InitialCreate` preserving an external identity row while applying provider-scoped uniqueness. The full issuer test assembly passed.
+- The two earlier failed attempts were compile-only failures; no migration tests executed in those attempts. Their test API mistakes were corrected before the successful run.
+- PR #62 remains Draft/open/unmerged. CI validates code commit `4d41796...`; subsequent documentation-only synchronization must not be described as the exact tested SHA. No production migration was executed.
