@@ -178,3 +178,10 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
   - First probe head `723fdfd19f6a403e4689c5c990faf83e2ac5c7d7` failed during compilation only because the test observer lacked `using Microsoft.AspNetCore.Http` for `IHttpContextAccessor`; no tests executed.
   - Added the missing namespace import in commit `b505d276eadb6cac56941c8aa9c0654d8cc08b64`.
   - Exact-head workflow #555 is queued on the corrected commit. No runtime or transaction behavior result is claimed yet.
+
+
+- **2026-12-20 — Second CI compile correction for token association probe:**
+
+  - Corrected head `b505d276eadb6cac56941c8aa9c0654d8cc08b64` compiled far enough to identify two test-only errors: ambiguous `StringValues == string` overload and missing `Microsoft.Extensions.DependencyInjection` import for `GetRequiredService`. It also reported the EF11 replacement API for `ExecuteSqlInterpolatedAsync`.
+  - Fixed by comparing the header's `ToString()`, adding the DI namespace and using `ExecuteSqlAsync` in commit `e9ae8f5b603d4170eedf01682d8ff0ee07c87cef`.
+  - A new exact-head CI run is pending; no tests executed on the prior failing head.
