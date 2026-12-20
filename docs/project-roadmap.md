@@ -185,3 +185,6 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
   - Corrected head `b505d276eadb6cac56941c8aa9c0654d8cc08b64` compiled far enough to identify two test-only errors: ambiguous `StringValues == string` overload and missing `Microsoft.Extensions.DependencyInjection` import for `GetRequiredService`. It also reported the EF11 replacement API for `ExecuteSqlInterpolatedAsync`.
   - Fixed by comparing the header's `ToString()`, adding the DI namespace and using `ExecuteSqlAsync` in commit `e9ae8f5b603d4170eedf01682d8ff0ee07c87cef`.
   - A new exact-head CI run is pending; no tests executed on the prior failing head.
+
+
+- **2026-12-20 — Corrected token association probe head under validation:** PR #59 current head `e9ae8f5b603d4170eedf01682d8ff0ee07c87cef`; exact-head workflow #557 is running. Earlier heads #553 and #555 failed at compilation only and were corrected; no tests have passed yet on the current head. Roadmap/README branch current head `4b6989eb9e3a683c5ff7635a285118726dae5bc7`; exact-head workflow #558 queued. Previous documentation head `d46b79...` run #556 was cancelled after supersession; earlier `7bc87cf...` passed #551. Estimates unchanged (Phase 1 90%, overall 70%).
