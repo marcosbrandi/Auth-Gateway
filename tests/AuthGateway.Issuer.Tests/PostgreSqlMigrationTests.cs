@@ -22,7 +22,7 @@ public sealed class PostgreSqlMigrationTests
             await db.Database.MigrateAsync();
 
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            var known = (await db.Database.GetMigrationsAsync()).ToArray();
+            var known = (await db.Database.GetMigrations()).ToArray();
 
             Assert.IsTrue(known.Length > 0);
             CollectionAssert.AreEqual(known, applied,
