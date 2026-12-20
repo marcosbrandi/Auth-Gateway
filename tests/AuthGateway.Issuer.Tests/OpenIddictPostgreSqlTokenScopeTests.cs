@@ -210,6 +210,166 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
         }
     }
 
+    [TestMethod]
+    public async Task AppOnlyLogout_RevokesOnlyTargetRefreshFamilyButLeavesDefaultJwtEntriesUsable()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var firstClient = CreateClient(factory);
+            using var secondClient = CreateClient(factory);
+
+            const string firstVerifier = "verifier-app-logout-session-one-0123456789";
+            const string secondVerifier = "verifier-app-logout-session-two-0123456789";
+
+            await SignInAsync(firstClient, AuthorizeUrl("openid offline_access", firstVerifier, "app-logout-one"));
+            var firstTokens = await AuthorizeAndExchangeAsync(firstClient, firstVerifier, approveConsent: true);
+
+            await SignInAsync(secondClient, AuthorizeUrl("openid offline_access", secondVerifier, "app-logout-two"));
+            var secondTokens = await AuthorizeAndExchangeAsync(secondClient, secondVerifier, approveConsent: false);
+
+            var firstSid = ExtractJwtSid(firstTokens.IdToken);
+            var secondSid = ExtractJwtSid(secondTokens.IdToken);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(firstSid));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(secondSid));
+            Assert.AreNotEqual(firstSid, secondSid);
+
+            Guid firstSessionId;
+            Guid secondSessionId;
+            Guid firstFamilyId;
+            Guid secondFamilyId;
+            string clientApplicationId;
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                var client = await db.OidcClients.SingleAsync(c => c.ClientId == ClientId);
+                var grant = await db.ClientGrants.SingleAsync(g => g.OidcClientId == client.Id);
+                var firstSession = await db.OpSessions.SingleAsync(s =>
+                    s.SessionIdHash == CentralSession.Hash(firstSid!));
+                var secondSession = await db.OpSessions.SingleAsync(s =>
+                    s.SessionIdHash == CentralSession.Hash(secondSid!));
+                var firstFamily = await db.RefreshTokenFamilies.SingleAsync(f =>
+                    f.ClientGrantId == grant.Id && f.OpSessionId == firstSession.Id);
+                var secondFamily = await db.RefreshTokenFamilies.SingleAsync(f =>
+                    f.ClientGrantId == grant.Id && f.OpSessionId == secondSession.Id);
+                var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+                var application = await applications.FindByClientIdAsync(ClientId)
+                    ?? throw new AssertFailedException("The development OpenIddict application was not found.");
+
+                firstSessionId = firstSession.Id;
+                secondSessionId = secondSession.Id;
+                firstFamilyId = firstFamily.Id;
+                secondFamilyId = secondFamily.Id;
+                clientApplicationId = await applications.GetIdAsync(application)
+                    ?? throw new AssertFailedException("The development OpenIddict application has no id.");
+            }
+
+            await AppOnlyLogoutAsync(firstClient);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                var firstSession = await db.OpSessions.SingleAsync(s => s.Id == firstSessionId);
+                var secondSession = await db.OpSessions.SingleAsync(s => s.Id == secondSessionId);
+                var firstFamily = await db.RefreshTokenFamilies.SingleAsync(f => f.Id == firstFamilyId);
+                var secondFamily = await db.RefreshTokenFamilies.SingleAsync(f => f.Id == secondFamilyId);
+
+                Assert.AreEqual(OpSessionState.Active, firstSession.State,
+                    "App-only logout must leave the central OP session active.");
+                Assert.AreEqual(OpSessionState.Active, secondSession.State);
+                Assert.AreEqual(RefreshFamilyState.Revoked, firstFamily.State);
+                Assert.AreEqual(RefreshFamilyState.Active, secondFamily.State);
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                var inventory = await GetTokenInventoryAsync(tokens);
+                var accessEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.AccessToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
+                var identityEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.IdentityToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
+                var refreshEntries = inventory.Where(entry =>
+                    entry.Type == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken &&
+                    entry.ApplicationId == clientApplicationId).ToList();
+
+                Assert.AreEqual(2, accessEntries.Count);
+                Assert.AreEqual(2, identityEntries.Count);
+                Assert.AreEqual(2, refreshEntries.Count);
+                Assert.IsTrue(accessEntries.All(entry =>
+                    entry.Status == OpenIddictConstants.Statuses.Valid),
+                    "The session-specific sid filter cannot revoke default access-token entries when their payload is null.");
+                Assert.IsTrue(identityEntries.All(entry =>
+                    entry.Status == OpenIddictConstants.Statuses.Valid));
+                Assert.IsTrue(refreshEntries.All(entry =>
+                    entry.Status == OpenIddictConstants.Statuses.Valid),
+                    "The domain refresh-family state, not the OpenIddict token entry, rejects the logged-out session's refresh token.");
+            }
+
+            using (var firstRefresh = await RefreshAsync(firstClient, firstTokens.RefreshToken))
+            {
+                Assert.AreEqual(HttpStatusCode.BadRequest, firstRefresh.StatusCode,
+                    "The target session's domain refresh family must reject its refresh token.");
+            }
+
+            using (var secondRefresh = await RefreshAsync(secondClient, secondTokens.RefreshToken))
+            {
+                Assert.AreEqual(HttpStatusCode.OK, secondRefresh.StatusCode,
+                    await secondRefresh.Content.ReadAsStringAsync());
+            }
+
+            using (var firstUserInfo = await GetUserInfoAsync(firstClient, firstTokens.AccessToken))
+            {
+                Assert.AreEqual(HttpStatusCode.OK, firstUserInfo.StatusCode,
+                    "The target session's access JWT remains accepted after app-only logout because its default token entry payload is null.");
+            }
+
+            using (var secondUserInfo = await GetUserInfoAsync(secondClient, secondTokens.AccessToken))
+            {
+                Assert.AreEqual(HttpStatusCode.OK, secondUserInfo.StatusCode,
+                    "The unrelated session remains usable after app-only logout.");
+            }
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    private static async Task AppOnlyLogoutAsync(HttpClient client)
+    {
+        var logoutUrl = "/connect/logout?client_id=" + ClientId +
+            "&post_logout_redirect_uri=" + Uri.EscapeDataString(PostLogoutRedirectUri) + "&state=app-only";
+        var confirmation = await client.GetStringAsync(logoutUrl);
+        var antiforgery = Regex.Match(confirmation,
+            "name=\\\"__RequestVerificationToken\\\" value=\\\"([^\\\"]+)\\\"").Groups[1].Value;
+        Assert.IsFalse(string.IsNullOrEmpty(antiforgery), "Logout confirmation did not render an antiforgery token.");
+
+        using var response = await client.PostAsync("/connect/logout", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = antiforgery,
+                ["client_id"] = ClientId,
+                ["post_logout_redirect_uri"] = PostLogoutRedirectUri,
+                ["state"] = "app-only",
+                ["scope"] = "app"
+            }));
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode,
+            await response.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<HttpResponseMessage> GetUserInfoAsync(HttpClient client, string accessToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo");
+        request.Headers.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+        return await client.SendAsync(request);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(string connectionString) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
