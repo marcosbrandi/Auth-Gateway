@@ -1,3 +1,4 @@
+using System;
 using AuthGateway.Infrastructure;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
