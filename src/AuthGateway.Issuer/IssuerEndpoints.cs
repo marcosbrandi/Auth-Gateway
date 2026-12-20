@@ -914,11 +914,11 @@ public static class IssuerEndpoints
         // Serialize rotations for this family. The row lock makes a second
         // request observe the first request's committed consumed-token record
         // before it can attempt a competing insert.
-        var lockedFamily = await db.RefreshTokenFamilies
-            .FromSqlInterpolated($"SELECT * FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
+        var lockedFamilies = await db.RefreshTokenFamilies
+            .FromSqlInterpolated($"SELECT *, xmin FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
             .AsNoTracking()
-            .SingleOrDefaultAsync(cancellationToken);
-        if (lockedFamily is null)
+            .ToListAsync(cancellationToken);
+        if (lockedFamilies.Count == 0)
         {
             return "The refresh token family no longer exists.";
         }
