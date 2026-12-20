@@ -138,7 +138,7 @@ Access-token lifetime is 5 minutes (owner decision 2026-12-12). Do not promise i
 Owner decision (ADR-006, 2026-12-20):
 - One logical ClientGrant remains scoped to Account + OidcClient.
 - Each refresh family is keyed by ClientGrant + OP session + canonical validated resource context. The current issuer's resource context is the registered client ID set on the token principal; no untrusted raw request value is used as a discriminator.
-- Each OpenIddict token entry is associated by its opaque token-entry ID with the internal OP session and ClientGrant. Refresh-token entries additionally reference exactly one refresh family; other token types do not receive an artificial family association.
+- Each OpenIddict token entry is associated by its opaque token-entry ID with the internal OP session and ClientGrant. The issuer carries validated internal IDs in request-scoped context during authorize/token processing; token exchange resolves the source session/grant from the incoming token-entry association. Refresh-token entries additionally reference exactly one refresh family; other token types do not receive an artificial family association.
 - Raw token values and raw sid are not stored in the association.
 - Token association persistence runs after OpenIddict creates the token entry and shares the same PostgreSQL request transaction. Protocol errors that intentionally persist security state commit; unexpected exceptions and association failures roll back.
 - Refresh rotation resolves the exact family through the presented refresh token's token-entry association. Replay revokes only that family and its associated refresh-token entries.
