@@ -54,3 +54,9 @@ All of the owner's projects follow the same MudBlazor UI pattern:
 ## Mandatory roadmap tracking
 
 `docs/project-roadmap.md` and its linked tracking issue are the canonical progress tracker. After every completed activity, update both before starting the next activity: activity status and percentage, phase and overall percentages, exact owning branch and SHA, PR/merge evidence, required CI on the exact SHA, validation level (design/implementation/test/runtime/production), next queue item and decision history. Open or Draft PR work is not integrated. Recalibrate estimates against explicit acceptance criteria. Do not override owner deferrals or perform merge, package publication, deployment or production migration without explicit authorization.
+
+## Independent project governance
+
+This repository owns its roadmap, priorities, architecture, acceptance and releases. Connected projects retain independent governance. Track dependencies as contracts and integration risks, not authority over another project's backlog. Verify partner delivery against evidence in the owning repository.
+
+After each completed activity, update the detailed roadmap and tracking issue, and synchronize the compact phase/percentage summary and roadmap link in the master README via PR. Do not treat open PRs or unverified runtime work as completed.
