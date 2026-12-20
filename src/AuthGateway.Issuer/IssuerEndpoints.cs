@@ -832,7 +832,7 @@ public static class IssuerEndpoints
 
         var association = await db.TokenEntryAssociations.SingleOrDefaultAsync(
             item => item.OpenIddictTokenEntryId == tokenEntryId &&
-                    item.TokenType == TokenTypeHints.RefreshToken,
+                    item.TokenType == TokenTypeIdentifiers.RefreshToken,
             cancellationToken);
         if (association is null ||
             association.ClientGrantId != grant.Id ||
