@@ -172,7 +172,7 @@ public sealed class IssuerTests
                 $"{operation.GetType().Name}: " + string.Join(", ",
                     operation.GetType().GetProperties()
                         .Where(property => property.PropertyType == typeof(string))
-                        .Select(property => $"{property.Name}={property.GetValue(operation)}")));
+                        .Select(property => $"{property.Name}={property.GetValue(operation)}"))));
             Assert.Fail($"The current model differs from the latest snapshot:{Environment.NewLine}{details}");
         }
     }
