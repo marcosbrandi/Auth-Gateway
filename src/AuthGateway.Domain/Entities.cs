@@ -198,7 +198,7 @@ public sealed class RefreshTokenFamily : Entity
 {
     public Guid ClientGrantId { get; set; }
     public Guid OpSessionId { get; set; }
-    public string? Resource { get; set; }
+    public string Resource { get; set; } = string.Empty;
     public RefreshFamilyState State { get; set; } = RefreshFamilyState.Active;
     public int RotationVersion { get; set; }
     public DateTimeOffset? LastRotatedAt { get; set; }
@@ -214,6 +214,16 @@ public sealed class RefreshTokenRecord : Entity
     public DateTimeOffset? ConsumedAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
     public Guid? ReplacementTokenId { get; set; }
+}
+
+public sealed class TokenEntryAssociation : Entity
+{
+    public required string OpenIddictTokenEntryId { get; set; }
+    public Guid OpSessionId { get; set; }
+    public Guid ClientGrantId { get; set; }
+    public Guid? RefreshTokenFamilyId { get; set; }
+    public required string TokenType { get; set; }
+    public DateTimeOffset? ExpiresAt { get; set; }
 }
 
 public sealed class RevocationEvent : Entity
