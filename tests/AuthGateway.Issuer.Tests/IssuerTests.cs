@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using AuthGateway.Domain;
 using AuthGateway.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -170,7 +169,10 @@ public sealed class IssuerTests
                 migrations.ModelSnapshot?.Model.GetRelationalModel(),
                 designTimeModel.GetRelationalModel());
             var details = string.Join(Environment.NewLine, operations.Select(operation =>
-                $"{operation.GetType().Name}: {JsonSerializer.Serialize(operation, operation.GetType())}"));
+                $"{operation.GetType().Name}: " + string.Join(", ",
+                    operation.GetType().GetProperties()
+                        .Where(property => property.PropertyType == typeof(string))
+                        .Select(property => $"{property.Name}={property.GetValue(operation)}")));
             Assert.Fail($"The current model differs from the latest snapshot:{Environment.NewLine}{details}");
         }
     }
