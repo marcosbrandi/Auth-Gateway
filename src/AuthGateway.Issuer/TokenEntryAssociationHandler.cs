@@ -1,0 +1,151 @@
+using System.Security.Claims;
+using AuthGateway.Domain;
+using AuthGateway.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
+using OpenIddict.Abstractions;
+using OpenIddict.Server;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
+namespace AuthGateway.Issuer;
+
+public static class TokenResourceContext
+{
+    public static string? FromPrincipal(ClaimsPrincipal principal)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        var resources = principal.GetResources()
+            .Where(resource => !string.IsNullOrWhiteSpace(resource))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(resource => resource, StringComparer.Ordinal)
+            .ToArray();
+
+        if (resources.Length == 0)
+        {
+            return null;
+        }
+
+        var value = string.Join("\n", resources);
+        return value.Length <= 512 ? value : null;
+    }
+}
+
+/// <summary>
+/// Persists the internal session/grant relationship immediately after
+/// OpenIddict creates a token entry. The caller's request transaction makes
+/// the association atomic with the protocol token entry.
+/// </summary>
+public sealed class TokenEntryAssociationHandler : IOpenIddictServerHandler<OpenIddictServerEvents.GenerateTokenContext>
+{
+    private readonly AuthGatewayDbContext _db;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public TokenEntryAssociationHandler(
+        AuthGatewayDbContext db,
+        IHttpContextAccessor httpContextAccessor)
+    {
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _httpContextAccessor = httpContextAccessor ??
+            throw new ArgumentNullException(nameof(httpContextAccessor));
+    }
+
+    public async ValueTask HandleAsync(OpenIddictServerEvents.GenerateTokenContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var principal = context.Principal;
+        var tokenEntryId = principal.GetTokenId();
+        var sid = principal.FindFirstValue("sid");
+        var subject = principal.FindFirstValue(Claims.Subject);
+        var clientId = context.ClientId;
+
+        if (string.IsNullOrWhiteSpace(tokenEntryId) ||
+            string.IsNullOrWhiteSpace(sid) ||
+            string.IsNullOrWhiteSpace(subject) ||
+            string.IsNullOrWhiteSpace(clientId))
+        {
+            throw new InvalidOperationException(
+                "Cannot associate an OpenIddict token entry without token ID, OP session, subject and client.");
+        }
+
+        var cancellationToken = _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
+        var sessionHash = CentralSession.Hash(sid);
+        var session = await _db.OpSessions.SingleOrDefaultAsync(
+            item => item.SessionIdHash == sessionHash, cancellationToken);
+        var account = await _db.Accounts.SingleOrDefaultAsync(
+            item => item.Subject == subject, cancellationToken);
+        var client = await _db.OidcClients.SingleOrDefaultAsync(
+            item => item.ClientId == clientId, cancellationToken);
+
+        if (session is null || account is null || client is null || session.AccountId != account.Id)
+        {
+            throw new InvalidOperationException(
+                "Cannot associate an OpenIddict token entry with a matching Auth-Gateway account and OP session.");
+        }
+
+        var grant = await _db.ClientGrants.SingleOrDefaultAsync(
+            item => item.AccountId == account.Id && item.OidcClientId == client.Id,
+            cancellationToken);
+        if (grant is null ||
+            grant.State is not (GrantState.Active or GrantState.Narrowed) ||
+            grant.ExpiresAt is { } grantExpiry && grantExpiry <= DateTimeOffset.UtcNow)
+        {
+            throw new InvalidOperationException(
+                "Cannot associate an OpenIddict token entry with an active client grant.");
+        }
+
+        Guid? familyId = null;
+        if (string.Equals(context.TokenType, TokenTypeHints.RefreshToken, StringComparison.Ordinal))
+        {
+            var resource = TokenResourceContext.FromPrincipal(principal);
+            if (resource is null)
+            {
+                throw new InvalidOperationException(
+                    "A refresh token cannot be issued without a canonical resource context.");
+            }
+
+            var family = await _db.RefreshTokenFamilies.SingleOrDefaultAsync(
+                item => item.ClientGrantId == grant.Id &&
+                        item.OpSessionId == session.Id &&
+                        item.Resource == resource &&
+                        item.State == RefreshFamilyState.Active,
+                cancellationToken);
+
+            if (family is null || family.AbsoluteExpiresAt <= DateTimeOffset.UtcNow)
+            {
+                throw new InvalidOperationException(
+                    "A refresh token cannot be issued without its active resource-specific family.");
+            }
+
+            familyId = family.Id;
+        }
+
+        var existing = await _db.TokenEntryAssociations.SingleOrDefaultAsync(
+            item => item.OpenIddictTokenEntryId == tokenEntryId,
+            cancellationToken);
+        if (existing is not null)
+        {
+            if (existing.OpSessionId != session.Id ||
+                existing.ClientGrantId != grant.Id ||
+                existing.RefreshTokenFamilyId != familyId)
+            {
+                throw new InvalidOperationException(
+                    "An OpenIddict token entry is already associated with a different session, grant or family.");
+            }
+
+            return;
+        }
+
+        _db.TokenEntryAssociations.Add(new TokenEntryAssociation
+        {
+            OpenIddictTokenEntryId = tokenEntryId,
+            OpSessionId = session.Id,
+            ClientGrantId = grant.Id,
+            RefreshTokenFamilyId = familyId,
+            TokenType = context.TokenType,
+            ExpiresAt = principal.GetExpirationDate()
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+}
