@@ -862,3 +862,59 @@ Source references:
 - [Issuer TokenPrincipal and revocation helper](https://github.com/marcosbrandi/Auth-Gateway/blob/master/src/AuthGateway.Issuer/IssuerEndpoints.cs)
 
 No runtime code, reference-token option, token validation option, schema, migration, association table, key-management choice, or production behavior is authorized by this documentation update.
+
+### 6.12.14 — Candidate token-entry association through OpenIddict token IDs
+
+A stronger candidate than persisting or searching raw token payloads is to associate each OpenIddict token-entry ID with the exact OP session and client at issuance time.
+
+Pinned OpenIddict 7.10.1 source exposes a concrete hook:
+- OpenIddictServerHandlers.Protection.CreateTokenEntry creates the token entry through IOpenIddictTokenManager.CreateAsync, retrieves its ID through GetIdAsync, and calls context.Principal.SetTokenId(identifier).
+- The built-in AttachTokenSubject handler runs after CreateTokenEntry.
+- The generated token principal therefore carries the token-entry identifier before the final token payload is generated. OpenIddict later restores/reads this identifier with GetTokenId() and uses FindByIdAsync for token validation/redeem operations.
+- The same nested GenerateTokenContext flow is used for access tokens, authorization codes, refresh tokens, identity tokens and other generated token types, with type-specific payload-persistence settings.
+
+Candidate association record (logical only; not an approved schema):
+- OpenIddict token-entry ID (unique key).
+- Internal OpSession.Id (not raw sid).
+- Internal OIDC client ID and, where needed, ClientGrant ID.
+- Token type, creation time and expiration time.
+- No raw token, compact JWT, refresh token, raw sid, or client secret.
+
+Candidate handler:
+1. Register a scoped GenerateTokenContext handler after the built-in CreateTokenEntry handler and before later token serialization handlers.
+2. Read context.Principal.GetTokenId(), context.Principal.GetClaim("sid"), context.ClientId, context.TokenType, and expiry metadata.
+3. Resolve the exact existing OpSession by the current keyed hash of sid; validate that the session, account, client and grant relationship is still eligible.
+4. Persist the association using the same scoped AuthGatewayDbContext used by OpenIddict EF token storage.
+5. Fail closed if the token ID, sid, session, client or relationship is missing/ambiguous. Do not create a broad subject/client association as fallback.
+
+Atomicity constraint:
+- The built-in token-entry creation handler calls the token manager, which can save immediately. A custom association write after that handler is not atomic by itself.
+- The candidate therefore requires an explicit outer PostgreSQL transaction opened before nested token generation, covering the OpenIddict token-entry write, association row, and any required domain writes. The transaction must commit only after all token generation/association handlers succeed; any association failure rolls back the token entry and prevents the response from being issued.
+- PR #59's exact-head transaction probe establishes that domain and OpenIddict EF writes can participate in one outer transaction on the shared scoped DbContext. It does not yet prove the full OpenIddict sign-in pipeline can be wrapped this way; that is a required experiment.
+- No network call, BCL delivery or downstream consumer acknowledgement belongs inside this transaction.
+
+Expected revocation use:
+- App-only logout selects token-entry IDs by exact OpSession + client and calls the token manager by ID. It also revokes the corresponding domain refresh family.
+- Refresh-token replay selects only the token-entry IDs associated with the affected family/session; it must not revoke other sessions for the same subject/client.
+- Sign-out-everywhere expands only across the exact committed set of account sessions/clients established by the approved revocation command.
+- If association is absent or inconsistent, fail closed for the scoped token operation and emit a durable security finding; never silently broaden scope.
+
+Trade-offs and unresolved questions:
+- This avoids storing token payloads or changing access/refresh token formats, but adds a durable association table, issuance handler, cleanup lifecycle and an explicit transaction around token generation.
+- The transaction hook must be proven for authorization-code issuance, code exchange, refresh rotation and any other sign-in path. The sid claim must be present in the server-side principal for every token type requiring association, including refresh tokens.
+- A response may fail after the database transaction commits, leaving an association for a token the client never received. This is safe orphan metadata but requires bounded cleanup and audit semantics.
+- Association cleanup must not precede token-entry expiry/revocation requirements or any retained security evidence. Exact retention and cleanup timing remain owner decisions.
+- Token-entry revocation only invalidates access JWTs at protected resources if their validation path enforces token-entry status. The two-session test shows UserInfo rejects a token after the broad replay revocation, but the exact validation mechanism and behavior across every resource-server integration still require source/test confirmation.
+
+This is the preferred candidate for a feasibility spike, not an owner-approved design. Reference-token mode remains an alternative with different wire-format, storage, privacy and resource-server costs. Token-entry validation is complementary, not a substitute for exact session association.
+
+Required next experiment:
+- Add a test-only handler at the proposed order and capture token ID, sid, client ID, type and expiry for real authorization-code, access, ID and refresh token generation.
+- Prove the same scoped DbContext and outer transaction cover OpenIddict token-entry creation plus association writes.
+- Inject association-write failure and prove neither token entry nor successful token response is committed.
+- Prove exact session-scoped revocation for two sessions sharing one account/client.
+- Do not implement a production association entity/table, migration, handler, transaction wrapper or token validation change until the owner approves the design and its operational lifecycle.
+
+Source references:
+- [OpenIddictServerHandlers.Protection.cs — CreateTokenEntry and AttachTokenSubject, 7.10.1](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.Protection.cs)
+- [OpenIddictServerHandlers.cs — per-token GenerateTokenContext setup, 7.10.1](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Server/OpenIddictServerHandlers.cs)
