@@ -496,7 +496,7 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             await SignInAsync(firstClient, AuthorizeUrl("openid offline_access", firstVerifier, "concurrent-first"));
             var firstTokens = await AuthorizeAndExchangeAsync(firstClient, firstVerifier, approveConsent: true);
             await SignInAsync(secondClient, AuthorizeUrl("openid offline_access", secondVerifier, "concurrent-second"));
-            var secondTokens = await AuthorizeAndExchangeAsync(secondClient, secondVerifier, approveConsent: true);
+            var secondTokens = await AuthorizeAndExchangeAsync(secondClient, secondVerifier, approveConsent: false);
 
             var concurrentResponses = await Task.WhenAll(
                 RefreshAsync(firstClient, firstTokens.RefreshToken),
