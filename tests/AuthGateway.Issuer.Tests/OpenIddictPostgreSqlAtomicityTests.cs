@@ -194,7 +194,7 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
     }
 
     [TestMethod]
-    public async Task EntityCache_UsesReplicaLocalTokenInstancesAfterAnotherReplicaRevokes()
+    public async Task EntityCache_ObservesTokenRevocationCommittedByAnotherReplica()
     {
         var database = await CreateDatabaseAsync();
         try
@@ -234,8 +234,8 @@ public sealed class OpenIddictPostgreSqlAtomicityTests
                 var tokens = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
                 var token = await tokens.FindByIdAsync(tokenId);
                 Assert.IsNotNull(token);
-                Assert.AreEqual(OpenIddictConstants.Statuses.Valid, await tokens.GetStatusAsync(token),
-                    "This assertion characterizes whether another replica's update invalidates the local entity cache.");
+                Assert.AreEqual(OpenIddictConstants.Statuses.Revoked, await tokens.GetStatusAsync(token),
+                    "A new scope on this replica must observe the revocation committed by another replica.");
             }
 
             await using (var scope = uncachedReplica.CreateAsyncScope())
