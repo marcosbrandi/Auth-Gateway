@@ -55,6 +55,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 - [x] Central sessions, SSO, refresh rotation and replay handling.
 - [x] Local and global logout/revocation semantics.
 - [x] Security audit and rate limiting for critical flows.
+- [ ] Prove the domain/OpenIddict EF transaction boundary with isolated PostgreSQL tests for commit, rollback, stale concurrent revocation and cross-replica entity-cache freshness (Draft PR #59; validation in progress, not integrated).
 - [ ] Close remaining operational recovery, retention and observability requirements.
 - [ ] Independent protocol/security review and production runbook validation.
 
@@ -127,18 +128,21 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 | Order | Activity | Priority | Status |
 |---:|---|---|---|
-| 1 | Reconcile live PRs and exact-head CI, especially security/recovery work | Critical | In progress |
-| 2 | Complete BCL operational recovery and remaining BFF/security review items | High | Partially implemented; PR #56 is Draft |
-| 3 | Consolidate remaining issuer/provider operational gaps into acceptance criteria | High | Planned |
-| 4 | Design generic Other Providers model and contracts jointly with MusicHub | High | Not started |
-| 5 | Production operations and release readiness | Later | Deferred pending owner gates |
+| 1 | Execute PostgreSQL/OpenIddict 7.10.1 atomicity, concurrency and cache-feasibility probes (PR #59) | Critical | Draft PR; exact-head CI #495 is running; not integrated |
+| 2 | Reconcile live PRs and exact-head CI, especially security/recovery work | Critical | In progress |
+| 3 | Complete BCL operational recovery and remaining BFF/security review items | High | Partially implemented; PR #56 is Draft |
+| 4 | Consolidate remaining issuer/provider operational gaps into acceptance criteria | High | Planned |
+| 5 | Design generic Other Providers model and contracts jointly with MusicHub | High | Not started |
+| 6 | Production operations and release readiness | Later | Deferred pending owner gates |
 
 ## Open PRs and boundaries observed at baseline
 
 - PR #56 — BCL operational recovery: open Draft; not integrated.
+- PR #59 — PostgreSQL/OpenIddict 7.10.1 atomicity probes: open Draft; head `38e2967f12b50bd8fa43834920fd6da816405f54`; CI run `50674260568` is in progress; no result is claimed.
 - Other open Auth-Gateway PRs exist in the security/BFF/provider workstreams. Revalidate their live head/base/checks before assigning roadmap completion.
 - No package publication, production deployment or consumer cutover is implied by merged implementation work.
 
 ## Change history
 
 - **2026-12-19:** Initial roadmap and governance baseline created. Percentages are provisional and require task-level evidence reconciliation.
+- **2026-12-20:** Added the issuer/OpenIddict PostgreSQL atomicity feasibility activity to the critical queue. Test-only Draft PR #59 is running exact-head CI; no implementation or percentage increase is counted before validation and merge.
