@@ -5,6 +5,10 @@ using AuthGateway.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AuthGateway.Issuer.Tests;
@@ -157,6 +161,16 @@ public sealed class IssuerTests
             .Options;
         using var db = new AuthGatewayDbContext(options);
         Assert.IsTrue(db.Database.GetMigrations().Any(m => m.EndsWith("_InitialCreate", StringComparison.Ordinal)));
-        Assert.IsFalse(db.Database.HasPendingModelChanges());
+        if (db.Database.HasPendingModelChanges())
+        {
+            var migrations = db.GetService<IMigrationsAssembly>();
+            var differ = db.GetService<IMigrationsModelDiffer>();
+            var operations = differ.GetDifferences(
+                migrations.ModelSnapshot?.Model.GetRelationalModel(),
+                db.Model.GetRelationalModel());
+            var details = string.Join(Environment.NewLine, operations.Select(operation =>
+                $"{operation.GetType().Name}: {JsonSerializer.Serialize(operation, operation.GetType())}"));
+            Assert.Fail($"The current model differs from the latest snapshot:{Environment.NewLine}{details}");
+        }
     }
 }
