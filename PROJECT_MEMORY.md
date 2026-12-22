@@ -822,3 +822,14 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Token-entry/session association feasibility spike — exact-head CI passed — 2026-12-20
+
+- PR #59 branch `test/issuer-openiddict-postgres-atomicity` exact head `c194557e4540b717562ee507e0187c363a3fca1a` passed exact-head workflow [#50682579247](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50682579247): Markdown links, Release build, Issuer 58/58, BFF 32/32, BFF PostgreSQL 24/24 and Issuer Docker image build.
+- The test-only `GenerateTokenContext` observer ordered after `CreateTokenEntry` captured token ID, `sid`, client ID, token type and expiry for authorization-code, access, ID and opaque refresh token entries.
+- The explicit association-write failure test passed: token issuance did not succeed; new access/ID/refresh token entries rolled back; the authorization code remained Valid and was successfully redeemed on retry; the association table then contained authorization-code/access/ID/refresh associations.
+- This proves atomicity only for the exercised test-host pipeline and shared scoped PostgreSQL transaction. It is not production implementation approval and does not settle association schema, cleanup, concurrency/idempotency, audit, retention or access-token validation design.
+- A test middleware correction commits ordinary protocol-error security side effects and rolls back only the explicit association failure; unexpected exceptions still roll back.
+- No production entity, migration, handler, token format, validation setting or runtime behavior changed. PR #59 remains Draft/open/unmerged. No merge/deploy/package publication/production migration.
+- Percentages unchanged: Phase 1 90%, overall 70%; open Draft work does not count as integrated.
