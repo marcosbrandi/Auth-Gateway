@@ -822,3 +822,29 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+## Rockpedia ecosystem membership — owner-confirmed (2026-12-22)
+
+This repository is an active component of the **Rockpedia ecosystem**. The
+complete active component set is:
+
+- **Rockpedia** — central catalog/product.
+- **Auth-Gateway** — shared authentication component.
+- **MusicHub** — reusable music-provider integration and discovery component.
+- **AI-Gateway** — AI gateway component.
+- **Sentinel** — marketplace-monitoring component.
+
+This is an ecosystem-membership statement, not a claim that every component
+has a direct runtime dependency on every other component. Each repository
+retains its own product scope and authoritative project decisions; cross-repo
+dependencies and integration contracts must be explicit and verified.
+
+**Out of scope:** Forge is not part of the Rockpedia ecosystem or this
+ecosystem-governance scope. A possible future adaptation of Forge to shared
+practices would require a separate decision and does not make it a current
+member. Historical/reference repositories RockLibV2, RockLib-V1, RockLibNew
+and RockCatalog are not active ecosystem components.
+
+When consulting or updating cross-repository context, use this exact
+five-repository membership list. Do not infer membership from architectural
+similarity, shared tooling, or historical lineage.
