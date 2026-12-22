@@ -40,7 +40,7 @@ jobs:
             local pr_number="$3"
             local merge_sha="$4"
 
-            if [[ "$branch" == "master" || -z "$branch" || -z "$expected_sha" ]]; then
+            if [[ "$branch" == "master" || "$branch" == "integration/consolidated" || -z "$branch" || -z "$expected_sha" ]]; then
               echo "Skipping ineligible branch for PR #$pr_number."
               return
             fi
@@ -77,7 +77,7 @@ jobs:
 
           if [[ "$EVENT_NAME" == "workflow_run" ]]; then
             gh api "repos/${REPOSITORY}/commits/${MERGE_SHA}/pulls" \
-              --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master") | [.head.ref, .head.sha, (.number | tostring)] | @tsv' |
+              --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master" and .head.ref != "integration/consolidated") | [.head.ref, .head.sha, (.number | tostring)] | @tsv' |
             while IFS=$'\t' read -r branch expected_sha pr_number; do
               [[ -n "$branch" ]] || continue
               cleanup_branch "$branch" "$expected_sha" "$pr_number" "$MERGE_SHA"
@@ -86,7 +86,7 @@ jobs:
           fi
 
           gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
-            --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master") | [.head.ref, .head.sha, (.number | tostring), .merge_commit_sha] | @tsv' |
+            --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master" and .head.ref != "integration/consolidated") | [.head.ref, .head.sha, (.number | tostring), .merge_commit_sha] | @tsv' |
           while IFS=$'\t' read -r branch expected_sha pr_number merge_sha; do
             [[ -n "$branch" ]] || continue
             cleanup_branch "$branch" "$expected_sha" "$pr_number" "$merge_sha"
