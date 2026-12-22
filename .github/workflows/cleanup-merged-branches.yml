@@ -45,13 +45,16 @@ jobs:
               return
             fi
 
-            if [[ -n "$merge_sha" ]]; then
-              local validated
-              validated="$(gh run list --repo "$REPOSITORY" --commit "$merge_sha" --event push --branch master --limit 100 --json name,conclusion,event,headSha,headBranch --jq "any(.[]; .name == \"$VALIDATION_WORKFLOW\" and .conclusion == \"success\" and .event == \"push\" and .headSha == \"$merge_sha\" and .headBranch == \"master\")")"
-              if [[ "$validated" != "true" ]]; then
-                echo "No successful $VALIDATION_WORKFLOW run found for merge $merge_sha (PR #$pr_number); preserving $branch."
-                return
-              fi
+            if [[ -z "$merge_sha" ]]; then
+              echo "PR #$pr_number has no merge commit SHA; preserving $branch."
+              return
+            fi
+
+            local validated
+            validated="$(gh run list --repo "$REPOSITORY" --commit "$merge_sha" --event push --branch master --limit 100 --json name,conclusion,event,headSha,headBranch --jq "any(.[]; .name == \"$VALIDATION_WORKFLOW\" and .conclusion == \"success\" and .event == \"push\" and .headSha == \"$merge_sha\" and .headBranch == \"master\")")"
+            if [[ "$validated" != "true" ]]; then
+              echo "No successful $VALIDATION_WORKFLOW run found for merge $merge_sha (PR #$pr_number); preserving $branch."
+              return
             fi
 
             local encoded_branch="${branch//\//%2F}"
