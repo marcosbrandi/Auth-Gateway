@@ -643,3 +643,27 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+## Issue #60 — PostgreSQL migration correction in progress — 2026-12-20
+
+- Opened Draft PR #62 (`fix/postgres-external-identity-index-migration`) against `master`.
+- Corrected `AddProviderInstanceFields` to drop `IX_external_identities_issuer_namespace_exact_subject`, matching the exact quoted identifier created by `InitialCreate`; corrected `Down` to recreate the same exact original name.
+- Added real PostgreSQL integration tests for fresh full-chain migration and upgrade from `InitialCreate` with a persisted external identity row, final migration history, expected index name and provider-scoped uniqueness behavior.
+- Test code head `50afa661999c07c7baa51c49ae91556e7c76e121`; exact-head CI not yet reported. No test result claimed.
+- No production migration execution, deployment or data operation. PR #62 remains Draft/open/unmerged pending exact-head CI and review.
+
+### PR #62 CI correction — 2026-12-20
+
+- First exact-head run #50678119056 failed at compile time in `PostgreSqlMigrationTests.cs`: MSTest's current Assert API did not expose `ThrowsExceptionAsync`, and EF Core's `DatabaseFacade` has synchronous `GetMigrations()` rather than `GetMigrationsAsync()`.
+- Replaced the unsupported async assertion with an explicit filtered `PostgresException` catch checking SQLSTATE `23505`; corrected every migration-list call.
+- Fix commit `7415c42d3345b10e9c772ddf7e95335117307b79`; exact-head CI for the corrected branch head is pending. No migration tests ran in the failed attempt.
+
+
+- Follow-up exact-head CI #50678308551 failed during compilation only: one remaining `await` wrapped the synchronous `DatabaseFacade.GetMigrations()` call in the upgrade test. Removed the invalid await in commit `e337906eecc34204f31099212304e94032370061`. No migration tests executed in that attempt; exact-head validation remains pending.
+
+### PR #62 exact-head migration CI passed — 2026-12-20
+
+- Workflow #50678480044 passed on exact test code head `4d41796e1e8b908102e22d4dff1bd0398197e557`: Markdown links (242/55 files), Release build, Issuer **52/52**, BFF **32/32**, BFF PostgreSQL **24/24**, and Issuer Docker image build.
+- The new PostgreSQL migration tests ran as part of the 52 passing Issuer tests. The full fresh migration chain and upgrade-from-initial path passed, including the preserved identity row and provider-scoped unique-index assertions.
+- Earlier runs #50678119056 and #50678308551 failed only at compilation; their MSTest/EF API errors were corrected before this successful run.
+- PR #62 remains Draft/open/unmerged. The exact CI evidence applies to `4d41796...`; this following status update is documentation-only. No production migration or deployment was executed.

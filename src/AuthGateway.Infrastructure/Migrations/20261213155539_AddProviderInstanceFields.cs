@@ -29,7 +29,7 @@ public partial class _20261213155539_AddProviderInstanceFields : Migration
         // Identity is bound to the provider instance: the unique index gains
         // provider_id so instances sharing an issuer never share identities.
         migrationBuilder.DropIndex(
-            name: "ix_external_identities_issuer_namespace_exact_subject",
+            name: "IX_external_identities_issuer_namespace_exact_subject",
             table: "external_identities");
 
         migrationBuilder.CreateIndex(
@@ -56,7 +56,7 @@ public partial class _20261213155539_AddProviderInstanceFields : Migration
             table: "external_identities");
 
         migrationBuilder.CreateIndex(
-            name: "ix_external_identities_issuer_namespace_exact_subject",
+            name: "IX_external_identities_issuer_namespace_exact_subject",
             table: "external_identities",
             columns: new[] { "issuer_namespace", "exact_subject" },
             unique: true,
