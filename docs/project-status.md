@@ -643,3 +643,72 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+
+## Issuer Back-Channel Logout delivery design proposal — 2026-12-17
+
+- New proposal: `docs/architecture/backchannel-logout-delivery-design.md`. It describes protected OP sid retention, atomic per-client/per-session fan-out, stable encrypted Logout Token materialization before sending, database leases/fencing, at-least-once retry, durable acknowledgement, dead-letter and tests.
+- The design preserves owner-approved logout/persistence decisions 9E/9F and 11D/11E, and does not authorize physical schema, migration, implementation, retry constants, key provider, deployment or production readiness.
+- Current issuer still only enqueues pending rows; sender/worker is not implemented. PR #40 records source findings; the design proposal is on its own branch/PR.
+
+
+- Retry budget and maximum delivery age must be selected together with Logout Token accepted age/expiry; immutable-token retries cannot silently mint a new `jti` after a possibly accepted send.
+
+
+- The design proposal references the threat-model evidence on open PR #40 explicitly; it does not assume that PR #40 has merged into master.
+
+
+## PR #45 — client eligibility cross-PR reconciliation — 2026-12-19
+
+- Updated `docs/architecture/backchannel-logout-delivery-design.md` on branch `docs/backchannel-logout-delivery-design` (commit `6bd9bf0cee49fe4f7c7fd18f44065ba6ccf480d2`) with section 6.1, aligning the delivery proposal with PR #40 section 12.
+- The recommended policy is default-deny: explicit administrator approval for the exact endpoint, verified server-side receiver contract, durable OP sid/client association, and eligibility checks at enqueue and dispatch. Initial scope recommends confidential BFF only; SPA/public and service clients remain ineligible by default; subject-wide delivery is out of initial scope.
+- This is documentation-only and remains a proposal for owner decision. No schema, migration, product code, worker, discovery metadata, or network delivery was implemented or authorized.
+- Exact-head CI for `6bd9bf0cee49fe4f7c7fd18f44065ba6ccf480d2` was not yet available at the time of this update; do not treat validation as passed until the workflow result is checked.
+
+
+## PR #45 exact-head validation — 2026-12-19
+
+- Workflow `Validate master`, run [#50490455499](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50490455499), completed successfully on exact PR HEAD `5d08168befc939bf3c5fc9721e453df90ddc1500`. Required `validate` passed Markdown link validation, product .NET build/tests, Issuer Docker image build and container cleanup.
+- The run validates the documentation branch and current product build/tests only. Back-Channel Logout delivery remains unimplemented; the eligibility section remains a proposal requiring owner approval. No schema, migration, deployment or production approval is implied. PR #45 remains open and unmerged.
+
+
+## PR #45 — OIDC errata alignment for token lifetime and delivery responses — 2026-12-19
+
+- Updated `docs/architecture/backchannel-logout-delivery-design.md` on the PR branch to use the current OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1 as the protocol baseline.
+- Corrected the Logout Token profile: `exp` is REQUIRED; short expiration is recommended, preferably at most two minutes in the future; `typ=logout+jwt` is recommended but mandatory enforcement is a deployment-profile decision.
+- Tightened acknowledgements: only HTTP 200/204 are success; arbitrary 2xx/202 is not sufficient. HTTP 400 is terminal for that request. Network/timeouts/408/429/5xx are bounded retry candidates; redirects and other 4xx are terminal by default. `Retry-After` is accepted only when valid, capped and within the token validity window.
+- Automatic retries must stop before `exp`, accounting for agreed clock skew and safety margin. Exact skew/retry constants, signing algorithm, rollover and key custody remain open. No product code, schema, migration, worker, or delivery behavior was changed.
+- Reference: https://openid.net/specs/openid-connect-backchannel-1_0.html
+
+
+## PR #45 — signing-key rollover requirements — 2026-12-19
+
+- Added a signing-key rollover subsection to the BCL delivery design after source inspection of `master`: `IssuerOptions` exposes one `SigningCertificatePath`; `Program.cs` loads/registers one signing certificate. No automatic key rotation is currently implemented.
+- Current ID Token and access-token lifetimes are five minutes. A retired signing public key therefore must remain discoverable for all tokens signed by it through expiry, agreed clock skew and JWKS/cache propagation—not merely the two-minute recommended maximum Logout Token expiry.
+- OpenIddict supports multiple signing certificates and orders X.509 credentials by validity dates (furthest `NotAfter` preferred), but this does not define automated rotation, custody, or a staged publish-before-use lifecycle. The exact version behavior and JWKS/cache behavior require tests before relying on prepublication.
+- The design now records overlap, old public-key retention, queued token `kid` continuity and distinct compromise handling. Algorithm, cadence, cache windows, custody and retention remain undecided. Documentation only; no code/schema/migration/rotation mechanism added.
+
+
+## PR #45 — OP sid/client association boundary — 2026-12-19
+
+- Added requirements that an eligible client-to-OP-session association be durably committed before an ID Token response containing that `sid` is sent; association persistence failure must fail the eligible issuance path closed.
+- A commit-before-response crash can leave an association for a token the RP did not receive. This is a safe possible-session record only if the receiver handles valid logout idempotently when no local session exists. The association does not prove token delivery.
+- Repeated ID Token issuance in the same OP session must preserve `sid` and association identity; a new OP session gets a distinct `sid`. Eligibility/endpoint approval is checked independently at enqueue and dispatch.
+- PR #40 source investigation identified OpenIddict 7.10.1 `ProcessSignInContext` as a candidate hook after ID Token generation and before response transmission. This remains a candidate requiring source-pinned integration tests, not an implemented/approved hook. No schema/migration/code added.
+
+
+## PR #45 — endpoint approval and queued-delivery lifecycle — 2026-12-19
+
+- Added section 6.2 to docs/architecture/backchannel-logout-delivery-design.md defining a proposed lifecycle for exact endpoint approval, receiver verification freshness, endpoint/capability changes, approval revocation and already-enqueued work.
+- Approval is bound to the exact client, normalized endpoint, session semantics and verified receiver profile. Endpoint/capability changes invalidate prior approval/verification; queued deliveries are not automatically redirected to a replacement URI.
+- Pending/retry-scheduled deliveries are suppressed after eligibility revocation. Claimed work rechecks current configuration immediately before dispatch. Once an HTTP request has begun, a configuration change cannot recall it; ambiguous outcomes stop automatic retries to the revoked endpoint and require operator reconciliation. Acknowledged deliveries remain acknowledged.
+- Registration approval remains separate from DNS/connect-time anti-SSRF checks. Receiver verification requires protocol/behavior evidence and freshness; connectivity alone is insufficient.
+- Documentation proposal only. No physical schema/state values, migrations, product code, sender/worker, automatic replay, deployment or production behavior changed. PR #45 remains open and unmerged.
+
+
+## PR #45 — BCL retention, audit, telemetry and alerting — 2026-12-19
+
+- Added section 6.3 to the Back-Channel Logout delivery design covering audit evidence, payload retention, privacy-safe telemetry, alert conditions, dashboards and runbooks.
+- Reuses existing retention decisions without changing them: two years for security/administrative audit and one year for access logs. Distinguishes encrypted delivery payload from minimized audit evidence; expired/unrecoverable payload should not be retained merely as audit material.
+- Identifies operational alert conditions for backlog/age, dead-letter, expiry, ambiguous outcomes, retry failures, worker/lease progress, eligibility changes, key/clock failures, anti-SSRF rejections and audit persistence failure.
+- SLOs, numeric thresholds, escalation, reconciliation ownership, tamper-evidence and production telemetry remain open. Documentation proposal only; no schema, migration, product code, sender/worker or production controls changed. PR #45 remains open and unmerged.

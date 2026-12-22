@@ -1,0 +1,369 @@
+# Back-Channel Logout Delivery — Issuer Design Proposal
+
+**Status:** Engineering proposal only. It refines owner-approved logical/protocol decisions (items 9E/9F and 11D/11E); it does not approve physical schema, ORM mappings, migrations, implementation, retry constants, signing algorithms, deployment or production operation.
+
+**Date:** 2026-12-17
+
+**Scope:** Auth-Gateway issuer-side durable delivery of OIDC Back-Channel Logout notifications to registered confidential/BFF clients. The consumer validation/invalidation contract remains in [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md).
+
+## 1. Decisions already binding
+
+This proposal preserves existing owner decisions:
+
+- Central revocation and durable notification intent commit atomically; consumer availability never gates central revocation.
+- Delivery is durable, at-least-once, bounded exponential backoff with jitter; consumer processing is idempotent and acknowledges only after durable local invalidation.
+- A confidential BFF requires the OP `sid`; subject-wide logout is allowed only when explicitly permitted by client registration.
+- One Logout Token is addressed to exactly one client audience.
+- The exact signed Logout Token is stable across retries, persisted encrypted until delivery completes, and never regenerated with a new `jti` for each retry.
+- OIDC `sid` is the opaque OP user-agent/device session identifier. It is not the internal `OpSession.Id`, grant ID, refresh-family ID or consumer-local session ID.
+- Client-specific grants and consumer sessions remain separate even when multiple clients share the same OP `sid`.
+
+## 2. Findings that the design must correct
+
+The current issuer implementation does not yet send Back-Channel Logout:
+
+- Logout flows enqueue `LogoutDelivery` rows in `Pending`; there is no issuer dispatcher/worker, delivery attempt recording, acknowledgement, retry scheduler or dead-letter handling.
+- `AddLogoutDelivery` writes the internal `OpSession.Id` GUID to `TargetSessionId`, not the OIDC `sid`.
+- `CentralSession` persists only `SessionIdHash`. The raw `sid` cannot be reconstructed from that hash for later asynchronous delivery.
+- Sign-out-everywhere terminates multiple OP sessions but its current enqueue loop uses only the initiating browser's session object; it does not create one delivery for each affected client/terminated-session pair.
+- `EncryptedLogoutToken` is not populated, and no product code writes `LogoutDeliveryAttempt` or processes `SecurityOutboxEvent`.
+
+These are design/implementation gaps. The existing isolated BFF POC does not demonstrate that the current issuer product sends notifications.
+
+## 3. Proposed logical flow
+
+### 3.1 Preserve the OP sid securely for future revocation
+
+At OP-session creation, the raw random `sid` is available in memory and is placed in the protected central-session principal. The issuer must also retain a recoverable, protected representation for future asynchronous fan-out:
+
+- Recommended logical requirement: persist the OP sid only in an authenticated-encrypted form, protected with a dedicated purpose/version and issuer-controlled key material. Never persist it as plaintext.
+- Keep the existing one-way `SessionIdHash` for lookup/uniqueness. The encrypted representation serves a different purpose: recovering the protocol identifier for a future Logout Token.
+- Access to decrypt this value is limited to the issuer's delivery path. Never expose it in admin APIs, diagnostics, audit metadata or logs.
+- Key rotation and backup/restore must preserve the ability to decrypt active sessions' protected sid values for the supported delivery/recovery window. Key loss must not silently substitute the internal database ID or fall back to subject-only logout for a sid-required client.
+
+The exact physical representation (field, envelope format, protector/KMS, key identifiers and retention) remains open for a separate schema/key-management decision.
+
+
+### 3.1.1 Establish the client-to-OP-session association before issuing the ID Token
+
+A later logout can only target an RP session if the issuer durably remembers that the client received (or may have received) an ID Token containing the corresponding OP `sid`. The association is per client and OP session; it must not be inferred later from a grant, refresh-token family or the internal `OpSession.Id`.
+
+The source investigation recorded in [PR #40's issuer Back-Channel Logout design](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/issuer-backchannel-logout-design.md) identified OpenIddict's `ProcessSignInContext` as a candidate hook after ID Token generation and before the token response is transmitted. This is a candidate commit boundary, not yet an implemented or independently verified integration.
+
+Required ordering and failure semantics:
+
+1. For a client approved and enabled for Back-Channel Logout, capture the exact OP `sid`, client identifier and immutable subject association from the issuance context.
+2. Durably commit the association before the HTTP response containing the ID Token can be sent. If the association cannot be committed, do not issue that ID Token for a client whose logout contract depends on the association; fail the issuance path closed.
+3. Do not claim that the RP received the token merely because the association was committed. A network failure can occur after commit and before the RP receives the response.
+4. Treat an association committed before a lost response as a safe possible-session record. A later valid Logout Token for a session the RP never created or has already cleared must still be accepted idempotently and acknowledged, consistent with the OIDC logout action semantics.
+5. Repeated ID Token issuance for the same client/OP session must preserve the same `sid` and association identity; a new OP session must produce a distinct `sid`.
+6. The association lifecycle must follow central session termination/retention without deleting evidence needed by a pending delivery. Endpoint eligibility and approval are revalidated separately at enqueue and dispatch.
+
+The exact OpenIddict event registration, transaction participation, persistence boundary, idempotency key and cleanup/retention rules require source-pinned integration tests against OpenIddict 7.10.1. No hook or physical relationship is selected or implemented by this document.
+
+### 3.2 Atomically revoke and enqueue the complete target set
+
+Within the same database transaction that changes central session/grant/family state and records the `RevocationEvent`:
+
+1. Determine the exact affected OP session set from authoritative relationships (session, refresh-token family, grant, account and authentication-event dependencies as appropriate to the trigger).
+2. Determine active client registrations with an enabled, validated Back-Channel Logout endpoint and applicable session/subject policy.
+3. For every affected pair `(OidcClient, OP sid)`, create one durable delivery intent. The same OP sid may produce separate rows for separate clients; each row has exactly one client audience.
+4. Enforce a unique deduplication identity for the revocation event + client + target scope. Use a non-secret stable representation (e.g. keyed digest of the target sid in the deduplication calculation); never place raw sid in a log or diagnostic.
+5. Commit revocation, `RevocationEvent`, and all required delivery intents together. A rollback must not leave partial revocation or a partial target fan-out.
+
+Trigger-to-target mapping:
+
+| Trigger | Central scope | Required delivery target set |
+|---|---|---|
+| Revoke one client's authorization/grant | That client's grant and its associated active refresh families | Each OP sid represented by an affected family, for that client only |
+| End one OP session | That OP session and its associated client authorization/refresh families | Each affected client paired with that OP sid |
+| Sign out everywhere | All active OP sessions and grants/families for the Account | Every affected client × each affected OP sid |
+| Suspend/close Account | All active sessions and grants/families for the Account | Every affected client × each affected OP sid |
+| Unlink/disable an ExternalIdentity or compromise-disable a Provider | Sessions whose authentication evidence depends on that identity/provider, and dependent grants/families | Every affected client × each affected OP sid |
+| Suspend/block one OIDC client | That client's grants/families across affected OP sessions | That client × each affected OP sid |
+
+The initiating OP session must not be substituted for other sessions in account-wide operations. A client must never receive a delivery for a different client's grant merely because the OP sid is shared.
+
+For a registration with `BackChannelLogoutSessionRequired=true`, every delivery must contain the exact OP `sid` and the matching `sub`. If a client explicitly permits subject-wide notifications, use the subject-wide contract only for that registration; never silently downgrade a sid-required client.
+
+### 3.3 Materialize one stable Logout Token before any send
+
+Recommended two-stage processing:
+
+1. The revocation transaction creates a pending delivery intent and retains the protected OP sid reference needed by the issuer. No network request occurs in this transaction.
+2. A worker claims the delivery under a database-backed lease/fencing token.
+3. If `EncryptedLogoutToken` is empty, the worker decrypts the OP sid, creates the standard Logout Token for this one client, signs it with the issuer's active signing key, encrypts the exact compact token for at-rest storage, and commits it conditionally under the same lease/fencing token.
+4. The worker sends only after the encrypted token has been durably committed.
+5. Every retry decrypts and sends those exact persisted bytes. It must not create a new `jti`, `iat`, claims or signature for an already-materialized delivery.
+
+This avoids a failure window in which a token is sent before its stable representation is committed. If a worker crashes before the token commit, it has sent nothing and a later worker may safely materialize the first token. If it crashes after token commit, the next worker reuses that token. If it crashes after remote acceptance but before local acknowledgement, it resends the same token; the consumer's durable replay/idempotency handling makes that safe.
+
+The protected token should be deleted or cryptographically erased only after successful acknowledgement and the approved short operational retention window. Dead-lettered deliveries retain the protected token only under an explicit restricted retention/replay policy.
+
+### 3.4 Token content and signing
+
+Use the standard OIDC Back-Channel Logout Token profile; do not add business-reason claims.
+
+- `iss`: exact issuer identifier.
+- `aud`: exactly the receiving `client_id`, never a multi-client audience.
+- `iat`: issuance time.
+- `exp`: required expiration time; the consumer validates it as part of the ID Token claim validation rules.
+- `jti`: unique identifier generated once for this delivery.
+- `events`: required Back-Channel Logout event claim.
+- `sid`: exact OP sid for session-required registrations.
+- `sub`: corresponding immutable Auth-Gateway subject when the profile requires/includes it; when both are present the consumer checks that they match its local mapping.
+- `nonce`: must not be present.
+- JOSE header `typ`: `logout+jwt` is recommended to reduce cross-JWT confusion; requiring it is a new-deployment profile choice and must be consistent with the receiver contract.
+
+The algorithm allowlist and key rollover overlap remain explicit security decisions; do not infer them from library defaults. The current OIDC Back-Channel Logout specification incorporating errata set 1 requires `exp`. Its security considerations recommend short expiration, preferably at most two minutes in the future. Auth-Gateway should adopt that two-minute upper bound as its initial token-lifetime ceiling unless a documented interoperability/security review justifies a stricter value; do not extend expiry to accommodate a long retry queue. The signing key is held outside the database. The token is encrypted at rest using issuer-controlled protection independent of the signing key.
+
+Publish/retain the signing public key needed to validate a queued token throughout its valid delivery/retry window. Signing-key compromise requires an explicit incident procedure: stop affected sends, identify queued tokens signed by the compromised key, revoke/replace the key according to issuer policy, and decide whether affected deliveries must be rematerialized with new `jti` values and consumer-side replay handling. Never silently mutate a previously sent token.
+
+
+### Signing-key rollover and queued Logout Tokens
+
+The current issuer configuration has one `SigningCertificatePath` and registers one signing certificate at startup; there is no automatic signing-key rotation lifecycle. The current OIDC token lifetimes include five-minute ID Tokens and five-minute access tokens, so signing-key retirement cannot be based only on the shorter Back-Channel Logout token lifetime.
+
+OpenIddict supports registering multiple signing certificates and orders X.509 signing credentials by validity dates, preferring the certificate with the furthest `NotAfter` date; this supports overlap but is not itself an automated rotation, publication scheduler or key-custody solution. The issuer must explicitly provision, load and later retire credentials. The exact OpenIddict 7.10.1 behavior must be covered by source-pinned tests before relying on any staged-publication behavior.
+
+Recommended lifecycle requirements:
+
+1. Provision the next signing key/certificate through the separately approved key-custody process; never generate a new unrelated key on each restart.
+2. Ensure consumers can discover and validate the new public key before or at first use. Because the documented OpenIddict credential ordering may select the newest-validity certificate as soon as it is registered, do not assume that merely loading two certificates creates a publish-only pre-activation phase. Prove the actual JWKS and cache behavior with tests.
+3. During normal rollover, keep the previous public key available through JWKS until every token signed by it has expired, plus the agreed clock-skew allowance and the maximum relevant JWKS/cache propagation window. Calculate this across all signed token classes, not just Logout Tokens; current ID/access token lifetimes are five minutes.
+4. Do not remove old private/public material from recovery before the required operational retention and incident window has elapsed. Separate the need to retain a verification public key from the need to retain a private signing key; the latter should be restricted and need not remain usable for new signatures after retirement.
+5. For a queued immutable Logout Token, preserve the exact token and its original `kid` through its validity window. A normal rollover must not make its public key undiscoverable before the token expires. A suspected signing-key compromise is different: stop affected sends and use an explicit incident/revocation procedure; do not blindly retain a compromised key as trusted or silently re-sign a possibly delivered event.
+
+The exact key algorithm, certificate validity, rotation cadence, JWKS cache assumptions, prepublication mechanism, private-key custody, compromise procedure and retention periods remain open decisions. No key provider or rotation schedule is selected by this proposal.
+
+### 3.5 Claiming, sending and acknowledgement
+
+- Use a database-backed claim/lease with a monotonically increasing fencing/version value. Claim bounded batches; a worker must not hold a database transaction open during HTTP I/O.
+- Claiming must be atomic across issuer replicas. PostgreSQL row locking/skip-locked or a conditional update with concurrency fencing are implementation candidates; choose and test one in the physical design.
+- A stale worker may not commit an attempt, retry schedule or acknowledgement after lease takeover.
+- Revalidate the registered endpoint and its destination safety on every attempt. Require HTTPS; block private, loopback, link-local and metadata destinations; defend against DNS rebinding; bind the actual connection to the validated destination; disable redirects. Do not rely on validation performed only when the URI was first registered.
+- Use bounded connect/overall timeouts, request and response size limits, cancellation, normal TLS validation, and safe structured diagnostics. Never log the token, request body, response body, secrets or full claim set.
+- Send the standard form-encoded `logout_token` POST to the exact registered URI. Do not forward cookies or browser credentials.
+
+Response classification recommendation, aligned with OIDC Back-Channel Logout 1.0 incorporating errata set 1:
+- Only HTTP 200 OK and 204 No Content acknowledge success. The RP contract requires 200; the OP must also accept 204 for frameworks that substitute it for an empty 200. Do not treat arbitrary 2xx (notably 202 Accepted) as durable logout acknowledgement.
+- HTTP 400 is terminal for that token/request: the specification requires it when the request is invalid or logout failed. Do not retry the same unchanged token automatically after 400; record a protocol/receiver failure for operator investigation.
+- Network errors, connection failures, timeouts, HTTP 408, HTTP 429 and HTTP 5xx are recoverable candidates for bounded retry. Honor `Retry-After` only when valid, safely parsed, capped by local policy, and still within the token's validity window.
+- Redirects are never followed and are terminal endpoint/configuration failures.
+- Other 4xx responses are terminal by default; no automatic retries unless a future explicit interoperability exception is approved.
+- Exhausted retry budget or delivery age moves the row to `DeadLetter`, records the terminal outcome and raises an operator-visible alert.
+
+Use bounded exponential backoff with jitter as already decided. Numeric base delay, cap, maximum attempts, maximum age, lease duration, batch size and alert thresholds remain operational values to be decided and load-tested; this document does not invent them.
+
+On 200/204 only, atomically append a `LogoutDeliveryAttempt`, set `Acknowledged` and `AcknowledgedAt`, and release the lease. For retryable outcomes, append the attempt and persist `RetryScheduled` + `NextAttemptAt`. For permanent/exhausted outcomes, append the attempt and set `DeadLetter`. Attempt history is append-only and contains only safe diagnostics.
+
+
+
+### Token lifetime must bound automatic retry lifetime
+
+Because the current OIDC Back-Channel Logout specification incorporating errata set 1 requires `exp`, and recommends short token expiration (preferably at most two minutes in the future), the immutable token's validity window is the hard upper bound for automatic delivery retries. Queue delay counts against that window. Stop retries early enough to account for the receiver's accepted clock skew and local safety margin; do not schedule a retry that could arrive after `exp` under the agreed validation policy. Do not solve an expired already-sent token by silently minting a new `jti`: move the delivery to an explicit terminal/operator-reconciliation path. A replacement token is only safe under a separately specified rule proving that no prior send could have been accepted, or through a governed new revocation/delivery event with consumer idempotency semantics. The concrete clock-skew allowance, safety margin and retry schedule still require an explicit decision and tests.
+
+### 3.6 Keep the protocol delivery queue distinct from the generic outbox
+
+`LogoutDelivery` is the protocol-specific durable queue and its state machine governs HTTP delivery to OIDC clients. `SecurityOutboxEvent` is a separate internal publication mechanism for safe domain/security events. Do not treat the existence of a generic outbox table as proof that logout delivery is implemented, and do not duplicate the same HTTP delivery lifecycle in both queues without a specific event-bus architecture decision.
+
+## 4. Delivery state machine and invariants
+
+| State | Meaning | Allowed next state |
+|---|---|---|
+| Pending | Durable intent exists; not yet claimed | InFlight |
+| RetryScheduled | A retryable attempt completed and `NextAttemptAt` is due | InFlight |
+| InFlight | A worker owns a bounded lease/fencing token | Acknowledged, RetryScheduled, DeadLetter |
+| Acknowledged | Consumer durably accepted invalidation | Terminal |
+| DeadLetter | Automatic retry budget/age exhausted or permanent failure | Terminal until audited operator replay policy |
+
+Required invariants:
+
+1. Central revocation remains committed even when the consumer is unavailable.
+2. One delivery has exactly one client audience and one target scope.
+3. A sid-required delivery always uses the original OP sid, never an internal row ID or guessed value.
+4. The complete affected client/session fan-out is computed from authoritative relationships and committed atomically with revocation.
+5. No HTTP send occurs before the exact signed token is durably stored encrypted.
+6. Every retry sends the same compact token and same `jti`.
+7. A stale worker cannot update state after lease/fencing ownership changes.
+8. Acknowledgement means durable consumer invalidation, not merely receipt by an in-memory queue.
+9. Delivery is at-least-once; exactly-once network delivery is not claimed.
+10. No token, sid, secret or full payload appears in logs, metrics labels, audit metadata or diagnostics.
+11. A dead-letter/replay action is audited and preserves the intended token/replay semantics.
+12. Consumer failure never restores a central session, grant or refresh family.
+
+## 5. Required implementation/test sequence
+
+1. **Logical/physical mapping decision:** decide protected sid representation, delivery-to-session relationship, target scope representation, lease/fencing fields, unique deduplication and indexes. No schema/migration is approved by this proposal.
+2. **Token protection/signing decision:** select issuer-controlled at-rest protection, key identifiers/rotation/recovery, signing algorithm allowlist, token age and JWKS rollover overlap.
+3. **Fan-out query design:** define exact queries for each trigger and prove that grant/family/authentication-dependency relationships yield the expected affected set.
+4. **Dispatcher vertical slice:** claim, materialize token once, persist, send, append attempt, acknowledge/retry/dead-letter.
+5. **Destination safety:** shared anti-SSRF validation and safe HTTP transport, including DNS rebinding and redirects.
+6. **Operations:** bounded schedule, metrics, alerting, dead-letter inspection/replay, cleanup and retention.
+7. **Multi-process PostgreSQL tests:** concurrent claims by two issuer processes; lease expiry and fencing; crash before token persistence; crash after persistence/before send; crash after remote acceptance/before acknowledgement; duplicate send; endpoint outage/recovery; 429/5xx/redirect/4xx classification; key rotation and clean-host restore.
+8. **Fan-out correctness tests:** multiple OP sessions × multiple clients; same sid shared across clients; one-client revocation; sign-out-everywhere; account suspension; identity unlink/provider disable; client suspension; exact one row per client/target pair; no cross-client leakage; subject-wide only for explicitly eligible clients.
+9. **Consumer contract tests:** durable acknowledgement, duplicate same-jti idempotency, replay retention, sid+sub consistency and concurrent invalidation.
+
+Do not duplicate existing BFF multi-process refresh/lease tests; add issuer-specific coverage for this delivery workflow.
+
+## 6. Open decisions — not selected here
+
+- Physical fields/relationships and migration strategy.
+- Whether protected sid uses ASP.NET Core Data Protection or an approved envelope/KMS protector; key custody and recovery.
+- Exact retry schedule, max attempts/age, lease duration, batch size, cleanup/retention and alert thresholds.
+- Exact signing algorithm allowlist, token expiry/age and clock-skew tolerance.
+- Exact permanent-vs-retryable HTTP status policy and operator replay controls.
+- Whether subject-wide notifications are enabled for any initial client (BFF default remains sid-required).
+- Operational proxy/egress/DNS architecture and how destination validation is bound to the actual socket connection.
+
+
+## 6.1 Client eligibility and registration gate — cross-PR reconciliation
+
+This section aligns this delivery proposal with the client-eligibility proposal in [PR #40, section 12](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/issuer-backchannel-logout-design.md#12-client-eligibility-and-opt-in-policy-proposal-2026-12-18). It is a recommendation for owner review, not an approved product policy.
+
+### Recommended default-deny rule
+
+A configured `backchannel_logout_uri` is necessary but never sufficient to enable delivery. Eligibility should require all of the following:
+
+1. The client registration is active and not pending, blocked, revoked or disabled.
+2. An administrator has explicitly approved Back-Channel Logout for that client and the exact endpoint. URI syntax validation or requester configuration alone is not approval.
+3. The endpoint is absolute HTTPS, contains no user-info or fragment, passes registration-time policy and is revalidated with DNS/connect-time destination checks on every attempt. Redirects are never followed.
+4. The receiver is a server-side HTTPS endpoint whose OIDC Logout Token validation, replay protection, durable invalidation and idempotency have been verified.
+5. The receiver can correlate the original OP `sid` to its local session. The issuer has a durable client/session association established at the reviewed ID Token issuance boundary.
+6. Eligibility is checked both when the delivery intent is created and immediately before dispatch. Revocation of approval, endpoint changes, client disablement or stale receiver verification prevents future sends; it never rolls back central revocation.
+
+### Recommended initial client scope
+
+- Confidential BFF clients may be eligible after explicit administrator approval and receiver-contract verification. This is the initial intended integration.
+- Credentialed SPA/public clients and service clients are ineligible by default in the initial release. Reconsider only with a separately verified server-side receiver and a documented session model.
+- Unknown, legacy, pending, blocked and partially configured clients remain ineligible.
+- The initial sender always emits session-scoped tokens containing the original OP `sid`; it does not silently fall back to subject-only logout. For the current Auth-Gateway BFF receiver, registration must state `backchannel_logout_session_required=true`.
+- Subject-wide notifications are outside the recommended initial scope. Any later support requires a separate owner-approved contract, explicit registration permission, impact analysis and dedicated tests.
+
+This is a conservative product eligibility recommendation, not a claim that OIDC forbids other RP architectures.
+
+### Registration lifecycle and verification
+
+The exact approved endpoint, administrator approval, RP session-required metadata and receiver-verification evidence must be governed together. Changing the endpoint, client registration, session-required semantics or receiver capability invalidates prior verification and requires re-approval/retest before delivery resumes.
+
+No fields, tables, migrations, UI, discovery flags or implementation details are selected here. In particular, this proposal does not authorize physical schema or product-code changes.
+
+### Acceptance tests for eligibility
+
+1. URI present without explicit administrator approval -> no delivery.
+2. Active approved confidential BFF with verified receiver and matching session association -> exactly one session-scoped delivery per client/OP-session pair.
+3. Missing URI, pending approval, disabled client, unsafe destination, stale verification or missing association -> no delivery.
+4. SPA/public and service clients -> denied by default in the initial scope.
+5. A session-required receiver never receives a token without `sid`.
+6. A receiver whose protocol metadata default is false still receives `sid` from this initial sender; false does not cause subject-wide delivery.
+7. Endpoint change or approval revocation blocks dispatch to the old endpoint.
+8. Consumer outage or ineligibility never delays or rolls back central revocation.
+
+## 7. References
+
+- [Logical Persistence Model and Transaction Invariants](logical-persistence-model.md) — owner decisions 11A–11F.
+- [Consumer Logout and Revocation Contract](consumer-logout-and-revocation-contract.md) — owner decisions 9E/9F.
+- [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md).
+- [OIDC Client Registration and Delegated Management Policy](oidc-client-registration-policy.md) — exact HTTPS and anti-SSRF endpoint policy.
+- [BFF threat model on PR #40](https://github.com/marcosbrandi/Auth-Gateway/blob/docs/bff-threat-model-code-reconciliation/docs/security/bff-threat-model.md) — current issuer implementation gaps and source evidence (not yet merged to master).
+- [OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1](https://openid.net/specs/openid-connect-backchannel-1_0.html) — current claim requirements (`exp`), response semantics (200/204 success; 400 invalid/failure), retransmission guidance and short-expiration recommendation.
+- [OpenIddict — Encryption and signing credentials](https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html) — multiple credentials can support rollover; X.509 signing credentials are ordered by validity dates. This does not select Auth-Gateway's rotation/custody policy.
+- [OpenID Connect Back-Channel Logout 1.0 (September 2022)](https://openid.net/specs/openid-connect-backchannel-1_0-final.html) — superseded original final text; retained for historical comparison only.
+
+
+## 6.2 Endpoint approval, change, revocation and queued-delivery lifecycle
+
+This section refines the registration gate in 6.1. It is a recommended operational/security policy for owner review; it does not select physical fields, state values, schema, migrations or implementation.
+
+### Bind approval to an exact receiver configuration
+
+Administrator approval must bind to the tuple of client identity, exact normalized HTTPS endpoint, Back-Channel Logout/session semantics and the receiver capability/profile that was verified. Approval of a client in general, a domain, or a previous URI is not approval of a replacement URI. URI normalization must be deterministic and conservative; do not silently treat materially different paths, ports, hosts or query strings as the same approved endpoint.
+
+Receiver verification is evidence that the specific server-side receiver implements the agreed contract: signature/issuer/audience/time/claims validation, replay protection, sid correlation, durable local invalidation, idempotent duplicate handling and correct 200/204 acknowledgement. A successful TCP/TLS probe or a successful HTTP response alone does not establish those properties. Verification should record who/what performed it, when, which endpoint and protocol profile were tested, and the software/configuration revision or evidence reference. Evidence must have an explicit freshness/expiry policy; stale evidence makes the receiver ineligible until reverified.
+
+### Endpoint or capability changes
+
+Any of the following invalidates the prior approval/verification and blocks new delivery attempts until an administrator explicitly approves and verifies the new configuration:
+
+- endpoint URI, host, port, path or other delivery-relevant URI component changes;
+- client is disabled, suspended, blocked, revoked, or otherwise leaves the eligible state;
+- Back-Channel Logout opt-in or administrator approval is withdrawn;
+- backchannel_logout_session_required, sid/sub semantics, or receiver capability/profile changes;
+- receiver verification expires, is withdrawn, or a security incident makes it unreliable.
+
+### What happens to queued and in-flight work
+
+- **Pending / retry-scheduled, no send started:** suppress/cancel automatic delivery when approval is revoked or the approved configuration changes. Keep enough minimized audit evidence to explain why central revocation has no corresponding consumer acknowledgement. Do not silently delete the intent or report it as acknowledged.
+- **Token materialized but never sent:** retain the protected token only under the approved restricted retention policy. Do not send it to either the old or new endpoint automatically after configuration invalidation. Any later replay/replacement is an operator-governed action and must preserve the original event identity and consumer idempotency semantics.
+- **Claimed but not yet dispatched:** re-check current eligibility, approval and configuration revision immediately before opening the network request. If the revision no longer matches the one under which the worker claimed the item, release/fence the claim and suppress the attempt.
+- **HTTP request already initiated / outcome ambiguous:** a configuration change cannot recall bytes already sent or prove whether the receiver accepted them. Do not claim instantaneous revocation of an in-flight request. Record the outcome as ambiguous when no reliable acknowledgement exists, prevent subsequent automatic retries to the invalidated endpoint, and require operator reconciliation.
+- **Already acknowledged:** retain the acknowledgement and attempt evidence under the existing retention policy. Later endpoint changes do not undo a completed receiver invalidation.
+
+A database check immediately before dispatch narrows the race but cannot make an external HTTP send atomic with an administrator's configuration change. The policy must explicitly acknowledge this boundary. Do not hold a database transaction open across HTTP I/O to simulate atomicity. The implementation must use a short, fenced dispatch authorization/check and define the point after which an in-flight request is considered already initiated.
+
+### Destination safety remains independent of approval
+
+Administrator approval is not a permanent network-safety exemption. At registration and on every attempt, apply the endpoint URI policy and resolve/connect-time anti-SSRF controls. DNS answers must be checked at connection time and the actual socket must connect to a validated address; redirects and proxies remain disabled unless a separately reviewed trusted-egress design says otherwise. A previously safe DNS result, a successful verification probe, or a matching endpoint fingerprint does not authorize a later connection to a newly resolved private, loopback, link-local or metadata address.
+
+Do not log Logout Tokens, raw sid, credentials, full request/response bodies or sensitive URI query values. Operational evidence should use a safe endpoint identifier/fingerprint, configuration revision, attempt outcome and correlation identifier. Administrative changes, approval/revocation, verification, suppression and operator replay decisions require append-only audit evidence.
+
+### Operator reconciliation and replay boundary
+
+A suppressed or ambiguous delivery is not equivalent to successful logout at the RP. Central revocation remains final and is never rolled back, but the operator must be able to distinguish: not sent, possibly sent, acknowledged, and suppressed due to registration/configuration change. Reconciliation must inspect whether any attempt could have reached the previous endpoint, whether the new receiver represents the same logical RP/session store, and whether replay with the same token/jti remains valid. If safe replay cannot be established, keep the item terminal for automatic processing and require an explicit new, audited recovery decision; never mint a replacement token silently.
+
+### Additional acceptance tests
+
+1. URI syntax valid but exact endpoint approval absent -> no delivery.
+2. Change host/path/port/query or session-required semantics after approval -> old verification invalid; no automatic send to old or new URI.
+3. Revoke approval or disable client while an item is pending/retry-scheduled -> automatic delivery suppressed; central revocation remains committed.
+4. Revoke approval after claim but before dispatch authorization -> fencing/revision check prevents network initiation.
+5. Revoke approval after request initiation -> test documents unavoidable in-flight ambiguity; no later retry is sent to the revoked endpoint.
+6. Replace endpoint with a new verified URI -> old queued items are not automatically retargeted; operator reconciliation is required.
+7. Verification evidence expires or is withdrawn -> client becomes ineligible until reverified.
+8. DNS changes between registration/verification and dispatch to a prohibited address -> connect-time policy rejects before socket connection.
+9. Duplicate/replayed delivery during operator reconciliation preserves the agreed token/jti semantics and receiver idempotency.
+10. Audit evidence distinguishes suppressed, ambiguous and acknowledged outcomes without recording token, sid, secrets or sensitive payloads.
+
+
+## 6.3 Retention, audit evidence, telemetry and operational alerting
+
+This section is a proposed operational policy for owner review. It applies the existing logical-model retention decisions; it does not create new retention periods, SLOs, alert thresholds, physical fields, schema, migrations or implementation.
+
+### Separate durable audit evidence from delivery payload
+
+Use the existing retention decisions in the logical persistence model:
+- Security and administrative audit evidence: retain for two years.
+- Access logs: retain for one year.
+
+Back-Channel Logout registration and delivery lifecycle events belong to security/administrative audit, not ordinary access logs. Record, at minimum: approval requested/granted/rejected/revoked; endpoint or receiver-profile change; verification performed/expired/withdrawn; client eligibility change; delivery intent created; attempt started; acknowledgement; retry scheduling; terminal failure/dead-letter; suppression; ambiguous outcome; operator reconciliation/replay/closure. Each event should identify actor or system principal, UTC time, client reference, safe endpoint fingerprint/configuration revision, correlation/intent reference, outcome and reason. Record approval actor separately from the actor who requested a change. Preserve append-only history; do not overwrite an earlier approval or verification event when configuration changes.
+
+Do not copy protocol payloads into audit records. Never record compact Logout Tokens, raw sid/sub, access/refresh/ID tokens, client secrets, private keys, cookies, authorization codes, full HTTP bodies, unredacted exception messages, or sensitive URI query values. Use opaque internal correlation references and minimized, non-secret endpoint identifiers. Apply restricted access, tamper-evidence and export controls consistently with the existing security-audit policy; the exact tamper-evidence mechanism remains open.
+
+The encrypted stable Logout Token is delivery material, not audit evidence. Keep it protected and access-restricted only while required for the delivery lifecycle under the existing owner decision 11D. On acknowledgement or explicit terminal closure, remove the payload according to the approved cleanup process while retaining the minimized audit trail for the established two-year security/administrative period. A dead-letter item is not an acknowledgement: retain its payload only while a valid, explicitly authorized recovery remains possible and the token is still within its validity window. Once expired or recovery is abandoned/closed, the payload is no longer useful for protocol delivery and should be removed; retain the fact and reason for terminal closure. Do not invent a new long-lived token-retention period or retain expired tokens merely for forensic convenience.
+
+### Metrics and traces
+
+Expose operational signals with low-cardinality dimensions only. Suitable aggregate measurements include queue depth by delivery outcome, age of oldest pending item, attempts and acknowledgements, retry counts, dead-letter count, suppressed count, ambiguous outcomes, token-expiry-before-ack count, worker heartbeat/lease acquisition and lease-expiry/fencing counts, endpoint eligibility failures, and transport failure classes.
+
+Allowed dimensions should be bounded categories such as outcome class, HTTP status class, retryable/terminal classification and environment. Do not use client IDs, user IDs, subject, sid, token jti, endpoint URI/host/path, correlation IDs, session handles, IP addresses or exception messages as metric labels. Detailed per-delivery investigation belongs in access-controlled audit/operational records, not metric dimensions. Traces must not capture request/response bodies, authorization headers, tokens or raw sensitive URLs.
+
+### Alert conditions and operator response
+
+The following conditions should be observable and alertable. Numeric thresholds, evaluation windows, paging severity, notification channels and service objectives remain owner/operator decisions and must be set before production:
+
+- Oldest pending/retry-scheduled delivery exceeds the approved delivery objective, or queue depth grows persistently.
+- Any delivery reaches dead-letter, expires before acknowledgement, or remains ambiguous after the configured reconciliation window.
+- Acknowledgement rate falls materially or retryable network/408/429/5xx failures rise persistently.
+- A client becomes ineligible while deliveries are pending, or a queued item is suppressed due to endpoint/approval/verification changes.
+- Worker heartbeat stops, leases repeatedly expire, fencing rejects stale workers, or no worker is making progress while the queue is non-empty.
+- Signing/decryption key material is unavailable, token materialization fails, clock skew threatens token validity, or the remaining retry horizon is insufficient.
+- Destination validation rejects a DNS/connect-time address, redirect, proxy path or other anti-SSRF condition.
+- Audit persistence fails or an administrative approval/revocation action cannot be durably recorded.
+
+Alerts must distinguish central revocation (which remains committed) from downstream RP acknowledgement (which may be delayed or absent). A downstream delivery failure must never reverse or delay central revocation. Suppressed, dead-letter and ambiguous outcomes require an accountable operator workflow; do not auto-clear alerts merely because the queue item was deleted or its token expired.
+
+### Operational dashboards and runbooks
+
+A dashboard should show aggregate queue health, oldest age, delivery outcomes, retry/dead-letter/suppression/ambiguity trends, worker progress and key/transport failures. Drill-down must require authorization and show only minimized delivery metadata. Runbooks should cover: transient endpoint outage; receiver approval/verification expiry; endpoint replacement; unsafe DNS result; key/certificate unavailability; expired token; ambiguous in-flight outcome; dead-letter reconciliation; audit-store outage; and cleanup/retention verification.
+
+Before production, owners/operators must decide and document delivery objective/SLO, alert thresholds and escalation, reconciliation ownership and time window, dashboard/exporter/retention configuration, audit tamper-evidence, and cleanup verification. The current repository's BFF observability documentation does not provide issuer-side delivery telemetry or production alerting; this proposal must not be read as evidence those controls exist.
