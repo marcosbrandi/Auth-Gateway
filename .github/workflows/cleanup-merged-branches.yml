@@ -1,0 +1,69 @@
+name: Cleanup merged branches after validation
+
+on:
+  workflow_run:
+    workflows:
+      - Validate master
+    types:
+      - completed
+    branches:
+      - master
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    name: Delete finalized merged source branch
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the validated merge's source branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          MERGE_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          api="https://api.github.com"
+          headers=(-H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" -H "X-GitHub-Api-Version: 2022-11-28")
+
+          prs="$(curl --fail-with-body --silent --show-error "${headers[@]}" "$api/repos/$REPOSITORY/commits/$MERGE_SHA/pulls")"
+          count="$(jq 'length' <<< "$prs")"
+          if [[ "$count" -eq 0 ]]; then
+            echo "No pull request is associated with validated commit $MERGE_SHA; nothing to clean."
+            exit 0
+          fi
+
+          while IFS= read -r pr; do
+            [[ -n "$pr" ]] || continue
+            merged="$(jq -r '.merged_at // empty' <<< "$pr")"
+            base_ref="$(jq -r '.base.ref // empty' <<< "$pr")"
+            head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr")"
+            branch="$(jq -r '.head.ref // empty' <<< "$pr")"
+            head_sha="$(jq -r '.head.sha // empty' <<< "$pr")"
+            pr_number="$(jq -r '.number' <<< "$pr")"
+
+            if [[ -z "$merged" || "$base_ref" != "master" || "$head_repo" != "$REPOSITORY" || -z "$branch" || -z "$head_sha" ]]; then
+              echo "PR #$pr_number is not an eligible same-repository merged PR to master."
+              continue
+            fi
+
+            ref_response="$(curl --silent --show-error "${headers[@]}" "$api/repos/$REPOSITORY/git/ref/heads/$branch" || true)"
+            current_sha="$(jq -r '.object.sha // empty' <<< "$ref_response" 2>/dev/null || true)"
+            if [[ -z "$current_sha" ]]; then
+              echo "Branch $branch is already absent."
+              continue
+            fi
+            if [[ "$current_sha" != "$head_sha" ]]; then
+              echo "Preserving $branch: it advanced from merged PR head $head_sha to $current_sha."
+              continue
+            fi
+
+            encoded_branch="$(jq -rn --arg value "$branch" '$value|@uri')"
+            curl --fail-with-body --silent --show-error -X DELETE "${headers[@]}" "$api/repos/$REPOSITORY/git/refs/heads/$encoded_branch"
+            echo "Deleted finalized branch $branch from PR #$pr_number."
+          done < <(jq -c '.[]' <<< "$prs")
