@@ -1,6 +1,17 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-20
+
+## Current PostgreSQL/OpenIddict token-session feasibility status
+
+- Test-only Draft PR #59 branch head: 1db79e1bab2dbca804865b1a3a6178b7c2c6a9e7. Exact-head CI #537 passed: 242 Markdown links/55 files, Release build, 57/57 Issuer tests, 32/32 BFF tests, 24/24 BFF PostgreSQL tests and issuer Docker build.
+- Real two-session PostgreSQL tests confirm default access/identity/refresh token entries have null persisted payload. Returned access/ID JWTs carry distinct sid values and their private oi_tkn_id claims resolve to the corresponding OpenIddict entries.
+- App-only logout under-revocation: both OP sessions remain Active; only target domain refresh family is revoked; default access/identity/refresh token entries remain Valid; target refresh fails through family state, other refresh succeeds, and both access tokens remain accepted by UserInfo.
+- Refresh replay over-revocation: replaying session one's consumed refresh token revokes subject+client OpenIddict token entries across both sessions. Session two's domain refresh family remains Active, but its refresh request fails and its access token is rejected by UserInfo.
+- Issue #61 tracks the required durable token-entry-to-OP-session association and validation decision. PR #56 documentation branch head b1f127d2c6f5c9364df58430599d092cb856a896 contains source-based sections 6.12.13–6.12.14 and an unapproved candidate using a GenerateTokenContext handler after CreateTokenEntry. PR #56 is stacked/Draft with no automatic CI.
+- Fresh PostgreSQL migration index-case defect is tracked separately in issue #60. The test harness uses EnsureCreated and synthetic migration-history rows only to isolate runtime token behavior; it does not validate migrations.
+- Next: test-only invocation of the pinned CreateTokenEntry handler to capture token ID/sid/client/type for opaque refresh tokens and prove an association write can commit/rollback with the OpenIddict token entry under one outer transaction.
+- No Issuer runtime code, cache setting, schema, migration, token format, validation setting, production operation or deployment has changed. Open/Draft PRs are not integrated; no merge is authorized.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 

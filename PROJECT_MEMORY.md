@@ -1,9 +1,19 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-20  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
+
+## Issuer/OpenIddict PostgreSQL atomicity probe — 2026-12-20
+
+- Test-only Draft PR #59: `test/issuer-openiddict-postgres-atomicity`, prior test head `0a7c9862b080007cc3d4ae71af4e79ffc580b0e0` passed exact-head CI #503; current test head `950a3e7871d9f8265c750808c0bb957193084f9b` passed exact-head CI #522. Run #518 confirmed default token payloads are null and observed UserInfo Unauthorized for the second session after replay of the first session's consumed refresh token; the corrected assertion passed on #522. Migration defect #60 remains separately tracked. The test harness uses current EF model EnsureCreated plus synthetic migration-history rows and does not validate migrations.
+- The isolated PostgreSQL tests exercise an explicit outer EF transaction around domain state + OpenIddict EF token revocation, both rollback and commit, stale concurrent `TryRevokeAsync` returning false, subject enumeration freshness across new scopes, and token-status freshness across new scopes after another replica revokes it. Source-pinned OpenIddict 7.10.1 review shows `IOpenIddictTokenCache<T>` is registered scoped; the cache can retain a stale subject list/token entity inside one long-lived scope, but does not persist across normal request scopes. The current test increment keeps a scope alive across a remote insert/revoke and compares same-scope cached results with a new scope. Exact-head CI [#50675321752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50675321752) passed: 242 Markdown links/55 files, Release build, 55/55 Issuer tests, 32/32 BFF tests, 24/24 BFF PostgreSQL tests and issuer Docker build. The same-scope cache remained stale after remote mutation; a new scope observed the committed state. Real PostgreSQL OIDC token payload/sid extraction and refresh-family versus OP-session scope passed exact-head CI #522 (56/56 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, 242 Markdown links/55 files, Release build and issuer Docker image). Prior test head `6f869ac3dd7293e5d8fafc6619ce3931b716688e` passed exact-head CI #527: 242 Markdown links/55 files, Release build, 57/57 Issuer tests, 32/32 BFF tests, 24/24 BFF PostgreSQL tests and issuer Docker build. App-only logout keeps both OP sessions Active, revokes only the target domain refresh family, leaves both sessions' default token entries Valid, rejects target refresh through family state, allows the other refresh, and leaves both access tokens accepted by UserInfo. Fresh PostgreSQL migration defect [#60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is separate and unresolved. Design issue [#61](https://github.com/marcosbrandi/Auth-Gateway/issues/61) tracks the default OpenIddict token payload/OP-session association gap: access/identity payload persistence is disabled by default, and refresh payload persistence is disabled unless reference refresh tokens are enabled. Refresh replay separately confirms subject+client over-revocation: it invalidates the second session's UserInfo access token while its domain family remains Active. Both the app-only under-revocation and replay over-revocation are recorded in issue #61 and PR #56 section 6.12.13. Next: owner decision/design for durable token-entry-to-session association and validation.
+- Prior exact-head run #495 failed one assertion because the test incorrectly expected stale subject enumeration; PostgreSQL returned the new row.
+- Run #497 failed one assertion because the test incorrectly expected a cached token lookup to remain valid after a remote revocation; the observed status was `revoked`. In that run, 54/55 Issuer tests and 24/24 BFF PostgreSQL tests passed.
+- Current test changes now assert fresh subject enumeration and fresh token status. Exact-head CI [#50674978078](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50674978078) passed on `95c71c18d9002a0d85a7cc6069f09a0e50009b65`: 242 Markdown links across 55 files, Release build, 55/55 Issuer tests, 32/32 BFF tests, 24/24 BFF PostgreSQL tests and issuer Docker build.
+- No Issuer runtime behavior, cache settings, production schema, migration, token semantics, worker, reconciler, retry policy, deployment or production operation changed. PR #59 remains Draft/open/unmerged; no merge authorization.
+- This probe does not yet cover real token payload/sid extraction, all token types, full command-level revocation transaction boundaries, refresh-family versus OP-session scope, or production readiness.
 
 ## Cross-repository working rule
 
@@ -822,3 +832,24 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Roadmap governance — adopted 2026-12-19
+
+- Canonical progress document: `docs/project-roadmap.md`; tracking issue: [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57).
+- After every completed activity, update the roadmap and issue before starting the next activity. Record activity/phase/overall estimates, exact branch and SHA, PR/merge evidence, exact-SHA CI, validation level, next queue and decision history.
+- Open/Draft PRs are not integrated. Distinguish design, implementation, test, runtime validation and production readiness.
+- Percentages are provisional estimates until recalibrated against acceptance criteria. Preserve all owner deferrals and explicit authorization gates.
+
+
+## Current Auth-Gateway roadmap/probe update — 2026-12-20
+
+- Roadmap PR #58 branch head 46caf2163b0fe6952e50af559c5d6f6e2a5d0220; exact-head workflow #531 is still in progress. The detailed roadmap and compact README phase summary remain unmerged; master README has not been changed.
+- Test PR #59 branch test/issuer-openiddict-postgres-atomicity, current head 1db79e1bab2dbca804865b1a3a6178b7c2c6a9e7, Draft/open/unmerged. Exact-head CI #537 passed: 242 Markdown links/55 files, Release build, 57/57 Issuer tests, 32/32 BFF tests, 24/24 BFF PostgreSQL tests and issuer Docker build.
+- Actual two-session PostgreSQL tests confirm default access/identity/refresh token entries have null persisted payload; returned access/ID JWTs carry sid. Their private oi_tkn_id claims resolve to the matching OpenIddict token entries.
+- App-only logout under-revocation: both OP sessions remain Active; only target domain refresh family is revoked; default access/identity/refresh token entries remain Valid; target refresh fails through family state, other refresh succeeds, and both access tokens remain accepted by UserInfo.
+- Refresh replay over-revocation: replaying one session's consumed refresh token revokes subject+client token entries across both sessions. The other session's domain family remains Active, but its refresh request fails and UserInfo rejects its access token.
+- These opposite scope defects are tracked in issue #61. PR #56 documentation branch head b1f127d2c6f5c9364df58430599d092cb856a896 contains sections 6.12.13–6.12.14, including a candidate token-entry-ID to OpSession association via a GenerateTokenContext handler after CreateTokenEntry. PR #56 remains stacked/Draft and has no automatic CI.
+- Fresh PostgreSQL migration index-case defect is tracked separately in issue #60. PR #59 uses EnsureCreated plus synthetic migration-history rows only to isolate runtime token behavior; it does not validate migrations.
+- Next test-only feasibility step: invoke the pinned OpenIddict CreateTokenEntry handler in an isolated PostgreSQL scope, capture token ID/sid/client/type for opaque refresh tokens, and prove association metadata can commit/rollback with the token entry under one outer transaction. This does not authorize a production entity, migration, handler or transaction wrapper.
+- Provisional progress remains Phase 1 90%, overall 70%; no percentage increase for open Draft PRs. No merge, production migration, deployment or runtime security change is authorized.
