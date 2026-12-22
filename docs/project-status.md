@@ -1,6 +1,17 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
+
+## Current repository status — 2026-12-16
+
+- The current `master` baseline is commit `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`. It contains the .NET 11 issuer and BFF implementation, including the PostgreSQL-backed BFF persistence, multi-process refresh/crash/fencing coverage, bounded cleanup, readiness/observability work and operational/security documentation.
+- PR #32 was squash-merged into `master` on 2026-12-16 at `a357ea96de4f7c169f8fbc2b37f5e1f8b4ab0362`; PR #33 subsequently synchronized the project memory/status documentation and was merged at `0e26d9394837359f3f22e5a5bf69fc39cf4bfb5c`. The historical entries below are retained and should be read with those later outcomes in mind.
+- PR #36, [coordinated PostgreSQL and Data Protection backup/restore validation](https://github.com/marcosbrandi/Auth-Gateway/pull/36), remains open and unmerged at head `a0eaf89f20eec03fd868234c5d9b1ff9c739786c`. Exact-head CI #425 (run `49919689639`) passed, including Markdown validation, .NET build/tests, Issuer Docker image build and the complete Compose container-validation harness. This is test-harness evidence only; it does not prove production backup operations, online writer coordination, off-site custody, encryption-at-rest, retention, PITR or RPO/RTO.
+- PR #37, [historical security-review status correction](https://github.com/marcosbrandi/Auth-Gateway/pull/37), remains open and unmerged at head `c77ec487b646e9d0221a07d8e11119ae7f6ed286`. Exact-head CI #426 (run `49928618455`) passed the `Validate master` workflow. The change is documentation-only and does not close security findings or constitute independent security approval.
+- The BFF security review remains a partial static review. Independent threat modelling/security assessment and penetration testing remain outstanding, alongside production key custody/rotation/recovery, consumer-owned migration/index rollout, operational cleanup scheduling/retention, production backup/restore objectives and drills, telemetry/exporters/alerts, and endpoint/proxy/TLS/network policy.
+- No NuGet or GHCR publication, deployment, production migration, production-readiness approval or RockPedia integration has been performed. ADR-005 hosting/deployment remains Proposed for the joint final phase.
+- PRs #36 and #37 have not been merged. Any merge or PR lifecycle action remains subject to the owner's explicit authorization.
+
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
