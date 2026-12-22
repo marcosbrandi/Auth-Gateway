@@ -447,9 +447,9 @@ This section is the authoritative post-merge status and supersedes earlier state
 ## Post-merge validation and documentation reconciliation — 2026-12-15
 
 - Post-merge workflow #129 (run `49577735868`) completed successfully on `master` SHA `2df7218bb936cfa8009cbe4b6d9340c1a11bb902`: Markdown-link validation, .NET Release build/tests (22/22 BFF and 50/50 issuer) and issuer Docker image build all passed.
-- Documentation PR #28 (`docs/post-merge-bff-status-2026-12-15` -> `master`) passed workflow #130 (run `49577893657`) on its original head `41c24ffcb74c3331b85332dbbb4563abc5f41e71`. PR #28 remains open and unmerged; no merge authorization has been given.
+- Documentation PR #28 (`docs/post-merge-bff-status-2026-12-15` -> `master`) passed workflow #130 (run `49577893657`) on its original head `41c24ffcb74c3331b85332dbbb4563abc5f41e71`, then final workflow #133 (run `49581307986`) on head `d3a85d381bccbf73e1ef7c85d7a207ff6ff7364c`. It was squash-merged after explicit owner authorization on 2026-12-15; merge commit `f67c23191c775b89c07b599205b95907fe938388`.
 - PR #28 now also reconciles `README.md` and `docs/project-status.md`: the issuer and BFF implementation are integrated in `master`; the BFF package remains unpublished and its public API contract is not frozen; the Blazor component and `AuthGateway.Templates` remain planned. The docs explicitly preserve the distinction between merged code, package publication and production readiness.
-- The resulting PR #28 head has advanced after workflow #130; check the new exact-head CI before treating the documentation PR as eligible for merge.
+- The merge of PR #28 is confirmed; `master` points to `f67c23191c775b89c07b599205b95907fe938388`.
 - No NuGet publication, deployment or RockPedia adoption occurred. Remaining production gates are PostgreSQL with two independent BFF instances, concurrency/crash-boundary testing, Data Protection certificate rollover and multi-certificate decryption, key-ring backup/restore, retention/cleanup and monitoring. Issuer-side durable Back-Channel Logout delivery remains a later slice.
 
 ## PostgreSQL BFF validation and provider alignment — 2026-12-15
