@@ -1,4 +1,4 @@
-name: Cleanup merged branches after validation
+name: Cleanup merged source branches
 
 on:
   workflow_run:
@@ -8,6 +8,7 @@ on:
       - completed
     branches:
       - master
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,55 +16,75 @@ permissions:
 
 jobs:
   cleanup:
-    name: Delete finalized merged source branch
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master')
     runs-on: ubuntu-latest
     steps:
-      - name: Delete the validated merge's source branch
+      - name: Delete finalized merged source branches
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
           MERGE_SHA: ${{ github.event.workflow_run.head_sha }}
+          VALIDATION_WORKFLOW: "Validate master"
         shell: bash
         run: |
           set -euo pipefail
 
-          api="https://api.github.com"
-          headers=(-H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" -H "X-GitHub-Api-Version: 2022-11-28")
+          cleanup_branch() {
+            local branch="$1"
+            local expected_sha="$2"
+            local pr_number="$3"
+            local merge_sha="$4"
 
-          prs="$(curl --fail-with-body --silent --show-error "${headers[@]}" "$api/repos/$REPOSITORY/commits/$MERGE_SHA/pulls")"
-          count="$(jq 'length' <<< "$prs")"
-          if [[ "$count" -eq 0 ]]; then
-            echo "No pull request is associated with validated commit $MERGE_SHA; nothing to clean."
+            if [[ "$branch" == "master" || -z "$branch" || -z "$expected_sha" ]]; then
+              echo "Skipping ineligible branch for PR #$pr_number."
+              return
+            fi
+
+            if [[ -n "$merge_sha" ]]; then
+              local validated
+              validated="$(gh run list --repo "$REPOSITORY" --commit "$merge_sha" --event push --branch master --limit 100 --json name,conclusion,event,headSha,headBranch --jq "any(.[]; .name == \"$VALIDATION_WORKFLOW\" and .conclusion == \"success\" and .event == \"push\" and .headSha == \"$merge_sha\" and .headBranch == \"master\")")"
+              if [[ "$validated" != "true" ]]; then
+                echo "No successful $VALIDATION_WORKFLOW run found for merge $merge_sha (PR #$pr_number); preserving $branch."
+                return
+              fi
+            fi
+
+            local encoded_branch="${branch//\//%2F}"
+            local current_sha
+            current_sha="$(gh api "repos/${REPOSITORY}/git/ref/heads/${encoded_branch}" --jq '.object.sha' 2>/dev/null || true)"
+
+            if [[ -z "$current_sha" ]]; then
+              echo "Branch $branch for PR #$pr_number is already absent; skipping."
+              return
+            fi
+
+            if [[ "$current_sha" != "$expected_sha" ]]; then
+              echo "Branch $branch for PR #$pr_number has advanced since merge; preserving it."
+              return
+            fi
+
+            gh api --method DELETE "repos/${REPOSITORY}/git/refs/heads/${encoded_branch}"
+            echo "Deleted finalized branch $branch (PR #$pr_number)."
+          }
+
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            gh api "repos/${REPOSITORY}/commits/${MERGE_SHA}/pulls" \
+              --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master") | [.head.ref, .head.sha, (.number | tostring)] | @tsv' |
+            while IFS=$'\t' read -r branch expected_sha pr_number; do
+              [[ -n "$branch" ]] || continue
+              cleanup_branch "$branch" "$expected_sha" "$pr_number" "$MERGE_SHA"
+            done
             exit 0
           fi
 
-          while IFS= read -r pr; do
-            [[ -n "$pr" ]] || continue
-            merged="$(jq -r '.merged_at // empty' <<< "$pr")"
-            base_ref="$(jq -r '.base.ref // empty' <<< "$pr")"
-            head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr")"
-            branch="$(jq -r '.head.ref // empty' <<< "$pr")"
-            head_sha="$(jq -r '.head.sha // empty' <<< "$pr")"
-            pr_number="$(jq -r '.number' <<< "$pr")"
-
-            if [[ -z "$merged" || "$base_ref" != "master" || "$head_repo" != "$REPOSITORY" || -z "$branch" || -z "$head_sha" ]]; then
-              echo "PR #$pr_number is not an eligible same-repository merged PR to master."
-              continue
-            fi
-
-            ref_response="$(curl --silent --show-error "${headers[@]}" "$api/repos/$REPOSITORY/git/ref/heads/$branch" || true)"
-            current_sha="$(jq -r '.object.sha // empty' <<< "$ref_response" 2>/dev/null || true)"
-            if [[ -z "$current_sha" ]]; then
-              echo "Branch $branch is already absent."
-              continue
-            fi
-            if [[ "$current_sha" != "$head_sha" ]]; then
-              echo "Preserving $branch: it advanced from merged PR head $head_sha to $current_sha."
-              continue
-            fi
-
-            encoded_branch="$(jq -rn --arg value "$branch" '$value|@uri')"
-            curl --fail-with-body --silent --show-error -X DELETE "${headers[@]}" "$api/repos/$REPOSITORY/git/refs/heads/$encoded_branch"
-            echo "Deleted finalized branch $branch from PR #$pr_number."
-          done < <(jq -c '.[]' <<< "$prs")
+          gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
+            --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master") | [.head.ref, .head.sha, (.number | tostring), .merge_commit_sha] | @tsv' |
+          while IFS=$'\t' read -r branch expected_sha pr_number merge_sha; do
+            [[ -n "$branch" ]] || continue
+            cleanup_branch "$branch" "$expected_sha" "$pr_number" "$merge_sha"
+          done
