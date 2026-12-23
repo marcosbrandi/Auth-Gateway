@@ -1,6 +1,14 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-23
+
+## PR #63 — token-entry/session association implementation in progress — 2026-12-23
+
+- Owner-approved ADR-006 implementation continues on `feature/session-token-entry-associations`, tracked by Draft PR #63. The latest code/test commits are `8f0de57c329667c2f4bec5711519cdad0b1e5c39`, `d228c1d3247bf46fd246635cee1d418e0f7c4a7b`, and `3ffb46bf58297ee1b52d161fd6f660ef14de9520`.
+- The latest change enforces persisted OP-session liveness for every refresh grant, including `offline_access`, and adds PostgreSQL tests for idle-expired and explicitly revoked sessions. Exact-head CI for the new code/test head is pending/not yet observed; the preceding head `2a3e983800c611c3c03fb572a79d51d4bfc8a953` passed workflow [#50692760411](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50692760411), which does not validate the newer commits.
+- The current branch contains the production association/migration implementation, resource-specific refresh-family uniqueness, exact-family replay/logout scoping, and token-entry association tests. PostgreSQL refresh-family rotation uses a row lock and a duplicate-key replay path; verify these behaviors on the latest exact SHA.
+- PR #63 remains Draft/open/unmerged. Comparison with current `master` showed 51 commits ahead and 10 behind; reconcile the branch with current `master` before integration.
+- No merge, production migration execution, deployment or NuGet publication is authorized. Production readiness remains unestablished.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
