@@ -1,9 +1,20 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-23  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
+
+## Token-entry association implementation — 2026-12-23
+
+- Owner-approved ADR-006 is being implemented on `feature/session-token-entry-associations`, tracked by Draft PR #63. The approved scope includes token-entry-to-OP-session/client-grant associations, resource-specific refresh families, exact-family replay revocation, app-only logout scoping, and removal of `sid` from Access Token claims while retaining it in ID Tokens.
+- The latest implementation/test changes add a persisted OP-session liveness check by internal session ID and enforce it for **every** refresh grant, including `offline_access`. Offline access removes the need for a browser cookie; it does not extend the central OP-session idle or absolute lifetime.
+- Added PostgreSQL integration coverage for refresh rejection after an OP session's idle expiry and after explicit session revocation.
+- Changes are recorded in code/test commits `8f0de57c329667c2f4bec5711519cdad0b1e5c39`, `d228c1d3247bf46fd246635cee1d418e0f7c4a7b`, and `3ffb46bf58297ee1b52d161fd6f660ef14de9520`. The latter is the current code/test head before this documentation synchronization.
+- The preceding branch head `2a3e983800c611c3c03fb572a79d51d4bfc8a953` passed exact-head workflow [#50692760411](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50692760411). No workflow run for the newer code/test head had appeared when this entry was prepared; do not infer validation from the earlier run.
+- The current implementation serializes PostgreSQL refresh-family rotation with a row lock and handles the unique keyed-hash race by re-reading the winning record and revoking only the implicated family. Exact-head PostgreSQL validation remains required.
+- PR #63 remains Draft/open/unmerged. A live comparison against `master` showed the branch diverged (51 commits ahead, 10 behind) at the time checked; update/reconcile with current `master` before integration. No merge, production migration execution, deployment or package publication is authorized.
+- Next: verify exact-head CI for the liveness fix, inspect the PostgreSQL liveness/concurrency tests and all review findings, then reconcile the branch with current `master` before any merge review.
 
 ## Cross-repository working rule
 
