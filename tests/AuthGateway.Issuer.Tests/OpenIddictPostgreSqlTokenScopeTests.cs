@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using OpenIddict.Abstractions;
+using OpenIddict.EntityFrameworkCore.Models;
 using OpenIddict.Server;
 
 namespace AuthGateway.Issuer.Tests;
@@ -533,6 +534,92 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             {
                 Assert.AreEqual(HttpStatusCode.BadRequest, revokedRefresh.StatusCode,
                     "offline_access must not permit refresh after explicit OP session termination.");
+            }
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
+    public async Task TokenAssociationCleanup_PrunesOnlyOrphanedAssociationsAndIsIdempotent()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var client = CreateClient(factory);
+            const string verifier = "verifier-token-association-cleanup-0123456789";
+            await SignInAsync(client,
+                AuthorizeUrl("openid offline_access", verifier, "token-association-cleanup"));
+            var issued = await AuthorizeAndExchangeAsync(client, verifier, approveConsent: true);
+
+            var accessTokenId = ExtractJwtClaim(
+                issued.AccessToken, OpenIddictConstants.Claims.Private.TokenId);
+            var identityTokenId = ExtractJwtClaim(
+                issued.IdToken, OpenIddictConstants.Claims.Private.TokenId);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(accessTokenId));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(identityTokenId));
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                var accessToken = await db.Set<OpenIddictEntityFrameworkCoreToken>()
+                    .SingleAsync(token => token.Id == accessTokenId);
+                var identityToken = await db.Set<OpenIddictEntityFrameworkCoreToken>()
+                    .SingleAsync(token => token.Id == identityTokenId);
+
+                var oldCreationDate = DateTime.UtcNow.AddDays(-30);
+                accessToken.CreationDate = oldCreationDate;
+                accessToken.ExpirationDate = DateTime.UtcNow.AddHours(1);
+                accessToken.Status = OpenIddictConstants.Statuses.Valid;
+
+                identityToken.CreationDate = oldCreationDate;
+                identityToken.ExpirationDate = DateTime.UtcNow.AddMinutes(-1);
+                identityToken.Status = OpenIddictConstants.Statuses.Revoked;
+
+                Assert.IsTrue(await db.TokenEntryAssociations.AnyAsync(
+                    association => association.OpenIddictTokenEntryId == accessTokenId));
+                Assert.IsTrue(await db.TokenEntryAssociations.AnyAsync(
+                    association => association.OpenIddictTokenEntryId == identityTokenId));
+                await db.SaveChangesAsync();
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var cleanup = scope.ServiceProvider.GetRequiredService<TokenEntryAssociationCleanupService>();
+                var result = await cleanup.PruneAndDeleteOrphanedAsync(
+                    DateTimeOffset.UtcNow.AddDays(-14), associationBatchSize: 1);
+
+                Assert.IsTrue(result.TokenEntriesPruned >= 1);
+                Assert.AreEqual(1, result.AssociationsPruned,
+                    "The batch limit must cap association deletion to one row.");
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                Assert.IsFalse(await db.Set<OpenIddictEntityFrameworkCoreToken>()
+                    .AnyAsync(token => token.Id == identityTokenId));
+                Assert.IsFalse(await db.TokenEntryAssociations
+                    .AnyAsync(association => association.OpenIddictTokenEntryId == identityTokenId));
+
+                Assert.IsTrue(await db.Set<OpenIddictEntityFrameworkCoreToken>()
+                    .AnyAsync(token => token.Id == accessTokenId));
+                Assert.IsTrue(await db.TokenEntryAssociations
+                    .AnyAsync(association => association.OpenIddictTokenEntryId == accessTokenId));
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var cleanup = scope.ServiceProvider.GetRequiredService<TokenEntryAssociationCleanupService>();
+                var repeated = await cleanup.PruneAndDeleteOrphanedAsync(
+                    DateTimeOffset.UtcNow.AddDays(-14), associationBatchSize: 1);
+
+                Assert.AreEqual(0, repeated.TokenEntriesPruned);
+                Assert.AreEqual(0, repeated.AssociationsPruned,
+                    "Repeating cleanup must be idempotent.");
             }
         }
         finally
