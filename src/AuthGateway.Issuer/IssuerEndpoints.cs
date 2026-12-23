@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -20,10 +21,8 @@ namespace AuthGateway.Issuer;
 /// RP-initiated logout with confirmation. Decisions: items 4, 5, 8, 9, 11.
 ///
 /// Refresh tokens are issued only with offline_access (credentialed client
-/// + consent, item 4). Session renewal inside the central ceiling happens
-/// through silent SSO (prompt=none authorize), not through a session-bound
-/// refresh token; the token handler still rejects a non-offline refresh
-/// whose central session ended, as defense in depth.
+/// + consent, item 4). Offline access removes the browser-cookie requirement;
+/// every refresh remains bound to a live central OP session and its resource family.
 /// </summary>
 public static class IssuerEndpoints
 {
@@ -408,9 +407,10 @@ public static class IssuerEndpoints
 
     private static async Task<IResult> TokenAsync(
         HttpContext context, AuthGatewayDbContext db, AttemptLimiter limiter,
-        IOpenIddictTokenManager tokens,
+        IOpenIddictTokenManager tokens, ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
+        var logger = loggerFactory.CreateLogger("AuthGateway.Issuer.TokenEndpoint");
         var request = context.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
         if (!limiter.TryAcquire(
@@ -483,8 +483,13 @@ public static class IssuerEndpoints
                 cancellationToken);
         if (tokenAssociation is null || tokenAssociation.ClientGrantId != grant.Id)
         {
-            return TokenError(Errors.InvalidGrant,
-                "The presented token has no valid OP-session/client-grant association.");
+            return await TokenAssociationErrorAsync(
+                db, logger,
+                tokenAssociation is null ? "missing-association" : "client-grant-mismatch",
+                "The presented token has no valid OP-session/client-grant association.",
+                tokenEntryId, request.ClientId, account.Id,
+                tokenAssociation?.OpSessionId, tokenAssociation?.ClientGrantId ?? grant.Id,
+                cancellationToken);
         }
 
         var session = await db.OpSessions.AsNoTracking().SingleOrDefaultAsync(
@@ -492,8 +497,11 @@ public static class IssuerEndpoints
             cancellationToken);
         if (session is null || session.AccountId != account.Id)
         {
-            return TokenError(Errors.InvalidGrant,
-                "The presented token is not associated with a valid OP session.");
+            return await TokenAssociationErrorAsync(
+                db, logger, "missing-or-mismatched-op-session",
+                "The presented token is not associated with a valid OP session.",
+                tokenEntryId, request.ClientId, account.Id,
+                tokenAssociation.OpSessionId, grant.Id, cancellationToken);
         }
 
         context.Items[TokenEntryAssociationHandler.OpSessionIdItemKey] = session.Id;
@@ -503,8 +511,11 @@ public static class IssuerEndpoints
         {
             if (tokenAssociation.RefreshTokenFamilyId is not { } familyId)
             {
-                return TokenError(Errors.InvalidGrant,
-                    "The refresh token has no resource-specific family association.");
+                return await TokenAssociationErrorAsync(
+                    db, logger, "missing-refresh-family-association",
+                    "The refresh token has no resource-specific family association.",
+                    tokenEntryId, request.ClientId, account.Id,
+                    session.Id, grant.Id, cancellationToken);
             }
 
             var familyResource = await db.RefreshTokenFamilies.AsNoTracking()
@@ -514,8 +525,11 @@ public static class IssuerEndpoints
             if (familyResource is null ||
                 resourceContext is not null && resourceContext != familyResource)
             {
-                return TokenError(Errors.InvalidGrant,
-                    "The refresh token resource context does not match its family.");
+                return await TokenAssociationErrorAsync(
+                    db, logger, "refresh-resource-context-mismatch",
+                    "The refresh token resource context does not match its family.",
+                    tokenEntryId, request.ClientId, account.Id,
+                    session.Id, grant.Id, cancellationToken);
             }
 
             resourceContext ??= familyResource;
@@ -552,7 +566,11 @@ public static class IssuerEndpoints
             // beyond the central OP session's state or idle/absolute ceiling.
             if (!await CentralSession.IsLiveAsync(db, session.Id, cancellationToken))
             {
-                return TokenError(Errors.InvalidGrant, "The central session has ended.");
+                return await TokenAssociationErrorAsync(
+                    db, logger, "central-session-not-live",
+                    "The central session has ended.",
+                    tokenEntryId, request.ClientId, account.Id,
+                    session.Id, grant.Id, cancellationToken);
             }
 
             var familyError = await RotateFamilyAsync(
@@ -1297,6 +1315,26 @@ public static class IssuerEndpoints
             [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
         });
         return Results.Forbid(properties, [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+    }
+
+    private static async Task<IResult> TokenAssociationErrorAsync(
+        AuthGatewayDbContext db, ILogger logger, string reasonCode, string description,
+        string? tokenEntryId, string? clientId, Guid? accountId,
+        Guid? sessionId, Guid? grantId, CancellationToken cancellationToken)
+    {
+        // Only internal identifiers and a fixed reason code are recorded.
+        // Never include bearer tokens, raw sid values or subject claims.
+        logger.LogWarning(
+            "OIDC token association validation failed. ReasonCode={ReasonCode}, TokenEntryId={TokenEntryId}, ClientId={ClientId}, AccountId={AccountId}, OpSessionId={OpSessionId}, ClientGrantId={ClientGrantId}.",
+            reasonCode, tokenEntryId, clientId, accountId, sessionId, grantId);
+
+        SecurityAudit.Record(db, "token-association", "rejected",
+            accountId: accountId,
+            targetType: "oidc-token-entry",
+            targetId: tokenEntryId,
+            safeMetadata: reasonCode);
+        await db.SaveChangesAsync(cancellationToken);
+        return TokenError(Errors.InvalidGrant, description);
     }
 
     public static async Task<bool> IsAntiforgeryValidAsync(HttpContext context, IAntiforgery antiforgery)
