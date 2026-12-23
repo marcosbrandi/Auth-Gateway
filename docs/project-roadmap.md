@@ -57,5 +57,5 @@
 
 - [Project Status](project-status.md) — implementation slices, merge evidence and remaining gates.
 - [Architecture documentation](architecture/) — protocol, identity, provider and BFF contracts.
-- [Security documentation](../security/) — security review and validation records.
+- [Security documentation](security/) — security review and validation records.
 - Revalidate the live `master` SHA and exact-SHA CI before treating a completed item as current.
