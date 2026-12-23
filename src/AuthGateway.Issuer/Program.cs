@@ -67,6 +67,7 @@ builder.Services.AddScoped<ProviderRegistry>();
 builder.Services.AddScoped<OidcProviderAdapter>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<TokenEntryAssociationHandler>();
+builder.Services.AddScoped<TokenEntryAssociationCleanupService>();
 // Upstream provider calls: no redirects, short timeout, and a connect
 // callback that re-validates resolved addresses against SSRF (item 7).
 builder.Services.AddHttpClient(OidcProviderAdapter.HttpClientName, client =>
