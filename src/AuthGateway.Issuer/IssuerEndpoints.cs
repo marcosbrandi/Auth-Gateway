@@ -548,18 +548,13 @@ public static class IssuerEndpoints
         }
         if (request.IsRefreshTokenGrantType())
         {
-            if (!scopes.Contains(Scopes.OfflineAccess))
+            // offline_access permits refresh without a browser cookie, not
+            // beyond the central OP session's state or idle/absolute ceiling.
+            if (!await CentralSession.IsLiveAsync(db, session.Id, cancellationToken))
             {
-                var now = DateTimeOffset.UtcNow;
-                if (session.State != OpSessionState.Active ||
-                    now >= session.IdleExpiresAt ||
-                    now >= session.AbsoluteExpiresAt)
-                {
-                    // Defense in depth: a non-offline refresh dies with the
-                    // central session (item 4).
-                    return TokenError(Errors.InvalidGrant, "The central session has ended.");
-                }
+                return TokenError(Errors.InvalidGrant, "The central session has ended.");
             }
+
             var familyError = await RotateFamilyAsync(
                 db, tokens, grant, session, tokenEntryId, resourceContext, request.RefreshToken, cancellationToken);
             if (familyError is not null)
