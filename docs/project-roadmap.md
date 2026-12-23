@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Roadmap
 
-**Baseline date:** 2026-12-19  
+**Baseline date:** 2026-12-23  
 **Canonical branch for this roadmap:** `master`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Status:** Initial evidence-based baseline; percentages are provisional estimates, not automated metrics.
@@ -37,6 +37,8 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 **Provisional overall progress: 70%.** This is a planning estimate across the workstreams above, not a claim that Auth-Gateway is production-ready.
 
+**Synchronization warning (2026-12-23):** this PR #58 roadmap/README branch reports 70%, while current `master` README reports 75%. No task-level recalculation has reconciled the difference. Preserve both values until the roadmap and master README are reviewed together; do not silently overwrite either estimate. PR #58 is behind `master` and currently not mergeable.
+
 ## Phases and activities
 
 ### Phase 0 — Governance and architecture foundation
@@ -57,6 +59,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 - [x] Security audit and rate limiting for critical flows.
 - [x] Characterize domain/OpenIddict EF transaction commit/rollback, stale concurrent revocation, scoped-cache behavior and two-session token/revocation scope in isolated PostgreSQL tests (Draft PR #59; exact head `1db79e1bab2dbca804865b1a3a6178b7c2c6a9e7` passed CI #537: 57/57 Issuer, 32/32 BFF, 24/24 BFF PostgreSQL, Markdown validation, Release build and issuer Docker build; private token-id claims in returned access/ID JWTs resolve to persisted OpenIddict entries). This is validated test evidence only; PR #59 remains open/Draft and is not integrated. Next: test-only GenerateTokenContext/CreateTokenEntry capture for access, ID, authorization-code and opaque refresh tokens, plus outer-transaction association commit/rollback and fail-closed failure injection.
 - [ ] Close remaining operational recovery, retention and observability requirements.
+- [ ] Complete and integrate ADR-006 token-entry/session association work. Draft PR #63 now has exact-head CI passing on its feature branch, including refresh liveness, exact-family replay/logout, safe association-failure audit and bounded orphan-association cleanup. It remains open/unmerged, so no progress credit is counted. Remaining: choose cleanup cadence/retention thresholds, decide refresh replay-record retention, reconcile branch with master and complete owner review.
 - [ ] Independent protocol/security review and production runbook validation.
 
 ### Phase 2 — Upstream Identity Providers
@@ -127,7 +130,7 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 ## Blockers and owner decisions
 
 - [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60): fresh PostgreSQL migration chain failed because a quoted index identifier differed by `IX_` case. Draft fix/test PR [#62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) corrects both Up and Down identifiers and adds fresh/upgrade PostgreSQL migration tests; latest known branch head `b90d74004d770070cd50b3c9ea3407dcf3c03e1b` passed exact-head CI #547. PR remains open/Draft/unmerged; no production migration was executed.
-- [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): default OpenIddict token payloads do not expose a durable `sid` for standard access/identity/refresh token entries; decide a protected token-entry-to-OP-session association and token-entry validation strategy before implementation.
+- [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): ADR-006 was accepted by the owner on 2026-12-20. Draft PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) implements the token-entry-to-OP-session/client-grant association, resource-specific refresh families, exact-family replay/logout, refresh liveness, safe failure audit and explicit orphan-association cleanup. Exact-head CI passed on `3a1f209d253d61994d6c9d1090c83869ed0112fe` (workflow #51464353068). PR #63 remains Draft/open/unmerged. Remaining owner decisions: cleanup schedule/retention threshold and refresh replay-record retention; no production migration or rollout has been executed.
 
 ## Current queue
 
@@ -207,3 +210,6 @@ Auth-Gateway is the shared identity and external-provider platform for ecosystem
 
 
 - **2026-12-20 — Owner-approved production token association implementation started:** Owner accepted ADR-006. The accepted design preserves one ClientGrant per Account + Client, adds refresh-family cardinality by OP session + canonical resource context, associates OpenIddict token-entry IDs with internal OP sessions and grants, removes `sid` from Access Token while retaining it in ID Token, keeps the five-minute JWT lifetime, scopes replay to the exact refresh family, and scopes app-only logout to the selected client/session without ending the central OP session. The implementation is on Draft PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), branch `feature/session-token-entry-associations`, current head at this note `e2d7401e2609290d23972e1dccefd7d141f6dead`. Exact-head CI #575 is running; no success is claimed yet. The PR includes a resource backfill migration, active-family uniqueness, production association handler/transaction, and PostgreSQL integration tests. Existing pre-rollout refresh-token entries cannot be safely associated from payloads and will fail closed, requiring reauthentication after rollout. Issue #61 records the approval and implementation status. PR #63 remains Draft/open/unmerged; no production migration execution, merge or deployment. Progress estimates remain Phase 1 90%, overall 70%; open PR work is not counted as integrated.
+
+
+- **2026-12-23 — ADR-006 implementation and exact-head validation:** PR #63 head `3a1f209d253d61994d6c9d1090c83869ed0112fe` passed workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068): Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build. The branch now enforces live OP-session checks for every refresh grant (including `offline_access`), exact-family refresh replay and app-only logout scoping, and safe warning/audit diagnostics for association failures. It includes an explicit cleanup service that invokes OpenIddict pruning with a caller-supplied creation threshold and deletes up to 500 orphaned associations only after token entries are gone. Cleanup scheduling, retention thresholds and `RefreshTokenRecords` retention remain undecided. PR #63 remains Draft/open/unmerged; no progress credit, merge, production migration or deployment is counted. The current master README remains 75% while this roadmap/README branch remains 70%; reconcile before integrating PR #58.
