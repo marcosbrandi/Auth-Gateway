@@ -1,20 +1,25 @@
 # Shared Governance Adoption
 
-**Status:** Proposed upgrade to v1.1.0; the previous v1.0.0 adoption was validated.  
+**Status:** Proposed upgrade to v1.3.0; effective only after merge and required post-merge validation.  
 **Proposed adoption date:** 2026-12-23  
 **Governance repository:** https://github.com/marcosbrandi/Repo-Governance  
-**Published release alias:** `v1.1.0`  
-**Authoritative governance commit:** `3dcc570dfa5246ad89012a9c9aef9328044b0fbe`
+**Published release alias:** `v1.3.0`  
+**Authoritative governance commit:** `6658389af2e8bab1068c8750d64e3de2bc73277e`
 
 ## Applicable shared documents
 
 All references below are pinned to the exact adopted governance commit:
 
-- [Repository adoption policy](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/adoption/REPOSITORY-ADOPTION.md)
-- [Shared roadmap-maintenance process](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/ROADMAP-MAINTENANCE.md)
-- [Branch lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/BRANCH-LIFECYCLE.md)
-- [Normative process verification](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/PROCESS-VERIFICATION.md)
-- [Versioning and publication policy](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/VERSIONING.md)
+- [Repository adoption policy](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/adoption/REPOSITORY-ADOPTION.md)
+- [Shared roadmap-maintenance process](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/ROADMAP-MAINTENANCE.md)
+- [Branch lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/BRANCH-LIFECYCLE.md)
+- [Normative process verification](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/PROCESS-VERIFICATION.md)
+- [Versioning and publication policy](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/VERSIONING.md)
+
+- [Roadmap-to-codebase reconciliation](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/ROADMAP-CODEBASE-RECONCILIATION.md)
+- [Project documentation standard](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/PROJECT-DOCUMENTATION-STANDARD.md)
+- [Documentation synchronization](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/DOCUMENTATION-SYNC.md)
+- [Documentation validation](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/DOCUMENTATION-VALIDATION.md)
 
 ## Project-owned artifact mapping
 
@@ -31,6 +36,10 @@ This proposed upgrade adopts the roadmap-maintenance, publication, branch lifecy
 The shared process requires the project to keep its own detailed roadmap, concise README summary and tracking issue synchronized; distinguish proposed, in-progress, integrated and validated work; and record exact branch/SHA, PR, exact-SHA CI and validation evidence for completed activities.
 
 No other repository is made a dependency or authority by this adoption. Local naming and workflow details may differ as long as the shared minimum evidence and state distinctions are preserved.
+
+## Documentation mapping
+
+The shared documentation standard applies to project history and decision records as well as the roadmap and README. Preserve project-owned content and use the existing canonical locations; reconcile any gaps through project-owned follow-up work. This proposal does not claim implementation or validation of those requirements.
 
 ## Previous adoption validation evidence
 
