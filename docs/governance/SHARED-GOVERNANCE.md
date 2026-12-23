@@ -1,18 +1,20 @@
 # Shared Governance Adoption
 
-**Status:** Validated; adoption integrated and exact-merge-SHA CI passed.  
-**Adoption date:** 2026-12-22  
+**Status:** Proposed upgrade to v1.1.0; the previous v1.0.0 adoption was validated.  
+**Proposed adoption date:** 2026-12-23  
 **Governance repository:** https://github.com/marcosbrandi/Repo-Governance  
-**Published release alias:** `v1.0.0`  
-**Authoritative governance commit:** `e12aed26b352e46977479e3fa96b1832076bc7b1`
+**Published release alias:** `v1.1.0`  
+**Authoritative governance commit:** `3dcc570dfa5246ad89012a9c9aef9328044b0fbe`
 
 ## Applicable shared documents
 
 All references below are pinned to the exact adopted governance commit:
 
-- [Repository adoption policy](https://github.com/marcosbrandi/Repo-Governance/blob/e12aed26b352e46977479e3fa96b1832076bc7b1/docs/adoption/REPOSITORY-ADOPTION.md)
-- [Shared roadmap-maintenance process](https://github.com/marcosbrandi/Repo-Governance/blob/e12aed26b352e46977479e3fa96b1832076bc7b1/docs/governance/ROADMAP-MAINTENANCE.md)
-- [Versioning and publication policy](https://github.com/marcosbrandi/Repo-Governance/blob/e12aed26b352e46977479e3fa96b1832076bc7b1/docs/governance/VERSIONING.md)
+- [Repository adoption policy](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/adoption/REPOSITORY-ADOPTION.md)
+- [Shared roadmap-maintenance process](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/ROADMAP-MAINTENANCE.md)
+- [Branch lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/BRANCH-LIFECYCLE.md)
+- [Normative process verification](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/PROCESS-VERIFICATION.md)
+- [Versioning and publication policy](https://github.com/marcosbrandi/Repo-Governance/blob/3dcc570dfa5246ad89012a9c9aef9328044b0fbe/docs/governance/VERSIONING.md)
 
 ## Project-owned artifact mapping
 
@@ -24,13 +26,15 @@ PR #58 is open against master. This adoption reference does not retarget, modify
 
 ## Adoption boundaries
 
-This adoption shares only the roadmap-maintenance and publication processes described by the pinned documents. This repository retains ownership of its product scope, architecture, technical standards, priorities, estimates, acceptance criteria, issues, release decisions and delivery history.
+This proposed upgrade adopts the roadmap-maintenance, publication, branch lifecycle and normative process verification processes described by the pinned documents. The new baseline becomes effective only after this PR is merged and required post-merge validation succeeds. This repository retains ownership of its product scope, architecture, technical standards, priorities, estimates, acceptance criteria, issues, release decisions and delivery history.
 
 The shared process requires the project to keep its own detailed roadmap, concise README summary and tracking issue synchronized; distinguish proposed, in-progress, integrated and validated work; and record exact branch/SHA, PR, exact-SHA CI and validation evidence for completed activities.
 
 No other repository is made a dependency or authority by this adoption. Local naming and workflow details may differ as long as the shared minimum evidence and state distinctions are preserved.
 
-## Validation evidence
+## Previous adoption validation evidence
+
+The evidence below applies to the v1.0.0 adoption, not to this proposed upgrade.
 
 - Adoption PR: #70 (squash-merged)
 - Merge commit: `47839fb13df924b33650e209ab91058fa300e888`
