@@ -1,10 +1,17 @@
 # Shared Governance Adoption
 
-**Status:** Proposed upgrade to v1.3.0; effective only after merge and required post-merge validation.  
-**Proposed adoption date:** 2026-12-23  
+**Status:** Adopted and validated (v1.3.0).  
+**Adoption date:** 2026-12-23  
 **Governance repository:** https://github.com/marcosbrandi/Repo-Governance  
 **Published release alias:** `v1.3.0`  
 **Authoritative governance commit:** `6658389af2e8bab1068c8750d64e3de2bc73277e`
+
+## v1.3.0 adoption evidence
+
+- Adoption PR: [#74](https://github.com/marcosbrandi/Auth-Gateway/pull/74) (squash-merged into `master`).
+- Merge commit: [`fa011d32b4abd60791da25848913cfadc6cb6250`](https://github.com/marcosbrandi/Auth-Gateway/commit/fa011d32b4abd60791da25848913cfadc6cb6250).
+- Post-merge validation: [Validate master workflow run #51427962196](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51427962196) succeeded on the exact merge commit SHA above.
+- Automated source-branch cleanup: [workflow run #51428344671](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51428344671) succeeded; a subsequent branch lookup confirmed that the adoption source branch is absent.
 
 ## Applicable shared documents
 
@@ -31,7 +38,7 @@ PR #58 is open against master. This adoption reference does not retarget, modify
 
 ## Adoption boundaries
 
-This proposed upgrade adopts the roadmap-maintenance, publication, branch lifecycle and normative process verification processes described by the pinned documents. The new baseline becomes effective only after this PR is merged and required post-merge validation succeeds. This repository retains ownership of its product scope, architecture, technical standards, priorities, estimates, acceptance criteria, issues, release decisions and delivery history.
+This repository explicitly adopted the v1.3.0 baseline through the project-owned adoption pull request recorded below. The adoption is integrated into `master` and passed the required post-merge validation against the exact merge commit SHA. This repository retains ownership of its product scope, architecture, technical standards, priorities, estimates, acceptance criteria, issues, release decisions and delivery history.
 
 The shared process requires the project to keep its own detailed roadmap, concise README summary and tracking issue synchronized; distinguish proposed, in-progress, integrated and validated work; and record exact branch/SHA, PR, exact-SHA CI and validation evidence for completed activities.
 
@@ -39,7 +46,7 @@ No other repository is made a dependency or authority by this adoption. Local na
 
 ## Documentation mapping
 
-The shared documentation standard applies to project history and decision records as well as the roadmap and README. Preserve project-owned content and use the existing canonical locations; reconcile any gaps through project-owned follow-up work. This proposal does not claim implementation or validation of those requirements.
+The shared documentation standard applies to project history and decision records as well as the roadmap and README. Preserve project-owned content and use the existing canonical locations; reconcile any gaps through project-owned follow-up work. This adoption record does not claim that every project documentation-standard requirement is already implemented or validated; those remain subject to this project's own roadmap and delivery process.
 
 ## Previous adoption validation evidence
 
