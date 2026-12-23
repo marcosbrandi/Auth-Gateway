@@ -543,6 +543,55 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     }
 
     [TestMethod]
+    public async Task Refresh_MissingTokenAssociation_FailsClosedAndWritesSafeAudit()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var client = CreateClient(factory);
+            const string verifier = "verifier-missing-token-association-0123456789";
+            await SignInAsync(client,
+                AuthorizeUrl("openid offline_access", verifier, "missing-token-association"));
+            var issued = await AuthorizeAndExchangeAsync(client, verifier, approveConsent: true);
+
+            string refreshTokenEntryId;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                var association = await db.TokenEntryAssociations.SingleAsync(
+                    item => item.TokenType == OpenIddictConstants.TokenTypeIdentifiers.RefreshToken);
+                refreshTokenEntryId = association.OpenIddictTokenEntryId;
+                db.TokenEntryAssociations.Remove(association);
+                await db.SaveChangesAsync();
+            }
+
+            using (var response = await RefreshAsync(client, issued.RefreshToken))
+            {
+                Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode,
+                    "A refresh token without its required association must fail closed.");
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                var audit = await db.SecurityAuditEvents.SingleAsync(
+                    item => item.EventType == "token-association" &&
+                            item.TargetId == refreshTokenEntryId);
+
+                Assert.AreEqual("rejected", audit.Outcome);
+                Assert.AreEqual("oidc-token-entry", audit.TargetType);
+                Assert.AreEqual("missing-association", audit.SafeMetadata);
+                Assert.IsNull(audit.Actor);
+            }
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
     public async Task TokenAssociationCleanup_PrunesOnlyOrphanedAssociationsAndIsIdempotent()
     {
         var database = await CreateDatabaseAsync();
