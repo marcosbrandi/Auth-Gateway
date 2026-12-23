@@ -11,6 +11,20 @@ Auth-Gateway centralizes **authentication and identity**. Each consuming applica
 
 > **Current state:** the .NET 11/OpenIddict OIDC issuer and the `AuthGateway.Bff` package implementation are integrated into `master`. The BFF implementation includes durable EF-backed sessions, distributed refresh coordination, RP-Initiated Logout and Back-Channel Logout reception. Its compiled sample and EF persistence tests use PostgreSQL/Npgsql; the reusable EF adapter remains provider-agnostic. The package has **not** been published, its public API contract is not frozen, and neither the issuer nor BFF has been declared production-ready. PostgreSQL/two-instance validation, crash-boundary testing, Data Protection certificate rollover and key-ring backup/restore have automated coverage; bounded expired-session cleanup and opt-in persistence readiness/safe low-cardinality diagnostics are implemented; consumer-owned endpoint exposure, telemetry exporters/alerts and cleanup scheduling/retention policy remain open. A partial static BFF security review has added token-endpoint origin binding, bounded refresh responses, and bounded Back-Channel Logout input; residual cleanup/rate-limit and deployment findings are documented in [BFF Security Review](docs/security/bff-security-review-2026-12-15.md). The reusable Blazor component and `AuthGateway.Templates` package are still planned. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its browser and multi-process results are isolated POC evidence, not production acceptance. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
+## Project progress overview
+
+**Estimated overall functional progress: 75%.** The estimates distinguish implemented issuer/BFF capabilities from package publication, consumer adoption and production operations.
+
+| Phase | Progress |
+|---|---:|
+| Issuer and OIDC protocol foundation | 100% |
+| External identity federation and administration | 100% |
+| Consumer BFF and durable session package | 100% |
+| Reusable consumer templates and adoption | 20% |
+| Production validation and operations | 35% |
+
+See the [detailed project roadmap](docs/project-roadmap.md) for remaining deliverables and validation gates.
+
 ## What Auth-Gateway provides
 
 - One central account per person, with support for explicitly linking multiple external identities.
