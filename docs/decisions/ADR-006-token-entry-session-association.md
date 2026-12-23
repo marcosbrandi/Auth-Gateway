@@ -69,3 +69,13 @@ F. Update the roadmap only after exact-head CI validates the implementation PR; 
 ## Explicit exclusions
 
 No introspection/reference-token conversion, no access-token lifetime change, no new client/audience API, no global logout UX change, no merge, no deployment and no execution of a production migration are included.
+## Implementation status — 2026-12-23
+
+The implementation is in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), branch `feature/session-token-entry-associations`.
+
+- Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed on `3a1f209d253d61994d6c9d1090c83869ed0112fe`: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, Markdown validation, Release build and Issuer Docker image build.
+- Refresh liveness is checked for every refresh grant, including `offline_access`; missing association/context and ended-session failures are audited with fixed reason codes and safe internal identifiers.
+- `TokenEntryAssociationCleanupService` calls OpenIddict pruning with a caller-supplied token-creation threshold, then removes up to 500 associations whose token entries no longer exist. Cleanup is idempotent and never deletes an association while its token entry still exists.
+- No scheduler or default retention period is configured. Cleanup of `RefreshTokenRecords` and historical refresh families is outside this operation and remains an open retention decision.
+- PR #63 remains Draft/open/unmerged. No production migration execution, deployment or package publication is authorized.
+

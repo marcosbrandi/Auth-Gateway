@@ -2,15 +2,17 @@
 
 **Last updated:** 2026-12-23
 
-## PR #63 — token-entry/session association implementation in progress — 2026-12-23
+## PR #63 — token-entry/session association implementation — 2026-12-23
 
-- Owner-approved ADR-006 implementation continues on `feature/session-token-entry-associations`, tracked by Draft PR #63. The latest code/test commits are `8f0de57c329667c2f4bec5711519cdad0b1e5c39`, `d228c1d3247bf46fd246635cee1d418e0f7c4a7b`, and `3ffb46bf58297ee1b52d161fd6f660ef14de9520`.
-- The latest change enforces persisted OP-session liveness for every refresh grant, including `offline_access`, and adds PostgreSQL tests for idle-expired and explicitly revoked sessions. Exact-head workflow [#51462694680](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51462694680) passed on `cda72fca154b00ef3e9da2840d6c8dd162f59910`: Issuer 57/57, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
-- The current branch contains the production association/migration implementation, resource-specific refresh-family uniqueness, exact-family replay/logout scoping, and token-entry association tests. PostgreSQL refresh-family rotation uses a row lock and a duplicate-key replay path; verify these behaviors on the latest exact SHA.
-- PR #63 remains Draft/open/unmerged. Comparison with current `master` showed 51 commits ahead and 10 behind; reconcile the branch with current `master` before integration.
-- ADR-006 cleanup remains incomplete: no issuer-side bounded/idempotent pruning and orphan-association cleanup service or tests are present. The logical persistence model does not define a token-association retention period; do not invent one. A caller-supplied threshold and batch size can support explicit cleanup without selecting a schedule or retention value.
-- PR #63 remains Draft/open/unmerged. The live comparison showed 52 commits ahead and 10 behind current `master`; GitHub reports the PR mergeable/clean. Revalidate before integration.
-- No merge, production migration execution, deployment or NuGet publication is authorized. Production readiness remains unestablished.
+- Owner-approved ADR-006 implementation is on `feature/session-token-entry-associations`, Draft PR #63, current code/test head `3a1f209d253d61994d6c9d1090c83869ed0112fe`.
+- Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
+- Refresh grants (including `offline_access`) require a persisted live OP session; PostgreSQL tests cover idle expiry and explicit revocation. Refresh-family rotation uses a row lock and exact-family replay revocation.
+- Added `TokenEntryAssociationCleanupService`: OpenIddict token pruning uses a caller-supplied creation threshold; orphan associations are removed only after their token entries no longer exist, with a 1–500 association batch limit. The operation is idempotent and logs counts/threshold only.
+- Missing/mismatched associations and invalid session/grant/family/resource context fail closed with a safe warning and audit reason code. No raw token, raw `sid` or `sub` is logged.
+- Remaining operational decisions: cleanup scheduling and retention thresholds are not selected; `RefreshTokenRecords` and historical refresh families are not purged by this operation. No default retention policy is assumed.
+- PR #63 remains Draft/open/unmerged. Live comparison: 57 commits ahead, 10 behind `master`; GitHub reports mergeable/clean. No merge, production migration execution, deployment or NuGet publication is authorized.
+- No roadmap percentage increase is counted for open PR work. PR #58's detailed roadmap branch remains dirty and has a 70% summary while current master README reports 75%; reconcile before integration.
+- No production readiness claim is made.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
