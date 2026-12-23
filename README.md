@@ -1,6 +1,6 @@
 # Auth-Gateway
 
-> **Implementation status:** the OIDC issuer, dynamic OIDC provider registry/credentialing portal and BFF package are implemented in `master`. The BFF is integrated in the repository but is not a published NuGet package or production deployment. Production-grade PostgreSQL concurrency, Data Protection key lifecycle, backup/restore, retention/monitoring and issuer-side durable Back-Channel Logout delivery remain explicit validation/work items. See [Project Status](docs/project-status.md) and verify the current branch/CI before operational use.
+> **Implementation status:** the OIDC issuer, dynamic OIDC provider registry/credentialing portal and reusable `AuthGateway.Bff` implementation are integrated in `master`. The BFF package is not published, its public API contract is not frozen, and `AuthGateway.Templates` remains planned. Automated tests cover PostgreSQL-backed sessions, multi-instance coordination, crash boundaries and Data Protection recovery; production-like operational drills and key-management procedures remain gates. Bounded cleanup and readiness/diagnostic capabilities are implemented, while cleanup scheduling, retention policy, telemetry exporters/alerts and issuer-side durable Back-Channel Logout delivery remain open. Neither issuer nor BFF is declared production-ready. See [Project Status](docs/project-status.md) and verify the current branch/CI before operational use.
 
 
 **Central identity and authentication service for the RockPedia ecosystem and other applications.**
