@@ -1,5 +1,8 @@
 # Auth-Gateway
 
+> **Implementation status:** the OIDC issuer, dynamic OIDC provider registry/credentialing portal and BFF package are implemented in `master`. The BFF is integrated in the repository but is not a published NuGet package or production deployment. Production-grade PostgreSQL concurrency, Data Protection key lifecycle, backup/restore, retention/monitoring and issuer-side durable Back-Channel Logout delivery remain explicit validation/work items. See [Project Status](docs/project-status.md) and verify the current branch/CI before operational use.
+
+
 **Central identity and authentication service for the RockPedia ecosystem and other applications.**
 
 Auth-Gateway is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia), [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway), and future applications built with different UI and backend technologies.
@@ -243,7 +246,7 @@ Machine-to-machine authentication is **not yet part of the approved initial scop
 
 ## Development environment — Aspire + Docker
 
-The current implementation priority is local DEV. **.NET Aspire is mandatory for orchestration and Docker is mandatory for application and infrastructure execution.** The Aspire AppHost is the source of truth for the local application model, dependencies, service references, startup ordering and health-aware orchestration.
+The current implementation and validation priority is local DEV. **.NET Aspire is mandatory for orchestration and Docker is mandatory for application and infrastructure execution.** The Aspire AppHost is the source of truth for the local application model, dependencies, service references, startup ordering and health-aware orchestration.
 
 All application workloads must run as Docker/container resources. Aspire's default project-resource behavior can launch .NET applications as host processes; that mode is not acceptable for application services in this environment. Container execution must be verified, not inferred from a successful AppHost launch.
 
@@ -294,13 +297,13 @@ See [Consumer Application Provider Setup Wizard](docs/architecture/consumer-prov
 
 ## External provider administration
 
-Which upstream providers are enabled is a usage/configuration decision; no initial provider set is fixed (owner decision 2026-12-12). The decided design includes an Auth-Gateway administration screen where only authorized administrators can register, configure, test, enable and disable supported provider instances dynamically; a client's responsible manager only manages that client's provider allowlist.
+Which upstream providers are enabled is a usage/configuration decision; no initial provider set is fixed. The issuer's generic OIDC provider registry and administrator credentialing portal are implemented in `master`: authorized administrators can register, configure, test, enable and disable supported provider instances dynamically; each client is constrained by its server-side provider allowlist.
 
 For standard OIDC providers, the decided configuration includes display name, internal key, issuer/authority, client ID, client secret, scopes and provider-specific settings such as a Microsoft Entra ID tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI and protects secrets at rest. Each consuming application's owner selects which globally enabled provider instances its OIDC client may use; Auth-Gateway stores and enforces that per-client allowlist.
 
 The intended extensibility is protocol-first: new instances of an already-supported protocol (initially generic OIDC) should not require a code deployment. A new protocol or provider-specific behavior outside the adapter's capabilities still requires implementation and tests. For OIDC, the secret is an OAuth client secret, not an arbitrary API key. Arbitrary endpoints must be validated to prevent SSRF and credential disclosure.
 
-See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). This capability was decided by the owner on 2026-12-12 (item 7; ADR-006 Accepted) and is not implemented yet.
+See [Dynamic External Provider Administration](docs/architecture/dynamic-provider-administration.md), [Consumer Application Provider Setup Wizard](docs/architecture/consumer-provider-setup-wizard.md) and [ADR-006](docs/decisions/ADR-006-dynamic-provider-registry.md). The generic OIDC provider registry and administration portal are implemented; production provider configuration and credentialed upstream validation remain operational gates.
 
 ## User authentication methods
 
@@ -314,9 +317,9 @@ See [User-Level External Provider Preferences](docs/architecture/user-provider-p
 
 ## Auth-Gateway administrators and bootstrap
 
-The Auth-Gateway administration portal uses the same upstream federated authentication as consumer applications after initial setup. The first administrator is identified by the email configured in the original appsettings/environment bootstrap mechanism; no upstream provider needs to be configured beforehand. Email comparison is only an account locator, not authentication. The temporary setup flow must be protected by a separate one-time proof or equivalent operational restriction, and the initial administrator must explicitly link a federated identity before bootstrap is completed. The exact protection mechanism remains open. Bootstrap is one-time and idempotent; it must not reopen or reset roles on subsequent restarts. Thereafter, an existing Administrator can grant or revoke the internal Administrator role for other Auth-Gateway accounts. New accounts default to the ordinary User role; provider claims and consumer-application roles never grant Auth-Gateway administration. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
+The administration portal is restricted to designated administrators. The first administrator is bootstrapped through a one-time secret supplied by installation configuration (`Issuer:BootstrapSecret`) with a mandatory expiry. Bootstrap requires an active signed-in account, recent authentication, rate limiting and a one-time persistent consumption record; the secret is consumed permanently and cannot be reused. Email is never proof of identity. After bootstrap, administrators grant or revoke the internal Administrator role by subject; the last administrator cannot be revoked through the portal. New accounts do not gain administrator privileges from upstream provider claims or consumer-application roles. These internal roles are not propagated as Rockpedia or AI-Gateway business roles.
 
-See [Auth-Gateway Account Registration and Administration](docs/architecture/credentials-account-administration.md). The portal and bootstrap flow are documented targets, not implemented functionality.
+See [Auth-Gateway Account Registration and Administration](docs/architecture/credentials-account-administration.md). The administrator portal and one-time bootstrap flow are implemented in `master`; production rollout and operational validation remain separate gates.
 
 ## Technology and architecture direction
 
@@ -325,7 +328,7 @@ See [Auth-Gateway Account Registration and Administration](docs/architecture/cre
 - PostgreSQL
 - OpenID Connect / OAuth 2.0
 - Authorization Code + PKCE for interactive browser clients
-- OpenIddict (7.x, minimum 7.10.1, Apache-2.0), selected by the owner on 2026-12-12 as the issuer library; not yet added to any production code
+- OpenIddict 7.x (7.10.1 baseline), used by the implemented issuer; production deployment and operational acceptance remain separate gates
 - Clean Architecture dependency boundaries
 - Vertical Slice organization for use cases
 - Lightweight CQRS with direct handler invocation by default
@@ -359,7 +362,7 @@ Auth-Gateway and Rockpedia use the same architecture principles. Auth-Gateway re
 | OIDC issuer and Authorization Code + PKCE | Implemented in `master`; production rollout and operational acceptance remain open |
 | Dynamic external provider administration and generic OIDC adapter | Implemented in `master`; production provider configuration/validation remains an operational gate |
 | Auth-Gateway-hosted sign-in and per-client provider allowlist | Implemented in `master`; production rollout remains open |
-| Reusable `AuthGateway.Blazor` component / NuGet package | Planned; API and implementation not yet delivered |
+| Reusable `AuthGateway.Blazor` component / NuGet package | Not yet published; consumer-facing reusable component/package remains separate work |
 | OpenIddict selection | Selected by the owner on 2026-12-12 (7.x, minimum 7.10.1), after extensive POC exercise; Duende discarded absent explicit cost approval |
 | Token, session, refresh, logout and revocation policy | Implemented in issuer/BFF code; production operational validation remains open |
 | Registration and consumer client access policy | Open registration via upstream providers decided 2026-12-12; per-client access and anti-abuse details remain Proposed |
@@ -412,7 +415,6 @@ docs/
     ADR-004-application-architecture.md
     ADR-005-hosting-and-deployment.md
     ADR-006-dynamic-provider-registry.md
-    ADR-007-docker-first-development.md
     ADR-007-docker-first-development.md
   research/
     ai-gateway-extraction.md
