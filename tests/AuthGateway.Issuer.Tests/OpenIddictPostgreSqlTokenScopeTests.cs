@@ -482,6 +482,66 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
     }
 
     [TestMethod]
+    public async Task Refresh_RequiresLiveCentralSession_EvenWithOfflineAccess()
+    {
+        var database = await CreateDatabaseAsync();
+        try
+        {
+            using var factory = CreateFactory(database.ConnectionString);
+            using var idleClient = CreateClient(factory);
+            using var revokedClient = CreateClient(factory);
+
+            const string idleVerifier = "verifier-idle-refresh-0123456789-abcdef";
+            const string revokedVerifier = "verifier-revoked-refresh-0123456789-abcdef";
+
+            await SignInAsync(idleClient,
+                AuthorizeUrl("openid offline_access", idleVerifier, "idle-refresh-session"));
+            var idleTokens = await AuthorizeAndExchangeAsync(
+                idleClient, idleVerifier, approveConsent: true);
+
+            await SignInAsync(revokedClient,
+                AuthorizeUrl("openid offline_access", revokedVerifier, "revoked-refresh-session"));
+            var revokedTokens = await AuthorizeAndExchangeAsync(
+                revokedClient, revokedVerifier, approveConsent: false);
+
+            var idleSid = ExtractJwtSid(idleTokens.IdToken);
+            var revokedSid = ExtractJwtSid(revokedTokens.IdToken);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(idleSid));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(revokedSid));
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AuthGatewayDbContext>();
+                var idleSession = await db.OpSessions.SingleAsync(
+                    item => item.SessionIdHash == CentralSession.Hash(idleSid!));
+                var revokedSession = await db.OpSessions.SingleAsync(
+                    item => item.SessionIdHash == CentralSession.Hash(revokedSid!));
+
+                idleSession.IdleExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+                revokedSession.State = OpSessionState.Revoked;
+                revokedSession.TerminatedAt = DateTimeOffset.UtcNow;
+                await db.SaveChangesAsync();
+            }
+
+            using (var idleRefresh = await RefreshAsync(idleClient, idleTokens.RefreshToken))
+            {
+                Assert.AreEqual(HttpStatusCode.BadRequest, idleRefresh.StatusCode,
+                    "offline_access must not permit refresh after the OP session idle ceiling.");
+            }
+
+            using (var revokedRefresh = await RefreshAsync(revokedClient, revokedTokens.RefreshToken))
+            {
+                Assert.AreEqual(HttpStatusCode.BadRequest, revokedRefresh.StatusCode,
+                    "offline_access must not permit refresh after explicit OP session termination.");
+            }
+        }
+        finally
+        {
+            await DropDatabaseAsync(database);
+        }
+    }
+
+    [TestMethod]
     public async Task ConcurrentRefreshReuse_RevokesOnlyTheExactSessionFamily()
     {
         var database = await CreateDatabaseAsync();
