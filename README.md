@@ -37,6 +37,10 @@ See the [detailed project roadmap](docs/project-roadmap.md) for remaining delive
 
 Auth-Gateway is the identity provider **for consuming applications**. Upstream providers are external identity providers **for Auth-Gateway**. These are separate protocol relationships.
 
+## Live UI updates
+
+When an Auth-Gateway UI feature requires one-way server-to-browser updates, SSE is the exclusive approved transport. Commands and authoritative reads remain on HTTP; SignalR is rejected. This does not imply that an SSE endpoint is currently required or implemented. See [ADR-008](docs/decisions/ADR-008-live-ui-updates-sse.md).
+
 ## Ways to consume Auth-Gateway
 
 There are two complementary sign-in experiences, both using the same OIDC authorization flow:

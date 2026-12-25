@@ -848,3 +848,12 @@ and RockCatalog are not active ecosystem components.
 When consulting or updating cross-repository context, use this exact
 five-repository membership list. Do not infer membership from architectural
 similarity, shared tooling, or historical lineage.
+
+
+## Ecosystem SSE-only architecture adoption — documentation branch (2026-12-25)
+
+- Branch: `docs/adopt-sse-only-architecture-2026-12-25`, based on `master` at `979ea8ace769198ea5ef0eb4dd43a1aa72824cd7`; proposed work is not integrated.
+- Added accepted project ADR-008 adopting the ecosystem-wide SSE-only transport decision for one-way server-to-browser live updates. HTTP remains authoritative for commands and reads; SignalR is rejected.
+- This is a feature-driven architectural constraint, not an instruction to add an SSE endpoint without a product requirement. OIDC and BFF request/response flows remain HTTP-based; credentials and session material must never be sent through SSE.
+- Default-branch code search for `SignalR` returned no matches at the recorded base SHA. No SignalR migration or SSE endpoint implementation is claimed.
+- Root README and documentation index link to ADR-008. No roadmap percentage changed; no runtime code changed.
