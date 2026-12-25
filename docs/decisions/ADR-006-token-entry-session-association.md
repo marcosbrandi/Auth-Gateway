@@ -79,3 +79,12 @@ The implementation is in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gat
 - No scheduler or default retention period is configured. Cleanup of `RefreshTokenRecords` and historical refresh families is outside this operation and remains an open retention decision.
 - PR #63 remains Draft/open/unmerged. No production migration execution, deployment or package publication is authorized.
 
+
+## Approved retention policy and scheduled cleanup — 2026-12-25
+
+- Owner approved a daily cleanup at 02:00 UTC, with a 90-day OpenIddict token-entry creation-age cutoff and at most 500 orphan association rows removed per invocation.
+- The issuer implementation uses a PostgreSQL session advisory lock to ensure only one replica performs the scheduled cleanup. Configuration can disable the worker or adjust the schedule/batch/retention, but the retention cutoff cannot be reduced below 90 days.
+- OpenIddict 7.10.1 pruning uses token CreationDate and its own eligibility rules. It does not guarantee 90 days after a late revocation; the separate SecurityAuditEvent record is retained for the approved 365-day period once its cleanup is implemented.
+- The separately approved 180-day refresh-history and 365-day audit purges are not part of this worker yet. They require dedicated FK-safe cleanup logic and tests.
+- The docs-only commit `7558b55bee747ebac452c846d2da2c6be3811e34` passed workflow [#51464822247](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464822247). The worker and its tests are later commits and need exact-head CI.
+- PR #63 remains Draft/open/unmerged; no production migration, merge or deployment is authorized.
