@@ -663,3 +663,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+## Token cleanup worker — branch implementation update (2026-12-25)
+
+- Worker, validated configuration defaults and UTC schedule tests are on PR #63 branch `feature/session-token-entry-associations`; exact latest branch head at this update is `1828346b527db952cea5158e29ac2e7ac7e545dd`.
+- Daily execution defaults to 02:00 UTC. It obtains a PostgreSQL session advisory lock, uses a 90-day token-creation cutoff, and deletes at most 500 orphan associations per run. Non-PostgreSQL stores skip the worker.
+- The 90-day value is measured from OpenIddict token creation because `PruneAsync` accepts a creation-date threshold; it is not a 90-day grace period after late revocation. The 180-day refresh-history and 365-day audit cleanup jobs remain pending.
+- Documentation workflow #51464822247 passed on prior docs-only head `7558b55bee747ebac452c846d2da2c6be3811e34`. No workflow run is currently associated with the new worker head. PR #63 is Draft/open/unmerged and remains behind/conflicting with current `master`; reconcile before integration. No production migration, merge or deployment.
