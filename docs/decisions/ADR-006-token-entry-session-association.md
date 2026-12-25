@@ -76,7 +76,8 @@ The implementation is in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gat
 - Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed on `3a1f209d253d61994d6c9d1090c83869ed0112fe`: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, Markdown validation, Release build and Issuer Docker image build.
 - Refresh liveness is checked for every refresh grant, including `offline_access`; missing association/context and ended-session failures are audited with fixed reason codes and safe internal identifiers.
 - `TokenEntryAssociationCleanupService` calls OpenIddict pruning with a caller-supplied token-creation threshold, then removes up to 500 associations whose token entries no longer exist. Cleanup is idempotent and never deletes an association while its token entry still exists.
-- No scheduler or default retention period is configured. Cleanup of `RefreshTokenRecords` and historical refresh families is outside this operation and remains an open retention decision.
+- Owner-approved cleanup policy: daily at 02:00 UTC, OpenIddict token-entry creation-age cutoff of 90 days, and at most 500 orphan association deletions per invocation. A PostgreSQL session advisory lock coordinates replicas. The worker and configuration are implemented on the PR branch; exact-head CI is pending.
+- OpenIddict 7.10.1 `PruneAsync` uses token `CreationDate` and its own status/authorization/expiry eligibility rules. This does not guarantee 90 days after a late revocation. The approved 180-day refresh-history and 365-day audit retention policies are not purged by this worker and require separate FK-safe cleanup jobs.
 - PR #63 remains Draft/open/unmerged. No production migration execution, deployment or package publication is authorized.
 
 
@@ -88,3 +89,7 @@ The implementation is in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gat
 - The separately approved 180-day refresh-history and 365-day audit purges are not part of this worker yet. They require dedicated FK-safe cleanup logic and tests.
 - The docs-only commit `7558b55bee747ebac452c846d2da2c6be3811e34` passed workflow [#51464822247](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464822247). The worker and its tests are later commits and need exact-head CI.
 - PR #63 remains Draft/open/unmerged; no production migration, merge or deployment is authorized.
+
+## Retention implementation boundary
+
+The scheduled worker is an operational implementation on the PR #63 branch, not a production rollout. Its exact branch head must pass CI and the branch must be reconciled with `master` before integration. No production migration, merge or deployment is authorized.
