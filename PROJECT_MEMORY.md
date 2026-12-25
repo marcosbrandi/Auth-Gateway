@@ -879,3 +879,11 @@ similarity, shared tooling, or historical lineage.
 - This is a feature-driven architectural constraint, not an instruction to add an SSE endpoint without a product requirement. OIDC and BFF request/response flows remain HTTP-based; credentials and session material must never be sent through SSE.
 - Default-branch code search for `SignalR` returned no matches at the recorded base SHA. No SignalR migration or SSE endpoint implementation is claimed.
 - Root README and documentation index link to ADR-008. No roadmap percentage changed; no runtime code changed.
+
+## Token cleanup worker — exact branch handoff (2026-12-25)
+
+- Worker implementation and schedule/config tests are on `feature/session-token-entry-associations`; latest code/docs head before this memory synchronization: `1828346b527db952cea5158e29ac2e7ac7e545dd`.
+- Daily schedule: 02:00 UTC; PostgreSQL session advisory lock; default/minimum 90-day token creation cutoff; maximum 500 orphan associations per invocation. `Issuer:TokenEntryCleanup:Enabled` defaults true, `RetentionDays` 90, `AssociationBatchSize` 500 and `RunAtUtc` 02:00:00.
+- The 90-day cutoff is based on OpenIddict token `CreationDate`, not revocation time. OpenIddict 7.10.1 applies its own token status, authorization and expiration eligibility rules. The 180-day refresh-history and 365-day audit purges remain approved but not implemented.
+- Test coverage added for default/invalid retention settings and next UTC schedule calculation. Exact-head workflow for this worker head has not yet appeared; the prior docs-only head `7558b55bee747ebac452c846d2da2c6be3811e34` passed #51464822247.
+- PR #63 remains Draft/open/unmerged and it has been rebased onto `master` `2bc0b74c43cd3fa06bad20a12422e8ff9fb219dc`; exact-head CI remains the gate. No merge, production migration, deployment or package publication.
