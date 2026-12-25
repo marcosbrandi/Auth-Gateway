@@ -1,5 +1,13 @@
 # Auth-Gateway — Project Status
 
+## Approved token retention policy — implementation in progress (2026-12-25)
+
+- Owner approved a 90-day OpenIddict token-entry age cutoff, daily cleanup, 180-day refresh-history retention and 365-day security-audit retention.
+- PR #63 branch `feature/session-token-entry-associations` now includes a daily worker scheduled for 02:00 UTC, a PostgreSQL advisory lock for single-replica execution, a 90-day default/minimum token creation cutoff and a maximum 500 orphan-association deletion batch.
+- OpenIddict 7.10.1 pruning is based on token `CreationDate`, and its own eligibility rules still apply. This does not guarantee 90 days after a late revocation. The 180-day refresh-history and 365-day audit purges remain to be implemented separately with FK-safe bounded cleanup.
+- The exact-head CI for these new commits is pending. PR #63 remains Draft/open/unmerged; no production migration, merge or deployment.
+
+
 **Last updated:** 2026-12-23
 
 ## PR #63 — token-entry/session association implementation — 2026-12-23
