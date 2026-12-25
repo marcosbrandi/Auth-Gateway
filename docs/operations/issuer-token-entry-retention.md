@@ -4,7 +4,7 @@
 
 OpenIddict owns protocol token entries. Auth-Gateway owns the domain associations between token-entry IDs, OP sessions, client grants and refresh families.
 
-The issuer exposes an explicit cleanup operation through the scoped `TokenEntryAssociationCleanupService`. No hosted scheduler or default retention period is configured.
+The issuer runs a daily cleanup worker at 02:00 UTC by default. The worker uses a PostgreSQL session advisory lock so only one issuer replica performs cleanup at a time. It calls the scoped `TokenEntryAssociationCleanupService` with the configured retention threshold and association batch size.
 
 ## Operation
 
@@ -17,8 +17,8 @@ await cleanup.PruneAndDeleteOrphanedAsync(
     cancellationToken);
 ```
 
-- `tokenCreationThreshold` is a caller-supplied creation-date cutoff passed to OpenIddict's `IOpenIddictTokenManager.PruneAsync`. It is not a duration. The caller must derive it from an approved retention policy.
-- OpenIddict prunes only entries eligible under its own status, authorization and expiry rules and created before the supplied threshold.
+- The default threshold is `now - 90 days`, passed to OpenIddict's `IOpenIddictTokenManager.PruneAsync`. The cutoff is based on token **creation date**, not the date of revocation or expiration. This is a limitation of the OpenIddict 7.10.1 pruning contract; the separate security audit event is retained for one year.
+- OpenIddict prunes only entries created before the threshold that are inactive/invalid, attached to an invalid authorization, or expired. Valid, unexpired token entries are not deleted.
 - After OpenIddict pruning completes, Auth-Gateway selects associations whose token-entry ID no longer exists and deletes at most `associationBatchSize` rows.
 - Association batch size must be between 1 and 500.
 - Associations are never deleted while their OpenIddict token entries still exist. If token pruning succeeds but association deletion fails, orphan rows remain harmlessly and a later invocation can remove them.
@@ -26,10 +26,11 @@ await cleanup.PruneAndDeleteOrphanedAsync(
 
 ## Deliberate limits
 
-- No automatic schedule or default retention duration is selected. Do not call the operation with an arbitrary threshold.
-- This operation does not purge `RefreshTokenRecords` or historical `RefreshTokenFamilies`; their retention and replay-detection window require a separate owner decision.
+- Configuration is under `Issuer:TokenEntryCleanup`: `Enabled` (default `true`), `RetentionDays` (default/minimum `90`, maximum `3650`), `AssociationBatchSize` (default `500`, maximum `500`) and `RunAtUtc` (default `02:00:00`). Environment-variable examples use `Issuer__TokenEntryCleanup__RetentionDays`, etc. The worker is PostgreSQL-only; it skips non-PostgreSQL stores.
+- The approved 180-day retention for `RefreshTokenRecords`/historical `RefreshTokenFamilies` is not automated by this worker yet. A separate FK-safe cleanup must preserve replay detection for the full window and use the family terminal timestamp.
+- The approved 365-day `SecurityAuditEvents` retention is not automated by this worker yet. Audit cleanup must be implemented separately with bounded batches and exact evidence.
 - This operation does not execute migrations or perform production rollout.
-- The caller is responsible for choosing a cadence and threshold that preserve the required audit/revocation window.
+- The 90-day OpenIddict token-entry cutoff is an age-from-creation policy, not a guarantee of 90 days after a late revocation. The one-year audit trail is the longer-lived record of security decisions.
 
 ## Implementation references
 
