@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-25  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -10,12 +10,22 @@
 - Owner-approved ADR-006 is implemented in progress on `feature/session-token-entry-associations`, tracked by Draft PR #63. Scope: token-entry-to-OP-session/client-grant associations, resource-specific refresh families, exact-family replay revocation, app-only logout scoping, and removal of `sid` from Access Token claims while retaining it in ID Tokens.
 - Every refresh grant now checks persisted OP-session liveness by internal session ID, including `offline_access`; offline access removes the browser-cookie requirement but does not extend the central session's idle or absolute lifetime. PostgreSQL tests cover idle expiry and explicit session revocation.
 - PostgreSQL refresh-family rotation is serialized with a row lock. The duplicate keyed-hash race re-reads the winning consumed-token record and revokes only the implicated family and associated refresh entries.
-- `TokenEntryAssociationCleanupService.PruneAndDeleteOrphanedAsync` calls OpenIddict's supported pruning API using a caller-supplied token-creation threshold, then deletes up to 500 association rows whose OpenIddict token entry no longer exists. It is idempotent; no scheduler or default retention period is configured. It does not purge `RefreshTokenRecords` or historical families; their retention remains a separate decision.
+- `TokenEntryAssociationCleanupService.PruneAndDeleteOrphanedAsync` calls OpenIddict's supported pruning API using a caller-supplied token-creation threshold, then deletes up to 500 association rows whose OpenIddict token entry no longer exists. The daily worker is configured for 02:00 UTC with a 90-day token-creation cutoff and a PostgreSQL advisory lock for single-replica execution. This is 90 days from creation, not 90 days after a late revocation; audit events remain a separate longer-lived record. The approved 180-day refresh-history and 365-day audit retention policies are documented but their purge jobs are not yet implemented.
 - Missing/mismatched token associations, invalid session/grant/family context, resource mismatch and ended sessions fail closed. The token endpoint writes a safe warning and audit event using fixed reason codes and internal identifiers only; raw tokens, raw `sid` and `sub` are not logged.
 - Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed on code/test head `3a1f209d253d61994d6c9d1090c83869ed0112fe`: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
 - PR #63 remains Draft/open/unmerged. The live comparison showed 57 commits ahead and 10 behind current `master`; GitHub reported the PR mergeable/clean. Revalidate before integration. No merge, production migration execution, deployment or package publication is authorized.
 - Open PR work is not integrated progress; no phase or overall percentage increase is counted. Roadmap PR #58 remains open/dirty; its README/roadmap branch reports 70% while current master README reports 75%. Reconcile the documentation baseline before integrating PR #58; do not silently overwrite either estimate.
 - The Auth-Gateway cross-repository memory rule was followed by consulting RockPedia's current `PROJECT_MEMORY.md` read-only. No RockPedia files or repository state were changed; the ID Token `sid` contract remains intact.
+
+## Approved token retention policy and daily worker — 2026-12-25
+
+- Owner approved: 90-day OpenIddict token-entry age cutoff, daily cleanup; 180-day refresh-history retention; and 365-day security-audit retention.
+- Implemented on `feature/session-token-entry-associations`: `TokenEntryAssociationCleanupWorker` runs at 02:00 UTC by default, calls OpenIddict pruning with `now - 90 days`, then removes at most 500 orphan associations. A PostgreSQL session advisory lock prevents concurrent cleanup across issuer replicas. Non-PostgreSQL stores skip the worker.
+- Configuration: `Issuer:TokenEntryCleanup:Enabled` (default true), `RetentionDays` (default/minimum 90), `AssociationBatchSize` (default 500), and `RunAtUtc` (default 02:00:00).
+- Important semantic boundary: OpenIddict 7.10.1 `PruneAsync` compares the token's **CreationDate** with the cutoff and removes entries only under its own invalid/inactive/expired/invalid-authorization eligibility rules. It cannot guarantee a full 90 days after a token is revoked late in its lifetime. The one-year security-audit retention remains separate.
+- The approved 180-day `RefreshTokenRecords`/family retention and 365-day `SecurityAuditEvents` retention are not purged by this worker yet. They require separate FK-safe, bounded cleanup and tests; do not claim automated enforcement until implemented.
+- Documentation-only workflow [#51464822247](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464822247) passed on `7558b55bee747ebac452c846d2da2c6be3811e34`. The new worker/config/tests/docs are later commits and require exact-head CI.
+- PR #63 remains Draft/open/unmerged. No production migration, merge, deployment or package publication is authorized.
 
 ## Cross-repository working rule
 
