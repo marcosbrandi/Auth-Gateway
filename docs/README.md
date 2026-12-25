@@ -22,6 +22,7 @@
 | [ADR-005 — Hosting and deployment](decisions/ADR-005-hosting-and-deployment.md) | Proposed VPS, reverse proxy, containers, PostgreSQL, persistent keys and release pipeline |
 | [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Accepted (2026-12-12): data-driven provider instances over code-defined protocol adapters; enabled providers are a usage decision |
 | [ADR-007 — Aspire + Docker development](decisions/ADR-007-docker-first-development.md) | Accepted DEV orchestration/runtime baseline shared by AI-Gateway, Auth-Gateway and Rockpedia |
+| [ADR-008 — Live UI updates with SSE](decisions/ADR-008-live-ui-updates-sse.md) | Accepted exclusive transport for one-way server-to-browser updates; HTTP remains authoritative |
 | [Vertical slice example](architecture/vertical-slice-example.md) | Worked example for explicit external-identity linking |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
 | [OIDC server library evaluation](research/oidc-server-library-evaluation.md) | OpenIddict, Duende and alternative server options; recommendation for a proof of concept |
