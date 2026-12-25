@@ -18,7 +18,7 @@ await cleanup.PruneAndDeleteOrphanedAsync(
 ```
 
 - The default threshold is `now - 90 days`, passed to OpenIddict's `IOpenIddictTokenManager.PruneAsync`. The cutoff is based on token **creation date**, not the date of revocation or expiration. This is a limitation of the OpenIddict 7.10.1 pruning contract; the separate security audit event is retained for one year.
-- OpenIddict prunes only entries created before the threshold that are inactive/invalid, attached to an invalid authorization, or expired. Valid, unexpired token entries are not deleted.
+- OpenIddict prunes only entries created before the threshold that have a status other than `inactive` or `valid`, are attached to an authorization that is no longer valid, or are expired. The threshold alone does not delete a valid, unexpired token entry.
 - After OpenIddict pruning completes, Auth-Gateway selects associations whose token-entry ID no longer exists and deletes at most `associationBatchSize` rows.
 - Association batch size must be between 1 and 500.
 - Associations are never deleted while their OpenIddict token entries still exist. If token pruning succeeds but association deletion fails, orphan rows remain harmlessly and a later invocation can remove them.
