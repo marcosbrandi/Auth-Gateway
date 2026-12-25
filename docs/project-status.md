@@ -1,6 +1,26 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+## Approved token retention policy — implementation in progress (2026-12-25)
+
+- Owner approved a 90-day OpenIddict token-entry age cutoff, daily cleanup, 180-day refresh-history retention and 365-day security-audit retention.
+- PR #63 branch `feature/session-token-entry-associations` now includes a daily worker scheduled for 02:00 UTC, a PostgreSQL advisory lock for single-replica execution, a 90-day default/minimum token creation cutoff and a maximum 500 orphan-association deletion batch.
+- OpenIddict 7.10.1 pruning is based on token `CreationDate`, and its own eligibility rules still apply. This does not guarantee 90 days after a late revocation. The 180-day refresh-history and 365-day audit purges remain to be implemented separately with FK-safe bounded cleanup.
+- The exact-head CI for these new commits is pending. PR #63 remains Draft/open/unmerged; no production migration, merge or deployment.
+
+
+**Last updated:** 2026-12-23
+
+## PR #63 — token-entry/session association implementation — 2026-12-23
+
+- Owner-approved ADR-006 implementation is on `feature/session-token-entry-associations`, Draft PR #63, current code/test head `3a1f209d253d61994d6c9d1090c83869ed0112fe`.
+- Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
+- Refresh grants (including `offline_access`) require a persisted live OP session; PostgreSQL tests cover idle expiry and explicit revocation. Refresh-family rotation uses a row lock and exact-family replay revocation.
+- Added `TokenEntryAssociationCleanupService`: OpenIddict token pruning uses a caller-supplied creation threshold; orphan associations are removed only after their token entries no longer exist, with a 1–500 association batch limit. The operation is idempotent and logs counts/threshold only.
+- Missing/mismatched associations and invalid session/grant/family/resource context fail closed with a safe warning and audit reason code. No raw token, raw `sid` or `sub` is logged.
+- Remaining operational decisions: cleanup scheduling and retention thresholds are not selected; `RefreshTokenRecords` and historical refresh families are not purged by this operation. No default retention policy is assumed.
+- PR #63 remains Draft/open/unmerged. Live comparison: 57 commits ahead, 10 behind `master`; GitHub reports mergeable/clean. No merge, production migration execution, deployment or NuGet publication is authorized.
+- No roadmap percentage increase is counted for open PR work. PR #58's detailed roadmap branch remains dirty and has a 70% summary while current master README reports 75%; reconcile before integration.
+- No production readiness claim is made.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 

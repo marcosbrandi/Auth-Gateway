@@ -1089,6 +1089,7 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("op_session_id");
 
                 b.Property<string>("Resource")
+                    .IsRequired()
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)")
                     .HasColumnName("resource");
@@ -1117,7 +1118,10 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("ClientGrantId");
+                b.HasIndex("ClientGrantId", "OpSessionId", "Resource")
+                    .IsUnique()
+                    .HasDatabaseName("UX_refresh_token_families_active_key")
+                    .HasFilter("\"state\" = 0");
 
                 b.HasIndex("OpSessionId");
 
@@ -1125,6 +1129,69 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_refresh_token_families_state", "\"state\" IN (0, 1, 2)");
                     });
+            });
+
+        modelBuilder.Entity("AuthGateway.Domain.TokenEntryAssociation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("ClientGrantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("client_grant_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>( "ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("OpenIddictTokenEntryId")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("open_iddict_token_entry_id");
+
+                b.Property<Guid>("OpSessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("op_session_id");
+
+                b.Property<Guid?>("RefreshTokenFamilyId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("refresh_token_family_id");
+
+                b.Property<string>("TokenType")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("token_type");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ClientGrantId");
+
+                b.HasIndex("OpSessionId");
+
+                b.HasIndex("OpenIddictTokenEntryId")
+                    .IsUnique();
+
+                b.HasIndex("RefreshTokenFamilyId");
+
+                b.ToTable("token_entry_associations");
             });
 
         modelBuilder.Entity("AuthGateway.Domain.RefreshTokenRecord", b =>
@@ -1910,6 +1977,26 @@ partial class AuthGatewayDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OpSessionId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("AuthGateway.Domain.TokenEntryAssociation", b =>
+            {
+                b.HasOne("AuthGateway.Domain.ClientGrant", null)
+                    .WithMany()
+                    .HasForeignKey("ClientGrantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AuthGateway.Domain.OpSession", null)
+                    .WithMany()
+                    .HasForeignKey("OpSessionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AuthGateway.Domain.RefreshTokenFamily", null)
+                    .WithMany()
+                    .HasForeignKey("RefreshTokenFamilyId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("AuthGateway.Domain.RefreshTokenRecord", b =>

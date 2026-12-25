@@ -1,10 +1,10 @@
 # OIDC Token, Session and Logout Contract
 
-**Status:** Item 4 decisions recorded (owner, 2026-12-12; see Section 11). Remaining rows (TOK-05/06/09/11/12) stay Proposed/Open/Deferred; implementation is not authorized.
+**Status:** Item 4 decisions recorded (owner, 2026-12-12). Token-entry/session association, resource-specific refresh-family cardinality and claim profile were accepted by ADR-006 (owner, 2026-12-20); implementation is tracked in PR #63. Merge, deployment and production migration execution remain separate gates.
 **Date:** 2026-12-04
 **Scope:** Auth-Gateway as OIDC Provider and registered consumer applications, initially Rockpedia.
 
-This document defines the proposed protocol boundary for identity tokens, API access tokens, consumer sessions, refresh grants and logout. The end-to-end request and lifecycle sequence is maintained in [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md). It is a design contract, not an implementation specification or approval to create token schemas.
+This document defines the protocol boundary for identity tokens, API access tokens, consumer sessions, refresh grants and logout. The end-to-end request and lifecycle sequence is maintained in [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md). ADR-006 authorizes the token-entry association and refresh-family implementation in PR #63; it does not authorize merge, deployment or production migration execution.
 
 ## 1. Separate the three security contexts
 
@@ -100,7 +100,7 @@ Account/provider disablement and logout propagation therefore take effect for ne
 
 ## 6. Session and refresh-token lifecycle
 
-Decided direction (owner, 2026-12-12, item 4), with storage/persistence detail still Proposed:
+Decided direction (owner, 2026-12-12, item 4), with token-entry association and resource-specific family persistence accepted by ADR-006 (owner, 2026-12-20):
 - Auth-Gateway maintains a central OP session inventory, a separate per-client authorization/grant inventory, and refresh-token-family state.
 - The OIDC sid identifies the OP user-agent/device session. It is stable for that session, opaque, unpredictable, non-PII and unique within the issuer. A new browser/device OP session gets a new sid.
 - One OP session may authorize multiple OIDC clients. The same sid may therefore be present in ID Tokens for more than one client; each client's grant and each consumer's local session remain separate and are selected by the client audience and server-side mapping.
@@ -132,6 +132,21 @@ The OIDC Logout Token must contain sid, sub, or both. A client that registered b
 This model is a proposed contract, not approval of a database schema or library-specific implementation. The exact relationship between upstream authentication provenance and OP sessions (especially when an ExternalIdentity is unlinked/disabled) remains a separate policy detail: Auth-Gateway must be able to identify which active OP sessions depend on the affected identity without treating a later identity-link operation as proof that an existing session was authenticated through it.
 
 Access-token lifetime is 5 minutes (owner decision 2026-12-12). Do not promise immediate revocation of self-contained JWT access tokens already issued; the residual window is bounded by that lifetime.
+
+### 6.2 Token-entry association and resource-specific refresh families
+
+Owner decision (ADR-006, 2026-12-20):
+- One logical ClientGrant remains scoped to Account + OidcClient.
+- Each refresh family is keyed by ClientGrant + OP session + canonical validated resource context. The current issuer's resource context is the registered client ID set on the token principal; no untrusted raw request value is used as a discriminator.
+- Each OpenIddict token entry is associated by its opaque token-entry ID with the internal OP session and ClientGrant. The issuer carries validated internal IDs in request-scoped context during authorize/token processing; token exchange resolves the source session/grant from the incoming token-entry association. Refresh-token entries additionally reference exactly one refresh family; other token types do not receive an artificial family association.
+- Raw token values and raw sid are not stored in the association.
+- Token association persistence runs after OpenIddict creates the token entry and shares the same PostgreSQL request transaction. Protocol errors that intentionally persist security state commit; unexpected exceptions and association failures roll back.
+- Refresh rotation resolves the exact family through the presented refresh token's token-entry association. Replay revokes only that family and its associated refresh-token entries.
+- App-only logout revokes all associated token entries and refresh families for the selected ClientGrant + current OP session, while keeping the central OP session and other OP sessions active. Sign-out-everywhere remains account-wide.
+- Existing refresh-token entries created before the association rollout cannot be mapped reliably from token payloads in the current token profile. They fail closed on refresh and require reauthentication; there is no subject/client-wide fallback.
+- Access-token sid is not emitted. sid remains in the ID Token for OIDC session/logout correlation. Self-contained JWT access tokens retain their five-minute lifetime and may remain usable at offline-validating resource servers until expiry.
+
+See [ADR-006: Token-entry, OP-session and refresh-family association](../decisions/ADR-006-token-entry-session-association.md).
 
 ## 7. Logout semantics
 
@@ -212,10 +227,10 @@ The OIDC callback is a navigation from Auth-Gateway and may interact with correl
 | TOK-03 | Access-token lifetime | 5 minutes; residual validity until expiry | Decided (owner, 2026-12-12) |
 | TOK-04 | Refresh-token use | Atomic rotation, single-flight, no grace window; lost response means reauthentication | Decided (owner, 2026-12-12) |
 | TOK-05 | BFF client authentication | Evaluate secret for POC vs private_key_jwt/mTLS | Open |
-| TOK-06 | Session inventory | Separate OP sessions/sid, per-client grants and refresh-token families | Proposed |
+| TOK-06 | Session inventory | Separate OP sessions/sid, per-client grants and resource-specific refresh-token families, linked to OpenIddict token entries | Accepted (owner, 2026-12-20, ADR-006) |
 | TOK-07 | Logout propagation | Local sign-out by default; sign-out-everywhere explicit, via Back-Channel Logout with confirmation/antiforgery | Decided (owner, 2026-12-12) |
 | TOK-08 | Global sign-out | Explicit option only: revoke all central sessions/grants and notify consumers | Decided (owner, 2026-12-12) |
-| TOK-09 | Claim contract | Stable iss/sub, explicit aud, minimal scopes/claims; consumer roles stay local | Proposed |
+| TOK-09 | Claim contract | Stable iss/sub, explicit aud, minimal scopes/claims; sid in ID Token, not baseline Access Token; consumer roles stay local | Accepted (owner, 2026-12-20, ADR-006) |
 | TOK-10 | Consumer local session | Consumer-defined lifetime up to the central ceiling (8h idle / 7d absolute) | Decided (owner, 2026-12-12) |
 | TOK-11 | CSRF/CORS | Exact origins, credentials only when needed, custom header/anti-forgery defense | Proposed |
 | TOK-12 | Machine-to-machine | Defer from first release | Deferred |

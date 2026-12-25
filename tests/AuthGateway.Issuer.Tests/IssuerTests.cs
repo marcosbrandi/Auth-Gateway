@@ -1,10 +1,13 @@
 using System.Net;
-using System.Text.Json;
 using AuthGateway.Domain;
 using AuthGateway.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AuthGateway.Issuer.Tests;
@@ -149,6 +152,39 @@ public sealed class IssuerTests
     }
 
     [TestMethod]
+    public void TokenEntryCleanupOptions_DefaultToApprovedRetentionAndDailyBatch()
+    {
+        var options = new TokenEntryAssociationCleanupOptions();
+        options.Validate();
+
+        Assert.IsTrue(options.Enabled);
+        Assert.AreEqual(90, options.RetentionDays);
+        Assert.AreEqual(500, options.AssociationBatchSize);
+        Assert.AreEqual(new TimeSpan(2, 0, 0), options.RunAtUtc);
+    }
+
+    [TestMethod]
+    public void TokenEntryCleanupOptions_RejectRetentionBelowApprovedMinimum()
+    {
+        var options = new TokenEntryAssociationCleanupOptions { RetentionDays = 89 };
+        Assert.ThrowsExactly<InvalidOperationException>(() => options.Validate());
+    }
+
+    [TestMethod]
+    public void TokenEntryCleanupWorker_SchedulesNextUtcOccurrence()
+    {
+        var beforeRun = new DateTimeOffset(2026, 12, 25, 22, 59, 59, TimeSpan.FromHours(-3));
+        var expected = new DateTimeOffset(2026, 12, 26, 2, 0, 0, TimeSpan.Zero);
+        Assert.AreEqual(expected,
+            TokenEntryAssociationCleanupWorker.GetNextRunUtc(beforeRun, new TimeSpan(2, 0, 0)));
+
+        var afterRun = new DateTimeOffset(2026, 12, 26, 2, 0, 0, TimeSpan.Zero);
+        var nextDay = new DateTimeOffset(2026, 12, 27, 2, 0, 0, TimeSpan.Zero);
+        Assert.AreEqual(nextDay,
+            TokenEntryAssociationCleanupWorker.GetNextRunUtc(afterRun, new TimeSpan(2, 0, 0)));
+    }
+
+    [TestMethod]
     public void Migrations_InitialCreateExistsAndModelHasNoPendingChanges()
     {
         var options = new DbContextOptionsBuilder<AuthGatewayDbContext>()
@@ -157,6 +193,20 @@ public sealed class IssuerTests
             .Options;
         using var db = new AuthGatewayDbContext(options);
         Assert.IsTrue(db.Database.GetMigrations().Any(m => m.EndsWith("_InitialCreate", StringComparison.Ordinal)));
-        Assert.IsFalse(db.Database.HasPendingModelChanges());
+        if (db.Database.HasPendingModelChanges())
+        {
+            var migrations = db.GetService<IMigrationsAssembly>();
+            var differ = db.GetService<IMigrationsModelDiffer>();
+            var designTimeModel = db.GetService<IDesignTimeModel>().Model;
+            var operations = differ.GetDifferences(
+                migrations.ModelSnapshot?.Model.GetRelationalModel(),
+                designTimeModel.GetRelationalModel());
+            var details = string.Join(Environment.NewLine, operations.Select(operation =>
+                $"{operation.GetType().Name}: " + string.Join(", ",
+                    operation.GetType().GetProperties()
+                        .Where(property => property.PropertyType == typeof(string))
+                        .Select(property => $"{property.Name}={property.GetValue(operation)}"))));
+            Assert.Fail($"The current model differs from the latest snapshot:{Environment.NewLine}{details}");
+        }
     }
 }
