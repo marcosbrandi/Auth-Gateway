@@ -1,10 +1,10 @@
 # Shared Governance Adoption
 
-**Status:** Adopted and validated (v1.3.0).  
+**Status:** Adopted and validated (v1.5.0).  
 **Adoption date:** 2026-12-23  
 **Governance repository:** https://github.com/marcosbrandi/Repo-Governance  
-**Published release alias:** `v1.3.0`  
-**Authoritative governance commit:** `6658389af2e8bab1068c8750d64e3de2bc73277e`
+**Published release alias:** `v1.5.0`  
+**Authoritative governance commit:** `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
 
 ## v1.3.0 adoption evidence
 
@@ -28,16 +28,16 @@
 
 All references below are pinned to the exact adopted governance commit:
 
-- [Repository adoption policy](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/adoption/REPOSITORY-ADOPTION.md)
-- [Shared roadmap-maintenance process](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/ROADMAP-MAINTENANCE.md)
-- [Branch lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/BRANCH-LIFECYCLE.md)
-- [Normative process verification](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/PROCESS-VERIFICATION.md)
-- [Versioning and publication policy](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/VERSIONING.md)
+- [Repository adoption policy](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/adoption/REPOSITORY-ADOPTION.md)
+- [Shared roadmap-maintenance process](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/ROADMAP-MAINTENANCE.md)
+- [Branch lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/BRANCH-LIFECYCLE.md)
+- [Normative process verification](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/PROCESS-VERIFICATION.md)
+- [Versioning and publication policy](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/VERSIONING.md)
 
-- [Roadmap-to-codebase reconciliation](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/ROADMAP-CODEBASE-RECONCILIATION.md)
-- [Project documentation standard](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/PROJECT-DOCUMENTATION-STANDARD.md)
-- [Documentation synchronization](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/DOCUMENTATION-SYNC.md)
-- [Documentation validation](https://github.com/marcosbrandi/Repo-Governance/blob/6658389af2e8bab1068c8750d64e3de2bc73277e/docs/governance/DOCUMENTATION-VALIDATION.md)
+- [Roadmap-to-codebase reconciliation](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/ROADMAP-CODEBASE-RECONCILIATION.md)
+- [Project documentation standard](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/PROJECT-DOCUMENTATION-STANDARD.md)
+- [Documentation synchronization](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/DOCUMENTATION-SYNC.md)
+- [Documentation validation](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/DOCUMENTATION-VALIDATION.md)
 
 ## Project-owned artifact mapping
 
@@ -49,7 +49,7 @@ PR #58 is open against master. This adoption reference does not retarget, modify
 
 ## Adoption boundaries
 
-This repository explicitly adopted the v1.3.0 baseline through the project-owned adoption pull request recorded below. The adoption is integrated into `master` and passed the required post-merge validation against the exact merge commit SHA. This repository retains ownership of its product scope, architecture, technical standards, priorities, estimates, acceptance criteria, issues, release decisions and delivery history.
+This repository explicitly adopted the v1.5.0 baseline through the project-owned adoption pull request recorded above. The adoption is integrated into `master` and passed the required post-merge validation against the exact merge commit SHA. This repository retains ownership of its product scope, architecture, technical standards, priorities, estimates, acceptance criteria, issues, release decisions and delivery history.
 
 The shared process requires the project to keep its own detailed roadmap, concise README summary and tracking issue synchronized; distinguish proposed, in-progress, integrated and validated work; and record exact branch/SHA, PR, exact-SHA CI and validation evidence for completed activities.
 
