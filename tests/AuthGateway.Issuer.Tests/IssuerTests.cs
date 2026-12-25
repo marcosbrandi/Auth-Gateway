@@ -152,6 +152,39 @@ public sealed class IssuerTests
     }
 
     [TestMethod]
+    public void TokenEntryCleanupOptions_DefaultToApprovedRetentionAndDailyBatch()
+    {
+        var options = new TokenEntryAssociationCleanupOptions();
+        options.Validate();
+
+        Assert.IsTrue(options.Enabled);
+        Assert.AreEqual(90, options.RetentionDays);
+        Assert.AreEqual(500, options.AssociationBatchSize);
+        Assert.AreEqual(new TimeSpan(2, 0, 0), options.RunAtUtc);
+    }
+
+    [TestMethod]
+    public void TokenEntryCleanupOptions_RejectRetentionBelowApprovedMinimum()
+    {
+        var options = new TokenEntryAssociationCleanupOptions { RetentionDays = 89 };
+        Assert.ThrowsExactly<InvalidOperationException>(() => options.Validate());
+    }
+
+    [TestMethod]
+    public void TokenEntryCleanupWorker_SchedulesNextUtcOccurrence()
+    {
+        var beforeRun = new DateTimeOffset(2026, 12, 25, 4, 59, 59, TimeSpan.FromHours(-3));
+        var expected = new DateTimeOffset(2026, 12, 25, 5, 0, 0, TimeSpan.Zero);
+        Assert.AreEqual(expected,
+            TokenEntryAssociationCleanupWorker.GetNextRunUtc(beforeRun, new TimeSpan(2, 0, 0)));
+
+        var afterRun = new DateTimeOffset(2026, 12, 25, 5, 0, 0, TimeSpan.Zero);
+        var nextDay = new DateTimeOffset(2026, 12, 26, 2, 0, 0, TimeSpan.Zero);
+        Assert.AreEqual(nextDay,
+            TokenEntryAssociationCleanupWorker.GetNextRunUtc(afterRun, new TimeSpan(2, 0, 0)));
+    }
+
+    [TestMethod]
     public void Migrations_InitialCreateExistsAndModelHasNoPendingChanges()
     {
         var options = new DbContextOptionsBuilder<AuthGatewayDbContext>()
