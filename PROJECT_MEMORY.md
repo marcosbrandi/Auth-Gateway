@@ -844,3 +844,12 @@ The initial implementation test used a nonexistent MutableTimeProvider.Advance m
 - Scope integrated: PostgreSQL-backed BFF EF sample/tests; multi-process refresh/session durability and crash/fencing coverage; bounded retention cleanup; readiness and safe observability; BFF operational runbooks and partial static security review.
 - This merge does not constitute production approval. Consumer-owned schema/index migrations, cleanup scheduling/retention, production backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy, proxy/TLS/security-header review, dependency vulnerability review and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed. PR #29 and #30 were not changed by this merge; verify their live status before any lifecycle action.
+
+
+## Token cleanup worker — exact branch handoff (2026-12-25)
+
+- Worker implementation and schedule/config tests are on `feature/session-token-entry-associations`; latest code/docs head before this memory synchronization: `1828346b527db952cea5158e29ac2e7ac7e545dd`.
+- Daily schedule: 02:00 UTC; PostgreSQL session advisory lock; default/minimum 90-day token creation cutoff; maximum 500 orphan associations per invocation. `Issuer:TokenEntryCleanup:Enabled` defaults true, `RetentionDays` 90, `AssociationBatchSize` 500 and `RunAtUtc` 02:00:00.
+- The 90-day cutoff is based on OpenIddict token `CreationDate`, not revocation time. OpenIddict 7.10.1 applies its own token status, authorization and expiration eligibility rules. The 180-day refresh-history and 365-day audit purges remain approved but not implemented.
+- Test coverage added for default/invalid retention settings and next UTC schedule calculation. Exact-head workflow for this worker head has not yet appeared; the prior docs-only head `7558b55bee747ebac452c846d2da2c6be3811e34` passed #51464822247.
+- PR #63 remains Draft/open/unmerged and GitHub currently reports it not mergeable against `master`; branch reconciliation and exact-head CI remain gates. No merge, production migration, deployment or package publication.
