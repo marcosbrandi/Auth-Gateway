@@ -173,13 +173,13 @@ public sealed class IssuerTests
     [TestMethod]
     public void TokenEntryCleanupWorker_SchedulesNextUtcOccurrence()
     {
-        var beforeRun = new DateTimeOffset(2026, 12, 25, 4, 59, 59, TimeSpan.FromHours(-3));
-        var expected = new DateTimeOffset(2026, 12, 25, 5, 0, 0, TimeSpan.Zero);
+        var beforeRun = new DateTimeOffset(2026, 12, 25, 22, 59, 59, TimeSpan.FromHours(-3));
+        var expected = new DateTimeOffset(2026, 12, 26, 2, 0, 0, TimeSpan.Zero);
         Assert.AreEqual(expected,
             TokenEntryAssociationCleanupWorker.GetNextRunUtc(beforeRun, new TimeSpan(2, 0, 0)));
 
-        var afterRun = new DateTimeOffset(2026, 12, 25, 5, 0, 0, TimeSpan.Zero);
-        var nextDay = new DateTimeOffset(2026, 12, 26, 2, 0, 0, TimeSpan.Zero);
+        var afterRun = new DateTimeOffset(2026, 12, 26, 2, 0, 0, TimeSpan.Zero);
+        var nextDay = new DateTimeOffset(2026, 12, 27, 2, 0, 0, TimeSpan.Zero);
         Assert.AreEqual(nextDay,
             TokenEntryAssociationCleanupWorker.GetNextRunUtc(afterRun, new TimeSpan(2, 0, 0)));
     }
