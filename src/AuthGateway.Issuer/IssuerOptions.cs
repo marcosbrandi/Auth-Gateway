@@ -24,6 +24,8 @@ public sealed class IssuerOptions
     // configuration / environment and are stored only encrypted.
     public List<ProviderInstanceOptions> Providers { get; set; } = [];
 
+    public TokenEntryAssociationCleanupOptions TokenEntryCleanup { get; set; } = new();
+
     // Persistent Data Protection key ring directory. Provider secrets, the
     // provider-flow cookie and the central session cookie are protected
     // with these keys: an ephemeral ring would make stored provider
@@ -93,6 +95,7 @@ public sealed class IssuerOptions
         {
             provider.Validate(isDevelopment);
         }
+        TokenEntryCleanup.Validate();
         return parsed;
     }
 }
@@ -146,5 +149,39 @@ public sealed class ProviderInstanceOptions
                 "Issuer:Providers entries require Key, Issuer, ClientId and ClientSecret.");
         }
         ProviderUriPolicy.ValidateIssuerUri(Issuer, isDevelopment);
+    }
+}
+
+public sealed class TokenEntryAssociationCleanupOptions
+{
+    public bool Enabled { get; set; } = true;
+
+    // OpenIddict's PruneAsync cutoff is based on token creation date, not
+    // the time a token was revoked. Keep this policy explicit and bounded.
+    public int RetentionDays { get; set; } = 90;
+
+    public int AssociationBatchSize { get; set; } = 500;
+
+    public TimeSpan RunAtUtc { get; set; } = new(2, 0, 0);
+
+    public void Validate()
+    {
+        if (RetentionDays is < 90 or > 3650)
+        {
+            throw new InvalidOperationException(
+                "Issuer:TokenEntryCleanup:RetentionDays must be between 90 and 3650.");
+        }
+
+        if (AssociationBatchSize is < 1 or > TokenEntryAssociationCleanupService.MaximumAssociationBatchSize)
+        {
+            throw new InvalidOperationException(
+                $"Issuer:TokenEntryCleanup:AssociationBatchSize must be between 1 and {TokenEntryAssociationCleanupService.MaximumAssociationBatchSize}.");
+        }
+
+        if (RunAtUtc < TimeSpan.Zero || RunAtUtc >= TimeSpan.FromDays(1))
+        {
+            throw new InvalidOperationException(
+                "Issuer:TokenEntryCleanup:RunAtUtc must be a time of day between 00:00:00 and 23:59:59.");
+        }
     }
 }
