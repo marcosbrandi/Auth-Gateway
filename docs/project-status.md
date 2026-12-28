@@ -670,3 +670,12 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Daily execution defaults to 02:00 UTC. It obtains a PostgreSQL session advisory lock, uses a 90-day token-creation cutoff, and deletes at most 500 orphan associations per run. Non-PostgreSQL stores skip the worker.
 - The 90-day value is measured from OpenIddict token creation because `PruneAsync` accepts a creation-date threshold; it is not a 90-day grace period after late revocation. The 180-day refresh-history and 365-day audit cleanup jobs remain pending.
 - Documentation workflow #51464822247 passed on prior docs-only head `7558b55bee747ebac452c846d2da2c6be3811e34`. No workflow run is currently associated with the new worker head. PR #63 is Draft/open/unmerged and remains behind/conflicting with current `master`; reconcile before integration. No production migration, merge or deployment.
+
+## PR #63 — rebased implementation reviewed and exact-head CI passed (2026-12-27)
+
+- [PR #63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) remains open and Draft on `feature/session-token-entry-associations`. Rebased head: `8d64f967eaa67e32e9d63f78401cc05b4372b61a`; base `master` at rebase time: `2bc0b74c43cd3fa06bad20a12422e8ff9fb219dc`. Pre-rebase backup: `backup/pr63-before-rebase-aeb19238` → `aeb19238d7b15e1040dce4ab653d4dfa599ebf29`.
+- Exact-head CI [#52189102322](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52189102322) passed: 251 Markdown links across 60 files, locked restore, Release build, BFF 32/32, BFF PostgreSQL 24/24, Issuer 62/62, and Issuer Docker image build.
+- Static review covered association/transaction flow, refresh-family resource isolation, persisted session liveness, replay and logout scoping, safe audit diagnostics, migration/model intent and bounded cleanup. No blocker was identified in the reviewed paths; this is not a full independent security audit or production acceptance.
+- The daily 02:00 UTC worker implements the 90-day token-creation-age threshold and a maximum 500 orphan-association batch under a PostgreSQL advisory lock. The 180-day refresh-history and 365-day security-audit purges remain approved but not implemented; they are explicitly separate follow-up work.
+- This entry supersedes earlier PR #63 status lines in this file that describe the pre-rebase head, branch divergence, or exact-head CI as pending. Those statements remain historical snapshots only.
+- No merge, production migration, deployment or package publication was performed or authorized. Merge remains a separate owner decision.
