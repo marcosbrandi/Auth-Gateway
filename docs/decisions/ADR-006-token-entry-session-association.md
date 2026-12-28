@@ -93,3 +93,15 @@ The implementation is in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gat
 ## Retention implementation boundary
 
 The scheduled worker is an operational implementation on the PR #63 branch, not a production rollout. Its exact branch head must pass CI and the branch must be reconciled with `master` before integration. No production migration, merge or deployment is authorized.
+
+## Post-rebase implementation and validation status (2026-12-27)
+
+The implementation remains in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gateway), branch `feature/session-token-entry-associations`, at head `8d64f967eaa67e32e9d63f78401cc05b4372b61a`, rebased onto `master` `2bc0b74c43cd3fa06bad20a12422e8ff9fb219dc`.
+
+- Exact-head workflow [#52189102322](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52189102322) passed: Markdown validation (251 links / 60 files), locked restore, Release build, BFF 32/32, BFF PostgreSQL 24/24, Issuer 62/62 and Issuer Docker image build.
+- A read-only technical review examined the association/transaction flow, resource-scoped refresh-family isolation, persisted session liveness, replay and logout scoping, safe diagnostics, migration/model intent and bounded cleanup. No blocker was identified in the reviewed paths. This is not an independent security audit or production-readiness approval.
+- The daily 02:00 UTC worker implements the approved 90-day OpenIddict token-creation-age cutoff, bounded to 500 orphan associations per invocation, with a PostgreSQL advisory lock. OpenIddict's own pruning eligibility rules still apply; this is not a 90-day grace period after late revocation.
+- The separately approved 180-day refresh-history and 365-day security-audit purges remain unimplemented and require dedicated FK-safe cleanup jobs and tests.
+- Earlier status statements in this ADR saying the worker's exact-head CI was pending are historical and are superseded by the validation above.
+
+PR #63 remains Draft/open/unmerged. No production migration execution, merge, deployment or package publication is authorized by this validation record.
