@@ -18,7 +18,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 | Phase | Current state | Main remaining work |
 |---|---|---|
 | 0. Governance and architecture foundation | Integrated and validated | Routine maintenance |
-| 1. OIDC issuer and central session lifecycle | Integrated and validated | Independent protocol/security review |
+| 1. OIDC issuer and central session lifecycle | Integrated; migration validation gap remains | Fresh PostgreSQL migration chain and independent protocol/security review |
 | 2. Upstream Identity Providers | Integrated; operational validation remains | Provider lifecycle review and production provider selection |
 | 3. Client credentialing and administration | Integrated; operational validation remains | Recovery and production procedure validation |
 | 4. Consumer BFF implementation | Integrated and validated | Public contract, package publication and consumer adoption |
@@ -37,7 +37,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
-**State: Integrated and validated on the current master baseline.**
+**State: Core behavior integrated and validated; fresh-database migration validation remains blocked by issue #60 / Draft PR #62.**
 
 - [x] OIDC discovery/JWKS and Authorization Code + PKCE.
 - [x] Authorization, consent, access/ID token issuance and UserInfo.

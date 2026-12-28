@@ -25,6 +25,7 @@ The roadmap uses delivery states rather than provisional percentages. Phase and 
 | Other Providers platform | Direction agreed; contracts and implementation remain planned |
 
 See the [detailed project roadmap](docs/project-roadmap.md) for acceptance criteria, current blockers and next actions, and [project history](docs/project-history.md) for completed milestones.
+
 ## What Auth-Gateway provides
 
 - One central account per person, with support for explicitly linking multiple external identities.

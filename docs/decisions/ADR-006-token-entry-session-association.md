@@ -1,7 +1,7 @@
 # ADR-006: Token-entry, OP-session and refresh-family association
 
 **Status:** Accepted by owner on 2026-12-20; implementation integrated and validated in `master` on 2026-12-27.
-**Decision scope:** Production persistence and issuance/revocation behavior for OpenIddict token entries. This ADR does not authorize merge, deployment or production migration execution.
+**Decision scope:** Production persistence and issuance/revocation behavior for OpenIddict token entries. The original ADR approval did not itself authorize integration; PR #63 was separately authorized and merged on 2026-12-27. This ADR does not authorize deployment or production migration execution.
 
 ## Context
 
