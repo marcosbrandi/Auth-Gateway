@@ -933,3 +933,14 @@ similarity, shared tooling, or historical lineage.
 - This run includes both new migration tests: fresh database applying the complete migration chain, and upgrade from `InitialCreate` preserving an external identity row while applying provider-scoped uniqueness. The full issuer test assembly passed.
 - The two earlier failed attempts were compile-only failures; no migration tests executed in those attempts. Their test API mistakes were corrected before the successful run.
 - PR #62 remains Draft/open/unmerged. CI validates code commit `4d41796...`; subsequent documentation-only synchronization must not be described as the exact tested SHA. No production migration was executed.
+
+
+## Issue #60 / PR #62 — rebase and exact-head validation — 2026-12-27
+
+- Rebased `fix/postgres-external-identity-index-migration` from `b90d74004d770070cd50b3c9ea3407dcf3c03e1b` onto `master` at `473835bf1ab83c725d24a7e1d12f1f068fe6995b`; all 15 original commits were preserved. Two documentation-only conflicts in this file and `docs/project-status.md` were resolved by retaining both branches' content.
+- Rebased code head: `64e5c169e45fb04c319b0c177772ae261a91f582`. The comparison against the base reports 15 commits ahead and zero behind.
+- Four files are changed in PR #62: this memory, `docs/project-status.md`, `src/AuthGateway.Infrastructure/Migrations/20261213155539_AddProviderInstanceFields.cs`, and `tests/AuthGateway.Issuer.Tests/PostgreSqlMigrationTests.cs`.
+- Locked restore passed; Release build passed with zero errors; PostgreSQL 17 suites passed **120/120** (Issuer 64, BFF 32, BFF PostgreSQL 24); Issuer Docker image build passed.
+- Exact-head GitHub Actions validation [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed on `64e5c169...`, including relative Markdown links, .NET build/tests and Issuer Docker image build.
+- Issue #60 acceptance criteria are met by the tested branch: fresh full migration chain, upgrade from `InitialCreate`, exact index/migration history assertions, preservation of existing identity data and provider-scoped uniqueness. PR #62 remains Draft/open/unmerged, so this correction is **not integrated** into `master`.
+- No production migration, data operation, deployment or package publication was performed. Do not mark Phase 1 migration validation integrated until the PR is merged and the merge SHA passes post-merge validation.

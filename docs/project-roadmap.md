@@ -135,7 +135,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 | Order | Activity | Priority | Status / evidence |
 |---:|---|---|---|
-| 1 | Correct and validate the fresh PostgreSQL migration chain | Critical | Issue [#60](https://github.com/marcosbrandi/Auth-Gateway/issues/60), Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62). Branch test head `b90d74004d770070cd50b3c9ea3407dcf3c03e1b` passed workflow [#50678694500](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50678694500); PR remains unmerged, so the fix is not integrated. |
+| 1 | Integrate the validated fresh PostgreSQL migration-chain correction | Critical | Issue [#60](https://github.com/marcosbrandi/Auth-Gateway/issues/60), Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62). Rebased head `64e5c169e45fb04c319b0c177772ae261a91f582`; 15/15 commits preserved, zero behind master. Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed; PostgreSQL 17 suites 120/120. Fix is validated on the PR branch but not integrated. |
 | 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; not integrated into `master`. |
 | 3 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
 | 4 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
@@ -169,3 +169,12 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - [ADR-006](decisions/ADR-006-token-entry-session-association.md) — accepted token-entry/session association decision and implementation evidence.
 - [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) — adopted shared process baseline.
 - Revalidate live refs and exact-SHA CI before treating any status as current.
+
+
+## Reconciliation record — PR #62 rebase and validation — 2026-12-27
+
+- Base remains `master` at `473835bf1ab83c725d24a7e1d12f1f068fe6995b`; the PR branch is not an authoritative implementation ref.
+- PR #62 was rebased from `b90d74004d770070cd50b3c9ea3407dcf3c03e1b` to `64e5c169e45fb04c319b0c177772ae261a91f582`, preserving all 15 original commits. The branch is 15 commits ahead and zero behind the base.
+- Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed. Branch-run validation: locked restore, Release build (0 errors), PostgreSQL 17 suites 120/120 (Issuer 64, BFF 32, BFF PostgreSQL 24), and Issuer Docker image build.
+- Issue #60's acceptance criteria are met on the PR branch. Phase 1's migration validation remains **not integrated** until PR #62 is merged and the resulting master SHA passes post-merge validation.
+- PR #62 remains Draft/open/unmerged. No production migration, data operation, deployment or package publication was performed.

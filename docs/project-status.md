@@ -15,7 +15,7 @@
 
 ## Current open work and constraints
 
-- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) / Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62): fresh PostgreSQL migration-chain correction. The latest documented test-code validation is workflow [#50678694500](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50678694500) on branch head `b90d74004d770070cd50b3c9ea3407dcf3c03e1b`; PR remains open/unmerged.
+- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) / Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62): the correction now passes exact-rebased-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) on `64e5c169e45fb04c319b0c177772ae261a91f582`; 120/120 PostgreSQL 17 tests, Release build, locked restore and Issuer Docker image passed. The PR remains unmerged, so the migration correction is not integrated.
 - [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): the association design is implemented by merged PR #63. The issue's original candidate/approval text is historical and should be closed or updated separately after its acceptance criteria are checked against the merged implementation.
 - Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains an open test-only PostgreSQL/OpenIddict characterization branch; its evidence is not a separate production feature or integration.
 - Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; it is not integrated into `master`.
@@ -708,3 +708,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The new PostgreSQL migration tests ran as part of the 52 passing Issuer tests. The full fresh migration chain and upgrade-from-initial path passed, including the preserved identity row and provider-scoped unique-index assertions.
 - Earlier runs #50678119056 and #50678308551 failed only at compilation; their MSTest/EF API errors were corrected before this successful run.
 - PR #62 remains Draft/open/unmerged. The exact CI evidence applies to `4d41796...`; this following status update is documentation-only. No production migration or deployment was executed.
+
+
+## Issue #60 / PR #62 — current branch validation — 2026-12-27
+
+- PR #62 was rebased onto `master` `473835bf1ab83c725d24a7e1d12f1f068fe6995b`; all 15 original commits were preserved. Current branch head: `64e5c169e45fb04c319b0c177772ae261a91f582`; zero commits behind the base.
+- Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed: relative Markdown links, Release build/tests and Issuer Docker image.
+- Local validation reported by the branch execution: locked restore passed; Release build had zero errors; PostgreSQL 17 tests passed 120/120 (Issuer 64, BFF 32, BFF PostgreSQL 24).
+- Issue #60 acceptance criteria are satisfied by this PR branch. It remains Draft/open/unmerged; therefore the fix is not yet integrated into `master`. No production migration or deployment was performed.
