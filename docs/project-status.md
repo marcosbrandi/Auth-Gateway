@@ -716,3 +716,10 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed: relative Markdown links, Release build/tests and Issuer Docker image.
 - Local validation reported by the branch execution: locked restore passed; Release build had zero errors; PostgreSQL 17 tests passed 120/120 (Issuer 64, BFF 32, BFF PostgreSQL 24).
 - Issue #60 acceptance criteria are satisfied by this PR branch. It remains Draft/open/unmerged; therefore the fix is not yet integrated into `master`. No production migration or deployment was performed.
+
+
+### Latest exact-head validation — 2026-12-28
+
+- Current documentation-synchronized PR head at validation: `a8d473db03cedbfaef7b65edf15efb035308f110`.
+- GitHub Actions [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) completed successfully. Relative Markdown links, .NET build/tests, and Issuer Docker image build all passed.
+- PR #62 remains Draft/open/unmerged. The correction is not integrated into `master`; merge and post-merge validation remain separate steps requiring owner authorization.

@@ -178,3 +178,6 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed. Branch-run validation: locked restore, Release build (0 errors), PostgreSQL 17 suites 120/120 (Issuer 64, BFF 32, BFF PostgreSQL 24), and Issuer Docker image build.
 - Issue #60's acceptance criteria are met on the PR branch. Phase 1's migration validation remains **not integrated** until PR #62 is merged and the resulting master SHA passes post-merge validation.
 - PR #62 remains Draft/open/unmerged. No production migration, data operation, deployment or package publication was performed.
+
+
+- Latest exact-head CI for the documentation-synchronized branch head `a8d473db03cedbfaef7b65edf15efb035308f110` passed in workflow [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) on 2026-12-28. This validates the current PR head's Markdown links, .NET build/tests, and Issuer Docker image. The migration correction remains unintegrated until PR #62 is merged and its resulting master SHA passes post-merge validation.

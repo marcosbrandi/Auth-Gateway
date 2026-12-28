@@ -944,3 +944,10 @@ similarity, shared tooling, or historical lineage.
 - Exact-head GitHub Actions validation [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed on `64e5c169...`, including relative Markdown links, .NET build/tests and Issuer Docker image build.
 - Issue #60 acceptance criteria are met by the tested branch: fresh full migration chain, upgrade from `InitialCreate`, exact index/migration history assertions, preservation of existing identity data and provider-scoped uniqueness. PR #62 remains Draft/open/unmerged, so this correction is **not integrated** into `master`.
 - No production migration, data operation, deployment or package publication was performed. Do not mark Phase 1 migration validation integrated until the PR is merged and the merge SHA passes post-merge validation.
+
+
+### Final documentation-head CI — 2026-12-28
+
+- Documentation synchronization commit: `a8d473db03cedbfaef7b65edf15efb035308f110`.
+- Exact-head validation [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) completed successfully on that SHA. Relative Markdown link verification, .NET build/tests, and Issuer Docker image build passed.
+- PR #62 remains Draft/open/unmerged; its migration correction is validated on the branch but is not integrated into master. No production migration, deployment, or package publication was performed.
