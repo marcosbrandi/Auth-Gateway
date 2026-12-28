@@ -909,3 +909,45 @@ similarity, shared tooling, or historical lineage.
 - The 90-day OpenIddict token-creation-age cleanup and bounded 500-row orphan-association cleanup are implemented. The separate approved 180-day refresh-history and 365-day security-audit purges remain unimplemented and out of this PR's automated cleanup scope.
 - Documentation synchronization is recorded in this commit. Earlier entries below that cite heads `1828346b527db952cea5158e29ac2e7ac7e545dd`, `7558b55bee747ebac452c846d2da2c6be3811e34`, or say exact-head CI/rebase is pending are historical snapshots superseded by this entry.
 - PR #63 remains Draft/open/unmerged. No merge, production migration, deployment or package publication was performed or authorized.
+
+## Fresh PostgreSQL migration-chain defect — PR #62 — 2026-12-20
+
+- Issue #60 identified a quoted PostgreSQL identifier mismatch: `InitialCreate` creates `IX_external_identities_issuer_namespace_exact_subject`, while `AddProviderInstanceFields.Up` attempted to drop the lowercase `ix_...` name. PostgreSQL treats these quoted identifiers as case-sensitive.
+- Branch `fix/postgres-external-identity-index-migration`; Draft PR #62 targets `master`. The migration now drops the exact uppercase identifier and the `Down` path recreates that same original identifier.
+- Added `PostgreSqlMigrationTests` with isolated real PostgreSQL databases: (1) fresh database applies the full migration chain and asserts applied history/final index; (2) upgrade from `InitialCreate` preserves an existing identity row, applies the replacement provider-scoped unique index, allows same issuer+subject across different provider instances and rejects duplicate provider+issuer+subject.
+- Test code head before this memory synchronization: `50afa661999c07c7baa51c49ae91556e7c76e121`. Exact-head CI is pending/not yet reported; no local test execution is claimed.
+- No model change, new migration, schema redesign, production migration execution, runtime behavior, data operation or deployment. Do not merge PR #62 without explicit owner authorization.
+
+### CI compile correction — 2026-12-20
+
+- Exact-head CI #50678119056 on `7c2c675c4af4b13f0ca2916a3aaa4d6f302ed038` failed during test-project compilation, before migration tests ran. It reported unsupported `Assert.ThrowsExceptionAsync` usage and a remaining `GetMigrationsAsync` call (the EF API is synchronous).
+- Corrected the test to assert the expected PostgreSQL unique-violation SQLSTATE with explicit try/catch and changed all migration-list calls to `GetMigrations()`. Correction commit: `7415c42d3345b10e9c772ddf7e95335117307b79`.
+- A new exact-head CI run is required. Do not treat the failed run as migration behavior evidence; no PostgreSQL migration test had executed.
+
+
+- Follow-up exact-head CI #50678308551 on `c6577a87864250eec41f506e5e3d2fd9d13d0382` found one remaining `await` applied to synchronous `DatabaseFacade.GetMigrations()` in the upgrade test. Corrected in commit `e337906eecc34204f31099212304e94032370061`; migration tests still had not executed. A new exact-head CI run is required.
+
+### Exact-head PostgreSQL migration validation passed — 2026-12-20
+
+- Exact-head workflow #50678480044 passed on test code commit `4d41796e1e8b908102e22d4dff1bd0398197e557`: 242 Markdown links/55 files, Release build, Issuer **52/52**, BFF **32/32**, BFF PostgreSQL **24/24**, and Issuer Docker image build.
+- This run includes both new migration tests: fresh database applying the complete migration chain, and upgrade from `InitialCreate` preserving an external identity row while applying provider-scoped uniqueness. The full issuer test assembly passed.
+- The two earlier failed attempts were compile-only failures; no migration tests executed in those attempts. Their test API mistakes were corrected before the successful run.
+- PR #62 remains Draft/open/unmerged. CI validates code commit `4d41796...`; subsequent documentation-only synchronization must not be described as the exact tested SHA. No production migration was executed.
+
+
+## Issue #60 / PR #62 — rebase and exact-head validation — 2026-12-27
+
+- Rebased `fix/postgres-external-identity-index-migration` from `b90d74004d770070cd50b3c9ea3407dcf3c03e1b` onto `master` at `473835bf1ab83c725d24a7e1d12f1f068fe6995b`; all 15 original commits were preserved. Two documentation-only conflicts in this file and `docs/project-status.md` were resolved by retaining both branches' content.
+- Rebased code head: `64e5c169e45fb04c319b0c177772ae261a91f582`. The comparison against the base reports 15 commits ahead and zero behind.
+- Four files are changed in PR #62: this memory, `docs/project-status.md`, `src/AuthGateway.Infrastructure/Migrations/20261213155539_AddProviderInstanceFields.cs`, and `tests/AuthGateway.Issuer.Tests/PostgreSqlMigrationTests.cs`.
+- Locked restore passed; Release build passed with zero errors; PostgreSQL 17 suites passed **120/120** (Issuer 64, BFF 32, BFF PostgreSQL 24); Issuer Docker image build passed.
+- Exact-head GitHub Actions validation [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed on `64e5c169...`, including relative Markdown links, .NET build/tests and Issuer Docker image build.
+- Issue #60 acceptance criteria are met by the tested branch: fresh full migration chain, upgrade from `InitialCreate`, exact index/migration history assertions, preservation of existing identity data and provider-scoped uniqueness. PR #62 remains Draft/open/unmerged, so this correction is **not integrated** into `master`.
+- No production migration, data operation, deployment or package publication was performed. Do not mark Phase 1 migration validation integrated until the PR is merged and the merge SHA passes post-merge validation.
+
+
+### Final documentation-head CI — 2026-12-28
+
+- Documentation synchronization commit: `a8d473db03cedbfaef7b65edf15efb035308f110`.
+- Exact-head validation [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) completed successfully on that SHA. Relative Markdown link verification, .NET build/tests, and Issuer Docker image build passed.
+- PR #62 remains Draft/open/unmerged; its migration correction is validated on the branch but is not integrated into master. No production migration, deployment, or package publication was performed.

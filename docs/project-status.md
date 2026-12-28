@@ -15,7 +15,7 @@
 
 ## Current open work and constraints
 
-- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) / Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62): fresh PostgreSQL migration-chain correction. The latest documented test-code validation is workflow [#50678694500](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50678694500) on branch head `b90d74004d770070cd50b3c9ea3407dcf3c03e1b`; PR remains open/unmerged.
+- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) / Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62): the correction now passes exact-rebased-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) on `64e5c169e45fb04c319b0c177772ae261a91f582`; 120/120 PostgreSQL 17 tests, Release build, locked restore and Issuer Docker image passed. The PR remains unmerged, so the migration correction is not integrated.
 - [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): the association design is implemented by merged PR #63. The issue's original candidate/approval text is historical and should be closed or updated separately after its acceptance criteria are checked against the merged implementation.
 - Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains an open test-only PostgreSQL/OpenIddict characterization branch; its evidence is not a separate production feature or integration.
 - Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; it is not integrated into `master`.
@@ -684,3 +684,42 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - The daily 02:00 UTC worker implements the 90-day token-creation-age threshold and a maximum 500 orphan-association batch under a PostgreSQL advisory lock. The 180-day refresh-history and 365-day security-audit purges remain approved but not implemented; they are explicitly separate follow-up work.
 - This entry supersedes earlier PR #63 status lines in this file that describe the pre-rebase head, branch divergence, or exact-head CI as pending. Those statements remain historical snapshots only.
 - No merge, production migration, deployment or package publication was performed or authorized. Merge remains a separate owner decision.
+
+## Issue #60 — PostgreSQL migration correction in progress — 2026-12-20
+
+- Opened Draft PR #62 (`fix/postgres-external-identity-index-migration`) against `master`.
+- Corrected `AddProviderInstanceFields` to drop `IX_external_identities_issuer_namespace_exact_subject`, matching the exact quoted identifier created by `InitialCreate`; corrected `Down` to recreate the same exact original name.
+- Added real PostgreSQL integration tests for fresh full-chain migration and upgrade from `InitialCreate` with a persisted external identity row, final migration history, expected index name and provider-scoped uniqueness behavior.
+- Test code head `50afa661999c07c7baa51c49ae91556e7c76e121`; exact-head CI not yet reported. No test result claimed.
+- No production migration execution, deployment or data operation. PR #62 remains Draft/open/unmerged pending exact-head CI and review.
+
+### PR #62 CI correction — 2026-12-20
+
+- First exact-head run #50678119056 failed at compile time in `PostgreSqlMigrationTests.cs`: MSTest's current Assert API did not expose `ThrowsExceptionAsync`, and EF Core's `DatabaseFacade` has synchronous `GetMigrations()` rather than `GetMigrationsAsync()`.
+- Replaced the unsupported async assertion with an explicit filtered `PostgresException` catch checking SQLSTATE `23505`; corrected every migration-list call.
+- Fix commit `7415c42d3345b10e9c772ddf7e95335117307b79`; exact-head CI for the corrected branch head is pending. No migration tests ran in the failed attempt.
+
+
+- Follow-up exact-head CI #50678308551 failed during compilation only: one remaining `await` wrapped the synchronous `DatabaseFacade.GetMigrations()` call in the upgrade test. Removed the invalid await in commit `e337906eecc34204f31099212304e94032370061`. No migration tests executed in that attempt; exact-head validation remains pending.
+
+### PR #62 exact-head migration CI passed — 2026-12-20
+
+- Workflow #50678480044 passed on exact test code head `4d41796e1e8b908102e22d4dff1bd0398197e557`: Markdown links (242/55 files), Release build, Issuer **52/52**, BFF **32/32**, BFF PostgreSQL **24/24**, and Issuer Docker image build.
+- The new PostgreSQL migration tests ran as part of the 52 passing Issuer tests. The full fresh migration chain and upgrade-from-initial path passed, including the preserved identity row and provider-scoped unique-index assertions.
+- Earlier runs #50678119056 and #50678308551 failed only at compilation; their MSTest/EF API errors were corrected before this successful run.
+- PR #62 remains Draft/open/unmerged. The exact CI evidence applies to `4d41796...`; this following status update is documentation-only. No production migration or deployment was executed.
+
+
+## Issue #60 / PR #62 — current branch validation — 2026-12-27
+
+- PR #62 was rebased onto `master` `473835bf1ab83c725d24a7e1d12f1f068fe6995b`; all 15 original commits were preserved. Current branch head: `64e5c169e45fb04c319b0c177772ae261a91f582`; zero commits behind the base.
+- Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed: relative Markdown links, Release build/tests and Issuer Docker image.
+- Local validation reported by the branch execution: locked restore passed; Release build had zero errors; PostgreSQL 17 tests passed 120/120 (Issuer 64, BFF 32, BFF PostgreSQL 24).
+- Issue #60 acceptance criteria are satisfied by this PR branch. It remains Draft/open/unmerged; therefore the fix is not yet integrated into `master`. No production migration or deployment was performed.
+
+
+### Latest exact-head validation — 2026-12-28
+
+- Current documentation-synchronized PR head at validation: `a8d473db03cedbfaef7b65edf15efb035308f110`.
+- GitHub Actions [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) completed successfully. Relative Markdown links, .NET build/tests, and Issuer Docker image build all passed.
+- PR #62 remains Draft/open/unmerged. The correction is not integrated into `master`; merge and post-merge validation remain separate steps requiring owner authorization.
