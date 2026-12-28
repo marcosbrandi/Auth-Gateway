@@ -1,10 +1,10 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 ## Current integrated status — PR #63
 
-- **Integrated:** PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), merge commit `6356905643825dbff99f86ee20627ac1506be0d0` (current `master` HEAD). The PR's final head was `79de13bef6356fe232a5e0b6397e12e994111927`; merge-commit strategy preserved 74 commits.
+- **Integrated:** PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), merge commit `6356905643825dbff99f86ee20627ac1506be0d0` (historical merge commit). The PR's final head was `79de13bef6356fe232a5e0b6397e12e994111927`; merge-commit strategy preserved 74 commits.
 - **Exact PR-head CI:** [workflow #52193960490](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52193960490) passed.
 - **Post-merge validation:** [Validate master workflow #52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283) passed on the exact merge SHA. Markdown links, product .NET build/tests and Issuer Docker image build succeeded.
 - **Branch cleanup:** [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267) succeeded; a subsequent branch lookup confirmed the PR #63 source branch is absent. Cleanup was automated, not manual.
@@ -15,7 +15,7 @@
 
 ## Current open work and constraints
 
-- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) / Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62): the correction now passes exact-rebased-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) on `64e5c169e45fb04c319b0c177772ae261a91f582`; 120/120 PostgreSQL 17 tests, Release build, locked restore and Issuer Docker image passed. The PR remains unmerged, so the migration correction is not integrated.
+- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is closed; [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) merged at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1` and [master CI #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed. The migration correction is integrated and validated in CI.
 - [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): the association design is implemented by merged PR #63. The issue's original candidate/approval text is historical and should be closed or updated separately after its acceptance criteria are checked against the merged implementation.
 - Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains an open test-only PostgreSQL/OpenIddict characterization branch; its evidence is not a separate production feature or integration.
 - Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; it is not integrated into `master`.
@@ -723,3 +723,11 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Current documentation-synchronized PR head at validation: `a8d473db03cedbfaef7b65edf15efb035308f110`.
 - GitHub Actions [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) completed successfully. Relative Markdown links, .NET build/tests, and Issuer Docker image build all passed.
 - PR #62 remains Draft/open/unmerged. The correction is not integrated into `master`; merge and post-merge validation remain separate steps requiring owner authorization.
+
+
+## PR #62 — integrated and post-merge validated — 2026-12-28
+
+- [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) merged into `master` at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1`; [issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is closed as completed.
+- Final PR head `34b862b1c037b3b8479098542e09ae0f98c87605` passed [CI #52334573024](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52334573024). Exact merge SHA passed [Validate master #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160): Markdown links, .NET build/tests and Issuer Docker image.
+- The fresh PostgreSQL migration-chain correction is integrated and validated in CI. No production migration, deployment or package publication is implied. Independent protocol/security review remains separate.
+- Earlier PR #62 draft, unmerged and pending-validation statements are historical snapshots, superseded by this record.
