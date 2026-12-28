@@ -171,9 +171,24 @@ public static class CentralSession
         {
             return false;
         }
+
         var hash = Hash(sessionId);
         var session = await db.OpSessions.AsNoTracking()
-            .SingleOrDefaultAsync(s => s.SessionIdHash == hash, cancellationToken);
+            .SingleOrDefaultAsync(item => item.SessionIdHash == hash, cancellationToken);
+        return IsLive(session);
+    }
+
+    /// <summary>Checks the persisted liveness of a session already resolved by its internal ID.</summary>
+    public static async Task<bool> IsLiveAsync(
+        AuthGatewayDbContext db, Guid sessionId, CancellationToken cancellationToken)
+    {
+        var session = await db.OpSessions.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+        return IsLive(session);
+    }
+
+    private static bool IsLive(OpSession? session)
+    {
         var now = DateTimeOffset.UtcNow;
         return session is { State: OpSessionState.Active } &&
                now < session.IdleExpiresAt && now < session.AbsoluteExpiresAt;

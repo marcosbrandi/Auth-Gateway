@@ -1,9 +1,31 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-25  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
+
+## Token-entry association implementation — 2026-12-23
+
+- Owner-approved ADR-006 is implemented in progress on `feature/session-token-entry-associations`, tracked by Draft PR #63. Scope: token-entry-to-OP-session/client-grant associations, resource-specific refresh families, exact-family replay revocation, app-only logout scoping, and removal of `sid` from Access Token claims while retaining it in ID Tokens.
+- Every refresh grant now checks persisted OP-session liveness by internal session ID, including `offline_access`; offline access removes the browser-cookie requirement but does not extend the central session's idle or absolute lifetime. PostgreSQL tests cover idle expiry and explicit session revocation.
+- PostgreSQL refresh-family rotation is serialized with a row lock. The duplicate keyed-hash race re-reads the winning consumed-token record and revokes only the implicated family and associated refresh entries.
+- `TokenEntryAssociationCleanupService.PruneAndDeleteOrphanedAsync` calls OpenIddict's supported pruning API using a caller-supplied token-creation threshold, then deletes up to 500 association rows whose OpenIddict token entry no longer exists. The daily worker is configured for 02:00 UTC with a 90-day token-creation cutoff and a PostgreSQL advisory lock for single-replica execution. This is 90 days from creation, not 90 days after a late revocation; audit events remain a separate longer-lived record. The approved 180-day refresh-history and 365-day audit retention policies are documented but their purge jobs are not yet implemented.
+- Missing/mismatched token associations, invalid session/grant/family context, resource mismatch and ended sessions fail closed. The token endpoint writes a safe warning and audit event using fixed reason codes and internal identifiers only; raw tokens, raw `sid` and `sub` are not logged.
+- Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed on code/test head `3a1f209d253d61994d6c9d1090c83869ed0112fe`: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
+- PR #63 remains Draft/open/unmerged. The live comparison showed 57 commits ahead and 10 behind current `master`; GitHub reported the PR mergeable/clean. Revalidate before integration. No merge, production migration execution, deployment or package publication is authorized.
+- Open PR work is not integrated progress; no phase or overall percentage increase is counted. Roadmap PR #58 remains open/dirty; its README/roadmap branch reports 70% while current master README reports 75%. Reconcile the documentation baseline before integrating PR #58; do not silently overwrite either estimate.
+- The Auth-Gateway cross-repository memory rule was followed by consulting RockPedia's current `PROJECT_MEMORY.md` read-only. No RockPedia files or repository state were changed; the ID Token `sid` contract remains intact.
+
+## Approved token retention policy and daily worker — 2026-12-25
+
+- Owner approved: 90-day OpenIddict token-entry age cutoff, daily cleanup; 180-day refresh-history retention; and 365-day security-audit retention.
+- Implemented on `feature/session-token-entry-associations`: `TokenEntryAssociationCleanupWorker` runs at 02:00 UTC by default, calls OpenIddict pruning with `now - 90 days`, then removes at most 500 orphan associations. A PostgreSQL session advisory lock prevents concurrent cleanup across issuer replicas. Non-PostgreSQL stores skip the worker.
+- Configuration: `Issuer:TokenEntryCleanup:Enabled` (default true), `RetentionDays` (default/minimum 90), `AssociationBatchSize` (default 500), and `RunAtUtc` (default 02:00:00).
+- Important semantic boundary: OpenIddict 7.10.1 `PruneAsync` compares the token's **CreationDate** with the cutoff and removes entries only under its own invalid/inactive/expired/invalid-authorization eligibility rules. It cannot guarantee a full 90 days after a token is revoked late in its lifetime. The one-year security-audit retention remains separate.
+- The approved 180-day `RefreshTokenRecords`/family retention and 365-day `SecurityAuditEvents` retention are not purged by this worker yet. They require separate FK-safe, bounded cleanup and tests; do not claim automated enforcement until implemented.
+- Documentation-only workflow [#51464822247](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464822247) passed on `7558b55bee747ebac452c846d2da2c6be3811e34`. The new worker/config/tests/docs are later commits and require exact-head CI.
+- PR #63 remains Draft/open/unmerged. No production migration, merge, deployment or package publication is authorized.
 
 ## Cross-repository working rule
 
@@ -857,3 +879,20 @@ similarity, shared tooling, or historical lineage.
 - This is a feature-driven architectural constraint, not an instruction to add an SSE endpoint without a product requirement. OIDC and BFF request/response flows remain HTTP-based; credentials and session material must never be sent through SSE.
 - Default-branch code search for `SignalR` returned no matches at the recorded base SHA. No SignalR migration or SSE endpoint implementation is claimed.
 - Root README and documentation index link to ADR-008. No roadmap percentage changed; no runtime code changed.
+
+## Token cleanup worker — exact branch handoff (2026-12-25)
+
+- Worker implementation and schedule/config tests are on `feature/session-token-entry-associations`; latest code/docs head before this memory synchronization: `1828346b527db952cea5158e29ac2e7ac7e545dd`.
+- Daily schedule: 02:00 UTC; PostgreSQL session advisory lock; default/minimum 90-day token creation cutoff; maximum 500 orphan associations per invocation. `Issuer:TokenEntryCleanup:Enabled` defaults true, `RetentionDays` 90, `AssociationBatchSize` 500 and `RunAtUtc` 02:00:00.
+- The 90-day cutoff is based on OpenIddict token `CreationDate`, not revocation time. OpenIddict 7.10.1 applies its own token status, authorization and expiration eligibility rules. The 180-day refresh-history and 365-day audit purges remain approved but not implemented.
+- Test coverage added for default/invalid retention settings and next UTC schedule calculation. Exact-head workflow for this worker head has not yet appeared; the prior docs-only head `7558b55bee747ebac452c846d2da2c6be3811e34` passed #51464822247.
+- PR #63 remains Draft/open/unmerged and it has been rebased onto `master` `2bc0b74c43cd3fa06bad20a12422e8ff9fb219dc`; exact-head CI remains the gate. No merge, production migration, deployment or package publication.
+
+## PR #63 — post-rebase review and exact-head validation (2026-12-27)
+
+- PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), branch `feature/session-token-entry-associations`, was rebased onto `master` at `2bc0b74c43cd3fa06bad20a12422e8ff9fb219dc`. The resulting implementation head is `8d64f967eaa67e32e9d63f78401cc05b4372b61a`; the PR remains open and Draft. The original pre-rebase ref is preserved as `backup/pr63-before-rebase-aeb19238` at `aeb19238d7b15e1040dce4ab653d4dfa599ebf29`.
+- Exact-head workflow [#52189102322](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52189102322) passed on the rebased implementation: Markdown links (251 links / 60 files), locked restore, Release build, PostgreSQL-backed tests (BFF 32/32, BFF PostgreSQL 24/24, Issuer 62/62) and Issuer Docker build.
+- Read-only technical review examined token/session/grant association, transaction boundary, resource-scoped refresh-family uniqueness, refresh liveness, replay isolation, app-only/global logout, safe diagnostics and bounded cleanup. No implementation blocker was identified in the reviewed paths; this is not an independent security audit or production-readiness approval.
+- The 90-day OpenIddict token-creation-age cleanup and bounded 500-row orphan-association cleanup are implemented. The separate approved 180-day refresh-history and 365-day security-audit purges remain unimplemented and out of this PR's automated cleanup scope.
+- Documentation synchronization is recorded in this commit. Earlier entries below that cite heads `1828346b527db952cea5158e29ac2e7ac7e545dd`, `7558b55bee747ebac452c846d2da2c6be3811e34`, or say exact-head CI/rebase is pending are historical snapshots superseded by this entry.
+- PR #63 remains Draft/open/unmerged. No merge, production migration, deployment or package publication was performed or authorized.

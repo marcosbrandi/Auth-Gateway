@@ -1,6 +1,26 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-15
+## Approved token retention policy — implementation in progress (2026-12-25)
+
+- Owner approved a 90-day OpenIddict token-entry age cutoff, daily cleanup, 180-day refresh-history retention and 365-day security-audit retention.
+- PR #63 branch `feature/session-token-entry-associations` now includes a daily worker scheduled for 02:00 UTC, a PostgreSQL advisory lock for single-replica execution, a 90-day default/minimum token creation cutoff and a maximum 500 orphan-association deletion batch.
+- OpenIddict 7.10.1 pruning is based on token `CreationDate`, and its own eligibility rules still apply. This does not guarantee 90 days after a late revocation. The 180-day refresh-history and 365-day audit purges remain to be implemented separately with FK-safe bounded cleanup.
+- The exact-head CI for these new commits is pending. PR #63 remains Draft/open/unmerged; no production migration, merge or deployment.
+
+
+**Last updated:** 2026-12-23
+
+## PR #63 — token-entry/session association implementation — 2026-12-23
+
+- Owner-approved ADR-006 implementation is on `feature/session-token-entry-associations`, Draft PR #63, current code/test head `3a1f209d253d61994d6c9d1090c83869ed0112fe`.
+- Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
+- Refresh grants (including `offline_access`) require a persisted live OP session; PostgreSQL tests cover idle expiry and explicit revocation. Refresh-family rotation uses a row lock and exact-family replay revocation.
+- Added `TokenEntryAssociationCleanupService`: OpenIddict token pruning uses a caller-supplied creation threshold; orphan associations are removed only after their token entries no longer exist, with a 1–500 association batch limit. The operation is idempotent and logs counts/threshold only.
+- Missing/mismatched associations and invalid session/grant/family/resource context fail closed with a safe warning and audit reason code. No raw token, raw `sid` or `sub` is logged.
+- Remaining operational decisions: cleanup scheduling and retention thresholds are not selected; `RefreshTokenRecords` and historical refresh families are not purged by this operation. No default retention policy is assumed.
+- PR #63 remains Draft/open/unmerged. Live comparison: 57 commits ahead, 10 behind `master`; GitHub reports mergeable/clean. No merge, production migration execution, deployment or NuGet publication is authorized.
+- No roadmap percentage increase is counted for open PR work. PR #58's detailed roadmap branch remains dirty and has a 70% summary while current master README reports 75%; reconcile before integration.
+- No production readiness claim is made.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
@@ -643,3 +663,19 @@ At the time of this 2026-12-15 entry, PR #32 was still open and unmerged; it was
 - Integrated PostgreSQL BFF persistence/sample coverage, multi-process refresh and crash/fencing tests, bounded cleanup, readiness/observability and operational/security documentation.
 - This is not production approval. Consumer-owned migrations/index rollout, cleanup scheduling/retention, backup/restore drills and RPO/RTO, telemetry/exporters/alerts, endpoint/network policy and independent security testing remain outstanding.
 - No NuGet publication, deployment, production migration or RockPedia integration was performed.
+
+## Token cleanup worker — branch implementation update (2026-12-25)
+
+- Worker, validated configuration defaults and UTC schedule tests are on PR #63 branch `feature/session-token-entry-associations`; exact latest branch head at this update is `1828346b527db952cea5158e29ac2e7ac7e545dd`.
+- Daily execution defaults to 02:00 UTC. It obtains a PostgreSQL session advisory lock, uses a 90-day token-creation cutoff, and deletes at most 500 orphan associations per run. Non-PostgreSQL stores skip the worker.
+- The 90-day value is measured from OpenIddict token creation because `PruneAsync` accepts a creation-date threshold; it is not a 90-day grace period after late revocation. The 180-day refresh-history and 365-day audit cleanup jobs remain pending.
+- Documentation workflow #51464822247 passed on prior docs-only head `7558b55bee747ebac452c846d2da2c6be3811e34`. No workflow run is currently associated with the new worker head. PR #63 is Draft/open/unmerged and remains behind/conflicting with current `master`; reconcile before integration. No production migration, merge or deployment.
+
+## PR #63 — rebased implementation reviewed and exact-head CI passed (2026-12-27)
+
+- [PR #63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) remains open and Draft on `feature/session-token-entry-associations`. Rebased head: `8d64f967eaa67e32e9d63f78401cc05b4372b61a`; base `master` at rebase time: `2bc0b74c43cd3fa06bad20a12422e8ff9fb219dc`. Pre-rebase backup: `backup/pr63-before-rebase-aeb19238` → `aeb19238d7b15e1040dce4ab653d4dfa599ebf29`.
+- Exact-head CI [#52189102322](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52189102322) passed: 251 Markdown links across 60 files, locked restore, Release build, BFF 32/32, BFF PostgreSQL 24/24, Issuer 62/62, and Issuer Docker image build.
+- Static review covered association/transaction flow, refresh-family resource isolation, persisted session liveness, replay and logout scoping, safe audit diagnostics, migration/model intent and bounded cleanup. No blocker was identified in the reviewed paths; this is not a full independent security audit or production acceptance.
+- The daily 02:00 UTC worker implements the 90-day token-creation-age threshold and a maximum 500 orphan-association batch under a PostgreSQL advisory lock. The 180-day refresh-history and 365-day security-audit purges remain approved but not implemented; they are explicitly separate follow-up work.
+- This entry supersedes earlier PR #63 status lines in this file that describe the pre-rebase head, branch divergence, or exact-head CI as pending. Those statements remain historical snapshots only.
+- No merge, production migration, deployment or package publication was performed or authorized. Merge remains a separate owner decision.
