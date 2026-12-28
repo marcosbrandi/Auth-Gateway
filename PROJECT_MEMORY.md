@@ -1,11 +1,24 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-25  
+**Last updated:** 2026-12-27  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
 
-## Token-entry association implementation — 2026-12-23
+## PR #63 — integrated and post-merge validated — 2026-12-27
+
+- PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), branch `feature/session-token-entry-associations`, was merged into `master` using a merge commit. The final PR head was `79de13bef6356fe232a5e0b6397e12e994111927`; 74 commits were preserved.
+- Merge commit and current `master` HEAD: `6356905643825dbff99f86ee20627ac1506be0d0`. GitHub records the merge at 2026-12-28T00:40:21Z (2026-12-27 local time).
+- Exact PR-head validation passed in [workflow #52193960490](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52193960490). Post-merge `Validate master` passed on the exact merge SHA in [workflow #52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283): relative Markdown links, product .NET build/tests and Issuer Docker image build all succeeded.
+- Automated merged-branch cleanup completed successfully in [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267). A subsequent branch search confirmed `feature/session-token-entry-associations` is absent. No manual branch deletion was performed.
+- ADR-006 is implemented, integrated and validated. The implementation associates OpenIddict token entries with internal OP sessions/client grants, scopes refresh families and replay/logout, checks persisted session liveness on refresh grants, emits safe diagnostics and performs bounded orphan-association cleanup.
+- The daily cleanup worker is integrated: 02:00 UTC default schedule, PostgreSQL advisory lock, 90-day OpenIddict token-creation-age cutoff and a maximum 500 orphan associations per invocation. OpenIddict's own pruning eligibility rules apply; this is not a 90-day grace period after late revocation.
+- The separately approved 180-day refresh-history and 365-day security-audit purge jobs remain unimplemented. No production migration was executed, no deployment occurred and no package was published. The static review was not an independent security audit or production-readiness approval.
+- The old roadmap PR #58 branch was 74 commits ahead and 90 behind `master`; it is not a safe integration base. Its documentation work is being reconciled on a fresh branch from this exact `master` SHA. Progress percentages are withdrawn pending a criteria-based recalculation; do not reuse the old provisional 70%/75% figures.
+
+> Historical note: earlier PR #63 sections below describe pre-merge states and are superseded by this integration record. Treat their branch/PR status statements as historical snapshots only.
+
+## Token-entry association implementation — 2026-12-23 (historical snapshot)
 
 - Owner-approved ADR-006 is implemented in progress on `feature/session-token-entry-associations`, tracked by Draft PR #63. Scope: token-entry-to-OP-session/client-grant associations, resource-specific refresh families, exact-family replay revocation, app-only logout scoping, and removal of `sid` from Access Token claims while retaining it in ID Tokens.
 - Every refresh grant now checks persisted OP-session liveness by internal session ID, including `offline_access`; offline access removes the browser-cookie requirement but does not extend the central session's idle or absolute lifetime. PostgreSQL tests cover idle expiry and explicit session revocation.

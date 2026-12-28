@@ -1,26 +1,31 @@
 # Auth-Gateway — Project Status
 
-## Approved token retention policy — implementation in progress (2026-12-25)
+**Last updated:** 2026-12-27
 
-- Owner approved a 90-day OpenIddict token-entry age cutoff, daily cleanup, 180-day refresh-history retention and 365-day security-audit retention.
-- PR #63 branch `feature/session-token-entry-associations` now includes a daily worker scheduled for 02:00 UTC, a PostgreSQL advisory lock for single-replica execution, a 90-day default/minimum token creation cutoff and a maximum 500 orphan-association deletion batch.
-- OpenIddict 7.10.1 pruning is based on token `CreationDate`, and its own eligibility rules still apply. This does not guarantee 90 days after a late revocation. The 180-day refresh-history and 365-day audit purges remain to be implemented separately with FK-safe bounded cleanup.
-- The exact-head CI for these new commits is pending. PR #63 remains Draft/open/unmerged; no production migration, merge or deployment.
+## Current integrated status — PR #63
 
+- **Integrated:** PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), merge commit `6356905643825dbff99f86ee20627ac1506be0d0` (current `master` HEAD). The PR's final head was `79de13bef6356fe232a5e0b6397e12e994111927`; merge-commit strategy preserved 74 commits.
+- **Exact PR-head CI:** [workflow #52193960490](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52193960490) passed.
+- **Post-merge validation:** [Validate master workflow #52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283) passed on the exact merge SHA. Markdown links, product .NET build/tests and Issuer Docker image build succeeded.
+- **Branch cleanup:** [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267) succeeded; a subsequent branch lookup confirmed the PR #63 source branch is absent. Cleanup was automated, not manual.
+- **ADR-006:** token-entry/OP-session/client-grant association, resource-scoped refresh-family behavior, exact-family replay/logout, persisted OP-session liveness on refresh and safe diagnostics are integrated and validated.
+- **Token-entry cleanup:** daily worker defaults to 02:00 UTC, uses a PostgreSQL session advisory lock, applies a 90-day token-creation-age cutoff through OpenIddict 7.10.1 pruning and removes at most 500 orphan associations per invocation. OpenIddict's own eligibility rules still apply; this is not a 90-day grace period after late revocation.
+- **Still pending:** separate 180-day refresh-history and 365-day security-audit purge jobs, issuer-side durable Back-Channel Logout delivery/outbox, remaining operational recovery, telemetry/alerting, independent security review and production drills.
+- **Not performed:** no production migration execution, deployment, package publication or consumer cutover. Static review of PR #63 was not an independent security audit or production-readiness approval.
 
-**Last updated:** 2026-12-23
+## Current open work and constraints
 
-## PR #63 — token-entry/session association implementation — 2026-12-23
+- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) / Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62): fresh PostgreSQL migration-chain correction. The latest documented test-code validation is workflow [#50678694500](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50678694500) on branch head `b90d74004d770070cd50b3c9ea3407dcf3c03e1b`; PR remains open/unmerged.
+- [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): the association design is implemented by merged PR #63. The issue's original candidate/approval text is historical and should be closed or updated separately after its acceptance criteria are checked against the merged implementation.
+- Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains an open test-only PostgreSQL/OpenIddict characterization branch; its evidence is not a separate production feature or integration.
+- Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; it is not integrated into `master`.
+- The previous roadmap PR #58 is stale/diverged (74 commits ahead and 90 behind `master`). Its documentation is being reconciled in a fresh documentation PR from the current master baseline.
 
-- Owner-approved ADR-006 implementation is on `feature/session-token-entry-associations`, Draft PR #63, current code/test head `3a1f209d253d61994d6c9d1090c83869ed0112fe`.
-- Exact-head workflow [#51464353068](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51464353068) passed: Issuer 59/59, BFF 32/32, BFF PostgreSQL 24/24, relative Markdown-link validation, Release build and Issuer Docker image build.
-- Refresh grants (including `offline_access`) require a persisted live OP session; PostgreSQL tests cover idle expiry and explicit revocation. Refresh-family rotation uses a row lock and exact-family replay revocation.
-- Added `TokenEntryAssociationCleanupService`: OpenIddict token pruning uses a caller-supplied creation threshold; orphan associations are removed only after their token entries no longer exist, with a 1–500 association batch limit. The operation is idempotent and logs counts/threshold only.
-- Missing/mismatched associations and invalid session/grant/family/resource context fail closed with a safe warning and audit reason code. No raw token, raw `sid` or `sub` is logged.
-- Remaining operational decisions: cleanup scheduling and retention thresholds are not selected; `RefreshTokenRecords` and historical refresh families are not purged by this operation. No default retention policy is assumed.
-- PR #63 remains Draft/open/unmerged. Live comparison: 57 commits ahead, 10 behind `master`; GitHub reports mergeable/clean. No merge, production migration execution, deployment or NuGet publication is authorized.
-- No roadmap percentage increase is counted for open PR work. PR #58's detailed roadmap branch remains dirty and has a 70% summary while current master README reports 75%; reconcile before integration.
-- No production readiness claim is made.
+## Progress reporting
+
+Phase and overall percentages are intentionally omitted until the roadmap acceptance criteria are decomposed into objectively comparable units and recalculated using the adopted equal-weight Completed (1), Partial (0.5), Pending (0) method. Earlier 70%/75% figures were provisional estimates and must not be repeated as current measurements.
+
+The dated status records below are historical snapshots. Any older statement that PR #63 is open, Draft, unmerged, pending CI or not integrated is superseded by the current status above.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 

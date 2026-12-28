@@ -1,7 +1,7 @@
 # ADR-006: Token-entry, OP-session and refresh-family association
 
-**Status:** Accepted by owner on 2026-12-20; implementation in progress on `feature/session-token-entry-associations`.
-**Decision scope:** Production persistence and issuance/revocation behavior for OpenIddict token entries. This ADR does not authorize merge, deployment or production migration execution.
+**Status:** Accepted by owner on 2026-12-20; implementation integrated and validated in `master` on 2026-12-27.
+**Decision scope:** Production persistence and issuance/revocation behavior for OpenIddict token entries. The original ADR approval did not itself authorize integration; PR #63 was separately authorized and merged on 2026-12-27. This ADR does not authorize deployment or production migration execution.
 
 ## Context
 
@@ -69,7 +69,10 @@ F. Update the roadmap only after exact-head CI validates the implementation PR; 
 ## Explicit exclusions
 
 No introspection/reference-token conversion, no access-token lifetime change, no new client/audience API, no global logout UX change, no merge, no deployment and no execution of a production migration are included.
-## Implementation status — 2026-12-23
+
+> The dated implementation sections below are historical snapshots. Their pre-merge statements are superseded by the final integration record at the end of this ADR.
+
+## Implementation status — 2026-12-23 (historical snapshot)
 
 The implementation is in Draft PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), branch `feature/session-token-entry-associations`.
 
@@ -105,3 +108,18 @@ The implementation remains in Draft PR [#63](https://github.com/marcosbrandi/Aut
 - Earlier status statements in this ADR saying the worker's exact-head CI was pending are historical and are superseded by the validation above.
 
 PR #63 remains Draft/open/unmerged. No production migration execution, merge, deployment or package publication is authorized by this validation record.
+
+
+## Integration and post-merge validation — 2026-12-27
+
+The accepted ADR-006 implementation is integrated into `master`.
+
+- PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) merged using a merge commit. Final PR head: `79de13bef6356fe232a5e0b6397e12e994111927`. The merge preserved all 74 PR commits.
+- Merge commit and current `master` HEAD: [`6356905643825dbff99f86ee20627ac1506be0d0`](https://github.com/marcosbrandi/Auth-Gateway/commit/6356905643825dbff99f86ee20627ac1506be0d0).
+- Exact PR-head validation passed: [workflow #52193960490](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52193960490).
+- Exact merge-SHA post-merge validation passed: [Validate master workflow #52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283). The validate job completed relative Markdown-link validation, product .NET build/tests and Issuer Docker image build successfully.
+- Automated source-branch cleanup passed: [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267); a subsequent branch lookup confirmed the source branch is absent.
+- The daily token-entry cleanup worker is integrated with a 02:00 UTC default schedule, PostgreSQL advisory lock, 90-day token-creation-age cutoff and maximum 500 orphan-association deletions per invocation. OpenIddict 7.10.1's own pruning eligibility rules apply; this is not a 90-day grace period after late revocation.
+- The separately approved 180-day refresh-history and 365-day security-audit purge jobs remain unimplemented and require separate bounded, FK-safe cleanup logic and tests.
+- No production migration was executed, no deployment occurred and no NuGet package was published. The static review performed before merge was not an independent security audit or production-readiness approval.
+
