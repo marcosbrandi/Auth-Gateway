@@ -1,6 +1,6 @@
 # Auth-Gateway
 
-> **Implementation status:** the OIDC issuer, dynamic OIDC provider registry/credentialing portal and reusable `AuthGateway.Bff` implementation are integrated in `master`. The BFF package is not published, its public API contract is not frozen, and `AuthGateway.Templates` remains planned. Automated tests cover PostgreSQL-backed sessions, multi-instance coordination, crash boundaries and Data Protection recovery; production-like operational drills and key-management procedures remain gates. Bounded cleanup and readiness/diagnostic capabilities are implemented, while cleanup scheduling, retention policy, telemetry exporters/alerts and issuer-side durable Back-Channel Logout delivery remain open. Neither issuer nor BFF is declared production-ready. See [Project Status](docs/project-status.md) and verify the current branch/CI before operational use.
+> **Implementation status:** the OIDC issuer, dynamic OIDC provider registry/credentialing portal and reusable `AuthGateway.Bff` implementation are integrated in `master`. The BFF package is not published, its public API contract is not frozen, and `AuthGateway.Templates` remains planned. Automated tests cover PostgreSQL-backed sessions, multi-instance coordination, crash boundaries and Data Protection recovery; production-like operational drills and key-management procedures remain gates. Bounded cleanup and readiness/diagnostic capabilities are implemented. The daily token-entry cleanup worker is integrated and validated; separate 180-day refresh-history and 365-day security-audit purge jobs, telemetry exporters/alerts and issuer-side durable Back-Channel Logout delivery remain open. Neither issuer nor BFF is declared production-ready. See [Project Status](docs/project-status.md) and verify the current branch/CI before operational use.
 
 
 **Central identity and authentication service for the RockPedia ecosystem and other applications.**
@@ -9,22 +9,22 @@ Auth-Gateway is intended to provide one trusted authentication authority for app
 
 Auth-Gateway centralizes **authentication and identity**. Each consuming application remains responsible for its own user profile, roles, permissions and business authorization.
 
-> **Current state:** the .NET 11/OpenIddict OIDC issuer and the `AuthGateway.Bff` package implementation are integrated into `master`. The BFF implementation includes durable EF-backed sessions, distributed refresh coordination, RP-Initiated Logout and Back-Channel Logout reception. Its compiled sample and EF persistence tests use PostgreSQL/Npgsql; the reusable EF adapter remains provider-agnostic. The package has **not** been published, its public API contract is not frozen, and neither the issuer nor BFF has been declared production-ready. PostgreSQL/two-instance validation, crash-boundary testing, Data Protection certificate rollover and key-ring backup/restore have automated coverage; bounded expired-session cleanup and opt-in persistence readiness/safe low-cardinality diagnostics are implemented; consumer-owned endpoint exposure, telemetry exporters/alerts and cleanup scheduling/retention policy remain open. A partial static BFF security review has added token-endpoint origin binding, bounded refresh responses, and bounded Back-Channel Logout input; residual cleanup/rate-limit and deployment findings are documented in [BFF Security Review](docs/security/bff-security-review-2026-12-15.md). The reusable Blazor component and `AuthGateway.Templates` package are still planned. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its browser and multi-process results are isolated POC evidence, not production acceptance. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
+> **Current state:** the .NET 11/OpenIddict OIDC issuer and the `AuthGateway.Bff` package implementation are integrated into `master`. The BFF implementation includes durable EF-backed sessions, distributed refresh coordination, RP-Initiated Logout and Back-Channel Logout reception. Its compiled sample and EF persistence tests use PostgreSQL/Npgsql; the reusable EF adapter remains provider-agnostic. The package has **not** been published, its public API contract is not frozen, and neither the issuer nor BFF has been declared production-ready. PostgreSQL/two-instance validation, crash-boundary testing, Data Protection certificate rollover and key-ring backup/restore have automated coverage; bounded expired-session cleanup, opt-in persistence readiness/safe low-cardinality diagnostics and the daily token-entry cleanup worker are implemented; separate refresh-history/audit purge jobs, consumer-owned endpoint exposure, telemetry exporters/alerts and issuer-side durable Back-Channel Logout delivery remain open. A partial static BFF security review has added token-endpoint origin binding, bounded refresh responses, and bounded Back-Channel Logout input; residual cleanup/rate-limit and deployment findings are documented in [BFF Security Review](docs/security/bff-security-review-2026-12-15.md). The reusable Blazor component and `AuthGateway.Templates` package are still planned. A separate executable .NET 11/OpenIddict POC exists on `poc/openiddict-dotnet11`; its browser and multi-process results are isolated POC evidence, not production acceptance. See [Persistent Project Memory](PROJECT_MEMORY.md) and [Project Status](docs/project-status.md).
 
-## Project progress overview
+## Current delivery status
 
-**Estimated overall functional progress: 75%.** The estimates distinguish implemented issuer/BFF capabilities from package publication, consumer adoption and production operations.
+The roadmap uses delivery states rather than provisional percentages. Phase and overall percentages are omitted until the active acceptance criteria have been decomposed into objectively comparable units and reconciled against the codebase under the adopted governance calculation.
 
-| Phase | Progress |
-|---|---:|
-| Issuer and OIDC protocol foundation | 100% |
-| External identity federation and administration | 100% |
-| Consumer BFF and durable session package | 100% |
-| Reusable consumer templates and adoption | 20% |
-| Production validation and operations | 35% |
+| Workstream | Current state |
+|---|---|
+| Issuer and OIDC protocol foundation | Integrated and validated |
+| External identity federation and administration | Integrated; operational validation remains |
+| Consumer BFF implementation | Integrated and validated; package publication and adoption remain |
+| Reusable consumer templates | Planned |
+| Security, resilience and operations | Partially implemented; retention and operational gates remain |
+| Other Providers platform | Direction agreed; contracts and implementation remain planned |
 
-See the [detailed project roadmap](docs/project-roadmap.md) for remaining deliverables and validation gates.
-
+See the [detailed project roadmap](docs/project-roadmap.md) for acceptance criteria, current blockers and next actions, and [project history](docs/project-history.md) for completed milestones.
 ## What Auth-Gateway provides
 
 - One central account per person, with support for explicitly linking multiple external identities.

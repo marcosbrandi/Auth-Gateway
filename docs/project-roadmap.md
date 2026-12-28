@@ -1,61 +1,171 @@
-# Auth-Gateway — Project Roadmap
+# Auth-Gateway — Detailed Project Roadmap
 
-**Status:** Issuer, dynamic OIDC provider administration and the BFF implementation are integrated into `master`. The BFF is not a published NuGet package or production deployment. Percentages are provisional estimates of functional scope; they do not represent production readiness.
+**Last reconciled:** 2026-12-27 (local project date)  
+**Authoritative implementation ref:** `master` at `6356905643825dbff99f86ee20627ac1506be0d0`  
+**Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
+**Shared governance:** Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
-## Progress overview
+## Purpose and measurement
 
-| Phase | Progress | Scope |
-|---|---:|---|
-| Issuer and OIDC protocol foundation | 100% | OIDC discovery, Authorization Code + PKCE, tokens, sessions, consent and revocation |
-| External identity federation and administration | 100% | Generic OIDC provider adapter, provider registry, credentialing portal and client allowlists |
-| Consumer BFF and durable session package | 100% | BFF endpoints, durable EF-backed sessions, refresh coordination, linking and Back-Channel Logout receiver |
-| Reusable consumer templates and adoption | 20% | BFF implementation/sample exists; reusable Blazor component, templates and package publication remain |
-| Production validation and operations | 35% | Automated tests and fail-closed behavior exist; operational rollout, key lifecycle and production drills remain |
+This roadmap tracks Auth-Gateway only. Consumer repositories retain ownership of their own integration work, priorities and acceptance criteria.
 
-**Estimated overall functional progress: 75%.** The issuer and BFF feature scope is substantially implemented; publication, consumer adoption and production operations remain significant completion gates.
+Statuses distinguish **Integrated and validated**, **Integrated; validation/operations remain**, **In progress**, **Planned**, and **Deferred**. A merged change is not automatically validated; a passing PR-head check is not integration evidence.
 
-## Phase 0 — Issuer and OIDC protocol foundation
+**Progress percentages are temporarily omitted.** The earlier 70% and 75% values were provisional estimates, not reproducible equal-weight calculations. The existing phase descriptions were not decomposed into sufficiently atomic, comparable acceptance criteria. Percentages will return only after that audit, with Completed = 1, Partial = 0.5, Pending = 0, equal weighting, and explicit numerator/denominator under the adopted governance standard.
 
-- [x] Implement the OIDC issuer and discovery metadata.
-- [x] Implement Authorization Code + PKCE, token issuance, refresh and revocation.
-- [x] Implement central sessions, consent and logout behavior.
-- [x] Establish exact `(iss, sub)` identity semantics; never link accounts by email alone.
+## Current delivery overview
 
-## Phase 1 — External identity federation and administration
+| Phase | Current state | Main remaining work |
+|---|---|---|
+| 0. Governance and architecture foundation | Integrated and validated | Routine maintenance |
+| 1. OIDC issuer and central session lifecycle | Integrated and validated | Independent protocol/security review |
+| 2. Upstream Identity Providers | Integrated; operational validation remains | Provider lifecycle review and production provider selection |
+| 3. Client credentialing and administration | Integrated; operational validation remains | Recovery and production procedure validation |
+| 4. Consumer BFF implementation | Integrated and validated | Public contract, package publication and consumer adoption |
+| 5. Security, resilience and operations | Partially integrated | BCL delivery, retention purges, telemetry and operational drills |
+| 6. Other Providers platform | Direction agreed; not implemented | Generic model/contracts and first adapter |
+| 7. Release and ecosystem adoption | Planned | Release, deployment and staged consumer adoption |
 
-- [x] Implement the generic OIDC provider adapter and provider registry.
-- [x] Implement provider discovery validation and SSRF protections.
-- [x] Implement the administrator credentialing portal and one-time bootstrap secret.
-- [x] Implement client registration, access policy and per-client provider allowlists.
-- [x] Enforce provider/client/user eligibility at login and token boundaries.
+## Phase 0 — Governance and architecture foundation
 
-## Phase 2 — Consumer BFF and durable session package
+**State: Integrated and validated.**
 
-- [x] Implement the `AuthGateway.Bff` package and compiled consumer sample.
-- [x] Implement durable, Data-Protection-protected EF-backed session storage.
-- [x] Implement refresh coordination with distributed lease/fencing.
-- [x] Implement explicit account linking while preserving the local session.
-- [x] Implement Back-Channel Logout token reception and replay protection.
-- [ ] Complete issuer-side durable Back-Channel Logout delivery/outbox.
+- [x] .NET 11 solution baseline, Clean Architecture and Vertical Slices.
+- [x] PostgreSQL/EF Core and OpenIddict issuer foundation.
+- [x] CI, repository governance adoption and persistent project memory.
+- [x] OIDC issuer boundaries and core identity/security decisions.
 
-## Phase 3 — Reusable consumer templates and adoption
+## Phase 1 — OIDC issuer and central session lifecycle
 
+**State: Integrated and validated on the current master baseline.**
+
+- [x] OIDC discovery/JWKS and Authorization Code + PKCE.
+- [x] Authorization, consent, access/ID token issuance and UserInfo.
+- [x] Central OP sessions, SSO, refresh rotation and revocation.
+- [x] App-only and global logout semantics.
+- [x] Security audit and rate limiting for critical flows.
+- [x] Durable OpenIddict token-entry association with internal OP session and client grant.
+- [x] Resource-scoped refresh-family isolation and exact-family replay revocation.
+- [x] Persisted OP-session liveness enforcement for every refresh grant, including `offline_access`.
+- [x] Safe fail-closed diagnostics for missing/mismatched association/session/grant/family/resource context.
+- [x] Daily token-entry cleanup worker with PostgreSQL advisory lock and bounded orphan-association cleanup.
+
+**Remaining:** independent protocol/security review and any follow-up findings accepted by the owner. The five-minute self-contained JWT access-token residual-validity window remains an explicit ADR-006 boundary; this roadmap does not claim immediate online revocation of already-issued access JWTs.
+
+## Phase 2 — Upstream Identity Providers
+
+**State: Core OIDC federation integrated; operational validation remains.**
+
+- [x] Generic OIDC upstream adapter and provider-instance model.
+- [x] Discovery validation, SSRF protections and ID-token validation.
+- [x] External identity keyed by exact issuer + subject; no email-only account linking.
+- [x] Provider/client/user eligibility intersection and session dependency checks.
+- [ ] Complete remaining provider lifecycle/security review items.
+- [ ] Select and validate the initial production provider set; implementation availability does not imply provider enablement.
+
+## Phase 3 — Client credentialing and administration
+
+**State: Core administration portal integrated; operational validation remains.**
+
+- [x] Client registration and administrator approval.
+- [x] Confidential BFF, credentialed SPA and service client categories.
+- [x] Redirect allowlists, client assignment and per-client provider allowlists.
+- [x] One-time secret display and verifier-based secret storage.
+- [x] Provider registration, write-only secret handling and connection-test gate.
+- [ ] Validate administrator recovery and operational procedures.
+- [ ] Complete production migration/bootstrap procedure review. No production migration execution is implied by this roadmap.
+
+## Phase 4 — Consumer BFF implementation
+
+**State: Implementation integrated and validated; publication and adoption remain.**
+
+- [x] OIDC Authorization Code + PKCE consumer BFF.
+- [x] Consumer-owned identity provisioning and explicit account linking.
+- [x] Durable protected session storage and distributed refresh lease/fencing.
+- [x] Logout, CSRF protections and Back-Channel Logout token reception/replay protection.
+- [x] Compiled consumer sample and PostgreSQL-backed persistence tests.
 - [ ] Finalize and freeze the public BFF API contract.
-- [ ] Implement the reusable Blazor component and `AuthGateway.Templates` package.
-- [ ] Publish and document supported NuGet packages.
-- [ ] Integrate and validate the package in consuming applications, beginning with Rockpedia.
+- [ ] Publish supported NuGet packages only after explicit owner authorization.
+- [ ] Implement reusable Blazor component and `AuthGateway.Templates`.
+- [ ] Validate consumer adoption through each consumer's own roadmap and PRs.
 
-## Phase 4 — Production validation and operations
+## Phase 5 — Security, resilience and operations
 
-- [ ] Validate PostgreSQL concurrency and multi-instance behavior under production-like conditions.
-- [ ] Validate Data Protection certificate rollover and key-ring backup/restore.
-- [ ] Define and validate cleanup scheduling, retention, monitoring and alerting.
-- [ ] Complete deployment, endpoint/network policy and independent security review.
-- [ ] Perform operational backup/restore and recovery drills.
+**State: Partially integrated; substantial operational gates remain.**
 
-## Evidence and authority
+- [x] SSRF-resistant provider discovery and endpoint validation.
+- [x] Security audit events, rate limits, session revocation and replay protections.
+- [x] Exact-merge-SHA CI validation for PR #63 and post-merge `master`.
+- [x] Daily OpenIddict token-entry pruning using a 90-day token-creation-age cutoff, subject to OpenIddict's own eligibility rules.
+- [x] Bounded orphan-association deletion (maximum 500 rows per invocation) under a PostgreSQL session advisory lock.
+- [ ] Implement the separately approved 180-day refresh-history retention purge with bounded, FK-safe cleanup and tests.
+- [ ] Implement the separately approved 365-day security-audit retention purge with bounded, FK-safe cleanup and tests.
+- [ ] Complete issuer-side durable Back-Channel Logout delivery/outbox.
+- [ ] Complete remaining BFF operational recovery and security-review items.
+- [ ] Define and validate telemetry, alerting, backup/restore and incident-response procedures.
+- [ ] Complete production endpoint/network policy, key lifecycle and operational recovery drills.
 
-- [Project Status](project-status.md) — implementation slices, merge evidence and remaining gates.
-- [Architecture documentation](architecture/) — protocol, identity, provider and BFF contracts.
-- [Security documentation](security/) — security review and validation records.
-- Revalidate the live `master` SHA and exact-SHA CI before treating a completed item as current.
+**Retention semantics:** OpenIddict 7.10.1 pruning compares token `CreationDate` with the supplied cutoff and applies its own eligibility rules. A 90-day creation-age cutoff is not a 90-day retention grace period after a late revocation. The 180-day refresh-history and 365-day audit purge jobs are not implemented by the daily worker.
+
+## Phase 6 — Other Providers (generic external services)
+
+**State: Direction agreed; generic platform not implemented.**
+
+- [x] Agree that Auth-Gateway's future scope is broader than an OIDC identity-provider aggregator.
+- [x] Preserve the distinction between Identity Providers and Other Providers.
+- [ ] Define provider lifecycle, category/capability model and adapter contracts.
+- [ ] Define application-level credentials, scoped retrieval, secret custody and rotation.
+- [ ] Define user-delegated OAuth/token custody, refresh and revocation.
+- [ ] Define consumer grants, authorization boundaries, audit and diagnostics.
+- [ ] Implement the first non-identity provider end-to-end, with MusicHub as an initial consumer candidate.
+- [ ] Keep OIDC identity federation as a distinct provider category and protocol.
+
+## Phase 7 — Release and ecosystem adoption
+
+**State: Planned; no production release is claimed.**
+
+- [ ] Finalize versioning and package publication policy.
+- [ ] Define production deployment topology, secrets, Data Protection key management and migration procedures.
+- [ ] Complete coordinated backup/restore and disaster-recovery drills with explicit RPO/RTO.
+- [ ] Complete monitoring, alerting, security review and operational runbooks.
+- [ ] Validate consumer contracts and staged adoption through independently governed consumer PRs.
+- [ ] Complete production-readiness review and obtain explicit owner authorization.
+
+## Current queue
+
+| Order | Activity | Priority | Status / evidence |
+|---:|---|---|---|
+| 1 | Correct and validate the fresh PostgreSQL migration chain | Critical | Issue [#60](https://github.com/marcosbrandi/Auth-Gateway/issues/60), Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62). Branch test head `b90d74004d770070cd50b3c9ea3407dcf3c03e1b` passed workflow [#50678694500](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50678694500); PR remains unmerged, so the fix is not integrated. |
+| 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; not integrated into `master`. |
+| 3 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
+| 4 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
+| 5 | Define the generic Other Providers model and contracts | High | Planned; coordinate contracts with consumers without transferring project ownership. |
+| 6 | Complete package release and staged consumer adoption | Later | Requires owner-approved publication/deployment and separate consumer validation. |
+
+## Related open work and evidence boundaries
+
+- [PR #63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) is merged and validated; its implementation and evidence are recorded below and in [project history](project-history.md).
+- [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains Draft/open as a test-only PostgreSQL/OpenIddict characterization branch. Its evidence is not a separate production implementation.
+- [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) remains Draft/open; its migration fix is not integrated.
+- [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains Draft/open and stacked; it is not integrated into `master`.
+- No package publication, production deployment, production migration execution or consumer cutover is implied by the merged PR #63.
+
+## Reconciliation record — 2026-12-27
+
+- Repository/ref: `marcosbrandi/Auth-Gateway`, `master` at `6356905643825dbff99f86ee20627ac1506be0d0`.
+- Integrated activity: PR #63, final PR head `79de13bef6356fe232a5e0b6397e12e994111927`, merged with a merge commit preserving 74 commits.
+- Exact PR-head validation: [workflow #52193960490](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52193960490), successful.
+- Exact merge-SHA validation: [Validate master workflow #52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283), successful. Relative Markdown links, product .NET build/tests and Issuer Docker image build succeeded.
+- Automated branch cleanup: [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267), successful; subsequent branch lookup confirmed the source branch is absent.
+- Material correction: earlier project memory/status/ADR statements that PR #63 remained Draft/open/unmerged are superseded. The old roadmap PR #58 branch was 74 commits ahead and 90 behind current `master`; this roadmap is being re-established from the exact current master SHA.
+- Progress percentages were withdrawn because the old 70%/75% estimates were not reproducible from atomic, equal-weight acceptance criteria. They will be restored only after criteria audit and explicit numerator/denominator calculation.
+- Remaining gaps: separate 180-day refresh-history and 365-day security-audit purge jobs, issuer-side durable Back-Channel Logout delivery, migration fix PR #62, operational/security review, generic Other Providers contracts, package release and consumer adoption.
+- No production migration, deployment, package publication or consumer cutover was performed.
+
+## Authority and navigation
+
+- [Project Status](project-status.md) — current implementation snapshot and operational gates.
+- [Project History](project-history.md) — significant completed milestones and one-off actions.
+- [ADR-006](decisions/ADR-006-token-entry-session-association.md) — accepted token-entry/session association decision and implementation evidence.
+- [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) — adopted shared process baseline.
+- Revalidate live refs and exact-SHA CI before treating any status as current.
