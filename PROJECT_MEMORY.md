@@ -1,6 +1,6 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-27  
+**Last updated:** 2026-12-28  
 **Purpose:** Durable handoff and working-state memory for all development branches.  
 **Canonical location:** repository root, `PROJECT_MEMORY.md`.
 
@@ -951,3 +951,11 @@ similarity, shared tooling, or historical lineage.
 - Documentation synchronization commit: `a8d473db03cedbfaef7b65edf15efb035308f110`.
 - Exact-head validation [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) completed successfully on that SHA. Relative Markdown link verification, .NET build/tests, and Issuer Docker image build passed.
 - PR #62 remains Draft/open/unmerged; its migration correction is validated on the branch but is not integrated into master. No production migration, deployment, or package publication was performed.
+
+
+## PR #62 — integrated and post-merge validated — 2026-12-28
+
+- [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) merged into `master` at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1`; [issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is closed as completed.
+- Final PR head `34b862b1c037b3b8479098542e09ae0f98c87605` passed [CI #52334573024](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52334573024). Exact merge SHA passed [Validate master #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160): Markdown links, .NET build/tests and Issuer Docker image.
+- The fresh PostgreSQL migration-chain correction is integrated and validated in CI. No production migration, deployment or package publication is implied. Independent protocol/security review remains separate.
+- Earlier PR #62 draft, unmerged and pending-validation statements are historical snapshots, superseded by this record.

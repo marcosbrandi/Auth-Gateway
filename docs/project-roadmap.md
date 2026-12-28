@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
-**Last reconciled:** 2026-12-27 (local project date)  
-**Authoritative implementation ref:** `master` at `6356905643825dbff99f86ee20627ac1506be0d0`  
+**Last reconciled:** 2026-12-28 (local project date)  
+**Authoritative implementation ref:** `master` at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance:** Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -18,7 +18,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 | Phase | Current state | Main remaining work |
 |---|---|---|
 | 0. Governance and architecture foundation | Integrated and validated | Routine maintenance |
-| 1. OIDC issuer and central session lifecycle | Integrated; migration validation gap remains | Fresh PostgreSQL migration chain and independent protocol/security review |
+| 1. OIDC issuer and central session lifecycle | Integrated and validated | Independent protocol/security review |
 | 2. Upstream Identity Providers | Integrated; operational validation remains | Provider lifecycle review and production provider selection |
 | 3. Client credentialing and administration | Integrated; operational validation remains | Recovery and production procedure validation |
 | 4. Consumer BFF implementation | Integrated and validated | Public contract, package publication and consumer adoption |
@@ -37,7 +37,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
-**State: Core behavior integrated and validated; fresh-database migration validation remains blocked by issue #60 / Draft PR #62.**
+**State: Core behavior and fresh PostgreSQL migration chain integrated and validated; independent review remains.**
 
 - [x] OIDC discovery/JWKS and Authorization Code + PKCE.
 - [x] Authorization, consent, access/ID token issuance and UserInfo.
@@ -135,7 +135,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 | Order | Activity | Priority | Status / evidence |
 |---:|---|---|---|
-| 1 | Integrate the validated fresh PostgreSQL migration-chain correction | Critical | Issue [#60](https://github.com/marcosbrandi/Auth-Gateway/issues/60), Draft [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62). Rebased head `64e5c169e45fb04c319b0c177772ae261a91f582`; 15/15 commits preserved, zero behind master. Exact-head CI [#52200197183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52200197183) passed; PostgreSQL 17 suites 120/120. Fix is validated on the PR branch but not integrated. |
+| — | Fresh PostgreSQL migration-chain correction | Completed | PR #62 merged; issue #60 closed; [master CI #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed. |
 | 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; not integrated into `master`. |
 | 3 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
 | 4 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
@@ -146,7 +146,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 - [PR #63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) is merged and validated; its implementation and evidence are recorded below and in [project history](project-history.md).
 - [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains Draft/open as a test-only PostgreSQL/OpenIddict characterization branch. Its evidence is not a separate production implementation.
-- [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) remains Draft/open; its migration fix is not integrated.
+- [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) is merged and post-merge validated; issue #60 is closed.
 - [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains Draft/open and stacked; it is not integrated into `master`.
 - No package publication, production deployment, production migration execution or consumer cutover is implied by the merged PR #63.
 
@@ -159,7 +159,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - Automated branch cleanup: [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267), successful; subsequent branch lookup confirmed the source branch is absent.
 - Material correction: earlier project memory/status/ADR statements that PR #63 remained Draft/open/unmerged are superseded. The old roadmap PR #58 branch was 74 commits ahead and 90 behind current `master`; this roadmap is being re-established from the exact current master SHA.
 - Progress percentages were withdrawn because the old 70%/75% estimates were not reproducible from atomic, equal-weight acceptance criteria. They will be restored only after criteria audit and explicit numerator/denominator calculation.
-- Remaining gaps: separate 180-day refresh-history and 365-day security-audit purge jobs, issuer-side durable Back-Channel Logout delivery, migration fix PR #62, operational/security review, generic Other Providers contracts, package release and consumer adoption.
+- Remaining gaps: separate 180-day refresh-history and 365-day security-audit purge jobs, issuer-side durable Back-Channel Logout delivery, operational/security review, generic Other Providers contracts, package release and consumer adoption.
 - No production migration, deployment, package publication or consumer cutover was performed.
 
 ## Authority and navigation
@@ -181,3 +181,11 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 
 - Latest exact-head CI for the documentation-synchronized branch head `a8d473db03cedbfaef7b65edf15efb035308f110` passed in workflow [#52203097752](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52203097752) on 2026-12-28. This validates the current PR head's Markdown links, .NET build/tests, and Issuer Docker image. The migration correction remains unintegrated until PR #62 is merged and its resulting master SHA passes post-merge validation.
+
+
+## PR #62 — integrated and post-merge validated — 2026-12-28
+
+- [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) merged into `master` at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1`; [issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is closed as completed.
+- Final PR head `34b862b1c037b3b8479098542e09ae0f98c87605` passed [CI #52334573024](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52334573024). Exact merge SHA passed [Validate master #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160): Markdown links, .NET build/tests and Issuer Docker image.
+- The fresh PostgreSQL migration-chain correction is integrated and validated in CI. No production migration, deployment or package publication is implied. Independent protocol/security review remains separate.
+- Earlier PR #62 draft, unmerged and pending-validation statements are historical snapshots, superseded by this record.
