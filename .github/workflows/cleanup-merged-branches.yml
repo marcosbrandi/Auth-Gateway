@@ -14,7 +14,7 @@ on:
     - cron: "17 * * * *"
 
 permissions:
-  actions: read
+  actions: write
   contents: write
   pull-requests: read
 
@@ -78,11 +78,102 @@ jobs:
               "production", "staging", "integration/consolidated",
               "release/*", "support/*", "maintenance/*"
             ];
+
             const matchesPattern = (value, pattern) => {
               if (pattern.endsWith("/*")) return value.startsWith(pattern.slice(0, -1));
               return value === pattern;
             };
 
+            // One-time historical backfill for the 17 merged PRs recorded in
+            // docs/branch-inventory-2026-12-29.md. Re-dispatch only when the
+            // source branch still exists and no matching validation is active.
+            if (context.eventName === "schedule") {
+              const historicalMergeShas = [
+                "729bbac942340a70c93930031c5ace9913cdec7f",
+                "44cbfcd467a0ba95339bf26bc37d124630805961",
+                "039b74787e1838ea96b7047c31c2f0fc3da4b0fa",
+                "b4856a3d7e49effc4c15be5c377cf54c1449a62c",
+                "bcc67250b228116df022a79469706e9a1dad87f0",
+                "2428d0e1c82d84ea264ad4f045bf8614fdc907f4",
+                "7696dc24ef620f5e1f6a470bef7867832885877d",
+                "25519a7de2cb0f037de079eee27d464dc532ff87",
+                "17c1be75a734baf8657f55f8c8552928f58ea656",
+                "836d1b11980adf533f015da1e4933867650b0778",
+                "f3a1b98288af47d608404e77d71cedef46dfbd4b",
+                "00a2187c8f1c376dd9e7a9412aff61bf3bdb146b",
+                "4736391b32e79a3a8eeb7ea29f66fcf33248e55f",
+                "6ebdced3686858301b6945a025a64700a3d3ced8",
+                "4a2897d60dba2a4d5a2408ae40c63340c4d8d60c",
+                "1d0af52d4a5ed2d749ce1b1c4df61780d6e9dd7c",
+                "ca0b31d120c8b69ac82fd6bd1a2e7c1e79eecdf9"
+              ];
+
+              const [activeRuns] = await Promise.all([
+                github.rest.actions.listWorkflowRuns({
+                  owner, repo, workflow_id: validationWorkflow.data.id,
+                  branch: defaultBranch, event: "workflow_dispatch", per_page: 100
+                })
+              ]);
+
+              for (const mergeSha of historicalMergeShas) {
+                const associated = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                  owner, repo, commit_sha: mergeSha
+                });
+                const candidates = associated.data.filter(pr =>
+                  pr.merged_at &&
+                  pr.merge_commit_sha === mergeSha &&
+                  pr.base?.ref === defaultBranch &&
+                  pr.head?.repo?.full_name === fullName &&
+                  pr.head?.ref
+                );
+
+                if (candidates.length !== 1) {
+                  core.info(`Backfill ${mergeSha}: expected one merged same-repository PR, found ${candidates.length}; skipping.`);
+                  continue;
+                }
+
+                const pullRequest = candidates[0];
+                const branchName = pullRequest.head.ref;
+                if (branchName === defaultBranch ||
+                    retainedPatterns.some(pattern => matchesPattern(branchName, pattern))) {
+                  core.info(`Backfill PR #${pullRequest.number}: retained branch '${branchName}'; skipping.`);
+                  continue;
+                }
+
+                const sourceBranch = await github.rest.repos.getBranch({
+                  owner, repo, branch: branchName
+                }).catch(error => {
+                  if (error.status === 404) return null;
+                  throw error;
+                });
+
+                if (!sourceBranch) {
+                  core.info(`Backfill PR #${pullRequest.number}: branch '${branchName}' already absent.`);
+                  continue;
+                }
+                if (sourceBranch.data.protected ||
+                    sourceBranch.data.commit.sha !== pullRequest.head.sha) {
+                  core.info(`Backfill PR #${pullRequest.number}: branch '${branchName}' is protected or its head moved; skipping.`);
+                  continue;
+                }
+
+                const active = activeRuns.data.workflow_runs.some(run =>
+                  run.status !== "completed" &&
+                  run.display_title === `Validate master [${mergeSha}]`
+                );
+                if (active) {
+                  core.info(`Backfill PR #${pullRequest.number}: validation for ${mergeSha} is already active.`);
+                  continue;
+                }
+
+                await github.rest.actions.createWorkflowDispatch({
+                  owner, repo, workflow_id: validationWorkflow.data.id,
+                  ref: defaultBranch,
+                  inputs: { validation_sha: mergeSha }
+                });
+                core.notice(`Dispatched exact-SHA validation for merged PR #${pullRequest.number}, branch '${branchName}', SHA ${mergeSha}.`);
+              }
+            }
             async function processValidationRun(validationRun) {
               const isDispatchValidation = validationRun.event === "workflow_dispatch";
               const dispatchMatch = isDispatchValidation
