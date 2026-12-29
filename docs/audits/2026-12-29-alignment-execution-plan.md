@@ -247,3 +247,13 @@ PR #92 is an earlier Draft containing the same consolidated audit/plan deliverab
 PR #68 remains open against an older base SHA (`dd891e2599a21835eaf94a52b6d6a30098186430`), so its batch-query/N+1 guidance is not integrated in the audited master baseline. Treat it as proposed until rebased/retargeted, merged and validated.
 
 The branch inventory work must classify all 35 current refs individually. Branch names associated with open PRs are preserved; protected refs and POC refs are not cleanup candidates by default. For unmatched refs, verify exact tip, ancestry, closed-PR/replacement evidence, retention/allowlist status and applicable automated cleanup path. Never perform manual deletion.
+
+
+## 10. Next execution work packages — source and inventory
+
+1. **Reconcile the branch inventory against live refs.** The committed inventory's 51-ref snapshot is historical; a later API query returned 35 branches and 25 open PRs. Re-fetch the live branch list and all open/closed PR metadata together, map each extant branch to its PR or standalone purpose, and record exact SHA, protection, base, merge/closure state, validation and retention evidence. No cleanup decisions based solely on counts or names.
+2. **Resolve duplicate audit deliverables.** PR #92 and #93 are both open Drafts for the same paths and same base. #93 is the updated working branch; obtain an explicit disposition before merge. Do not close/delete automatically.
+3. **Complete source/test traceability.** Inspect each issuer, provider, identity, token/session, BFF, EF persistence, cleanup, readiness and diagnostics path alongside its tests and exact workflow evidence. Mark source-presence separately from executed tests and production readiness.
+4. **Reconcile architecture overview.** Split implemented current architecture from target, proposed, and consumer-owned capabilities. Preserve explicit limits on package/API stability and production readiness.
+5. **Verify the decisions index.** The directory contains ADR-001..ADR-008; confirm whether a README index exists before creating or changing it.
+6. **Re-run exact-head documentation validation after each update.** Current head `cc009c2...` passed Validate master run `52636557878`; the corresponding cleanup workflows were skipped on PR validation, correctly.
