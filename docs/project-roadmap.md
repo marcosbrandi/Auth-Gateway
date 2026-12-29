@@ -260,7 +260,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 ### Governance and inventory result
 
 - The local cleanup workflow on `master` now implements the adopted Repo-Governance v1.5.0 lifecycle: required `validation_run_id` for controlled manual backfill, hourly scheduled backfill, exact workflow/repository/default-branch/SHA verification, unique merged-PR association, protected/retained-branch exclusions, unchanged source-head verification, least-privilege permissions and serialized execution.
-- Current remote refs after PR #83 cleanup: 54 — 1 default branch, 23 open-PR source branches, 18 remaining source branches for merged PRs targeting `master`, 3 source branches merged into `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR.
+- Current remote refs at the PR #84 inventory capture: 55 — 1 default branch, 24 open-PR source branches, 18 remaining source branches for merged PRs targeting `master`, 3 source branches merged into `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR.
 - PR #82 is no longer an open PR. Its source branch is the one newly confirmed automated deletion. The 18 other merged-to-master source branches remain preserved: PR #27's exact-SHA run was cancelled and the other 17 have no matching successful validation. POC-target, closed-unmerged and unmatched refs remain outside this cleanup result.
 - No progress percentages are published; the active acceptance criteria still need decomposition and reproducible equal-weight calculation.
 
