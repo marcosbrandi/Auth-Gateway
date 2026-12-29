@@ -189,3 +189,11 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - Final PR head `34b862b1c037b3b8479098542e09ae0f98c87605` passed [CI #52334573024](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52334573024). Exact merge SHA passed [Validate master #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160): Markdown links, .NET build/tests and Issuer Docker image.
 - The fresh PostgreSQL migration-chain correction is integrated and validated in CI. No production migration, deployment or package publication is implied. Independent protocol/security review remains separate.
 - Earlier PR #62 draft, unmerged and pending-validation statements are historical snapshots, superseded by this record.
+
+## Reconciliation record — current master and branch inventory — 2026-12-29
+
+- Exact authoritative implementation ref: `master` at `2691b2e3259532fd563a954472c85be0b5e64856`.
+- PR #81 merged at this SHA; [Validate master #52340065084](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340065084) and automated cleanup [#52340419551](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340419551) succeeded.
+- PR #62's merge SHA `a98049fbfecf934fd778b9f2f1c6fe0299c712d1` passed [Validate master #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160). PR #80's merge SHA `473835bf1ab83c725d24a7e1d12f1f068fe6995b` passed [Validate master #52198096663](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52198096663).
+- The 54-branch audit is documented in [Remote Branch Inventory — 2026-12-29](branch-inventory-2026-12-29.md). No branches were deleted by the audit; branches lacking exact post-merge validation, branches from closed-unmerged PRs and standalone references remain preserved.
+- No progress percentage is published; the atomic acceptance-criteria audit and equal-weight calculation remain outstanding.
