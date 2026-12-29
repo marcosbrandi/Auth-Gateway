@@ -291,3 +291,12 @@ The branch inventory work must classify all 35 current refs individually. Branch
 ## 12. Branch inventory disposition
 
 The latest live snapshot contains 35 branches and 25 open PRs; all open PR heads map to existing refs. The ten remaining refs are classified in the audit. Preserve the protected default branch and POC target, the PR #58 branch explicitly retained by the owner, the three merged POC-target source branches, the standalone .NET 10 POC and three standalone BFF test branches pending explicit purpose/retention review. No branch is currently authorized for cleanup by this audit. The six standalone/unmerged/POC cases must not be swept into a cleanup allowlist based on age or naming. Refresh the inventory immediately before any later cleanup review.
+
+
+## 13. Validation workflow and governance evidence
+
+1. Preserve the distinction between documentation-only PR validation and product validation. PR #93 head `6ee9460...` passed run `52637720231`; Markdown links ran, while .NET tests and Docker were correctly skipped.
+2. For code/test changes, the current master workflow is configured to provision PostgreSQL 17, restore locked dependencies, build Release, test the `AuthGateway.slnx` solution and build the issuer Docker image when relevant source/configuration changes are present.
+3. Identify the latest successful `push` validation run whose tested SHA exactly equals current `master`. Do not substitute PR-head validation or a successful run against another SHA.
+4. For scheduled reviewed-abandoned cleanup, inspect run logs and live refs before asserting any deletion. Run `52638508132` succeeded at job level, but its success summary alone is not proof that any branch was deleted.
+5. Keep Auth-Gateway's shared-governance adoption pinned to published Repo-Governance v1.5.0 commit `40defd73...`. The reusable cleanup engine on Repo-Governance master is not yet a published adopted baseline; wait for release and a separate consumer adoption PR.
