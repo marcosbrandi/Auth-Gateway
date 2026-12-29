@@ -91,9 +91,11 @@ jobs:
               return;
             }
 
+            // A failed PR-list request aborts before the candidate loop, preserving all branches.
             const openPullRequests = await github.paginate(github.rest.pulls.list, {
               owner, repo, state: "open", per_page: 100
             });
+            core.info(`Loaded ${openPullRequests.length} open pull request(s) for branch-reference protection.`);
 
             const retainedPatterns = [
               "master", "main", "develop", "development", "production", "staging",
@@ -126,10 +128,11 @@ jobs:
                 }
 
                 const activeReferences = openPullRequests.filter(pr =>
-                  pr.head?.repo?.full_name === fullName && pr.head.ref === branchName
+                  (pr.head?.repo?.full_name === fullName && pr.head?.ref === branchName) ||
+                  pr.base?.ref === branchName
                 );
                 if (activeReferences.length !== 0) {
-                  core.warning(`Candidate ${candidate.id}: ${activeReferences.length} open PR(s) still reference ${branchName}; preserved.`);
+                  core.warning(`Candidate ${candidate.id}: ${activeReferences.length} open PR(s) reference ${branchName} as a head or base; preserved.`);
                   failures++;
                   continue;
                 }

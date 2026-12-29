@@ -101,6 +101,18 @@ jobs:
               return value === pattern;
             };
 
+            // Resolve every open PR before considering any deletion. If this
+            // query fails, the step fails closed and no branch can be deleted.
+            const openPullRequests = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: "open", per_page: 100
+            });
+            core.info(`Loaded ${openPullRequests.length} open pull request(s) for branch-reference protection.`);
+
+            const getActivePullRequestReferences = (branchName) => openPullRequests.filter(pr =>
+              (pr.head?.repo?.full_name === fullName && pr.head?.ref === branchName) ||
+              pr.base?.ref === branchName
+            );
+
             // One-time historical backfill for the 17 merged PRs recorded in
             // docs/branch-inventory-2026-12-29.md. Re-dispatch only when the
             // source branch still exists and no matching validation is active.
@@ -155,6 +167,12 @@ jobs:
                 if (branchName === defaultBranch ||
                     retainedPatterns.some(pattern => matchesPattern(branchName, pattern))) {
                   core.info(`Backfill PR #${pullRequest.number}: retained branch '${branchName}'; skipping.`);
+                  continue;
+                }
+
+                const activeReferences = getActivePullRequestReferences(branchName);
+                if (activeReferences.length > 0) {
+                  core.info(`Backfill PR #${pullRequest.number}: branch '${branchName}' is referenced by ${activeReferences.length} open PR(s) as a head or base; skipping validation dispatch.`);
                   continue;
                 }
 
@@ -240,6 +258,12 @@ jobs:
               if (branchName === defaultBranch ||
                   retainedPatterns.some(pattern => matchesPattern(branchName, pattern))) {
                 core.info(`PR #${pullRequest.number}: branch '${branchName}' is configured as retained.`);
+                return;
+              }
+
+              const activeReferences = getActivePullRequestReferences(branchName);
+              if (activeReferences.length > 0) {
+                core.info(`PR #${pullRequest.number}: branch '${branchName}' is referenced by ${activeReferences.length} open PR(s) as a head or base; preserved.`);
                 return;
               }
 
