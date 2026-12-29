@@ -36,3 +36,12 @@ This document records significant completed milestones and one-off actions. Curr
 - No branch was deleted manually or by this audit. Only PR #81's source branch removal is confirmed by its successful automated cleanup run. Do not manually delete any of the remaining branches; any future cleanup must use the adopted workflow after exact-SHA validation and eligibility checks.
 - No phase/overall progress percentage is added; the acceptance-criteria audit and equal-weight calculation remain pending.
 
+
+
+## 2026-12-29 — PR #83 integrated and its source branch automatically removed
+
+- PR [#83](https://github.com/marcosbrandi/Auth-Gateway/pull/83) merged using a merge commit. Final PR head: `bc01e15d02f1803b4fe92cae10c02bd622f08ea7`; merge commit/current `master`: [`00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`](https://github.com/marcosbrandi/Auth-Gateway/commit/00f3dfc9de9dd9d16ff81c7915a1270b32326ce1).
+- Exact PR-head CI [#52532311852](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52532311852) and exact merge-SHA `Validate master` [#52533034742](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533034742) succeeded. The docs-only path validated Markdown links and skipped .NET and Docker builds.
+- Automated merged-branch cleanup [#52533160549](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533160549) succeeded. A subsequent live branch lookup confirmed `docs/record-pr82-post-merge-validation-2026-12-29` is absent. No manual branch deletion occurred.
+- The live inventory after cleanup contained 54 refs: 1 default, 23 open-PR branches, 18 merged-to-master source refs lacking exact-SHA validation, 3 POC-target merged source refs, 3 closed-unmerged PR branches and 6 unmatched refs.
+- A separate owner-reviewed cleanup workflow and exact-ref allowlist are proposed in PR #84 for three candidates only: PR #31's superseded PostgreSQL test branch (replacement PR #32 and exact validation #49694803944), PR #64's duplicate implementation branch (replacement PR #63 and exact validation #52196594283), and the pre-rebase backup for PR #63. This is a separate abandoned-branch assessment, not a relaxation of the post-merge cleanup gate. PR #58's roadmap branch remains intentionally preserved; other unvalidated or reference branches remain preserved.
