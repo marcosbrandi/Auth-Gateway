@@ -392,3 +392,20 @@ Scheduled run [#52638508132](https://github.com/marcosbrandi/Auth-Gateway/action
 ### Governance release boundary reaffirmed
 
 Repo-Governance's latest published release remains `v1.5.0` (published 2026-12-25), and Auth-Gateway's adoption record pins the exact v1.5.0 commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Current Repo-Governance `master` contains the newer reusable branch-cleanup engine, but that newer content is not in the published release currently adopted by Auth-Gateway. Auth-Gateway's local workflows and local governance record remain the operative implementation until a future published release and separately validated adoption PR.
+
+
+## 14. Current-master validation coverage and roadmap baseline
+
+### Exact current-master validation
+
+Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`. The latest successful `push` validation for that exact SHA is [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895). That push followed the documentation/governance reconciliation PR #91, so its changed-file scope was documentation/workflow-only; it must not be represented as a fresh execution of all .NET/PostgreSQL tests.
+
+The most recent source-affecting integration evidence identified in this audit is PR #63's exact merge-SHA validation [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283), which passed after token/session association implementation. This is historical code-validation evidence, not a claim that every current-master test was rerun on `aead010...`. A fresh explicit full-suite validation of the current master SHA is still needed if the project wants a single current-baseline test result.
+
+### PR #93 latest validation
+
+After the preceding audit update, PR #93 head advanced to `f970a6d3c9564501811981178378480a7c6caac2`. Its exact-head validation run [#52638874893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52638874893) was in progress at the latest poll. PR #93 remains open and Draft, based on `aead010...`.
+
+### Roadmap and status drift
+
+The current `docs/project-roadmap.md` and `docs/project-status.md` still declare `7f502ac...` as the authoritative/current master SHA. Both must be reconciled to `aead010...`. Their historical detail remains useful and should be preserved; update only the current baseline claims and add the new PR #91 / #93 audit context. The roadmap already correctly labels its 51-ref inventory historical and omits unsupported progress percentages; preserve those corrections.
