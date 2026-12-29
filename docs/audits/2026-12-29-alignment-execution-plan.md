@@ -300,3 +300,10 @@ The latest live snapshot contains 35 branches and 25 open PRs; all open PR heads
 3. Identify the latest successful `push` validation run whose tested SHA exactly equals current `master`. Do not substitute PR-head validation or a successful run against another SHA.
 4. For scheduled reviewed-abandoned cleanup, inspect run logs and live refs before asserting any deletion. Run `52638508132` succeeded at job level, but its success summary alone is not proof that any branch was deleted.
 5. Keep Auth-Gateway's shared-governance adoption pinned to published Repo-Governance v1.5.0 commit `40defd73...`. The reusable cleanup engine on Repo-Governance master is not yet a published adopted baseline; wait for release and a separate consumer adoption PR.
+
+
+## 14. Exact-master test validation gap
+
+The current master SHA `aead010...` has a successful exact-SHA push validation, run `52625586895`, but that run followed documentation/governance-only changes and is not proof that the complete .NET/PostgreSQL suite executed. PR #63's source-affecting exact merge-SHA validation `52196594283` is the latest code-suite evidence identified here, but it validates its historical merge SHA. If a current full-suite baseline is required, dispatch `Validate master` with the exact current master SHA and verify that the solution restore/build/test and PostgreSQL-backed tests actually ran.
+
+The current roadmap and project-status files still point to `7f502ac...`; reconcile both to `aead010...` while preserving their historical entries and the already-correct removal of unsupported progress percentages.
