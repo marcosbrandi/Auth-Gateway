@@ -33,7 +33,7 @@ GitHub reported these two refs as protected. The other 53 current refs were repo
 
 All 24 branches below belong to open PRs. They remain active and are not cleanup candidates merely because they are unprotected.
 
-| PR | Branch | Target | Current head SHA | State |
+| PR | Branch | Target | Head SHA at inventory capture | State |
 |---:|---|---|---|---|
 | [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) | `docs/reconcile-pr81-master-2026-12-29` | master | `b5e37c174793466e57e5211e64d0438ee1dcfc02` | Open; exact-head CI passed; not merged |
 | [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | master | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
@@ -126,7 +126,7 @@ These six refs have no matching source branch among the repository's open or clo
 
 - The `master` workflow currently deployed on `master` is the pre-remediation version: it has a `workflow_dispatch` without a required validation-run ID, no scheduled backfill and no explicit protected-branch query. It does check for successful exact-merge-SHA validation before deleting a matching source ref, but its local conformance does not yet fully match the adopted v1.5.0 lifecycle.
 - PR #82 proposes the local correction: required `validation_run_id`, hourly backfill over up to 100 recent successful `Validate master` push runs, exact workflow/repository/default-branch/SHA checks, unique merged-PR association, protected/retained-branch exclusions, unchanged source-head check, least-privilege permissions and serialized execution.
-- PR #82 exact-head validation passed in [workflow #52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547) on `b5e37c174793466e57e5211e64d0438ee1dcfc02`: Markdown links, .NET build/tests and Issuer Docker image succeeded. This CI does not execute the destructive cleanup path. PR #82 remains open and unmerged; `master` still runs the old workflow.
+- PR #82 exact-head validation passed in [workflow #52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547) on inventory-capture head `b5e37c174793466e57e5211e64d0438ee1dcfc02`: Markdown links, .NET build/tests and Issuer Docker image succeeded. Subsequent corrections to this inventory and project documents advanced the PR branch; the amended head requires a fresh exact-head run. This CI does not execute the destructive cleanup path. PR #82 remains open and unmerged; `master` still runs the old workflow.
 - All 18 remaining merged-to-master source branches lack successful exact-merge-SHA validation. PR #27's matching run was cancelled; 17 have no matching run. None is eligible for cleanup on the evidence inspected.
 - The three POC-target branches are not candidates for the master-only cleanup workflow. Closed-unmerged branches and standalone refs remain preserved for separate review.
 - **No branch was deleted manually or by this audit.** Work-branch deletion remains exclusively workflow-driven after the full Repo-Governance eligibility sequence.
