@@ -1,0 +1,218 @@
+name: Cleanup reviewed abandoned branches
+
+on:
+  workflow_run:
+    workflows: ["Validate master"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type CLEANUP-REVIEWED-BRANCHES to authorize the allowlisted cleanup"
+        required: true
+        type: string
+  schedule:
+    - cron: "37 * * * *"
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: cleanup-reviewed-abandoned-branches
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete only owner-reviewed abandoned branches
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.actor == 'marcosbrandi') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify allowlist, replacement validation and branch identity
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const fullName = `${owner}/${repo}`;
+
+            const repository = await github.rest.repos.get({ owner, repo });
+            const defaultBranch = repository.data.default_branch;
+            if (defaultBranch !== "master") {
+              core.setFailed(`Expected master as default branch, found ${defaultBranch}.`);
+              return;
+            }
+
+            if (context.eventName === "workflow_dispatch") {
+              if (context.actor !== "marcosbrandi" ||
+                  context.payload.inputs?.confirmation !== "CLEANUP-REVIEWED-BRANCHES") {
+                core.setFailed("Manual cleanup requires the repository owner and the exact confirmation phrase.");
+                return;
+              }
+            }
+
+            const validationWorkflow = await github.rest.actions.getWorkflow({
+              owner, repo, workflow_id: "validate-master.yml"
+            });
+            if (validationWorkflow.data.path !== ".github/workflows/validate-master.yml") {
+              core.setFailed("The required Validate master workflow path could not be verified.");
+              return;
+            }
+
+            if (context.eventName === "workflow_run") {
+              const trigger = context.payload.workflow_run;
+              if (trigger.workflow_id !== validationWorkflow.data.id ||
+                  trigger.status !== "completed" ||
+                  trigger.conclusion !== "success" ||
+                  trigger.event !== "push" ||
+                  trigger.head_branch !== defaultBranch ||
+                  trigger.head_repository?.full_name !== fullName ||
+                  !trigger.head_sha) {
+                core.setFailed("The triggering run is not a successful Validate master push on the default branch.");
+                return;
+              }
+            }
+
+            const registryResponse = await github.rest.repos.getContent({
+              owner, repo,
+              path: ".github/branch-cleanup-candidates.json",
+              ref: defaultBranch
+            });
+            if (!("content" in registryResponse.data) || registryResponse.data.encoding !== "base64") {
+              core.setFailed("The reviewed branch cleanup registry could not be read as a file.");
+              return;
+            }
+
+            const candidates = JSON.parse(
+              Buffer.from(registryResponse.data.content, "base64").toString("utf8")
+            );
+            if (!Array.isArray(candidates)) {
+              core.setFailed("The reviewed branch cleanup registry must be a JSON array.");
+              return;
+            }
+
+            const openPullRequests = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: "open", per_page: 100
+            });
+
+            const retainedPatterns = [
+              "master", "main", "develop", "development", "production", "staging",
+              "integration/consolidated", "release/*", "support/*", "maintenance/*",
+              "poc/*"
+            ];
+            const isRetained = (name) => retainedPatterns.some(pattern =>
+              pattern.endsWith("/*")
+                ? name.startsWith(pattern.slice(0, -1))
+                : name === pattern
+            );
+
+            let failures = 0;
+
+            for (const candidate of candidates) {
+              try {
+                if (!candidate.id || !candidate.branch || !candidate.expected_head_sha ||
+                    !candidate.replacement_pr || !candidate.replacement_merge_sha ||
+                    !candidate.validation_run_id || !candidate.reason) {
+                  core.warning("Skipping malformed candidate registry entry.");
+                  failures++;
+                  continue;
+                }
+
+                const branchName = candidate.branch;
+                if (branchName === defaultBranch || isRetained(branchName)) {
+                  core.warning(`Candidate ${candidate.id}: branch ${branchName} is retained by policy.`);
+                  failures++;
+                  continue;
+                }
+
+                const activeReferences = openPullRequests.filter(pr =>
+                  pr.head?.repo?.full_name === fullName && pr.head.ref === branchName
+                );
+                if (activeReferences.length !== 0) {
+                  core.warning(`Candidate ${candidate.id}: ${activeReferences.length} open PR(s) still reference ${branchName}; preserved.`);
+                  failures++;
+                  continue;
+                }
+
+                if (candidate.source_pr) {
+                  const sourceResponse = await github.rest.pulls.get({
+                    owner, repo, pull_number: candidate.source_pr
+                  });
+                  const source = sourceResponse.data;
+                  if (source.state !== "closed" || source.merged_at ||
+                      source.head?.repo?.full_name !== fullName ||
+                      source.head.ref !== branchName ||
+                      source.head.sha !== candidate.expected_head_sha) {
+                    core.warning(`Candidate ${candidate.id}: source PR identity/state/head does not match the reviewed registry; preserved.`);
+                    failures++;
+                    continue;
+                  }
+                }
+
+                const replacementResponse = await github.rest.pulls.get({
+                  owner, repo, pull_number: candidate.replacement_pr
+                });
+                const replacement = replacementResponse.data;
+                if (!replacement.merged_at ||
+                    replacement.base?.ref !== defaultBranch ||
+                    replacement.head?.repo?.full_name !== fullName ||
+                    replacement.merge_commit_sha !== candidate.replacement_merge_sha) {
+                  core.warning(`Candidate ${candidate.id}: replacement PR is not the exact merged same-repository PR recorded in the registry; preserved.`);
+                  failures++;
+                  continue;
+                }
+
+                const validationResponse = await github.rest.actions.getWorkflowRun({
+                  owner, repo, run_id: candidate.validation_run_id
+                });
+                const validation = validationResponse.data;
+                if (validation.status !== "completed" ||
+                    validation.conclusion !== "success" ||
+                    validation.event !== "push" ||
+                    validation.head_branch !== defaultBranch ||
+                    validation.head_repository?.full_name !== fullName ||
+                    validation.workflow_id !== validationWorkflow.data.id ||
+                    validation.head_sha !== replacement.merge_commit_sha) {
+                  core.warning(`Candidate ${candidate.id}: replacement PR lacks successful exact-SHA Validate master evidence; preserved.`);
+                  failures++;
+                  continue;
+                }
+
+                const branchResponse = await github.rest.repos.getBranch({
+                  owner, repo, branch: branchName
+                }).catch(error => {
+                  if (error.status === 404) return null;
+                  throw error;
+                });
+
+                if (!branchResponse) {
+                  core.notice(`Candidate ${candidate.id}: branch ${branchName} is already absent.`);
+                  continue;
+                }
+
+                if (branchResponse.data.protected) {
+                  core.warning(`Candidate ${candidate.id}: branch ${branchName} is protected; preserved.`);
+                  failures++;
+                  continue;
+                }
+
+                if (branchResponse.data.commit.sha !== candidate.expected_head_sha) {
+                  core.warning(`Candidate ${candidate.id}: branch ${branchName} moved from its reviewed SHA; preserved.`);
+                  failures++;
+                  continue;
+                }
+
+                core.info(`Eligible reviewed branch ${branchName}; source PR ${candidate.source_pr ?? "none"}; replacement PR #${candidate.replacement_pr}; validated merge SHA ${validation.head_sha}; validation run ${validation.id}. Reason: ${candidate.reason}`);
+                await github.rest.git.deleteRef({
+                  owner, repo, ref: `heads/${branchName}`
+                });
+                core.notice(`Deleted owner-reviewed abandoned branch ${branchName} under candidate ${candidate.id}.`);
+              } catch (error) {
+                core.warning(`Candidate ${candidate.id ?? "unknown"}: verification failed; branch preserved. ${error.message}`);
+                failures++;
+              }
+            }
+
+            if (failures > 0) {
+              core.setFailed(`${failures} reviewed branch candidate(s) were preserved because a safety check failed. See warnings above.`);
+            }
