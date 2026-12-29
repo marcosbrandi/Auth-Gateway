@@ -79,6 +79,11 @@ jobs:
               "release/*", "support/*", "maintenance/*"
             ];
 
+            const matchesPattern = (value, pattern) => {
+              if (pattern.endsWith("/*")) return value.startsWith(pattern.slice(0, -1));
+              return value === pattern;
+            };
+
             // One-time historical backfill for the 17 merged PRs recorded in
             // docs/branch-inventory-2026-12-29.md. Re-dispatch only when the
             // source branch still exists and no matching validation is active.
@@ -169,11 +174,6 @@ jobs:
                 core.notice(`Dispatched exact-SHA validation for merged PR #${pullRequest.number}, branch '${branchName}', SHA ${mergeSha}.`);
               }
             }
-            const matchesPattern = (value, pattern) => {
-              if (pattern.endsWith("/*")) return value.startsWith(pattern.slice(0, -1));
-              return value === pattern;
-            };
-
             async function processValidationRun(validationRun) {
               const isDispatchValidation = validationRun.event === "workflow_dispatch";
               const dispatchMatch = isDispatchValidation
