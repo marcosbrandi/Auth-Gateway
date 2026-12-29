@@ -8,12 +8,19 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      validation_sha:
+        description: "Full 40-character merge commit SHA to validate; leave blank to validate the current master commit"
+        required: false
+        type: string
+
+run-name: Validate master [${{ inputs.validation_sha || github.sha }}]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.validation_sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,9 +43,19 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     steps:
+      - name: Validate requested commit SHA
+        if: github.event_name == 'workflow_dispatch' && inputs.validation_sha != ''
+        shell: bash
+        env:
+          VALIDATION_SHA: ${{ inputs.validation_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$VALIDATION_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "validation_sha must be a full lowercase 40-character commit SHA."; exit 1; }
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.validation_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -100,16 +117,20 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           CURRENT_SHA: ${{ github.sha }}
+          TARGET_SHA: ${{ inputs.validation_sha }}
         run: |
           set -euo pipefail
 
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && -z "$TARGET_SHA" ]]; then
             echo "run_dotnet=true" >> "$GITHUB_OUTPUT"
             echo "run_docker=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$(git rev-parse HEAD)"
+            base="$(git rev-parse HEAD^1)"
+          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
             base="$PR_BASE"
             head="$PR_HEAD"
           else

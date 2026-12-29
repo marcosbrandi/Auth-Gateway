@@ -25,7 +25,7 @@ concurrency:
 jobs:
   cleanup:
     name: Delete only validated merged source branches
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
     steps:
       - name: Verify validation evidence and clean up source branches
@@ -84,25 +84,37 @@ jobs:
             };
 
             async function processValidationRun(validationRun) {
+              const isDispatchValidation = validationRun.event === "workflow_dispatch";
+              const dispatchMatch = isDispatchValidation
+                ? /^Validate master \[([0-9a-f]{40})\]$/.exec(validationRun.display_title || "")
+                : null;
+              const testedSha = isDispatchValidation ? dispatchMatch?.[1] : validationRun.head_sha;
+
               if (validationRun.status !== "completed" ||
                   validationRun.conclusion !== "success" ||
-                  validationRun.event !== "push" ||
+                  !["push", "workflow_dispatch"].includes(validationRun.event) ||
                   validationRun.head_branch !== defaultBranch ||
                   validationRun.head_repository?.full_name !== fullName ||
                   !validationRun.head_sha ||
+                  (isDispatchValidation && !dispatchMatch) ||
                   validationRun.workflow_id !== validationWorkflow.data.id) {
-                core.info(`Skipping run ${validationRun.id}: it is not successful validation of a push to the default branch.`);
+                core.info(`Skipping run ${validationRun.id}: it is not a successful master validation with verifiable commit identity.`);
                 return;
               }
 
-              core.info(`Checking validation run ${validationRun.id}, SHA ${validationRun.head_sha}.`);
+              if (!/^[0-9a-f]{40}$/.test(testedSha || "")) {
+                core.info(`Skipping run ${validationRun.id}: no valid full tested commit SHA was recorded.`);
+                return;
+              }
+
+              core.info(`Checking validation run ${validationRun.id}, tested SHA ${testedSha}.`);
               const associated = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-                owner, repo, commit_sha: validationRun.head_sha
+                owner, repo, commit_sha: testedSha
               });
 
               const candidates = associated.data.filter(pr =>
                 pr.merged_at &&
-                pr.merge_commit_sha === validationRun.head_sha &&
+                pr.merge_commit_sha === testedSha &&
                 pr.base?.ref === defaultBranch &&
                 pr.head?.repo?.full_name === fullName &&
                 pr.head?.ref
@@ -148,7 +160,7 @@ jobs:
               await github.rest.git.deleteRef({
                 owner, repo, ref: `heads/${branchName}`
               });
-              core.notice(`Deleted validated source branch '${branchName}' for merged PR #${pullRequest.number}; validation run ${validationRun.id}, SHA ${validationRun.head_sha}.`);
+              core.notice(`Deleted validated source branch '${branchName}' for merged PR #${pullRequest.number}; validation run ${validationRun.id}, SHA ${testedSha}.`);
             }
 
             for (const validationRun of validationRuns) {
