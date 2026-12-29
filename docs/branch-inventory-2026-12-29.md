@@ -59,7 +59,7 @@ All 23 branches below belong to open PRs. They remain active and are not cleanup
 | [#30](https://github.com/marcosbrandi/Auth-Gateway/pull/30) | `ops/bff-postgresql-validation-plan-2026-12-15` | master | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open |
 | [#29](https://github.com/marcosbrandi/Auth-Gateway/pull/29) | `docs/record-pr28-merge-2026-12-15` | master | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open |
 
-## 3. Merged PR source branches still present
+## 3. Merged PR source branch disposition
 
 A merge does not itself authorize deletion. Repo-Governance requires a successful post-merge validation on the exact resulting target-branch SHA, verified PR/source identity, and all protection/retention checks.
 
@@ -137,6 +137,6 @@ These six refs have no matching source branch among the repository's open or clo
 - The three POC-target branches, three closed-unmerged PR branches and six unmatched refs remain preserved and outside this cleanup result.
 - No branch was deleted manually. Work-branch deletion remains exclusively workflow-driven after all Repo-Governance eligibility requirements pass.
 
-## 7. Normative reference
+## 8. Normative reference
 
 Follow the adopted [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b), especially [Branch Lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/40defd73fb4fbb11e5aa0f53969fd5989dab745b/docs/governance/BRANCH-LIFECYCLE.md). A merge alone does not make a branch eligible for deletion; successful post-merge validation on the exact resulting target SHA is required.
