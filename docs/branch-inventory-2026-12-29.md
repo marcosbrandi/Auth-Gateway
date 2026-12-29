@@ -119,8 +119,9 @@ These refs have no matching source branch among the repository's open or closed 
 
 ## 6. Cleanup conclusion
 
-- The current cleanup workflow is triggered after successful `Validate master` and independently verifies each merged PR's exact merge SHA, source branch and source head before deleting.
+- At inventory time, the master workflow required exact merge-SHA validation and checked the merged PR/source head, but it had three local-conformance gaps: no `validation_run_id` for controlled manual backfill, no hourly scheduled backfill, and no explicit protected-branch query. Manual dispatch had no SHA input and therefore skipped all branches. These gaps are recorded in [Auth-Gateway Local Branch Cleanup](governance/LOCAL-BRANCH-CLEANUP.md).
 - PR #81 is the verified example in this inventory period: `Validate master` [#52340065084](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340065084) passed on `2691b2e3259532fd563a954472c85be0b5e64856`; cleanup [#52340419551](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340419551) succeeded; the source branch is absent.
+- PR #82 includes a remediation proposal for the three workflow gaps: required `validation_run_id`, hourly bounded backfill, explicit protected-branch checks, long-lived branch exclusions and serialized cleanup. This is proposed branch content until PR #82 passes exact-head CI and is merged; the current `master` workflow remains unchanged until then.
 - The remaining merged-to-master branches do not meet the exact-SHA validation gate in the available workflow evidence. Do not manually delete them or attempt to bypass the gate.
 - Closed-unmerged branches and standalone refs require separate assessment. Open PR branches remain active.
 - **No branch deletion was performed as part of this inventory.**
