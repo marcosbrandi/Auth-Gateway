@@ -17,6 +17,10 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: cleanup-merged-branches
+  cancel-in-progress: false
+
 permissions:
   actions: read
   contents: write
@@ -167,8 +171,8 @@ jobs:
               process_validation_run "$WORKFLOW_RUN_ID" "$WORKFLOW_RUN_SHA"
               ;;
             workflow_dispatch)
-              if [[ -z "$VALIDATION_RUN_ID" ]]; then
-                echo "A validation_run_id input is required; refusing cleanup."
+              if [[ ! "$VALIDATION_RUN_ID" =~ ^[0-9]+$ ]]; then
+                echo "A numeric validation_run_id input is required; refusing cleanup."
                 exit 1
               fi
               manual_run_json="$(gh api "repos/${REPOSITORY}/actions/runs/${VALIDATION_RUN_ID}")"
