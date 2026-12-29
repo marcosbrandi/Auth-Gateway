@@ -268,3 +268,10 @@ The branch inventory work must classify all 35 current refs individually. Branch
 5. Review the ten no-open-PR branches individually. Three are merged only into the protected POC branch, not master; one is a closed-unmerged roadmap PR head; one is a standalone earlier .NET 10 POC; three are standalone test evidence branches. None is currently approved for deletion.
 6. Resolve the duplicate ADR-006 numbering by tracing inbound links, PR history and decision ownership before proposing any renumbering. No decisions index exists at `docs/decisions/README.md`; the general `docs/README.md` is present.
 7. Keep all branch cleanup within the Repo-Governance v1.5.0 adopted lifecycle; do not perform manual deletion or introduce a local duplicate cleanup engine.
+
+
+## 12. Documentation-index reconciliation
+
+- Add the token-entry/session-association ADR to `docs/README.md` and resolve the duplicate ADR-006 identifier only after inbound-link/history analysis. Preserve the decision content and history.
+- Replace the blanket “does not imply service is implemented” disclaimer with document-level status labels (implemented, accepted, proposed, target, consumer-owned), aligned with the actual source and test evidence.
+- Reconcile root README, project status, roadmap, project history and architecture overview only after the subsystem traceability matrix is complete.
