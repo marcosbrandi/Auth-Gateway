@@ -229,3 +229,35 @@ A subsequent live API query after PR #93's update returned **35 remote branches 
 ### Governance source distinction
 
 The current Repo-Governance `master` contains PR #32's reusable cleanup engine at merge commit `be5c3b3281e59415a7b74813dc87e1d6032b28d8`. The latest published release and Auth-Gateway's explicit adoption record remain v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. The new engine is therefore merged in governance master but is not part of the currently adopted immutable release. The applicable Auth-Gateway cleanup lifecycle remains the v1.5.0-pinned local implementation described in `docs/governance/LOCAL-BRANCH-CLEANUP.md`.
+
+
+## 10. Exact-head validation, inventory reconciliation and source-level checks
+
+### PR #93 validation
+
+The current PR #93 head at the time of this check is `cc009c2a353411b39b1828c28bbb93e81e9ec6e8`. Exact-head Validate master run [#52636557878](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52636557878) completed successfully. The associated branch-cleanup workflow runs [#52636635303](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52636635303) and [#52636635401](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52636635401) completed as **skipped**, as expected for a pull-request validation rather than a successful post-merge push. No cleanup was authorized or performed.
+
+### Correcting the historical inventory baseline
+
+The committed `docs/branch-inventory-2026-12-29.md` in current master contains a historical 51-ref snapshot (and detailed pre-cleanup 55-ref tables), while a fresh live GitHub API query now returns 35 branches and 25 open PRs. Its header explicitly scopes the 51-ref capture to an earlier point after PR #84 cleanup; it must not be described as the current inventory. The previous 35/25 count is itself only a time-bound API snapshot. Refresh the exact list and classify each ref at final inventory time.
+
+The 89-PR all-state API response shows 25 open PRs, 64 closed PRs (including merged and unmerged). The open PR set includes #92 and #93, both Drafts with the same two deliverable paths and the same base SHA; #93 has later audit updates and is the working copy. This is a duplicate-deliverable conflict, not a reason to close either PR without explicit disposition.
+
+### Source-level verification — sampled, not exhaustive
+
+The exact `master` tree at `aead010f0797fc9750229ea8a6c3970a0564f342` is 181 entries and includes issuer, BFF, EF Core persistence, PostgreSQL test projects, operational docs and ADRs. Source inspection confirms the following implementation exists on that baseline:
+
+- Issuer protocol endpoints and hosted provider sign-in are implemented in `IssuerEndpoints.cs` and `ProviderEndpoints.cs`; provider selection is intersected across globally enabled instances and client allowlist, with identity based on exact (issuer, subject), state/nonce/PKCE flow material and callback rechecks.
+- Token-entry/session/grant association has a dedicated OpenIddict event handler and database cleanup service/worker.
+- BFF runtime includes session/token services, back-channel logout handling and a dedicated EF Core store with conditional updates/lease fencing; PostgreSQL tests include session store, cleanup, readiness and coordinated backup coverage.
+- ADR-008 accepts SSE as the exclusive future one-way server-to-browser transport and rejects SignalR; it explicitly does not require an SSE endpoint absent a feature requirement.
+
+These observations are source-presence checks, not a complete line-by-line security review, test execution, or proof that every failure boundary is covered. Several related PRs remain open, including #35/#36/#41/#49/#50/#59; their work must not be represented as integrated in this baseline.
+
+### Confirmed architecture documentation inconsistency
+
+`docs/architecture/overview.md` still begins with “target architecture foundation. No production implementation is implied” and describes BFF libraries, reusable Blazor components and several provider capabilities as proposed, while current master contains an implemented issuer, hosted provider flow, BFF runtime and EF Core store. This document needs a split between implemented current architecture and target/consumer-owned capabilities; it should not be wholesale relabeled as production-ready. Consumer ownership, public API stability and production-readiness gates remain explicit limitations.
+
+### Decision index
+
+The current `docs/decisions/` directory exists and contains ADR-001 through ADR-008, including both ADR-006 token-entry association and dynamic provider registry documents. The earlier audit note that the decisions index was not found was a path-level observation only; an actual `docs/decisions/README.md` index still needs explicit existence verification before deciding whether to create one.
