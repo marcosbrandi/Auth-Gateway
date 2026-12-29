@@ -136,6 +136,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 | Order | Activity | Priority | Status / evidence |
 |---:|---|---|---|
 | — | Fresh PostgreSQL migration-chain correction | Completed | PR #62 merged; issue #60 closed; [master CI #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed. |
+| 1 | Align automated merged-branch cleanup with Repo-Governance v1.5.0 | High | PR #82 proposes a required validation-run ID, hourly successful-run backfill, protected-branch checks and serialized cleanup. Exact-head CI pending; no cleanup was manually dispatched. |
 | 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains the BCL delivery design proposal; Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational recovery on a branch stacked on PR #45. Neither is integrated into `master`; PR #56's current head has no exact-head validation result. |
 | 3 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
 | 4 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
