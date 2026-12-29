@@ -4,7 +4,7 @@
 **Inventory date:** 2026-12-29  
 **Default branch / reference point:** `master`  
 **Exact `master` HEAD at inventory time:** `2691b2e3259532fd563a954472c85be0b5e64856`  
-**Method:** Live GitHub remote branch refs cross-checked against all open and closed pull requests and exact-merge-SHA `Validate master` workflow runs. This is a point-in-time snapshot, not a deletion authorization.
+**Method:** Live GitHub remote branch refs cross-checked against all open and closed pull requests and exact-merge-SHA `Validate master` workflow runs. This is a point-in-time snapshot, not a deletion authorization. The snapshot was captured immediately before opening PR #82; that PR's source branch is intentionally not included in the 54-branch count.
 
 ## Summary
 
