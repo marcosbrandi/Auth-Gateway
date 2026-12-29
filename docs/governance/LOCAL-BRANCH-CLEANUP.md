@@ -1,39 +1,45 @@
 # Auth-Gateway Local Branch Cleanup
 
-This document records the repository's current implementation of the shared [Repo-Governance Branch Lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/v1.5.0/docs/governance/BRANCH-LIFECYCLE.md). It is a local configuration record and does not replace the normative lifecycle requirements.
+This document records the repository's local implementation of the shared [Repo-Governance Branch Lifecycle](https://github.com/marcosbrandi/Repo-Governance/blob/v1.5.0/docs/governance/BRANCH-LIFECYCLE.md). It is a repository-specific configuration record and does not replace the shared normative requirements.
 
-## Current workflow
+## Workflow
 
 - **Workflow:** `.github/workflows/cleanup-merged-branches.yml`
 - **Name:** `Cleanup merged source branches`
 - **Required validation:** `Validate master`
-- **Current automatic trigger:** `workflow_run` after `Validate master` completes for `master`.
-- **Current manual trigger:** `workflow_dispatch` without inputs.
-- **Current branch scope:** closed PRs merged into `master`, with the source repository matching this repository.
-- **Current exclusions:** `master` and `integration/consolidated`.
-- **Current evidence:** the workflow requires a successful `Validate master` run for the exact PR merge SHA, and verifies that the source branch tip still equals the PR head SHA recorded at merge.
+- **Automatic triggers:** successful `workflow_run` after `Validate master` on `master`, plus an hourly scheduled backfill.
+- **Controlled manual trigger:** `workflow_dispatch` with required `validation_run_id`; the workflow fetches and validates the referenced run before processing it.
+- **Backfill scope:** the schedule inspects up to the 100 most recent completed `push` runs of `Validate master` on the default branch and processes only successful runs.
+- **Evidence location:** GitHub Actions run logs identify the validation run, exact merge SHA, merged PR, source branch and deletion/skip outcome.
 
-## Conformance gaps found — 2026-12-29
+## Eligibility and safety checks
 
-The current workflow is only a partial implementation of the v1.5.0 local cleanup configuration and shared Branch Lifecycle:
+The workflow requires all of the following before deleting a source branch:
 
-1. **Manual dispatch cannot select validation evidence.** The workflow has no `validation_run_id` input. On `workflow_dispatch`, `MERGE_SHA` is empty; the script skips every branch because no merge SHA is supplied. A manual dispatch is therefore a no-op, not a controlled retroactive cleanup path.
-2. **No scheduled backfill exists.** The workflow does not periodically inspect recent successful `Validate master` runs. It therefore cannot automatically process eligible historical merges whose validation completed before the cleanup workflow was installed.
-3. **Protected-branch state is not explicitly checked.** The script excludes two configured names but does not query GitHub's branch-protection state before attempting deletion. The shared lifecycle requires protected and retained branches to be positively excluded.
-4. **The local adoption record was missing.** This document establishes the current trigger, evidence, exclusions and gaps so future changes can be reviewed against the shared baseline.
+- The validation run belongs to this repository and is the `Validate master` workflow.
+- The validation run completed successfully, was triggered by a `push` to the default branch, and tested the exact full merge SHA.
+- The associated PR is closed as merged into the default branch, and its head repository is this repository.
+- The PR's merge SHA equals the validated SHA.
+- The source branch is not the default branch or a configured long-lived branch (`main`, `develop`, `development`, `production`, `staging`, `integration/consolidated`, `release/*`, `support/*`, `maintenance/*`).
+- GitHub reports the source branch as unprotected; if protection state cannot be read or is unknown, the workflow preserves the branch.
+- The source branch still exists and its current tip equals the PR head SHA recorded at merge.
 
-## Required remediation
+A concurrency group serializes cleanup runs. The workflow does not force-push, rewrite history or modify the target branch. If any condition cannot be established, the branch is preserved and the reason is logged.
 
-A separate workflow change must:
+## Permissions
 
-- Accept a `validation_run_id` for controlled manual backfill and independently verify that the referenced run belongs to this repository, is the required `Validate master` workflow, completed successfully, was triggered by a push to `master`, and validated its exact full SHA.
-- Add a scheduled backfill over a bounded set of recent successful `Validate master` runs on `master`, applying the same checks to each run.
-- Query and skip protected source branches and retain configured long-lived branches.
-- Preserve all existing guards: merged PR only, base `master`, same-repository source, exact merge-SHA validation, unchanged source head, and no deletion of the default/target branch.
-- Record the validation run, merge SHA, PR, source ref and deletion/skip outcome.
+The workflow uses only:
 
-Until that remediation is merged and validated, do not use manual dispatch as a cleanup mechanism. Do not manually delete branches to compensate for this gap. Branches that fail any lifecycle condition remain preserved.
+- `actions: read` — inspect and verify validation runs.
+- `pull-requests: read` — identify merged PRs and source refs.
+- `contents: write` — delete only the verified source branch.
 
-## Verified current state
+## Inventory boundary and known historical branches
 
-The 2026-12-29 inventory found 19 source branches from merged PRs targeting `master` still present. None had a successful `Validate master` run for its exact merge SHA in the queried workflow history (PR #27's matching run was cancelled). Those branches are not eligible for deletion under the exact-SHA rule, independent of the missing backfill feature. Two other merged source branches target `poc/openiddict-dotnet11` and are outside this master-only workflow.
+The 2026-12-29 branch inventory is a snapshot taken before this cleanup-workflow remediation. It found 19 source branches from merged PRs targeting `master` still present; none had a successful `Validate master` run for its exact merge SHA in the queried history (PR #27's matching run was cancelled). These branches remain ineligible even with the scheduled backfill because the required validation evidence does not exist. The two source branches merged into `poc/openiddict-dotnet11` are outside this master-only workflow.
+
+Closed-unmerged PR branches and standalone references are not part of automatic post-merge cleanup. They require separate assessment and owner authorization; age or naming alone is never sufficient reason to delete.
+
+## Adoption and maintenance
+
+This workflow implements the shared v1.5.0 lifecycle sequence: exact post-merge validation first, then merged-PR/source-ref verification, protected/retained-branch exclusions, deletion of only the verified source ref, and traceable evidence. Update this document and the workflow together through a pull request whenever the required validation workflow, default branch, retained-branch policy or permissions change.
