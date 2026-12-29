@@ -204,3 +204,42 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - The master cleanup workflow lacks a required `validation_run_id`, scheduled backfill and explicit protected-branch check. PR #82 contains the proposed v1.5.0-aligned correction and passed exact-head CI on `b5e37c174793466e57e5211e64d0438ee1dcfc02` in [#52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547). PR #82 remains open/unmerged, so the deployed master workflow remains unchanged. CI does not exercise the destructive cleanup path.
 - No branch was deleted by this audit. Merged branches without exact-SHA evidence, closed-unmerged branches and standalone refs remain preserved. Never delete branches manually; cleanup remains workflow-driven.
 - No progress percentage is published; the atomic acceptance-criteria audit and equal-weight calculation remain outstanding.
+
+
+## Reconciliation record — master, codebase, roadmap and branches — 2026-12-29
+
+### Authoritative ref and validation boundary
+
+- Repository: `marcosbrandi/Auth-Gateway`; implementation branch: `master`; exact HEAD: `2691b2e3259532fd563a954472c85be0b5e64856`.
+- Latest exact-master validation: [Validate master #52340065084](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340065084) passed on that exact SHA, including relative Markdown-link validation, product .NET build/tests and Issuer Docker image build. This proves CI/build/test coverage, not production readiness, deployment or external-provider operation.
+- The detailed remote-ref/PR mapping is in [Remote Branch Inventory — 2026-12-29](branch-inventory-2026-12-29.md). The live snapshot is 55 refs: 1 default, 24 open-PR branches, 18 remaining source branches for merged PRs targeting `master`, 3 source branches merged into the protected POC branch, 3 closed-unmerged PR branches and 6 refs without a matching source PR. No branch was deleted.
+- The inventory draft's earlier split of 19 master-target and 2 POC-target merged source refs was corrected: PR #4 merged into `poc/openiddict-dotnet11`, so the actual split is 18 and 3. PR #12's source-head SHA was also corrected against the live PR/branch record.
+- All 18 remaining master-target merged source branches lack successful `Validate master` evidence for their exact merge SHA. PR #27's matching run was cancelled; the other 17 have no matching run. None is eligible for cleanup on the evidence inspected.
+
+### Roadmap-to-code evidence map
+
+| Phase | Master evidence inspected | Reconciliation result |
+|---|---|---|
+| 0 — Governance | `.github/workflows/validate-master.yml`, `.github/workflows/cleanup-merged-branches.yml`, shared adoption record and live protected-branch flags | Repo-Governance v1.5.0 is adopted. The cleanup workflow currently on `master` still lacks a required validation-run ID, scheduled backfill and explicit protected-branch check. PR #82 proposes the correction; its previous head passed CI, but the latest amended head `4d8bed9866dcdfa7d084b4acb874f07b7b63ca87` is awaiting exact-head CI [#52527778513](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52527778513). Phase 0 remains in progress. |
+| 1 — OIDC issuer/session | `IssuerEndpoints.cs`, `CentralSession.cs`, `TokenEntryAssociationHandler.cs`, `TokenEntryAssociationCleanupWorker.cs`, migration `20261220230000_AddTokenEntryAssociations.cs`, issuer flow/PostgreSQL tests | Core OIDC, session/token association, scoped refresh-family behavior and daily token-entry cleanup are present in master and covered by exact-master CI. Separate 180-day refresh-history and 365-day audit purges remain absent. Independent protocol/security review remains open. |
+| 2 — Upstream IdPs | `ProviderAdapter.cs`, `ProviderEndpoints.cs`, `ProviderTests.cs` | Generic OIDC federation and provider-instance handling are integrated. Provider lifecycle/security review and production provider selection remain operational gates. |
+| 3 — Client administration | `AdminEndpoints.cs`, `AdminTests.cs`, issuer persistence/migrations | Client/provider administration and credentialing are integrated. Administrator recovery and production bootstrap/migration procedure validation remain. |
+| 4 — Consumer BFF | `AuthGateway.Bff`, `AuthGateway.Bff.EntityFrameworkCore/EfBffSessionStore.cs`, BFF and PostgreSQL test projects | Reusable BFF implementation, durable consumer-owned session persistence and Back-Channel Logout reception are integrated and CI-validated. The package is not published; public API freeze, templates and consumer adoption remain. |
+| 5 — Security/operations | `SecurityAudit.cs`, token-entry cleanup worker/service, `docs/operations/*retention*.md`, BFF recovery tests | Daily OpenIddict token-entry cleanup exists. Separate refresh-history/audit purge jobs, issuer-side durable BCL sender/outbox, telemetry exporters/alerts, independent security review and production drills are not implemented/completed. The BFF Logout Token receiver is not evidence of issuer-side delivery. |
+| 6 — Other Providers | Master contains the OIDC-specific `ProviderAdapter.cs`; no generic non-identity provider adapter/capability/credential platform is present | Direction is recorded, but the generic platform is not implemented. Draft PRs #42 and #44 are proposals, not integrated delivery. |
+| 7 — Release/adoption | Master source tree contains BFF libraries but no `AuthGateway.Templates` project or published package evidence | No package publication, production deployment or consumer cutover is claimed. Production readiness remains unapproved. |
+
+### Branch and open-PR reconciliation
+
+- Open work is not integrated progress. BCL delivery is represented by open PR #45 (its current head passed PR validation #50492614101) and stacked Draft PR #56 (current head lacks exact-head validation). Neither is in master.
+- PR #68 proposes the batch-query/N+1 rule but remains open and is not yet part of master.
+- Other active work is grouped in the branch inventory: BFF security/recovery/container validation (#35, #36, #39–#41), provider/security tests (#49–#50), Other Providers design (#42, #44), dependency updates (#51–#55), and older documentation/operations PRs (#29, #30, #34, #37–#38).
+- PR #82 is a documentation/governance PR, not a runtime feature. It is open and mergeable, but required checks are still running. Its proposed cleanup workflow has not been exercised against real deletion candidates. The master cleanup workflow remains in force until PR #82 is explicitly merged and the resulting master SHA passes post-merge validation.
+- Branches from merged PRs with missing exact-SHA evidence, branches from closed-unmerged PRs, POC refs and standalone validation refs are preserved. Never delete branches manually.
+
+### Corrections and remaining uncertainty
+
+- Corrected the master/POC merge classification for PR #4 and the source-head SHA for PR #12 in the branch inventory.
+- Updated README, persistent project memory, project status, roadmap, project history, local cleanup adoption record, PR #82 and tracking issue #57 to use the same 55-ref inventory and exact current master baseline.
+- Phase/overall percentages remain omitted because active roadmap criteria have not yet been decomposed into objectively comparable equal-weight units. No completion percentage is inferred from file counts, PR counts or CI alone.
+- CI for PR #82 validates Markdown links, .NET build/tests and the Issuer Docker image; it does not execute the destructive cleanup path. A successful exact-head run is still required for the amended PR head, followed by merge authorization and exact merge-SHA post-merge validation.
