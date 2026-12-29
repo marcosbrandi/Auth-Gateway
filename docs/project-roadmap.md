@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-29 (local project date)  
-**Authoritative implementation ref:** `master` at `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`  
+**Authoritative implementation ref:** `master` at `2d7a36aa505abcd57d24f86f9eb1ff1bd6dc52aa`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance:** Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -36,7 +36,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - [x] OIDC issuer boundaries and core identity/security decisions.
 - [x] Integrate the Repo-Governance v1.5.0-aligned merged-branch cleanup workflow through [PR #82](https://github.com/marcosbrandi/Auth-Gateway/pull/82). Final PR head `e97f2dab32d420b1070e2cff48944fcb444079d7` passed [PR validation #52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570). Merge commit `be9626e67257ea0f0e05c5e67c3816e836c5f590` passed exact-SHA [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869). Cleanup [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded and the source branch was confirmed absent.
 - [x] Integrate PR #83's post-merge reconciliation. Final PR head `bc01e15d02f1803b4fe92cae10c02bd622f08ea7` passed exact PR-head CI [#52532311852](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52532311852); merge commit/current master `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1` passed exact-SHA [Validate master #52533034742](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533034742). Automated cleanup [#52533160549](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533160549) succeeded and the PR #83 source branch was confirmed absent.
-- [ ] Integrate and execute the separately allowlisted abandoned-branch cleanup workflow proposed in PR #84. Its candidates are PR #31's superseded branch, PR #64's duplicate branch and PR #63's pre-rebase backup. Exact replacement merge-SHA validation is recorded in the registry. PR #58's branch remains explicitly retained; unvalidated merged branches and POC/test references remain preserved.
+- [x] Integrate and execute the separately allowlisted abandoned-branch cleanup workflow in [PR #84](https://github.com/marcosbrandi/Auth-Gateway/pull/84). Exact merge-SHA validation [#52537711412](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537711412), reviewed cleanup [#52537853758](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853758), and normal merged-branch cleanup [#52537853881](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853881) all succeeded. The three reviewed candidates and PR #84's own source branch are confirmed absent. PR #58's branch remains explicitly retained; unvalidated merged branches and POC/test references remain preserved. Live inventory: 51 refs.
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
