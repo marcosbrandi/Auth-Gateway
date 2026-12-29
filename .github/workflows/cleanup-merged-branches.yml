@@ -2,200 +2,155 @@ name: Cleanup merged source branches
 
 on:
   workflow_run:
-    workflows:
-      - Validate master
-    types:
-      - completed
-    branches:
-      - master
-  schedule:
-    - cron: "17 * * * *"
+    workflows: ["Validate master"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       validation_run_id:
-        description: "Successful Validate master run ID to verify and use for controlled backfill"
+        description: "Successful post-merge Validate master run ID to verify"
         required: true
         type: string
-
-concurrency:
-  group: cleanup-merged-branches
-  cancel-in-progress: false
+  schedule:
+    - cron: "17 * * * *"
 
 permissions:
   actions: read
   contents: write
   pull-requests: read
 
+concurrency:
+  group: cleanup-merged-branches
+  cancel-in-progress: false
+
 jobs:
   cleanup:
-    if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'master')
+    name: Delete only validated merged source branches
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
-      - name: Delete finalized merged source branches
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
-          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-          VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
-          VALIDATION_WORKFLOW: "Validate master"
-        shell: bash
-        run: |
-          set -euo pipefail
+      - name: Verify validation evidence and clean up source branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const fullName = `${owner}/${repo}`;
 
-          DEFAULT_BRANCH="$(gh api "repos/${REPOSITORY}" --jq '.default_branch')"
-          if [[ -z "$DEFAULT_BRANCH" ]]; then
-            echo "Could not resolve the repository default branch; refusing cleanup."
-            exit 1
-          fi
+            const repositoryResponse = await github.rest.repos.get({ owner, repo });
+            const defaultBranch = repositoryResponse.data.default_branch;
+            if (defaultBranch !== "master") {
+              core.setFailed(`Expected master as the default branch, found ${defaultBranch}.`);
+              return;
+            }
 
-          if [[ "$EVENT_NAME" != "workflow_run" && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
-            echo "Cleanup may only run from the default branch ($DEFAULT_BRANCH); preserving all refs."
-            exit 1
-          fi
+            const validationWorkflow = await github.rest.actions.getWorkflow({
+              owner, repo, workflow_id: "validate-master.yml"
+            });
+            if (validationWorkflow.data.path !== ".github/workflows/validate-master.yml") {
+              core.setFailed("The configured validation workflow path did not resolve to validate-master.yml.");
+              return;
+            }
 
-          validate_run() {
-            local run_id="$1"
-            local expected_sha="$2"
-            local run_json
-            run_json="$(gh api "repos/${REPOSITORY}/actions/runs/${run_id}")"
+            let validationRuns = [];
+            if (context.eventName === "workflow_run") {
+              validationRuns = [context.payload.workflow_run];
+            } else if (context.eventName === "workflow_dispatch") {
+              const runId = Number(context.payload.inputs.validation_run_id);
+              if (!Number.isSafeInteger(runId) || runId <= 0) {
+                core.setFailed("A valid validation_run_id is required.");
+                return;
+              }
+              const response = await github.rest.actions.getWorkflowRun({
+                owner, repo, run_id: runId
+              });
+              validationRuns = [response.data];
+            } else {
+              const response = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id: validationWorkflow.data.id,
+                branch: defaultBranch, event: "push", status: "success", per_page: 100
+              });
+              validationRuns = response.data.workflow_runs;
+              core.info(`Scheduled backfill: inspecting ${validationRuns.length} recent successful validation runs.`);
+            }
 
-            local run_name run_event run_branch run_conclusion run_sha run_repo
-            run_name="$(jq -r '.name // empty' <<< "$run_json")"
-            run_event="$(jq -r '.event // empty' <<< "$run_json")"
-            run_branch="$(jq -r '.head_branch // empty' <<< "$run_json")"
-            run_conclusion="$(jq -r '.conclusion // empty' <<< "$run_json")"
-            run_sha="$(jq -r '.head_sha // empty' <<< "$run_json")"
-            run_repo="$(jq -r '.repository.full_name // empty' <<< "$run_json")"
+            const retainedPatterns = [
+              "master", "main", "develop", "development",
+              "production", "staging", "integration/consolidated",
+              "release/*", "support/*", "maintenance/*"
+            ];
+            const matchesPattern = (value, pattern) => {
+              if (pattern.endsWith("/*")) return value.startsWith(pattern.slice(0, -1));
+              return value === pattern;
+            };
 
-            if [[ "$run_name" != "$VALIDATION_WORKFLOW" ||
-                  "$run_event" != "push" ||
-                  "$run_branch" != "$DEFAULT_BRANCH" ||
-                  "$run_conclusion" != "success" ||
-                  "$run_repo" != "$REPOSITORY" ||
-                  -z "$run_sha" ||
-                  "$run_sha" != "$expected_sha" ]]; then
-              echo "Validation run $run_id does not satisfy the exact required workflow/repository/branch/SHA checks; refusing it."
-              return 1
-            fi
+            async function processValidationRun(validationRun) {
+              if (validationRun.status !== "completed" ||
+                  validationRun.conclusion !== "success" ||
+                  validationRun.event !== "push" ||
+                  validationRun.head_branch !== defaultBranch ||
+                  validationRun.head_repository?.full_name !== fullName ||
+                  !validationRun.head_sha ||
+                  validationRun.workflow_id !== validationWorkflow.data.id) {
+                core.info(`Skipping run ${validationRun.id}: it is not successful validation of a push to the default branch.`);
+                return;
+              }
 
-            echo "Verified $VALIDATION_WORKFLOW run $run_id on $DEFAULT_BRANCH at $run_sha."
-          }
+              core.info(`Checking validation run ${validationRun.id}, SHA ${validationRun.head_sha}.`);
+              const associated = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner, repo, commit_sha: validationRun.head_sha
+              });
 
-          cleanup_branch() {
-            local source_branch="$1"
-            local expected_sha="$2"
-            local pr_number="$3"
-            local merge_sha="$4"
-            local validation_run_id="$5"
-            local validated_sha="$6"
+              const candidates = associated.data.filter(pr =>
+                pr.merged_at &&
+                pr.merge_commit_sha === validationRun.head_sha &&
+                pr.base?.ref === defaultBranch &&
+                pr.head?.repo?.full_name === fullName &&
+                pr.head?.ref
+              );
 
-            if [[ -z "$source_branch" || -z "$expected_sha" || "$source_branch" == "$DEFAULT_BRANCH" ]]; then
-              echo "Skipping ineligible source branch for PR #$pr_number."
-              return
-            fi
+              if (candidates.length !== 1) {
+                core.info(`Run ${validationRun.id}: expected exactly one merged same-repository PR for this exact merge SHA; found ${candidates.length}. No branch deleted.`);
+                return;
+              }
 
-            case "$source_branch" in
-              main|develop|development|production|staging|integration/consolidated|release/*|support/*|maintenance/*)
-                echo "Preserving configured long-lived branch $source_branch (PR #$pr_number)."
-                return
-                ;;
-            esac
+              const pullRequest = candidates[0];
+              const branchName = pullRequest.head.ref;
 
-            if [[ "$merge_sha" != "$validated_sha" ]]; then
-              echo "PR #$pr_number merge SHA does not match validation run $validation_run_id; preserving $source_branch."
-              return
-            fi
+              if (branchName === defaultBranch ||
+                  retainedPatterns.some(pattern => matchesPattern(branchName, pattern))) {
+                core.info(`PR #${pullRequest.number}: branch '${branchName}' is configured as retained.`);
+                return;
+              }
 
-            local encoded_branch="${source_branch//\//%2F}"
-            local branch_json
-            branch_json="$(gh api "repos/${REPOSITORY}/branches/${encoded_branch}" 2>/dev/null || true)"
-            if [[ -z "$branch_json" ]]; then
-              echo "Branch $source_branch for PR #$pr_number is already absent or cannot be read; skipping."
-              return
-            fi
+              const branchResponse = await github.rest.repos.getBranch({
+                owner, repo, branch: branchName
+              }).catch(error => {
+                if (error.status === 404) return null;
+                throw error;
+              });
 
-            local protected
-            protected="$(jq -r '.protected // "unknown"' <<< "$branch_json")"
-            if [[ "$protected" != "false" ]]; then
-              echo "Branch $source_branch for PR #$pr_number is protected or protection state is unknown; preserving it."
-              return
-            fi
+              if (!branchResponse) {
+                core.info(`PR #${pullRequest.number}: source branch '${branchName}' is already absent.`);
+                return;
+              }
 
-            local current_sha
-            current_sha="$(gh api "repos/${REPOSITORY}/git/ref/heads/${encoded_branch}" --jq '.object.sha' 2>/dev/null || true)"
-            if [[ -z "$current_sha" ]]; then
-              echo "Branch $source_branch for PR #$pr_number is already absent; skipping."
-              return
-            fi
+              if (branchResponse.data.protected) {
+                core.info(`PR #${pullRequest.number}: source branch '${branchName}' is protected; skipped.`);
+                return;
+              }
 
-            if [[ "$current_sha" != "$expected_sha" ]]; then
-              echo "Branch $source_branch for PR #$pr_number advanced from merged PR head $expected_sha to $current_sha; preserving it."
-              return
-            fi
+              if (branchResponse.data.commit.sha !== pullRequest.head.sha) {
+                core.info(`PR #${pullRequest.number}: source branch '${branchName}' moved after merge; skipped.`);
+                return;
+              }
 
-            echo "Deleting $source_branch for merged PR #$pr_number using validation run $validation_run_id on $validated_sha."
-            gh api --method DELETE "repos/${REPOSITORY}/git/refs/heads/${encoded_branch}"
-            echo "Deleted finalized branch $source_branch (PR #$pr_number)."
-          }
+              core.info(`Eligible source branch '${branchName}' for merged PR #${pullRequest.number}; merge SHA ${pullRequest.merge_commit_sha}.`);
+              await github.rest.git.deleteRef({
+                owner, repo, ref: `heads/${branchName}`
+              });
+              core.notice(`Deleted validated source branch '${branchName}' for merged PR #${pullRequest.number}; validation run ${validationRun.id}, SHA ${validationRun.head_sha}.`);
+            }
 
-          process_validation_run() {
-            local validation_run_id="$1"
-            local validated_sha="$2"
-            validate_run "$validation_run_id" "$validated_sha"
-
-            export VALIDATED_SHA="$validated_sha"
-            export DEFAULT_BRANCH
-            export REPOSITORY
-
-            gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
-              --jq '.[] | select(.merged_at != null and .base.ref == env.DEFAULT_BRANCH and .head.repo.full_name == env.REPOSITORY and .merge_commit_sha == env.VALIDATED_SHA) | [.head.ref, .head.sha, (.number | tostring), .merge_commit_sha] | @tsv' |
-            while IFS=$'\t' read -r source_branch expected_sha pr_number merge_sha; do
-              [[ -n "$source_branch" ]] || continue
-              cleanup_branch "$source_branch" "$expected_sha" "$pr_number" "$merge_sha" "$validation_run_id" "$validated_sha"
-            done
-          }
-
-          case "$EVENT_NAME" in
-            workflow_run)
-              if [[ -z "$WORKFLOW_RUN_ID" || -z "$WORKFLOW_RUN_SHA" ]]; then
-                echo "workflow_run payload is missing its run ID or head SHA; refusing cleanup."
-                exit 1
-              fi
-              process_validation_run "$WORKFLOW_RUN_ID" "$WORKFLOW_RUN_SHA"
-              ;;
-            workflow_dispatch)
-              if [[ ! "$VALIDATION_RUN_ID" =~ ^[0-9]+$ ]]; then
-                echo "A numeric validation_run_id input is required; refusing cleanup."
-                exit 1
-              fi
-              manual_run_json="$(gh api "repos/${REPOSITORY}/actions/runs/${VALIDATION_RUN_ID}")"
-              manual_sha="$(jq -r '.head_sha // empty' <<< "$manual_run_json")"
-              process_validation_run "$VALIDATION_RUN_ID" "$manual_sha"
-              ;;
-            schedule)
-              mapfile -t validation_runs < <(
-                gh api --paginate "repos/${REPOSITORY}/actions/workflows/validate-master.yml/runs?branch=${DEFAULT_BRANCH}&event=push&status=success&per_page=100" \
-                  --jq '.workflow_runs[] | select(.name == env.VALIDATION_WORKFLOW and .conclusion == "success" and .event == "push" and .head_branch == env.DEFAULT_BRANCH) | [.id, .head_sha] | @tsv'
-              )
-              if [[ "${#validation_runs[@]}" -eq 0 ]]; then
-                echo "No successful $VALIDATION_WORKFLOW runs found in the bounded backfill window."
-                exit 0
-              fi
-              for validation in "${validation_runs[@]}"; do
-                IFS=$'\t' read -r validation_run_id validated_sha <<< "$validation"
-                [[ -n "$validation_run_id" && -n "$validated_sha" ]] || continue
-                process_validation_run "$validation_run_id" "$validated_sha"
-              done
-              ;;
-            *)
-              echo "Unsupported event $EVENT_NAME; refusing cleanup."
-              exit 1
-              ;;
-          esac
+            for (const validationRun of validationRuns) {
+              await processValidationRun(validationRun);
+            }
