@@ -2,8 +2,6 @@
 
 **Last updated:** 2026-12-29
 
-**Last updated:** 2026-12-29
-
 ## Current repository baseline
 
 - **Canonical branch:** `master` at exact HEAD `2691b2e3259532fd563a954472c85be0b5e64856`.
