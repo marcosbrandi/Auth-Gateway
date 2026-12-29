@@ -181,7 +181,7 @@ jobs:
               ;;
             schedule)
               mapfile -t validation_runs < <(
-                gh api --paginate "repos/${REPOSITORY}/actions/workflows/validate-master.yml/runs?branch=${DEFAULT_BRANCH}&event=push&status=completed&per_page=100" \
+                gh api --paginate "repos/${REPOSITORY}/actions/workflows/validate-master.yml/runs?branch=${DEFAULT_BRANCH}&event=push&status=success&per_page=100" \
                   --jq '.workflow_runs[] | select(.name == env.VALIDATION_WORKFLOW and .conclusion == "success" and .event == "push" and .head_branch == env.DEFAULT_BRANCH) | [.id, .head_sha] | @tsv'
               )
               if [[ "${#validation_runs[@]}" -eq 0 ]]; then
