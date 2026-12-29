@@ -313,3 +313,39 @@ The current `docs/README.md` is present and lists ADR-001 through ADR-008, but i
 The final paragraph of `docs/README.md` says the index and linked architecture documents “do not imply that the service is implemented.” That blanket disclaimer is now inaccurate for implemented issuer and BFF capabilities. The index needs to distinguish implemented current behavior from proposed/target documents rather than removing caution indiscriminately.
 
 The root README, `docs/project-status.md`, `docs/project-roadmap.md`, `docs/project-history.md`, and `docs/architecture/overview.md` remain in the reconciliation scope. No edits to those master documents have been made in this audit PR.
+
+
+## 11. Latest PR validation and test-source traceability
+
+### PR #93 current exact head
+
+The branch currently points to `173a39ccd11a4a225367299b39f85ed1d99ee0c4`. Exact-head PR validation [#52637358958](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52637358958) completed successfully. The two post-validation cleanup workflow runs [#52637438592](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52637438592) and [#52637438789](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52637438789) were skipped, as expected before merge. PR #93 remains open and Draft. Its base remains `aead010f0797fc9750229ea8a6c3970a0564f342`; it has not been merged.
+
+### Test-source mapping — presence verified on current master
+
+The repository tree at baseline `aead010f0797fc9750229ea8a6c3970a0564f342` is complete (181 tree entries; API reports `truncated=false`). It contains three relevant test projects and these sampled test files:
+
+| Area | Test evidence present in source tree | What this proves / limitation |
+|---|---|---|
+| OIDC discovery and issuer endpoints | `AuthGateway.Issuer.Tests/IssuerTests.cs` | Includes discovery, JWKS, login-page and health assertions; not a complete protocol conformance assessment. |
+| Upstream provider federation | `AuthGateway.Issuer.Tests/ProviderTests.cs` | Includes an in-process fake OIDC provider with discovery/authorize/token/JWKS and deterministic callback-flow test infrastructure. Full test-case inventory and execution status still need review. |
+| Authorization, PKCE, refresh and logout | `AuthGateway.Issuer.Tests/TokenFlowTests.cs` | Contains end-to-end test harness for authorization and token flows; individual assertions and edge-case coverage remain to be mapped. |
+| PostgreSQL/OpenIddict token scope | `AuthGateway.Issuer.Tests/OpenIddictPostgreSqlTokenScopeTests.cs` | Includes a PostgreSQL-backed test for distinct `sid` values and cross-session refresh/revocation scope. It requires the configured isolated PostgreSQL test connection. |
+| BFF functional/security behavior | `AuthGateway.Bff.Tests/BffTests.cs` | Large integration-test suite; requires deeper method-level mapping and its PostgreSQL test connection. |
+| Durable BFF multi-instance coordination | `AuthGateway.Bff.PostgreSql.Tests/PostgreSqlSessionStoreTests.cs` | Explicitly tests two independent service providers sharing durable sessions and fenced refresh state. |
+| BFF cleanup | `AuthGateway.Bff.PostgreSql.Tests/PostgreSqlSessionCleanupTests.cs` | Tests bounded expired-session deletion and preservation of live/ambiguous leases. |
+| Coordinated restore | `AuthGateway.Bff.PostgreSql.Tests/PostgreSqlCoordinatedBackupTests.cs` | Tests restoration of an existing BFF ticket using coordinated database and Data Protection key-ring backup. |
+
+This is test-file and selected-test-method presence evidence only. It is not a claim that all tests passed in this audit session. The current audit still needs a complete mapping of every important implementation invariant to named test methods, the workflow matrix that executes them, and the most recent successful run on the exact master SHA.
+
+### Cleanup implementation facts
+
+The issuer worker runs bounded token-entry cleanup under a PostgreSQL session advisory lock. The cleanup service invokes OpenIddict's pruning API first, then selects orphan association IDs with an anti-existence query, deterministic ordering and a bounded `Take`, followed by set-based `ExecuteDeleteAsync`. Maximum association batch size is 500. This is not the separate refresh-history or security-audit retention purge, which remains unimplemented.
+
+### Verified documentation index state
+
+The current `docs/decisions/` directory contains ADR-001 through ADR-008 (with two ADR-006 files). Its directory listing contains no `README.md`. A canonical ADR index is therefore absent at the audited baseline; adding one belongs in the documentation reconciliation phase.
+
+### Current repository documentation drift
+
+At the audited master SHA, the README, `docs/project-status.md` and `docs/project-roadmap.md` still identify `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` as current master. Actual master is `aead010f0797fc9750229ea8a6c3970a0564f342`. The README also presents the 51-ref branch inventory as current in its governance summary, although its own inventory document and local cleanup record explain that it is historical. Correct these references only after the live branch classification is complete.
