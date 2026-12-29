@@ -3,7 +3,7 @@
 **Repository:** [marcosbrandi/Auth-Gateway](https://github.com/marcosbrandi/Auth-Gateway)  
 **Inventory date:** 2026-12-29  
 **Default branch:** `master`  
-**Exact `master` HEAD at post-PR #83 cleanup inventory:** `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`  
+**Exact `master` HEAD at PR #84 inventory capture:** `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`  
 **Scope:** all current remote branch refs, cross-checked against all open and closed pull requests and the exact-SHA `Validate master` workflow history. This is a point-in-time inventory, not authorization to delete branches.
 
 ## Summary
@@ -11,30 +11,31 @@
 | Classification | Branch refs |
 |---|---:|
 | Default branch | 1 |
-| Branches belonging to open PRs | 23 |
+| Branches belonging to open PRs | 24 |
 | Source branches belonging to merged PRs targeting `master` | 18 |
 | Source branches belonging to merged PRs targeting the POC branch | 3 |
 | Branches belonging to closed, unmerged PRs | 3 |
 | Branches without a matching PR as source | 6 |
-| **Total remote branches** | **54** |
+| **Total remote branches** | **55** |
 
-The inventory was refreshed after PR #83 merged and its source branch was removed by the automated cleanup workflow. This is the post-PR #83, pre-PR #84 live snapshot; the later PR #84 branch is not part of this 54-ref baseline.
+The inventory was refreshed after PR #83 merged and its source branch was removed by the automated cleanup workflow, and after PR #84 opened. PR #84's source branch is included at head `754dde9325b3d808181c469e4e4776e6122d5651`, the SHA at inventory capture before this inventory update advanced the branch.
 
 ## 1. Default and protected branches
 
 | Branch | Exact HEAD | Protected | Treatment |
 |---|---|---:|---|
-| `master` | `be9626e67257ea0f0e05c5e67c3816e836c5f590` | Yes | Canonical integration branch; never a cleanup target. |
+| `master` | `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1` | Yes | Canonical integration branch; never a cleanup target. |
 | `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | Yes | Retained POC integration base; outside the master-only cleanup path. |
 
-GitHub reported these two refs as protected. The other 52 current refs were reported unprotected; open PR branches and other retained refs must still be preserved regardless of their protection flag.
+GitHub reported these two refs as protected. The other 53 current refs were reported unprotected; open PR branches and other retained refs must still be preserved regardless of their protection flag.
 
 ## 2. Open pull requests — retain as active
 
-All 23 branches below belong to open PRs. They remain active and are not cleanup candidates merely because they are unprotected.
+All 24 branches below belong to open PRs. They remain active and are not cleanup candidates merely because they are unprotected.
 
 | PR | Branch | Target | Head SHA at inventory capture | State |
 |---:|---|---|---|---|
+| [#84](https://github.com/marcosbrandi/Auth-Gateway/pull/84) | `chore/cleanup-reviewed-branches-2026-12-29` | master | `754dde9325b3d808181c469e4e4776e6122d5651` | Open; owner-reviewed abandoned-branch cleanup automation |
 | [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | master | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
 | [#59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) | `test/issuer-openiddict-postgres-atomicity` | master | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft |
 | [#56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) | `docs/bcl-operational-recovery` | `docs/backchannel-logout-delivery-design` | `b1f127d2c6f5c9364df58430599d092cb856a896` | Draft; stacked on PR #45; no exact-head CI |
@@ -134,7 +135,7 @@ These six refs have no matching source branch among the repository's open or clo
 
 - The master cleanup workflow now follows the adopted Repo-Governance v1.5.0 lifecycle: required `validation_run_id` for manual dispatch, hourly bounded backfill, exact validation workflow/repository/default-branch/SHA checks, unique merged-PR association, protected/retained-branch exclusions, unchanged source-head verification, least-privilege permissions and serialized execution.
 - PR #82 merged at `be9626e67257ea0f0e05c5e67c3816e836c5f590`. Exact PR-head validation [#52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570) passed; exact post-merge validation [#52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869) passed on the merge SHA. The cleanup workflow [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded, and the source branch `docs/reconcile-pr81-master-2026-12-29` was confirmed absent by a subsequent live branch lookup.
-- The post-PR #83 live inventory contains 54 refs: 1 default branch, 23 open-PR branches, 18 merged-to-master source refs without exact-SHA validation, 3 POC-target merged source refs, 3 closed-unmerged PR refs and 6 unmatched refs. The 18 remaining source branches for PRs merged into `master` are not eligible on the evidence inspected: PR #27's matching validation was cancelled and the other 17 have no matching successful exact-merge-SHA run. They remain preserved.
+- The PR #84-open inventory contains 55 refs: 1 default branch, 24 open-PR branches, 18 merged-to-master source refs without exact-SHA validation, 3 POC-target merged source refs, 3 closed-unmerged PR refs and 6 unmatched refs. The 18 remaining source branches for PRs merged into `master` are not eligible on the evidence inspected: PR #27's matching validation was cancelled and the other 17 have no matching successful exact-merge-SHA run. They remain preserved.
 - The three POC-target branches remain outside the master cleanup path. PR #58 is explicitly retained. PR #31, PR #64 and the PR #63 pre-rebase backup are the only candidates allowlisted in proposed PR #84; they have not yet been deleted. The remaining unmatched POC/test refs remain preserved.
 - PR #83's source branch was deleted by the successful automated merged-branch workflow [#52533160549](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533160549); live branch lookup confirmed it absent.
 - The proposed abandoned-branch workflow in PR #84 uses an exact-ref allowlist, source/replacement PR identity checks, exact replacement merge-SHA validation, no-open-PR verification, protection checks and unchanged branch-tip verification. It has not yet run.
