@@ -283,3 +283,18 @@ This is a source-and-document audit, not a full independent code review or produ
 ## 11. Required outcome
 
 The audit is complete only when the above remaining verification is closed or explicitly documented as a scoped limitation, the canonical documents agree with the exact implementation ref, issue #57 reflects the same execution queue, and a focused documentation PR passes exact-head and post-merge validation. Merge remains subject to explicit owner authorization.
+
+
+## 12. Targeted batch-query and repeated persistence-operation review
+
+A targeted code search for database access inside loops found no clear EF Core N+1 query pattern in the reviewed administration listing and provider-policy loops: the relevant redirect, policy, provider, client and audit collections are loaded before in-memory filtering/iteration. This is a limited search, not proof that the entire codebase is free of N+1 behavior.
+
+Two token-revocation paths do perform per-token persistence operations and require a deliberate performance/semantics review:
+
+- `src/AuthGateway.Issuer/IssuerEndpoints.cs`, `RevokeAssociatedTokensAsync`: materializes associated token-entry IDs, then calls `FindByIdAsync` and `TryRevokeAsync` separately for each ID.
+- `src/AuthGateway.Issuer/IssuerEndpoints.cs`, broad sign-out-everywhere path: streams `FindBySubjectAsync` results and calls `TryRevokeAsync` once per token.
+- `src/AuthGateway.Issuer/AdminEndpoints.cs`, client block path: streams `FindByApplicationIdAsync` results and calls `TryRevokeAsync` once per token.
+
+These are confirmed per-token manager calls, but the audit has not measured their database round-trip count or proven a defect under realistic volumes. They must not be “optimized” by bypassing OpenIddict's supported token-manager semantics without a separate design and tests. The next technical pass should establish the manager/store query behavior, realistic token cardinalities, transaction/consistency requirements and whether a supported set-based revocation path exists. If no safe bulk API exists, document the boundedness/operational limit and retain correctness over an unsafe bulk update.
+
+Open PR #68 records the batch-query/N+1 rule but remains open and unintegrated. Treat it as proposed until merged and validated. This audit finding does not authorize a runtime change.
