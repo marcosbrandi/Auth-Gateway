@@ -275,3 +275,14 @@ The branch inventory work must classify all 35 current refs individually. Branch
 - Add the token-entry/session-association ADR to `docs/README.md` and resolve the duplicate ADR-006 identifier only after inbound-link/history analysis. Preserve the decision content and history.
 - Replace the blanket “does not imply service is implemented” disclaimer with document-level status labels (implemented, accepted, proposed, target, consumer-owned), aligned with the actual source and test evidence.
 - Reconcile root README, project status, roadmap, project history and architecture overview only after the subsystem traceability matrix is complete.
+
+
+## 11. Test traceability and documentation reconciliation
+
+1. Build a complete invariant-to-test matrix for issuer discovery/JWKS, authorization/PKCE, consent, refresh rotation/replay, session lifecycle, provider federation, account linking, admin/client policy, BFF cookie/session/refresh/logout, EF persistence, cleanup, readiness and recovery.
+2. For every test, record whether it is unit, in-memory integration, TestServer, PostgreSQL integration, container/process test, or external operational drill; identify required environment and whether the test is included in PR validation, post-merge validation, or a separate opt-in workflow.
+3. Obtain exact-master workflow evidence. Test-file presence and passing PR-head documentation validation are not proof that the full issuer/BFF/PostgreSQL suites ran against master.
+4. Reconcile stale exact-master SHA in README, project-status and detailed roadmap from `7f502ac...` to the verified master SHA only after rechecking the baseline. Correct the README's 51-ref current-state wording.
+5. Add a concise `docs/decisions/README.md` ADR index (none exists in the audited directory listing), including the two ADR-006 documents without renaming history.
+6. Keep the branch inventory classification open until every current ref is matched to an open/closed PR or explicitly identified standalone/protected/retained purpose. No deletion action is part of this documentation phase.
+7. Re-run exact-head validation after this update. Current preceding PR #93 head `173a39c...` passed run `52637358958`; this new commit requires its own run.
