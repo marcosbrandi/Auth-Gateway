@@ -8,7 +8,14 @@ on:
       - completed
     branches:
       - master
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      validation_run_id:
+        description: "Successful Validate master run ID to verify and use for controlled backfill"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -18,6 +25,7 @@ permissions:
 jobs:
   cleanup:
     if: >-
+      github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
@@ -29,56 +37,161 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
-          MERGE_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
           VALIDATION_WORKFLOW: "Validate master"
         shell: bash
         run: |
           set -euo pipefail
 
+          DEFAULT_BRANCH="$(gh api "repos/${REPOSITORY}" --jq '.default_branch')"
+          if [[ -z "$DEFAULT_BRANCH" ]]; then
+            echo "Could not resolve the repository default branch; refusing cleanup."
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" != "workflow_run" && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            echo "Cleanup may only run from the default branch ($DEFAULT_BRANCH); preserving all refs."
+            exit 1
+          fi
+
+          validate_run() {
+            local run_id="$1"
+            local expected_sha="$2"
+            local run_json
+            run_json="$(gh api "repos/${REPOSITORY}/actions/runs/${run_id}")"
+
+            local run_name run_event run_branch run_conclusion run_sha run_repo
+            run_name="$(jq -r '.name // empty' <<< "$run_json")"
+            run_event="$(jq -r '.event // empty' <<< "$run_json")"
+            run_branch="$(jq -r '.head_branch // empty' <<< "$run_json")"
+            run_conclusion="$(jq -r '.conclusion // empty' <<< "$run_json")"
+            run_sha="$(jq -r '.head_sha // empty' <<< "$run_json")"
+            run_repo="$(jq -r '.repository.full_name // empty' <<< "$run_json")"
+
+            if [[ "$run_name" != "$VALIDATION_WORKFLOW" ||
+                  "$run_event" != "push" ||
+                  "$run_branch" != "$DEFAULT_BRANCH" ||
+                  "$run_conclusion" != "success" ||
+                  "$run_repo" != "$REPOSITORY" ||
+                  -z "$run_sha" ||
+                  "$run_sha" != "$expected_sha" ]]; then
+              echo "Validation run $run_id does not satisfy the exact required workflow/repository/branch/SHA checks; refusing it."
+              return 1
+            fi
+
+            echo "Verified $VALIDATION_WORKFLOW run $run_id on $DEFAULT_BRANCH at $run_sha."
+          }
+
           cleanup_branch() {
-            local branch="$1"
+            local source_branch="$1"
             local expected_sha="$2"
             local pr_number="$3"
             local merge_sha="$4"
+            local validation_run_id="$5"
+            local validated_sha="$6"
 
-            if [[ "$branch" == "master" || "$branch" == "integration/consolidated" || -z "$branch" || -z "$expected_sha" ]]; then
-              echo "Skipping ineligible branch for PR #$pr_number."
+            if [[ -z "$source_branch" || -z "$expected_sha" || "$source_branch" == "$DEFAULT_BRANCH" ]]; then
+              echo "Skipping ineligible source branch for PR #$pr_number."
               return
             fi
 
-            if [[ -z "$merge_sha" ]]; then
-              echo "PR #$pr_number has no merge commit SHA; preserving $branch."
+            case "$source_branch" in
+              main|develop|development|production|staging|integration/consolidated|release/*|support/*|maintenance/*)
+                echo "Preserving configured long-lived branch $source_branch (PR #$pr_number)."
+                return
+                ;;
+            esac
+
+            if [[ "$merge_sha" != "$validated_sha" ]]; then
+              echo "PR #$pr_number merge SHA does not match validation run $validation_run_id; preserving $source_branch."
               return
             fi
 
-            local validated
-            validated="$(gh run list --repo "$REPOSITORY" --commit "$merge_sha" --event push --branch master --limit 100 --json name,conclusion,event,headSha,headBranch --jq "any(.[]; .name == \"$VALIDATION_WORKFLOW\" and .conclusion == \"success\" and .event == \"push\" and .headSha == \"$merge_sha\" and .headBranch == \"master\")")"
-            if [[ "$validated" != "true" ]]; then
-              echo "No successful $VALIDATION_WORKFLOW run found for merge $merge_sha (PR #$pr_number); preserving $branch."
+            local encoded_branch="${source_branch//\//%2F}"
+            local branch_json
+            branch_json="$(gh api "repos/${REPOSITORY}/branches/${encoded_branch}" 2>/dev/null || true)"
+            if [[ -z "$branch_json" ]]; then
+              echo "Branch $source_branch for PR #$pr_number is already absent or cannot be read; skipping."
               return
             fi
 
-            local encoded_branch="${branch//\//%2F}"
+            local protected
+            protected="$(jq -r '.protected // "unknown"' <<< "$branch_json")"
+            if [[ "$protected" != "false" ]]; then
+              echo "Branch $source_branch for PR #$pr_number is protected or protection state is unknown; preserving it."
+              return
+            fi
+
             local current_sha
             current_sha="$(gh api "repos/${REPOSITORY}/git/ref/heads/${encoded_branch}" --jq '.object.sha' 2>/dev/null || true)"
-
             if [[ -z "$current_sha" ]]; then
-              echo "Branch $branch for PR #$pr_number is already absent; skipping."
+              echo "Branch $source_branch for PR #$pr_number is already absent; skipping."
               return
             fi
 
             if [[ "$current_sha" != "$expected_sha" ]]; then
-              echo "Branch $branch for PR #$pr_number has advanced since merge; preserving it."
+              echo "Branch $source_branch for PR #$pr_number advanced from merged PR head $expected_sha to $current_sha; preserving it."
               return
             fi
 
+            echo "Deleting $source_branch for merged PR #$pr_number using validation run $validation_run_id on $validated_sha."
             gh api --method DELETE "repos/${REPOSITORY}/git/refs/heads/${encoded_branch}"
-            echo "Deleted finalized branch $branch (PR #$pr_number)."
+            echo "Deleted finalized branch $source_branch (PR #$pr_number)."
           }
 
-          gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
-            --jq '.[] | select(.merged_at != null and .base.ref == "master" and .head.repo.full_name == env.REPOSITORY and .head.ref != "master" and .head.ref != "integration/consolidated") | [.head.ref, .head.sha, (.number | tostring), .merge_commit_sha] | @tsv' |
-          while IFS=$'\t' read -r branch expected_sha pr_number merge_sha; do
-            [[ -n "$branch" ]] || continue
-            cleanup_branch "$branch" "$expected_sha" "$pr_number" "$merge_sha"
-          done
+          process_validation_run() {
+            local validation_run_id="$1"
+            local validated_sha="$2"
+            validate_run "$validation_run_id" "$validated_sha"
+
+            export VALIDATED_SHA="$validated_sha"
+            export DEFAULT_BRANCH
+            export REPOSITORY
+
+            gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
+              --jq '.[] | select(.merged_at != null and .base.ref == env.DEFAULT_BRANCH and .head.repo.full_name == env.REPOSITORY and .merge_commit_sha == env.VALIDATED_SHA) | [.head.ref, .head.sha, (.number | tostring), .merge_commit_sha] | @tsv' |
+            while IFS=$'\t' read -r source_branch expected_sha pr_number merge_sha; do
+              [[ -n "$source_branch" ]] || continue
+              cleanup_branch "$source_branch" "$expected_sha" "$pr_number" "$merge_sha" "$validation_run_id" "$validated_sha"
+            done
+          }
+
+          case "$EVENT_NAME" in
+            workflow_run)
+              if [[ -z "$WORKFLOW_RUN_ID" || -z "$WORKFLOW_RUN_SHA" ]]; then
+                echo "workflow_run payload is missing its run ID or head SHA; refusing cleanup."
+                exit 1
+              fi
+              process_validation_run "$WORKFLOW_RUN_ID" "$WORKFLOW_RUN_SHA"
+              ;;
+            workflow_dispatch)
+              if [[ -z "$VALIDATION_RUN_ID" ]]; then
+                echo "A validation_run_id input is required; refusing cleanup."
+                exit 1
+              fi
+              manual_run_json="$(gh api "repos/${REPOSITORY}/actions/runs/${VALIDATION_RUN_ID}")"
+              manual_sha="$(jq -r '.head_sha // empty' <<< "$manual_run_json")"
+              process_validation_run "$VALIDATION_RUN_ID" "$manual_sha"
+              ;;
+            schedule)
+              mapfile -t validation_runs < <(
+                gh api --paginate "repos/${REPOSITORY}/actions/workflows/validate-master.yml/runs?branch=${DEFAULT_BRANCH}&event=push&status=completed&per_page=100" \
+                  --jq '.workflow_runs[] | select(.name == env.VALIDATION_WORKFLOW and .conclusion == "success" and .event == "push" and .head_branch == env.DEFAULT_BRANCH) | [.id, .head_sha] | @tsv'
+              )
+              if [[ "${#validation_runs[@]}" -eq 0 ]]; then
+                echo "No successful $VALIDATION_WORKFLOW runs found in the bounded backfill window."
+                exit 0
+              fi
+              for validation in "${validation_runs[@]}"; do
+                IFS=$'\t' read -r validation_run_id validated_sha <<< "$validation"
+                [[ -n "$validation_run_id" && -n "$validated_sha" ]] || continue
+                process_validation_run "$validation_run_id" "$validated_sha"
+              done
+              ;;
+            *)
+              echo "Unsupported event $EVENT_NAME; refusing cleanup."
+              exit 1
+              ;;
+          esac
