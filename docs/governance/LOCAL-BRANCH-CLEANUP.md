@@ -31,7 +31,7 @@ A concurrency group serializes cleanup runs. The workflow does not force-push, r
 
 The workflow uses only:
 
-- `actions: write` — the cleanup workflow's current declaration (the job reads validation runs; no workflow dispatch or mutation of Actions runs is performed by the cleanup script).
+- `actions: read` — inspect the designated validation workflow and supplied validation run.
 - `pull-requests: read` — identify merged PRs and inspect all open PR references.
 - `contents: write` — delete only the verified source branch.
 
