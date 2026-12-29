@@ -213,3 +213,19 @@ The initial audit recorded Auth-Gateway's adopted Repo-Governance v1.5.0 baselin
 ### PR #93 documentation validation
 
 PR #93 head `c202a0f0f9202fcfce667f5b223dc8787f5abf1b` passed Validate master run [#52635372077](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52635372077). The executed checks were relative Markdown-link verification and docs-only validation. Product .NET build/tests and the issuer Docker image build were correctly skipped for this documentation-only change. This result validates the documentation change set only; it is not new product-code validation or audit sign-off.
+
+
+## 9. Updated live repository inventory and duplicate audit PR — 2026-12-29
+
+A subsequent live API query after PR #93's update returned **35 remote branches and 25 open pull requests**, superseding the earlier 33/23 snapshot in Section 2. These are time-bound counts.
+
+- PR #93 head `af1de4f4165045f99d3c242f4f0ef897c6e368e1` passed exact-head validation run [#52635834564](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52635834564) (success).
+- The live branch list confirms `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` is protected and `poc/openiddict-dotnet11` at `3210693aee0ec605f98853a91955e4efb0f9eb9b` is also protected. The other 33 listed refs were reported unprotected by the branch API.
+- The live open-PR list includes **both PR #92 and PR #93**, each a Draft targeting `master` and each presenting the same two consolidated audit/plan paths. PR #92 predates PR #93 and is a duplicate audit-documentation proposal. PR #93 contains the subsequent governance-baseline correction and is the branch being extended in this work. This creates competing PRs for the same intended deliverable.
+- No PR was closed and no branch was deleted. The duplicate requires an explicit disposition before merge; do not merge both or silently delete/close either.
+- PR #68 remains open, with base `dd891e2599a21835eaf94a52b6d6a30098186430`, not current `master` `aead010...`. Its N+1 rule is therefore not integrated into the audited baseline and the PR's base is stale relative to the current master. Rebase/retarget and code-level adoption are not assumed; handle through its own review.
+- The live branch set includes the 25 open-PR head refs, protected `master` and protected POC branch, plus other non-PR refs including `docs/roadmap-2026-12-19`, `poc/openiddict-dotnet10`, `poc/consumer-sample`, `fix/poc-security-hardening`, `ops/bff-postgresql-validation-plan-2026-12-15` and `test/bff-container-* ` branches. This list is a locator, not a final eligibility decision. The per-branch inventory still requires exact PR association, ancestry, retained/allowlist status and lifecycle evidence before any automated cleanup candidate can be proposed.
+
+### Governance source distinction
+
+The current Repo-Governance `master` contains PR #32's reusable cleanup engine at merge commit `be5c3b3281e59415a7b74813dc87e1d6032b28d8`. The latest published release and Auth-Gateway's explicit adoption record remain v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. The new engine is therefore merged in governance master but is not part of the currently adopted immutable release. The applicable Auth-Gateway cleanup lifecycle remains the v1.5.0-pinned local implementation described in `docs/governance/LOCAL-BRANCH-CLEANUP.md`.
