@@ -14,6 +14,16 @@
 - **Branch inventory:** 54 remote refs were classified immediately before PR #82 was opened; the new PR adds one active source branch, bringing the live count to 55. No branch was deleted by the audit; remaining merged source branches lack exact-merge-SHA validation evidence, while open, closed-unmerged and standalone references remain preserved. See [Remote Branch Inventory](branch-inventory-2026-12-29.md).
 - **Not performed:** no production migration execution, deployment, package publication or consumer cutover. The static review of PR #63 was not an independent security audit or production-readiness approval.
 
+## Current open work and constraints
+
+- [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) is the canonical roadmap/progress tracker and was updated with the 2026-12-29 baseline, current queue and branch-audit snapshot.
+- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is closed; PR #62 is merged and its exact merge-SHA validation passed.
+- [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61) is closed as completed after checking merged PR #63 against ADR-006. The current issuer contract has one resource per client; multi-resource issuance remains outside scope and is not claimed as implemented.
+- Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains open as a test-only PostgreSQL/OpenIddict characterization branch. Its evidence is useful historical/test evidence, not a separate production feature or integration.
+- [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) remains an open BCL delivery design proposal. Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational recovery on a branch stacked on PR #45. Neither is integrated; PR #56's current head has no exact-head CI result. The owner decision register and the unresolved 11D payload-retention boundary must be resolved before implementation.
+- PR #58 was closed without merge; its source branch remains preserved and is not an integration base.
+- Documentation PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) is open and synchronizes this memory/status/roadmap/history plus the remote branch inventory to the current master SHA. It is documentation-only, not merged, and receives no integration credit until exact-head CI and merge validation.
+
 ## Progress reporting
 
 Phase and overall percentages are intentionally omitted until the roadmap acceptance criteria are decomposed into objectively comparable units and recalculated using the adopted equal-weight Completed (1), Partial (0.5), Pending (0) method. Earlier 70%/75% figures were provisional estimates and must not be repeated as current measurements.
