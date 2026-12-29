@@ -17,6 +17,7 @@ The roadmap uses delivery states rather than provisional percentages. Phase and 
 
 | Workstream | Current state |
 |---|---|
+| Governance and branch lifecycle | Shared v1.5.0 adopted; local cleanup conformance remediation in progress |
 | Issuer and OIDC protocol foundation | Integrated and validated |
 | External identity federation and administration | Integrated; operational validation remains |
 | Consumer BFF implementation | Integrated and validated; package publication and adoption remain |
