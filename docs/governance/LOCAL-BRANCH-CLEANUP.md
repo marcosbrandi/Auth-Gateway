@@ -9,7 +9,7 @@ This document records the repository's local implementation of the shared [Repo-
 - **Required validation:** `Validate master`
 - **Automatic triggers:** successful `workflow_run` after `Validate master` on `master`, plus an hourly scheduled backfill.
 - **Controlled manual trigger:** `workflow_dispatch` with required `validation_run_id`; the workflow fetches and validates the referenced run before processing it.
-- **Backfill scope:** the schedule inspects up to the 100 most recent completed `push` runs of `Validate master` on the default branch and processes only successful runs.
+- **Backfill scope:** the schedule inspects up to the 100 most recent successful `push` runs of `Validate master` on the default branch.
 - **Evidence location:** GitHub Actions run logs identify the validation run, exact merge SHA, merged PR, source branch and deletion/skip outcome.
 
 ## Eligibility and safety checks
