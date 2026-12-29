@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
-**Last reconciled:** 2026-12-28 (local project date)  
-**Authoritative implementation ref:** `master` at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1`  
+**Last reconciled:** 2026-12-29 (local project date)  
+**Authoritative implementation ref:** `master` at `2691b2e3259532fd563a954472c85be0b5e64856`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance:** Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -136,7 +136,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 | Order | Activity | Priority | Status / evidence |
 |---:|---|---|---|
 | — | Fresh PostgreSQL migration-chain correction | Completed | PR #62 merged; issue #60 closed; [master CI #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed. |
-| 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; not integrated into `master`. |
+| 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains the BCL delivery design proposal; Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational recovery on a branch stacked on PR #45. Neither is integrated into `master`; PR #56's current head has no exact-head validation result. |
 | 3 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
 | 4 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
 | 5 | Define the generic Other Providers model and contracts | High | Planned; coordinate contracts with consumers without transferring project ownership. |
@@ -147,7 +147,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - [PR #63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) is merged and validated; its implementation and evidence are recorded below and in [project history](project-history.md).
 - [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains Draft/open as a test-only PostgreSQL/OpenIddict characterization branch. Its evidence is not a separate production implementation.
 - [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) is merged and post-merge validated; issue #60 is closed.
-- [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains Draft/open and stacked; it is not integrated into `master`.
+- [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) remains an open BCL delivery design proposal; [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains Draft/open and stacked on it. Neither is integrated into `master`.
 - No package publication, production deployment, production migration execution or consumer cutover is implied by the merged PR #63.
 
 ## Reconciliation record — 2026-12-27
