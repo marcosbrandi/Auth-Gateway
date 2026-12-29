@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-29 (local project date)  
-**Authoritative implementation ref:** `master` at `be9626e67257ea0f0e05c5e67c3816e836c5f590`  
+**Authoritative implementation ref:** `master` at `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance:** Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -34,7 +34,9 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - [x] PostgreSQL/EF Core and OpenIddict issuer foundation.
 - [x] CI, Repo-Governance v1.5.0 adoption and persistent project memory.
 - [x] OIDC issuer boundaries and core identity/security decisions.
-- [x] Integrate the Repo-Governance v1.5.0-aligned merged-branch cleanup workflow through [PR #82](https://github.com/marcosbrandi/Auth-Gateway/pull/82). Final PR head `e97f2dab32d420b1070e2cff48944fcb444079d7` passed [PR validation #52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570). Merge commit/current master `be9626e67257ea0f0e05c5e67c3816e836c5f590` passed exact-SHA [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869). The automated cleanup workflow [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded and a subsequent live branch lookup confirmed that source branch `docs/reconcile-pr81-master-2026-12-29` is absent. The docs-only merge correctly skipped .NET and Docker builds while Markdown-link validation passed.
+- [x] Integrate the Repo-Governance v1.5.0-aligned merged-branch cleanup workflow through [PR #82](https://github.com/marcosbrandi/Auth-Gateway/pull/82). Final PR head `e97f2dab32d420b1070e2cff48944fcb444079d7` passed [PR validation #52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570). Merge commit `be9626e67257ea0f0e05c5e67c3816e836c5f590` passed exact-SHA [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869). Cleanup [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded and the source branch was confirmed absent.
+- [x] Integrate PR #83's post-merge reconciliation. Final PR head `bc01e15d02f1803b4fe92cae10c02bd622f08ea7` passed exact PR-head CI [#52532311852](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52532311852); merge commit/current master `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1` passed exact-SHA [Validate master #52533034742](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533034742). Automated cleanup [#52533160549](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533160549) succeeded and the PR #83 source branch was confirmed absent.
+- [ ] Integrate and execute the separately allowlisted abandoned-branch cleanup workflow proposed in PR #84. Its candidates are PR #31's superseded branch, PR #64's duplicate branch and PR #63's pre-rebase backup. Exact replacement merge-SHA validation is recorded in the registry. PR #58's branch remains explicitly retained; unvalidated merged branches and POC/test references remain preserved.
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
@@ -258,10 +260,10 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 ### Governance and inventory result
 
 - The local cleanup workflow on `master` now implements the adopted Repo-Governance v1.5.0 lifecycle: required `validation_run_id` for controlled manual backfill, hourly scheduled backfill, exact workflow/repository/default-branch/SHA verification, unique merged-PR association, protected/retained-branch exclusions, unchanged source-head verification, least-privilege permissions and serialized execution.
-- Current remote refs: 55 — 1 default branch, 24 open-PR source branches, 18 remaining source branches for merged PRs targeting `master`, 3 source branches merged into `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR.
+- Current remote refs at the PR #84 inventory capture: 55 — 1 default branch, 24 open-PR source branches, 18 remaining source branches for merged PRs targeting `master`, 3 source branches merged into `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR.
 - PR #82 is no longer an open PR. Its source branch is the one newly confirmed automated deletion. The 18 other merged-to-master source branches remain preserved: PR #27's exact-SHA run was cancelled and the other 17 have no matching successful validation. POC-target, closed-unmerged and unmatched refs remain outside this cleanup result.
 - No progress percentages are published; the active acceptance criteria still need decomposition and reproducible equal-weight calculation.
 
 ### Next queue
 
-The next active workstream is the issuer-side durable Back-Channel Logout delivery and operational recovery review represented by open PR #45 and stacked Draft PR #56. Neither is integrated; do not infer implementation authorization from their design documentation. The remaining retention purges, independent security review, Other Providers contracts and release/adoption gates remain in the current queue.
+The immediate prerequisite before any new product work is to complete the reviewed abandoned-branch cleanup proposed in PR #84. Only after its allowlisted candidates are removed or explicitly retained should the next active workstream resume: issuer-side durable Back-Channel Logout delivery and operational recovery review in open PR #45 and stacked Draft PR #56. Neither is integrated; do not infer implementation authorization from their design documentation. The remaining retention purges, independent security review, Other Providers contracts and release/adoption gates remain in the current queue.

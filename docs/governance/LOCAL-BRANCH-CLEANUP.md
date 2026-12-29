@@ -38,16 +38,26 @@ The workflow uses only:
 
 ## Current inventory and cleanup evidence — 2026-12-29
 
-The post-PR #82 live inventory contains 55 remote refs: 1 default branch, 24 open-PR source branches, 18 source branches from merged PRs targeting `master`, 3 source branches from merged PRs targeting `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR. The complete branch-by-branch list is in [Remote Branch Inventory — 2026-12-29](../branch-inventory-2026-12-29.md).
+The post-PR #83 cleanup live inventory contains 55 remote refs: 1 default branch, 24 open-PR source branches, 18 source branches from merged PRs targeting `master`, 3 source branches from merged PRs targeting `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR. The complete branch-by-branch list is in [Remote Branch Inventory — 2026-12-29](../branch-inventory-2026-12-29.md).
 
 - PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) merged at `be9626e67257ea0f0e05c5e67c3816e836c5f590` from PR head `e97f2dab32d420b1070e2cff48944fcb444079d7`.
 - Exact post-merge validation [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869) succeeded on the exact merge SHA.
-- Automated cleanup [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded. A subsequent live branch lookup confirmed source branch `docs/reconcile-pr81-master-2026-12-29` was absent.
+- Automated cleanup [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded; `docs/reconcile-pr81-master-2026-12-29` is absent.
+- PR #83 merged at `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`; exact post-merge validation [#52533034742](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533034742) and automated cleanup [#52533160549](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533160549) succeeded. Its source branch `docs/record-pr82-post-merge-validation-2026-12-29` is absent.
 - No manual branch deletion was performed.
 - The 18 other merged-to-master source branches remain preserved: PR #27's matching exact-SHA validation was cancelled and the other 17 have no matching successful validation run. The three POC-target branches are outside this master-only workflow.
 
-Closed-unmerged PR branches and standalone references are not part of automatic post-merge cleanup. They require separate assessment and owner authorization; age or naming alone is never sufficient reason to delete.
+## Reviewed abandoned-branch cleanup (separate from merged-branch lifecycle)
+
+- **Proposed workflow:** `.github/workflows/cleanup-reviewed-branches.yml`.
+- **Exact-ref allowlist:** `.github/branch-cleanup-candidates.json`.
+- **Proposed in:** [PR #84](https://github.com/marcosbrandi/Auth-Gateway/pull/84); not integrated.
+- **Candidates:** PR #31's closed/superseded test branch (replacement PR #32, exact merge validation #49694803944); PR #64's closed/duplicate implementation branch (replacement PR #63, exact merge validation #52196594283); and the pre-rebase backup branch for PR #63 (same validated replacement).
+- **Safeguards:** owner-only manual dispatch; versioned allowlist read from `master`; source PR closed-unmerged verification when applicable; replacement PR merged into `master`; successful `Validate master` on the exact replacement merge SHA; no open PR using the branch; protected/retained branch exclusions; exact current branch-tip SHA; serialized runs.
+- **Authorization:** merging the allowlist PR approves only those exact branch names, SHAs and rationales. No direct/manual ref deletion is used.
+
+PR #58's `docs/roadmap-2026-12-19` branch is intentionally retained by the prior owner-authored decision and is not allowlisted. The 18 merged-to-master source branches lacking successful exact-SHA validation, the three POC-target branches and the remaining standalone references are preserved. Age or naming alone is never sufficient reason to delete.
 
 ## Adoption and maintenance
 
-The v1.5.0-aligned local configuration is integrated into `master` by PR #82. The PR-head validation, exact merge-SHA validation and automated cleanup evidence above establish the completed integration. Update this document and the workflow together through a pull request whenever the required validation workflow, default branch, retained-branch policy or permissions change.
+The merged-branch cleanup configuration is integrated into `master` by PR #82 and its post-merge operation was confirmed again by PR #83. The separate reviewed-abandoned cleanup workflow is only proposed in PR #84; do not claim it is active or that its candidates have been deleted until the PR is merged, exact-SHA validation succeeds and the workflow confirms deletion. Update this document and the workflows together through pull requests whenever the required validation workflow, default branch, retained-branch policy or permissions change.

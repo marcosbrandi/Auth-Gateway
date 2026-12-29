@@ -1,0 +1,31 @@
+[
+  {
+    "id": "pr31-postgresql-tests-superseded",
+    "branch": "test/bff-postgresql-provider-validation-2026-12-15",
+    "expected_head_sha": "3323d36c4b888ceff9d25f2cf0b69216b7e92a71",
+    "source_pr": 31,
+    "replacement_pr": 32,
+    "replacement_merge_sha": "a357ea96de4f7c169f8fbc2b37f5e1f8b4ab0362",
+    "validation_run_id": 49694803944,
+    "reason": "PR #31 was closed as superseded; its five PostgreSQL provider tests were ported into PR #32, which merged to master and passed exact merge-SHA Validate master run #49694803944."
+  },
+  {
+    "id": "pr64-duplicate-token-session-association",
+    "branch": "feat/issuer-token-session-association",
+    "expected_head_sha": "d9625cffa6ebe3a5cbdfe0deb3683f3bade4c842",
+    "source_pr": 64,
+    "replacement_pr": 63,
+    "replacement_merge_sha": "6356905643825dbff99f86ee20627ac1506be0d0",
+    "validation_run_id": 52196594283,
+    "reason": "PR #64 was closed as a duplicate of canonical PR #63; the owner-authored closure note says it will not be merged and no unique change should be integrated without separate review. PR #63 merged to master and passed exact merge-SHA Validate master run #52196594283."
+  },
+  {
+    "id": "backup-pr63-before-rebase",
+    "branch": "backup/pr63-before-rebase-aeb19238",
+    "expected_head_sha": "aeb19238d7b15e1040dce4ab653d4dfa599ebf29",
+    "replacement_pr": 63,
+    "replacement_merge_sha": "6356905643825dbff99f86ee20627ac1506be0d0",
+    "validation_run_id": 52196594283,
+    "reason": "Pre-rebase safety backup for PR #63. The canonical rebased PR #63 was merged and passed exact merge-SHA validation; the original backup is no longer required for recovery. No open PR references this backup branch."
+  }
+]
