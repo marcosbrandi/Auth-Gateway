@@ -349,3 +349,25 @@ The current `docs/decisions/` directory contains ADR-001 through ADR-008 (with t
 ### Current repository documentation drift
 
 At the audited master SHA, the README, `docs/project-status.md` and `docs/project-roadmap.md` still identify `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` as current master. Actual master is `aead010f0797fc9750229ea8a6c3970a0564f342`. The README also presents the 51-ref branch inventory as current in its governance summary, although its own inventory document and local cleanup record explain that it is historical. Correct these references only after the live branch classification is complete.
+
+
+## 12. Branch inventory classification — live snapshot
+
+A single live API snapshot returned 35 remote branches and 25 open PRs. All 25 open PR head branches exist; no open PR head is missing. The remaining ten refs were cross-checked against all 89 PR records:
+
+| Branch | Evidence / classification | Cleanup disposition |
+|---|---|---|
+| `master` | Default branch; protected | Retain |
+| `poc/openiddict-dotnet11` | Protected POC integration target; closed PRs #4/#16/#17 target this branch | Retain |
+| `poc/openiddict-dotnet10` | Standalone historical POC; no PR head association in the all-PR query | Preserve pending owner/project decision |
+| `poc/consumer-sample` | Source of merged PR #16, targeting `poc/openiddict-dotnet11`, not master | Preserve; master cleanup does not apply |
+| `fix/consumer-sample-ci` | Source of merged PR #17, targeting `poc/openiddict-dotnet11`, not master | Preserve; master cleanup does not apply |
+| `fix/poc-security-hardening` | Source of merged PR #4, targeting `poc/openiddict-dotnet11`, not master | Preserve; master cleanup does not apply |
+| `docs/roadmap-2026-12-19` | Source of PR #58, closed without merge; LOCAL-BRANCH-CLEANUP.md explicitly says this branch is intentionally retained and not allowlisted | Retain; do not add to allowlist |
+| `test/bff-container-certificate-rollover` | Standalone test branch; no PR head association in the all-PR query | Preserve pending ownership/retention review |
+| `test/bff-container-crash-recovery` | Standalone test branch; no PR head association in the all-PR query | Preserve pending ownership/retention review |
+| `test/bff-container-refresh-concurrency` | Standalone test branch; no PR head association in the all-PR query | Preserve pending ownership/retention review |
+
+The six non-default branches with no open-PR association and no explicit retained/POC purpose are not automatically deletion candidates: three have no PR provenance and need owner intent/validation evidence; the three merged POC-target branches are outside the master-only merged cleanup path. The PR #58 branch is expressly retained. No branch is authorized for deletion by this audit, and none was deleted.
+
+The current branch count and classification are point-in-time evidence, not a durable guarantee. Refresh before any future cleanup decision. The ten non-open-PR refs include the protected default branch and protected POC target; protection alone is not inferred from naming.
