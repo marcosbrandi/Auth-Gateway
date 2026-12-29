@@ -304,3 +304,12 @@ The shared v1.5.0 branch-lifecycle rule requires a finite owner-approved allowli
 ### ADR index correction
 
 The actual `docs/decisions/` listing contains nine ADR files: ADR-001 through ADR-008, with two distinct files both numbered ADR-006 (dynamic provider registry and token-entry/session association). No `docs/decisions/README.md` exists in the directory listing. The duplicate ADR number is a documentation integrity issue requiring reconciliation; do not silently renumber either decision without checking references and history. `docs/README.md` is present as the general documentation index.
+
+
+## 12. Documentation-index and disclaimer reconciliation
+
+The current `docs/README.md` is present and lists ADR-001 through ADR-008, but it lists only `ADR-006-dynamic-provider-registry.md`; it omits the second file `ADR-006-token-entry-session-association.md`. The directory therefore has nine ADR files, while the index exposes eight numbered slots and fails to link the token/session association decision.
+
+The final paragraph of `docs/README.md` says the index and linked architecture documents “do not imply that the service is implemented.” That blanket disclaimer is now inaccurate for implemented issuer and BFF capabilities. The index needs to distinguish implemented current behavior from proposed/target documents rather than removing caution indiscriminately.
+
+The root README, `docs/project-status.md`, `docs/project-roadmap.md`, `docs/project-history.md`, and `docs/architecture/overview.md` remain in the reconciliation scope. No edits to those master documents have been made in this audit PR.
