@@ -371,3 +371,24 @@ A single live API snapshot returned 35 remote branches and 25 open PRs. All 25 o
 The six non-default branches with no open-PR association and no explicit retained/POC purpose are not automatically deletion candidates: three have no PR provenance and need owner intent/validation evidence; the three merged POC-target branches are outside the master-only merged cleanup path. The PR #58 branch is expressly retained. No branch is authorized for deletion by this audit, and none was deleted.
 
 The current branch count and classification are point-in-time evidence, not a durable guarantee. Refresh before any future cleanup decision. The ten non-open-PR refs include the protected default branch and protected POC target; protection alone is not inferred from naming.
+
+
+## 13. Validation workflow execution model and exact evidence
+
+### Exact-head documentation validation
+
+The latest PR #93 head `6ee9460f18881641903211a699ee8d598fbd075e` passed [Validate master run #52637720231](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52637720231), triggered by `pull_request` against `master`. This is a documentation-only change: the workflow's changed-file detector therefore skipped product .NET build/tests and Docker image build, while the relative Markdown-link validation ran. This validates the audit artifacts and their relative links, not the issuer/BFF test suites.
+
+### Master validation workflow contract
+
+The current `.github/workflows/validate-master.yml` is a single Ubuntu job with PostgreSQL 17 service. For changes under `src/`, `tests/`, solution/project/build/dependency files, it restores locked dependencies, builds Release and runs `dotnet test` on the solution. For source or Docker-affecting changes, it also builds the issuer Docker image. Documentation-only changes run Markdown-link validation and do not build/test .NET or Docker. The workflow supports manual validation of an explicit full 40-character SHA.
+
+The solution `AuthGateway.slnx` contains the issuer tests, BFF integration tests, BFF PostgreSQL integration tests and a PostgreSQL worker project, alongside product and sample projects. Thus a source/test-affecting validation is configured to exercise the solution's test projects with the workflow-provisioned PostgreSQL service. However, this PR's successful docs-only run did not execute those tests; a recent successful run on exact current master SHA must be separately identified before claiming the complete suite passed on that baseline.
+
+### Scheduled abandoned-branch cleanup check
+
+Scheduled run [#52638508132](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52638508132) completed successfully. Its job completed the allowlist/branch-identity verification step. This is evidence that the scheduled reviewed-abandoned workflow executed successfully; it does not by itself establish that a branch was deleted. Cleanup outcomes must be read from the job log and independently checked against live refs before reporting a deletion.
+
+### Governance release boundary reaffirmed
+
+Repo-Governance's latest published release remains `v1.5.0` (published 2026-12-25), and Auth-Gateway's adoption record pins the exact v1.5.0 commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Current Repo-Governance `master` contains the newer reusable branch-cleanup engine, but that newer content is not in the published release currently adopted by Auth-Gateway. Auth-Gateway's local workflows and local governance record remain the operative implementation until a future published release and separately validated adoption PR.
