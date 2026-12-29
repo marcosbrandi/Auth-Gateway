@@ -10,6 +10,11 @@ on:
         description: "Successful post-merge Validate master run ID to verify"
         required: true
         type: string
+      dry_run:
+        description: "Log eligible deletions without deleting branches (manual runs default to safe mode)"
+        required: true
+        default: true
+        type: boolean
   schedule:
     - cron: "17 * * * *"
 
@@ -51,6 +56,9 @@ jobs:
               return;
             }
 
+            const dryRun = context.eventName === "workflow_dispatch" && context.payload.inputs.dry_run === "true";
+            core.info(`Cleanup mode: ${dryRun ? "DRY RUN (no branch deletion)" : "LIVE (eligible branches may be deleted)"}.`);
+
             let validationRuns = [];
             if (context.eventName === "workflow_run") {
               validationRuns = [context.payload.workflow_run];
@@ -65,12 +73,21 @@ jobs:
               });
               validationRuns = [response.data];
             } else {
-              const response = await github.rest.actions.listWorkflowRuns({
-                owner, repo, workflow_id: validationWorkflow.data.id,
-                branch: defaultBranch, event: "push", status: "success", per_page: 100
-              });
-              validationRuns = response.data.workflow_runs;
-              core.info(`Scheduled backfill: inspecting ${validationRuns.length} recent successful validation runs.`);
+              const [pushResponse, dispatchResponse] = await Promise.all([
+                github.rest.actions.listWorkflowRuns({
+                  owner, repo, workflow_id: validationWorkflow.data.id,
+                  branch: defaultBranch, event: "push", status: "success", per_page: 100
+                }),
+                github.rest.actions.listWorkflowRuns({
+                  owner, repo, workflow_id: validationWorkflow.data.id,
+                  branch: defaultBranch, event: "workflow_dispatch", status: "success", per_page: 100
+                })
+              ]);
+              validationRuns = [
+                ...pushResponse.data.workflow_runs,
+                ...dispatchResponse.data.workflow_runs
+              ];
+              core.info(`Scheduled backfill: inspecting ${pushResponse.data.workflow_runs.length} successful push validations and ${dispatchResponse.data.workflow_runs.length} successful exact-SHA dispatch validations.`);
             }
 
             const retainedPatterns = [
@@ -108,12 +125,13 @@ jobs:
                 "ca0b31d120c8b69ac82fd6bd1a2e7c1e79eecdf9"
               ];
 
-              const [activeRuns] = await Promise.all([
-                github.rest.actions.listWorkflowRuns({
+              const existingDispatchRuns = await github.paginate(
+                github.rest.actions.listWorkflowRuns,
+                {
                   owner, repo, workflow_id: validationWorkflow.data.id,
                   branch: defaultBranch, event: "workflow_dispatch", per_page: 100
-                })
-              ]);
+                }
+              );
 
               for (const mergeSha of historicalMergeShas) {
                 const associated = await github.rest.repos.listPullRequestsAssociatedWithCommit({
@@ -157,12 +175,12 @@ jobs:
                   continue;
                 }
 
-                const active = activeRuns.data.workflow_runs.some(run =>
-                  run.status !== "completed" &&
-                  run.display_title === `Validate master [${mergeSha}]`
+                const existingSuccessfulOrActive = existingDispatchRuns.some(run =>
+                  run.display_title === `Validate master [${mergeSha}]` &&
+                  (run.status !== "completed" || run.conclusion === "success")
                 );
-                if (active) {
-                  core.info(`Backfill PR #${pullRequest.number}: validation for ${mergeSha} is already active.`);
+                if (existingSuccessfulOrActive) {
+                  core.info(`Backfill PR #${pullRequest.number}: validation for ${mergeSha} is already active or has succeeded; skipping duplicate dispatch.`);
                   continue;
                 }
 
@@ -248,6 +266,10 @@ jobs:
               }
 
               core.info(`Eligible source branch '${branchName}' for merged PR #${pullRequest.number}; merge SHA ${pullRequest.merge_commit_sha}.`);
+              if (dryRun) {
+                core.notice(`DRY RUN: would delete validated source branch '${branchName}' for merged PR #${pullRequest.number}; validation run ${validationRun.id}, SHA ${testedSha}.`);
+                return;
+              }
               await github.rest.git.deleteRef({
                 owner, repo, ref: `heads/${branchName}`
               });
