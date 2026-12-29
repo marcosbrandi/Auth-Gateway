@@ -22,7 +22,7 @@
 - Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains open as a test-only PostgreSQL/OpenIddict characterization branch. Its evidence is useful historical/test evidence, not a separate production feature or integration.
 - [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) remains an open BCL delivery design proposal. Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational recovery on a branch stacked on PR #45. Neither is integrated; PR #56's current head has no exact-head CI result. The owner decision register and the unresolved 11D payload-retention boundary must be resolved before implementation.
 - PR #58 was closed without merge; its source branch remains preserved and is not an integration base.
-- Documentation PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) is open and synchronizes this memory/status/roadmap/history plus the remote branch inventory to the current master SHA. It is documentation-only, not merged, and receives no integration credit until exact-head CI and merge validation.
+- PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) is open and synchronizes the project records/branch inventory to the current master SHA while aligning the cleanup workflow with Repo-Governance v1.5.0. It is not merged; no integration credit is claimed until exact-head CI and post-merge validation pass.
 
 ## Progress reporting
 
