@@ -1,31 +1,25 @@
 # Auth-Gateway — Project Status
 
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
-## Current integrated status — PR #63
+**Last updated:** 2026-12-29
 
-- **Integrated:** PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63), merge commit `6356905643825dbff99f86ee20627ac1506be0d0` (historical merge commit). The PR's final head was `79de13bef6356fe232a5e0b6397e12e994111927`; merge-commit strategy preserved 74 commits.
-- **Exact PR-head CI:** [workflow #52193960490](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52193960490) passed.
-- **Post-merge validation:** [Validate master workflow #52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283) passed on the exact merge SHA. Markdown links, product .NET build/tests and Issuer Docker image build succeeded.
-- **Branch cleanup:** [workflow #52196795267](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196795267) succeeded; a subsequent branch lookup confirmed the PR #63 source branch is absent. Cleanup was automated, not manual.
-- **ADR-006:** token-entry/OP-session/client-grant association, resource-scoped refresh-family behavior, exact-family replay/logout, persisted OP-session liveness on refresh and safe diagnostics are integrated and validated.
-- **Token-entry cleanup:** daily worker defaults to 02:00 UTC, uses a PostgreSQL session advisory lock, applies a 90-day token-creation-age cutoff through OpenIddict 7.10.1 pruning and removes at most 500 orphan associations per invocation. OpenIddict's own eligibility rules still apply; this is not a 90-day grace period after late revocation.
-- **Still pending:** separate 180-day refresh-history and 365-day security-audit purge jobs, issuer-side durable Back-Channel Logout delivery/outbox, remaining operational recovery, telemetry/alerting, independent security review and production drills.
-- **Not performed:** no production migration execution, deployment, package publication or consumer cutover. Static review of PR #63 was not an independent security audit or production-readiness approval.
+## Current repository baseline
 
-## Current open work and constraints
-
-- [Issue #60](https://github.com/marcosbrandi/Auth-Gateway/issues/60) is closed; [PR #62](https://github.com/marcosbrandi/Auth-Gateway/pull/62) merged at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1` and [master CI #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed. The migration correction is integrated and validated in CI.
-- [Issue #61](https://github.com/marcosbrandi/Auth-Gateway/issues/61): the association design is implemented by merged PR #63. The issue's original candidate/approval text is historical and should be closed or updated separately after its acceptance criteria are checked against the merged implementation.
-- Draft [PR #59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) remains an open test-only PostgreSQL/OpenIddict characterization branch; its evidence is not a separate production feature or integration.
-- Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains stacked on `docs/backchannel-logout-delivery-design`; it is not integrated into `master`.
-- The previous roadmap PR #58 is stale/diverged (74 commits ahead and 90 behind `master`). Its documentation is being reconciled in a fresh documentation PR from the current master baseline.
+- **Canonical branch:** `master` at exact HEAD `2691b2e3259532fd563a954472c85be0b5e64856`.
+- **PR #63 / ADR-006:** integrated at `6356905643825dbff99f86ee20627ac1506be0d0`; exact PR-head and post-merge validation passed, and its source branch was removed by the adopted cleanup process.
+- **PR #80:** roadmap/status reconciliation after PR #63 merged at `473835bf1ab83c725d24a7e1d12f1f068fe6995b`; exact `Validate master` passed in [#52198096663](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52198096663).
+- **PR #62:** PostgreSQL migration-chain correction merged at `a98049fbfecf934fd778b9f2f1c6fe0299c712d1`; [Validate master #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed and issue #60 is closed.
+- **PR #81:** documentation reconciliation merged at current HEAD `2691b2e3259532fd563a954472c85be0b5e64856`; [Validate master #52340065084](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340065084) and automated cleanup [#52340419551](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340419551) both succeeded. The PR #81 source branch is absent.
+- **Integrated ADR-006 behavior:** token-entry/OP-session/client-grant association, resource-scoped refresh-family behavior, exact-family replay/logout, persisted OP-session liveness on refresh and safe diagnostics. Daily token-entry cleanup uses a 02:00 UTC default, PostgreSQL advisory lock, 90-day token-creation-age cutoff and maximum 500 orphan associations per invocation.
+- **Still pending:** separate 180-day refresh-history and 365-day security-audit purge jobs, issuer-side durable Back-Channel Logout delivery/outbox, remaining operational recovery, telemetry/alerting, independent protocol/security review and production drills.
+- **Not performed:** no production migration execution, deployment, package publication or consumer cutover. The static review of PR #63 was not an independent security audit or production-readiness approval.
 
 ## Progress reporting
 
 Phase and overall percentages are intentionally omitted until the roadmap acceptance criteria are decomposed into objectively comparable units and recalculated using the adopted equal-weight Completed (1), Partial (0.5), Pending (0) method. Earlier 70%/75% figures were provisional estimates and must not be repeated as current measurements.
 
-The dated status records below are historical snapshots. Any older statement that PR #63 is open, Draft, unmerged, pending CI or not integrated is superseded by the current status above.
+The dated status records below are historical snapshots. The repository branch audit dated 2026-12-29 is recorded in [Project History](project-history.md). Any older statement that PR #63 is open, Draft, unmerged, pending CI or not integrated is superseded by the current status above.
 
 ## Slice 5 (BFF package) implemented and merged into master — 2026-12-15
 
