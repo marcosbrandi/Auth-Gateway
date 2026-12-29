@@ -1,0 +1,231 @@
+# Auth-Gateway codebase, roadmap and documentation alignment plan
+
+- Plan date: 2026-12-29
+- Repository: `marcosbrandi/Auth-Gateway`
+- Starting baseline: `aead010f0797fc9750229ea8a6c3970a0564f342`
+- Companion audit: [2026-12-29 current-state audit](2026-12-29-current-state-audit.md)
+- Status: **Proposed execution plan — work not yet completed**
+
+## 1. Objective
+
+Establish one evidence-backed and internally consistent representation of Auth-Gateway by reconciling:
+1. implemented code and persistence behavior;
+2. automated tests and CI evidence;
+3. accepted ADRs and operational/security contracts;
+4. project status and detailed roadmap;
+5. README, project memory, architecture, history and branch inventory.
+
+The plan does not authorize product-code changes, deployment, production migration, branch deletion or pull-request merge. Workflow-engine standardization is explicitly out of scope here and remains the responsibility of the Repo-Governance project.
+
+## 2. Governing principles
+
+1. Repo-Governance v1.5.0 is the shared governance baseline recorded by this project. Re-check the current normative release and consumer adoption before final sign-off.
+2. Audit a single exact `master` SHA at a time. Record the SHA, date and source for every snapshot.
+3. Code and tests are the source evidence for implementation status; CI proves only the checks it actually executed.
+4. A decision is not implementation. A planned capability or open PR is not integrated.
+5. Use distinct status terms: **Defined**, **Adopted**, **Implemented**, **Validated**, **Consumer-owned**, **Planned**, **Blocked** and **Not verified**.
+6. Do not calculate completion percentages from vague phase labels. Decompose work into atomic acceptance criteria and use the Repo-Governance calculation method.
+7. Preserve historical snapshots; do not rewrite history as if old counts were current.
+8. No direct commits to `master`; changes go through a reviewable branch and PR.
+9. No manual branch deletion. Any eligible cleanup must use the centrally governed automated workflow and its validation evidence.
+10. Documentation and repository artifacts remain in English.
+
+## 3. Execution phases
+
+### Phase A — Freeze and verify the audit baseline
+
+**Priority:** P0  
+**Status:** Partially complete
+
+Tasks:
+- A1. Record the current `master` SHA, branch protection and repository state.
+- A2. Reconfirm Repo-Governance normative release and Auth-Gateway adoption evidence.
+- A3. Re-query open/closed PRs, branch refs and workflow runs immediately before finalizing the audit.
+- A4. Record the exact CI checks executed and skipped for each evidence run.
+
+Acceptance:
+- One dated baseline is named consistently in the audit, plan and final status.
+- Historical counts are clearly labelled historical.
+- No PR or workflow result is represented without an exact URL/run identifier and conclusion.
+
+### Phase B — Complete subsystem code and test traceability
+
+**Priority:** P0  
+**Status:** In progress
+
+For each subsystem, create a matrix with columns:
+`Requirement/ADR | Implementation path | Persistence/schema | Test path | CI run | Status | Gap/Risk | Follow-up`.
+
+Workstreams:
+- B1. OIDC protocol: discovery, authorization, PKCE, token exchange, signing keys, issuer/audience/lifetime validation, scopes and logout.
+- B2. Client registry and administration: redirect URI validation, client policy, scopes, roles/permissions, audit events and concurrency.
+- B3. Provider federation: OIDC adapter, discovery validation, callback/issuer binding, secrets, outbound HTTP, DNS/connect-time SSRF, redirects and administrative controls.
+- B4. Accounts and external identities: stable provider namespace/subject, creation, explicit linking, uniqueness, concurrency and audit.
+- B5. Sessions and token lifecycle: OP sessions, client grants, refresh families, rotation, replay, revocation, app-only logout and sign-out everywhere.
+- B6. BFF: OIDC handler, token custody, cookies, antiforgery, refresh leases/fencing, logout, Back-Channel Logout, Data Protection and consumer extension points.
+- B7. Persistence: EF mappings, constraints, indexes, transactions, PostgreSQL-specific behavior and migration compatibility.
+- B8. Cleanup/retention: issuer token-entry cleanup, association cleanup, BFF session/auxiliary cleanup, and missing 180-day refresh-history / 365-day audit purges.
+- B9. Readiness/diagnostics/telemetry: health semantics, failure disclosure, metrics cardinality, exporters, alerts and operational ownership.
+- B10. UI and architecture constraints: hosted login/admin surfaces, Blazor integration, SSE adoption and no SignalR fallback.
+- B11. Build/release/security automation: workflows, dependency scanning, container build, artifact provenance and validation gates. This is an audit of existing checks only; do not redesign workflows in this project.
+
+Acceptance:
+- Every capability claimed as implemented has a code path and relevant test evidence, or is downgraded to partially verified/not verified.
+- Every important accepted ADR is mapped to code and tests or explicitly labelled adopted/defined only.
+- No open PR is counted as integrated.
+- The exact full validation suite is run or existing exact-SHA CI evidence is cited; skipped tests are called out.
+
+### Phase C — Complete branch and PR inventory
+
+**Priority:** P0  
+**Status:** Pending
+
+For each of the 33 branches in the initial snapshot (re-query before use), record:
+- branch name and head SHA;
+- protected/unprotected status;
+- associated open, merged or closed-unmerged PR;
+- PR base and head SHA;
+- whether branch commits are contained in current `master`;
+- purpose: active feature, documentation, POC, dependency, abandoned candidate or unknown;
+- current owner/action and whether cleanup is allowed.
+
+Also classify all relevant closed-unmerged PRs and orphan branches. Treat branches targeting `poc/openiddict-dotnet11` separately from branches targeting `master`.
+
+Acceptance:
+- Every branch has an explicit classification and evidence.
+- No branch is deleted manually or inferred safe to delete from age/name alone.
+- Cleanup candidates are only passed to the Repo-Governance-approved automation after all required checks and policy conditions are satisfied.
+- The inventory states its snapshot timestamp and SHA.
+
+### Phase D — Reconcile architecture and security statements
+
+**Priority:** P1  
+**Status:** Pending
+
+Tasks:
+- D1. Rewrite the architecture overview structure to distinguish implemented components, adopted contracts, consumer-owned responsibilities and future target components.
+- D2. Reconcile the BFF security review with current code and tests while preserving the explicit limitation that it is not a pentest or independent assessment.
+- D3. Verify provider SSRF and redirect protections against implementation and the status of PR #50.
+- D4. Verify issuer-side durable Back-Channel Logout delivery status and dependencies; do not mark complete while only proposed/open.
+- D5. Verify retention statements against workers, services, tests and migrations.
+- D6. Verify SSE decision is consistently represented as adopted architecture, not implemented feature; ensure SignalR is not described as a fallback.
+- D7. Verify consumer-owned BFF operational responsibilities remain clear.
+
+Acceptance:
+- No target-only disclaimer incorrectly describes the entire integrated codebase.
+- Security claims are scoped to the paths and evidence actually reviewed.
+- Consumer-owned duties are not presented as package-provided automation.
+- No production-ready claim is made without the required operational and independent security evidence.
+
+### Phase E — Reconcile roadmap and project status
+
+**Priority:** P1  
+**Status:** Pending
+
+Tasks:
+- E1. Decompose each roadmap phase into atomic, testable deliverables.
+- E2. Assign each deliverable one status: completed, in progress, planned, blocked or not verified.
+- E3. Link completed items to merged PR, merge SHA, exact CI run and relevant acceptance evidence.
+- E4. Link in-progress items to open PR/issue and identify blockers/dependencies.
+- E5. Recalculate activity, phase and overall percentages using the normative Repo-Governance formula only after the work-item inventory is complete.
+- E6. Ensure project status is a concise current snapshot and detailed roadmap is the execution source.
+- E7. Record residual security/operational gaps separately from code-completion percentages.
+
+Acceptance:
+- Every completed roadmap item has evidence.
+- No open PR or accepted design is counted as completed implementation.
+- Percentage denominators and calculations are reproducible.
+- README summary and status page match the detailed roadmap.
+
+### Phase F — Reconcile canonical documentation
+
+**Priority:** P1  
+**Status:** Pending
+
+Update only after Phases B–E provide verified facts:
+- `README.md`: purpose, implemented capabilities, important limitations, current baseline and links to status/roadmap/audit.
+- `PROJECT_MEMORY.md`: concise next-session handoff, current SHA, active work and canonical document pointers.
+- `docs/project-status.md`: current verified state, risks, open work and evidence.
+- `docs/project-roadmap.md`: phases, percentages and detailed work items.
+- `docs/architecture/overview.md`: current architecture vs target direction.
+- `docs/project-history.md`: factual merge/decision milestones including PR #91.
+- `docs/decisions/README.md`: create a canonical ADR index if the repository tree has no equivalent.
+- Branch inventory: preserve old snapshot and add a separately dated, fully classified snapshot.
+- Tracking issue #57: update its branch/status summary only after inventory completion.
+
+Acceptance:
+- All relative Markdown links resolve.
+- No stale SHA/count is labelled current.
+- No contradictory implementation status across documents.
+- Historical material remains traceable.
+
+### Phase G — Validate and submit a documentation PR
+
+**Priority:** P0  
+**Status:** Pending
+
+Tasks:
+- G1. Review the diff for factual claims, scope, dates, SHAs and links.
+- G2. Run documentation checks and all validation checks required by the changed files.
+- G3. Verify docs-only changes skip product/container builds only when the governing workflow's conditions say they should; code/config/image-impacting changes must run relevant product checks.
+- G4. Confirm no unintended workflow or product-code changes.
+- G5. Open a PR with the audit, execution plan and reconciled documents.
+- G6. Report PR URL, head SHA, CI run URLs and remaining uncertainties.
+
+Acceptance:
+- PR is open and reviewable; no merge is performed without explicit owner authorization.
+- No claim of completion is made until all audit and alignment criteria are met.
+
+## 4. Proposed priority and dependency order
+
+| Priority | Work | Dependency |
+|---|---|---|
+| P0 | Baseline and evidence freeze | None |
+| P0 | Code/test traceability by subsystem | Baseline |
+| P0 | Branch and PR inventory | Baseline |
+| P1 | Architecture/security reconciliation | Subsystem traceability |
+| P1 | Roadmap/status reconciliation | Subsystem + PR inventory |
+| P1 | Canonical documentation updates | Architecture/security + roadmap |
+| P0 | Final validation and PR | All preceding phases |
+
+## 5. Initial confirmed work items
+
+| ID | Finding | Action | Priority |
+|---|---|---|---|
+| DOC-01 | README baseline/branch count stale | Update from verified snapshot; label 51-ref list historical | P0 |
+| DOC-02 | PROJECT_MEMORY baseline stale | Update handoff SHA and canonical pointers | P1 |
+| DOC-03 | Project status baseline stale | Rebuild from verified implementation/CI | P0 |
+| DOC-04 | Roadmap status/evidence stale | Reconcile after atomic work breakdown | P0 |
+| DOC-05 | Architecture overview target-only disclaimer conflicts with implemented issuer/BFF | Split current vs target architecture | P1 |
+| DOC-06 | Project history omits PR #91 milestone | Add merge and validation evidence | P1 |
+| DOC-07 | ADR index path absent in audited tree | Verify and create canonical index if needed | P2 |
+| BR-01 | Current inventory has 33 branches vs historical 51 | Classify every live branch | P0 |
+| PR-01 | 23 PRs open in initial snapshot | Map open PRs to roadmap and dependencies | P0 |
+| SEC-01 | Partial BFF static review only | Preserve limitation; identify next independent review requirements | P1 |
+| SEC-02 | Provider SSRF/connect-time checks under open PR #50 | Verify current implementation and PR coverage | P0 |
+| OPS-01 | 180-day refresh-history purge not automated | Track implementation and tests | P1 |
+| OPS-02 | 365-day security-audit purge not automated | Track implementation and tests | P1 |
+| ARCH-01 | Durable issuer Back-Channel Logout delivery remains open | Track design, implementation, delivery semantics and tests | P1 |
+| PERF-01 | N+1/batch query policy tracked by open PR #68 | Verify code paths and query-count tests; do not mark implemented based on docs PR | P1 |
+
+## 6. Definition of done
+
+The alignment effort is complete only when:
+- [ ] The exact audit baseline and all scope limitations are recorded.
+- [ ] Every relevant subsystem has a code/test/CI traceability matrix.
+- [ ] All branches and relevant PRs have an evidence-backed classification.
+- [ ] Accepted ADRs are mapped to implementation/tests or clearly labelled non-implemented.
+- [ ] Security and operational residuals are explicit and correctly owned.
+- [ ] Roadmap work items are atomic, status-bearing and evidence-linked.
+- [ ] Percentages follow the normative governance formula and are reproducible.
+- [ ] README, status, roadmap, memory, architecture, history, ADR index and branch inventory agree.
+- [ ] Documentation and required product checks pass on the PR head.
+- [ ] The PR is opened and reviewed; merge remains subject to explicit authorization.
+
+## 7. Out of scope
+
+- Repo-Governance reusable workflow/branch-cleanup engine standardization or consumer migration.
+- Direct changes to product behavior or architecture implementation.
+- Production deployment, production database migration or readiness approval.
+- Manual deletion of any branch.
+- Merge of this or any other PR without explicit authorization.
