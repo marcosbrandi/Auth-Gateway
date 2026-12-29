@@ -39,6 +39,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Verify relative Markdown links
@@ -90,6 +91,63 @@ jobs:
           print(f"Checked {checked} relative Markdown links in {len(markdown_files)} files.")
           PY
 
+      - name: Detect changed validation scope
+        id: scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "run_dotnet=true" >> "$GITHUB_OUTPUT"
+            echo "run_docker=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"
+            head="$CURRENT_SHA"
+          fi
+
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            echo "run_dotnet=true" >> "$GITHUB_OUTPUT"
+            echo "run_docker=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed_files="$(git diff --name-only "$base" "$head")"
+          run_dotnet=false
+          run_docker=false
+
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              src/*|tests/*|*.sln|*.slnx|*.csproj|*.props|*.targets|global.json|NuGet.config|nuget.config|packages.lock.json|Directory.*)
+                run_dotnet=true
+                ;;
+            esac
+            case "$file" in
+              src/*|Dockerfile|*/Dockerfile|.dockerignore|*.sln|*.slnx|*.csproj|*.props|*.targets|global.json|NuGet.config|nuget.config|packages.lock.json|Directory.*)
+                run_docker=true
+                ;;
+            esac
+          done <<< "$changed_files"
+
+          echo "run_dotnet=$run_dotnet" >> "$GITHUB_OUTPUT"
+          echo "run_docker=$run_docker" >> "$GITHUB_OUTPUT"
+          echo "Changed files:"
+          printf '%s\\n' "$changed_files"
+          echo "Product .NET validation: $run_dotnet"
+          echo "Issuer Docker image build: $run_docker"
+
       - name: Detect product .NET projects
         id: detect
         shell: bash
@@ -110,19 +168,19 @@ jobs:
           echo "solution=$solution" >> "$GITHUB_OUTPUT"
 
       - name: Set up .NET from global.json
-        if: steps.detect.outputs.has_dotnet == 'true' && steps.detect.outputs.has_global_json == 'true'
+        if: steps.scope.outputs.run_dotnet == 'true' && steps.detect.outputs.has_dotnet == 'true' && steps.detect.outputs.has_global_json == 'true'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
       - name: Set up .NET
-        if: steps.detect.outputs.has_dotnet == 'true' && steps.detect.outputs.has_global_json != 'true'
+        if: steps.scope.outputs.run_dotnet == 'true' && steps.detect.outputs.has_dotnet == 'true' && steps.detect.outputs.has_global_json != 'true'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 11.0.x
 
       - name: Build and test product .NET projects
-        if: steps.detect.outputs.has_dotnet == 'true'
+        if: steps.scope.outputs.run_dotnet == 'true' && steps.detect.outputs.has_dotnet == 'true'
         shell: bash
         env:
           SOLUTION: ${{ steps.detect.outputs.solution }}
@@ -147,11 +205,11 @@ jobs:
           fi
 
       - name: Docs-only validation
-        if: steps.detect.outputs.has_dotnet != 'true'
+        if: steps.scope.outputs.run_dotnet != 'true' || steps.detect.outputs.has_dotnet != 'true'
         run: echo "No product solution or .csproj found outside poc/; Markdown link validation is the complete check for this docs-only tree."
 
       - name: Build issuer Docker image
-        if: steps.detect.outputs.has_dotnet == 'true'
+        if: steps.scope.outputs.run_docker == 'true' && steps.detect.outputs.has_dotnet == 'true'
         shell: bash
         run: |
           if [[ -f src/AuthGateway.Issuer/Dockerfile ]]; then
