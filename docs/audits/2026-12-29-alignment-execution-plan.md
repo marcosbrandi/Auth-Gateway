@@ -236,3 +236,14 @@ The alignment effort is complete only when:
 Repo-Governance PR #32 was merged at `be5c3b3281e59415a7b74813dc87e1d6032b28d8`, adding the shared reusable branch-cleanup engine to the current governance `master`. The latest published release remains v1.5.0, and Auth-Gateway still explicitly adopts v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Its current cleanup workflows remain local implementations.
 
 This is a cross-repository dependency, not an instruction to migrate workflows in this Auth-Gateway audit. Keep workflow-engine implementation and standardization in the Repo-Governance project. Once that work is released, consumer adoption must be handled as a separate Auth-Gateway PR pinned to an immutable release tag or full commit SHA, with exact-SHA post-merge validation. Until then, report the shared engine as **merged in governance master / unreleased / not adopted by Auth-Gateway**.
+
+
+## 9. Live inventory correction and duplicate-PR disposition
+
+The live API snapshot now reports 35 branches and 25 open PRs, rather than the initial 33/23 snapshot. Refresh branch and PR data immediately before finalizing the inventory. PR #93's exact-head validation run `52635834564` completed successfully.
+
+PR #92 is an earlier Draft containing the same consolidated audit/plan deliverable and targeting the same `master` baseline. PR #93 is the updated working PR with the later governance distinction and live inventory correction. Do not merge both. No close/delete action has been taken; resolve the duplicate explicitly before final merge authorization.
+
+PR #68 remains open against an older base SHA (`dd891e2599a21835eaf94a52b6d6a30098186430`), so its batch-query/N+1 guidance is not integrated in the audited master baseline. Treat it as proposed until rebased/retargeted, merged and validated.
+
+The branch inventory work must classify all 35 current refs individually. Branch names associated with open PRs are preserved; protected refs and POC refs are not cleanup candidates by default. For unmatched refs, verify exact tip, ancestry, closed-PR/replacement evidence, retention/allowlist status and applicable automated cleanup path. Never perform manual deletion.
