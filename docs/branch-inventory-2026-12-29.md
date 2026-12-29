@@ -1,24 +1,92 @@
-# Auth-Gateway — Remote Branch Inventory (2026-12-29)
+## Current live snapshot — after PR #84 cleanup (2026-12-29)
 
-**Repository:** [marcosbrandi/Auth-Gateway](https://github.com/marcosbrandi/Auth-Gateway)  
-**Inventory date:** 2026-12-29  
-**Default branch:** `master`  
-**Exact `master` HEAD at PR #84 inventory capture:** `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1`  
-**Scope:** all current remote branch refs, cross-checked against all open and closed pull requests and the exact-SHA `Validate master` workflow history. This is a point-in-time inventory, not authorization to delete branches.
+**Verified master HEAD:** `2d7a36aa505abcd57d24f86f9eb1ff1bd6dc52aa`  
+**Live remote branch count:** **51** (GitHub API `GET /repos/marcosbrandi/Auth-Gateway/branches?per_page=100`).  
+**Successful exact-merge validation:** [Validate master #52537711412](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537711412).  
+**Automated cleanup runs:** [reviewed abandoned branches #52537853758](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853758) and [validated merged source branches #52537853881](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853881).
 
-## Summary
-
-| Classification | Branch refs |
+| Current classification | Count |
 |---|---:|
 | Default branch | 1 |
-| Branches belonging to open PRs | 24 |
-| Source branches belonging to merged PRs targeting `master` | 18 |
-| Source branches belonging to merged PRs targeting the POC branch | 3 |
-| Branches belonging to closed, unmerged PRs | 3 |
-| Branches without a matching PR as source | 6 |
-| **Total remote branches** | **55** |
+| Branches belonging to open PRs | 23 |
+| Source branches for merged PRs targeting `master`, still lacking exact-SHA validation | 18 |
+| Source branches merged into `poc/openiddict-dotnet11` | 3 |
+| Closed-unmerged PR source branches | 1 |
+| Unmatched POC/standalone-test refs | 5 |
+| **Total** | **51** |
 
-The inventory was refreshed after PR #83 merged and its source branch was removed by the automated cleanup workflow, and after PR #84 opened. PR #84's source branch is included at head `754dde9325b3d808181c469e4e4776e6122d5651`, the SHA at inventory capture before this inventory update advanced the branch.
+The three owner-authorized abandoned refs were deleted by the separate reviewed-cleanup workflow after its source-PR/replacement-PR/validation/branch-tip checks all passed:
+- `test/bff-postgresql-provider-validation-2026-12-15` (PR #31; superseded by PR #32).
+- `feat/issuer-token-session-association` (PR #64; duplicate of canonical PR #63).
+- `backup/pr63-before-rebase-aeb19238` (pre-rebase safety backup for PR #63).
+
+The normal merged-branch cleanup workflow separately deleted `chore/cleanup-reviewed-branches-2026-12-29`, the source branch of PR #84, after successful exact-SHA validation of its merge commit. Logs explicitly record all four deletions; no manual deletion was performed.
+
+**Preserved by policy/evidence:** `docs/roadmap-2026-12-19` (PR #58, prior owner decision), all 18 master-merged refs without successful exact-merge-SHA validation, the three POC-target merged refs, `poc/openiddict-dotnet10`, and the three standalone test refs. The remaining closed-unmerged PR branch is PR #58. No other branch is authorized for deletion by PR #84.
+
+### Complete live branch-name list
+
+The following names were returned by the live GitHub branch API in the same verification. The older detailed tables below are the **pre-cleanup 55-ref capture** and are retained as historical evidence, not as the current inventory.
+
+```text
+chore/record-batch-query-rule
+dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.AppHost-17.0.2
+dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.PostgreSQL-17.0.2
+dependabot/nuget/src/AuthGateway.Infrastructure/Microsoft.Bcl.Cryptography-11.0.1
+dependabot/nuget/src/AuthGateway.Infrastructure/multi-2bc1b6e7e3
+dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.25.0
+docs/accept-adr-003-oidc-core
+docs/add-mit-license
+docs/backchannel-logout-delivery-design
+docs/bcl-operational-recovery
+docs/bff-threat-model-and-key-requirements
+docs/bff-threat-model-code-reconciliation
+docs/item4-token-session-lifecycle
+docs/item5-client-registration
+docs/item6-registration-access
+docs/item7-dynamic-providers
+docs/item8-account-security
+docs/item9-bff-session-refresh-logout
+docs/item10-bff-api-principles
+docs/item10-freeze-hooks
+docs/item11-logical-persistence
+docs/item12-hosting-deferred
+docs/multi-category-provider-platform
+docs/other-providers-future-requirement
+docs/post-merge-reconciliation
+docs/reconcile-project-status-2026-12-16
+docs/record-pr28-merge-2026-12-15
+docs/record-pr33-merge-2026-12-16
+docs/roadmap-2026-12-19
+docs/security-hardening
+docs/security-review-pr32-merged-status
+docs/select-openiddict-issuer-library
+docs/spa-client-credentialing
+docs/update-project-memory-2026-12-14
+fix/consumer-sample-ci
+fix/poc-security-hardening
+foundation/identity-architecture
+master
+ops/bff-postgresql-validation-plan-2026-12-15
+poc/consumer-sample
+poc/openiddict-dotnet10
+poc/openiddict-dotnet11
+test/assert-oidc-sid-session-correlation
+test/bff-container-certificate-rollover
+test/bff-container-coordinated-backup-restore
+test/bff-container-crash-recovery
+test/bff-container-refresh-concurrency
+test/bff-container-validation-harness
+test/isolate-bff-ef-store-postgres-schema
+test/issuer-openiddict-postgres-atomicity
+test/provider-uri-policy-connect-boundary
+```
+
+---
+
+# Auth-Gateway — Remote Branch Inventory (2026-12-29)
+
+**Historical detail:** the sections below preserve the pre-PR #84, 55-ref inventory capture. Use the current live snapshot above for current branch counts and dispositions.
 
 ## 1. Default and protected branches
 
