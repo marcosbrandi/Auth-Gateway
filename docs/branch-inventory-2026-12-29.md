@@ -77,7 +77,7 @@ There are 18 current source refs for PRs merged into `master`. All 18 were check
 | #15 | `docs/item10-bff-api-principles` | `709346c8c0bb2d5f44fd59ac021c6c770eaf0c4c` | `b4856a3d7e49effc4c15be5c377cf54c1449a62c` | No matching run |
 | #14 | `docs/item9-bff-session-refresh-logout` | `e7fd05ed3d5dfe5d7936b18826fc6de05961d546` | `bcc67250b228116df022a79469706e9a1dad87f0` | No matching run |
 | #13 | `docs/item8-account-security` | `fe02568688b25efef0b7fd5cd599445404ad4292` | `2428d0e1c82d84ea264ad4f045bf8614fdc907f4` | No matching run |
-| #12 | `docs/item7-dynamic-providers` | `0c0fbfabd587840fe1f6a470bef7867832885877d` | `7696dc24ef620f5e1f6a470bef7867832885877d` | No matching run |
+| #12 | `docs/item7-dynamic-providers` | `0c0fbfabd587840fe94c1c23cb0d36353735f135` | `7696dc24ef620f5e1f6a470bef7867832885877d` | No matching run |
 | #11 | `docs/item6-registration-access` | `6ce480bf6b073326e3ec4cb7cf87cf314f6bf341` | `25519a7de2cb0f037de079eee27d464dc532ff87` | No matching run |
 | #10 | `docs/item5-client-registration` | `192cc6fc0fccd862a8f3906a9bd2acf9791ce31c` | `17c1be75a734baf8657f55f8c8552928f58ea656` | No matching run |
 | #9 | `docs/item4-token-session-lifecycle` | `4e915ebbba3a6ba4b4bfdc59f9b2f84b8cee101b` | `836d1b11980adf533f015da1e4933867650b0778` | No matching run |
