@@ -341,3 +341,10 @@ The following table records the branch API snapshot used for the 33-ref classifi
 | `test/provider-uri-policy-connect-boundary` | `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` | Open PR #50 |
 
 **Snapshot arithmetic:** 23 open-PR source branches + 10 other refs = 33 live refs. The 10 other refs are the default branch, protected POC branch, retained closed-unmerged PR #58 branch, one historical POC branch and six standalone/POC/test references. This is a dated snapshot, not a promise that refs remain unchanged after the audit capture.
+
+
+## 14. Snapshot boundary after opening this audit PR
+
+The 33-branch / 23-open-PR register above was captured from `master` before this audit's own PR was opened. PR [#92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) subsequently added branch `docs/consolidated-audit-alignment-plan-2026-12-29`. A fresh live API lookup after opening PR #92 returned **34 branches and 24 open PRs**. The audit PR is the one additional branch/PR; it is not part of the 33-ref baseline table above.
+
+This distinction is intentional: the audit describes the repository state it examined, while the current live count includes the audit work itself. Refresh the inventory again during the final alignment PR before any current-state count is published into README/status/issue #57.
