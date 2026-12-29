@@ -39,7 +39,7 @@ The plan does not authorize product-code changes, deployment, production migrati
 
 Tasks:
 - A1. Record the current `master` SHA, branch protection and repository state.
-- A2. Reconfirm Repo-Governance normative release and Auth-Gateway adoption evidence.
+- A2. Reconfirm Repo-Governance current `master`, latest published release, and Auth-Gateway's exact adopted baseline; distinguish merged normative changes from released/adopted changes.
 - A3. Re-query open/closed PRs, branch refs and workflow runs immediately before finalizing the audit.
 - A4. Record the exact CI checks executed and skipped for each evidence run.
 
@@ -229,3 +229,10 @@ The alignment effort is complete only when:
 - Production deployment, production database migration or readiness approval.
 - Manual deletion of any branch.
 - Merge of this or any other PR without explicit authorization.
+
+
+## 8. Governance dependency discovered during execution
+
+Repo-Governance PR #32 was merged at `be5c3b3281e59415a7b74813dc87e1d6032b28d8`, adding the shared reusable branch-cleanup engine to the current governance `master`. The latest published release remains v1.5.0, and Auth-Gateway still explicitly adopts v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Its current cleanup workflows remain local implementations.
+
+This is a cross-repository dependency, not an instruction to migrate workflows in this Auth-Gateway audit. Keep workflow-engine implementation and standardization in the Repo-Governance project. Once that work is released, consumer adoption must be handled as a separate Auth-Gateway PR pinned to an immutable release tag or full commit SHA, with exact-SHA post-merge validation. Until then, report the shared engine as **merged in governance master / unreleased / not adopted by Auth-Gateway**.
