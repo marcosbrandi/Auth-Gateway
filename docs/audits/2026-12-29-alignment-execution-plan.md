@@ -286,3 +286,8 @@ The branch inventory work must classify all 35 current refs individually. Branch
 5. Add a concise `docs/decisions/README.md` ADR index (none exists in the audited directory listing), including the two ADR-006 documents without renaming history.
 6. Keep the branch inventory classification open until every current ref is matched to an open/closed PR or explicitly identified standalone/protected/retained purpose. No deletion action is part of this documentation phase.
 7. Re-run exact-head validation after this update. Current preceding PR #93 head `173a39c...` passed run `52637358958`; this new commit requires its own run.
+
+
+## 12. Branch inventory disposition
+
+The latest live snapshot contains 35 branches and 25 open PRs; all open PR heads map to existing refs. The ten remaining refs are classified in the audit. Preserve the protected default branch and POC target, the PR #58 branch explicitly retained by the owner, the three merged POC-target source branches, the standalone .NET 10 POC and three standalone BFF test branches pending explicit purpose/retention review. No branch is currently authorized for cleanup by this audit. The six standalone/unmerged/POC cases must not be swept into a cleanup allowlist based on age or naming. Refresh the inventory immediately before any later cleanup review.
