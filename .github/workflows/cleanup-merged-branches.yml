@@ -86,7 +86,7 @@ jobs:
             async function processValidationRun(validationRun) {
               const isDispatchValidation = validationRun.event === "workflow_dispatch";
               const dispatchMatch = isDispatchValidation
-                ? /^Validate master \\[([0-9a-f]{40})\\]$/.exec(validationRun.display_title || "")
+                ? /^Validate master \[([0-9a-f]{40})\]$/.exec(validationRun.display_title || "")
                 : null;
               const testedSha = isDispatchValidation ? dispatchMatch?.[1] : validationRun.head_sha;
 
