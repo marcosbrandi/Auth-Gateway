@@ -197,3 +197,19 @@ The following remain open or consumer-owned and must not be obscured by a succes
 - Complete current documentation link/heading inventory and exact roadmap percentage calculations.
 
 **Conclusion:** This is a useful, evidence-backed partial audit, not the final audit sign-off. The alignment plan must close the above gaps before the repository can claim a fully reconciled current-state baseline.
+
+
+## 8. Governance baseline and shared cleanup-engine change — verified 2026-12-29
+
+The initial audit recorded Auth-Gateway's adopted Repo-Governance v1.5.0 baseline at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Rechecking the live governance repository identified a newer, merged but not yet released change:
+
+- Repo-Governance PR [#32](https://github.com/marcosbrandi/Repo-Governance/pull/32), **centralize reusable branch cleanup workflow**, was merged on 2026-12-29 at `be5c3b3281e59415a7b74813dc87e1d6032b28d8`.
+- The current Repo-Governance `master` contains the shared engine at `.github/workflows/reusable-branch-cleanup.yml` (blob `55d4f58dd60d81119265d8e6475cb3b431742bf6`) and the updated normative `docs/governance/BRANCH-LIFECYCLE.md`.
+- The merged design centralizes merged and allowlist-based abandoned-branch cleanup, exact-SHA validation, full open-PR head/base protection, protected/retained-branch and unchanged-tip checks, bounded historical backfill, dry-run contract validation, and owner-only live manual cleanup.
+- The latest published release remains v1.5.0, and Auth-Gateway's adoption record still pins v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. PR #32 explicitly states that no release was published and ecosystem consumers were not migrated.
+- Auth-Gateway's current `cleanup-merged-branches.yml` and `cleanup-reviewed-branches.yml` still contain repository-local cleanup implementation. `docs/governance/LOCAL-BRANCH-CLEANUP.md` records that current local lifecycle. The new shared engine is therefore **merged in Repo-Governance master, but not yet released/adopted by Auth-Gateway**.
+- This audit does not migrate or redesign those workflows. Consumer migration belongs to the separate Repo-Governance standardization/adoption workstream and must use a released immutable tag or full commit SHA, followed by an explicit Auth-Gateway adoption PR and exact-SHA validation.
+
+### PR #93 documentation validation
+
+PR #93 head `c202a0f0f9202fcfce667f5b223dc8787f5abf1b` passed Validate master run [#52635372077](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52635372077). The executed checks were relative Markdown-link verification and docs-only validation. Product .NET build/tests and the issuer Docker image build were correctly skipped for this documentation-only change. This result validates the documentation change set only; it is not new product-code validation or audit sign-off.
