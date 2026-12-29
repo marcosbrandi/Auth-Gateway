@@ -9,7 +9,7 @@ This document records the repository's local implementation of the shared [Repo-
 - **Required validation:** `Validate master` from `.github/workflows/validate-master.yml`
 - **Automatic trigger:** `workflow_run` after `Validate master` completes. The job runs only when the validation conclusion is `success` and its originating event is `push` to `master`.
 - **No schedule or historical backfill:** PR #90 removed the hourly schedule and the historical 17-SHA backfill. Each successful post-merge push validation is handled as one event; older runs are not automatically enumerated or replayed.
-- **Controlled manual trigger:** `workflow_dispatch` requires a specific `validation_run_id` and provides `dry_run`, defaulting to `true`. The referenced run must independently satisfy the same validation and merge-identity checks. A live manual deletion requires explicit owner/maintainer authorization before dispatch with `dry_run: false`.
+- **Controlled manual trigger:** `workflow_dispatch` requires a specific `validation_run_id` and provides `dry_run`, defaulting to `true`. The referenced run must independently satisfy the same validation and merge-identity checks. Manual dispatch is restricted to the repository owner; a live deletion requires the owner to explicitly dispatch with `dry_run: false`.
 - **Open-PR protection:** PR #89 added a complete open-PR lookup to both merged and reviewed cleanup workflows. A source branch referenced as the head of an open PR in this repository or as the base of any open PR is preserved. If the lookup fails, cleanup fails closed before deletion.
 - **Evidence location:** GitHub Actions run logs identify the validation run, exact merge SHA, merged PR, number of open PRs examined, source branch, and deletion/skip outcome.
 
