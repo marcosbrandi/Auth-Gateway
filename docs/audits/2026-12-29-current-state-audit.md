@@ -1,0 +1,199 @@
+# Auth-Gateway consolidated current-state audit
+
+- Audit date: 2026-12-29
+- Repository: `marcosbrandi/Auth-Gateway`
+- Audited baseline: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`
+- Governance baseline: Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
+- Status: **In progress — evidence-based partial audit; not a production-readiness assessment**
+
+## 1. Executive summary
+
+The repository has a substantial integrated OIDC issuer and reusable BFF foundation, including PostgreSQL-backed persistence, session/token lifecycle controls, provider administration/federation, bounded cleanup operations and automated validation. The PR #91 merge is validated. However, the current documentation set is not yet a reliable single representation of the audited codebase: several canonical documents retain an older baseline, branch count or architectural status. The current open pull requests also contain proposals and tests that must not be represented as integrated capabilities.
+
+This audit deliberately distinguishes:
+- **Implemented**: behavior exists in the audited default-branch code.
+- **Validated**: relevant automated tests or CI evidence exist for the stated scope.
+- **Adopted / Defined**: a decision or contract exists, but implementation may be feature-driven or consumer-owned.
+- **Planned / Open**: not integrated in the audited baseline.
+- **Partially reviewed**: evidence is incomplete or review is not an independent security assessment.
+
+The audit is not complete. It does not claim exhaustive line-by-line review of every source file, test, migration, workflow, dependency or deployment configuration. Outstanding verification is listed explicitly below.
+
+## 2. Baseline and evidence
+
+### 2.1 Git baseline
+
+| Item | Verified value |
+|---|---|
+| Default branch | `master` |
+| Audited commit | `aead010f0797fc9750229ea8a6c3970a0564f342` |
+| PR #91 merge commit | `aead010f0797fc9750229ea8a6c3970a0564f342` |
+| Remote branches at audit snapshot | 33 |
+| Open pull requests at audit snapshot | 23 |
+| Branch protection | `master` protected; `poc/openiddict-dotnet11` also reported protected |
+
+Counts are a time-bound snapshot, not permanent facts. The prior 51-ref inventory is historical and must not be described as the current branch count.
+
+### 2.2 CI evidence examined
+
+| Run | Purpose | Result |
+|---|---|---|
+| `52196594283` | Post-merge validation for PR #63 exact merge SHA | Success; Markdown links, .NET build/tests and issuer Docker image build |
+| `52335286160` | Post-merge validation for PR #62 | Success; Markdown links, .NET build/tests and issuer Docker image build |
+| `52625586895` | Post-merge validation for PR #91 exact merge SHA | Success; Markdown links and docs-only validation; .NET and Docker correctly skipped for documentation-only changes |
+| `52625702746` | Automated merged-branch cleanup after PR #91 | Success |
+| `52625702796` | Automated cleanup of authorized abandoned branches after PR #91 | Success |
+| `52629028664` | Subsequent scheduled cleanup | Success |
+
+A successful workflow proves only the checks it actually ran. The PR #91 validation was docs-only and does not establish product build/test health independently of prior code-validation runs.
+
+### 2.3 Pull request state
+
+The GitHub API snapshot returned 23 open PRs. They include documentation, architecture, security and test work, including:
+- PR #68: batch queries and N+1 prevention guidance;
+- PRs #59, #50, #49, #41, #40, #39 and #36: issuer/BFF security, PostgreSQL and identity/session validation work;
+- PR #45: durable issuer-side Back-Channel Logout delivery;
+- PRs #42 and #44: extensible provider platform and generic “Other Providers” direction;
+- PRs #56 and #30: operational recovery and PostgreSQL validation gates;
+- PR #35: draft private multi-container validation harness;
+- dependency update PRs.
+
+These are **open work**, not evidence of merged implementation. Each PR must be checked for its current head, base, draft state, CI and dependency relationships before execution planning.
+
+## 3. Findings by subsystem
+
+### 3.1 OIDC issuer and client registry
+
+**Observed state:** The repository documents and implements an OpenIddict-based OIDC issuer using Authorization Code + PKCE, registered clients, issuer metadata and administration surfaces. The domain and persistence tree contains account, external identity, provider, client, OP session, client grant and refresh-family concepts.
+
+**Evidence reviewed:** issuer entry points, domain entity declarations, EF Core context and issuer test file inventory at the audited SHA.
+
+**Assessment:** The issuer foundation is integrated. The current audit has not yet completed a full endpoint-by-endpoint protocol review, authorization matrix, migration compatibility review or exhaustive test-to-requirement mapping. Do not infer production readiness from the presence of these components.
+
+### 3.2 External provider federation and SSRF boundary
+
+**Observed state:** Provider administration and provider adapter code exist in the audited tree. Open PR #50 concerns connect-time DNS/SSRF validation, so its proposed coverage must not be reported as integrated until merged and verified.
+
+**Assessment:** Provider configuration and adapter paths require a complete security review of discovery, DNS resolution, redirect handling, callback binding, secret protection, outbound connection pinning and administrative authorization. Record unresolved behavior as open until proven by code and tests.
+
+### 3.3 Accounts and external identity linking
+
+**Observed state:** Account and external identity domain/persistence concepts are present. The open PR set includes account/session identity consistency tests.
+
+**Assessment:** A complete audit must trace the entire sign-in, identity lookup, account creation and explicit linking flow, including uniqueness constraints, concurrency and audit events. Do not describe all identity-link edge cases as validated based solely on entity presence.
+
+### 3.4 Sessions, token entries and refresh families
+
+**Observed state:** PR #63 integrated token-entry associations among OpenIddict token entries, OP sessions, client grants and refresh families. ADR-006 records the accepted behavior and explicitly states that integration was separately authorized and merged.
+
+Verified behavior documented in the ADR and implementation includes:
+- association by opaque OpenIddict token-entry ID;
+- exact session/client-grant/family scoping;
+- fail-closed issuance on missing or mismatched association context;
+- refresh rotation without a grace window;
+- replay revocation scoped to the exact refresh family;
+- app-only logout scoped to the selected client grant and OP session;
+- one PostgreSQL transaction for the exercised token-entry and domain association boundaries.
+
+**Validation evidence:** PR #63 exact merge validation run `52196594283` succeeded, including product .NET build/tests and issuer Docker image build.
+
+**Residuals:** Self-contained access JWTs retain the accepted five-minute residual validity after central revocation. No introspection or online validation was introduced by ADR-006. Retention purge jobs for refresh history and security audit events remain unimplemented, as described in the retention documentation.
+
+### 3.5 Issuer token-entry cleanup
+
+**Observed state:** A daily issuer cleanup worker is documented and implemented for OpenIddict token entries and orphaned domain associations. It defaults to 02:00 UTC, uses a PostgreSQL session advisory lock, a 90-day token-creation cutoff and bounded association batches.
+
+**Important limitation:** The 90-day cutoff is based on token creation date, not revocation/expiration date. It does not guarantee 90 days after a late revocation. The approved 180-day refresh-history and 365-day security-audit retention purges are separate work and are not automated by this worker.
+
+### 3.6 Reusable BFF and EF Core persistence
+
+**Observed state:** BFF source and EF Core adapter projects are integrated. The static security review documents OIDC refresh, opaque ticket custody, Data Protection, durable refresh lease/fencing, logout validation, session cleanup, readiness and telemetry controls.
+
+**Operational ownership:** Consumer applications own schema migrations, cleanup scheduling, retention policy, rate limiting, network exposure, secret/certificate provisioning and rotation, telemetry exporters/retention/alerts, reverse-proxy/TLS configuration and backup/restore drills.
+
+**Validation:** Existing PostgreSQL BFF test projects include session-store and coordinated backup/restore coverage. Exact full suite counts and test-to-requirement mapping remain to be revalidated against the current audited SHA.
+
+**Security status:** `docs/security/bff-security-review-2026-12-15.md` explicitly describes a partial static review, not a penetration test, independent security assessment, production-readiness approval or deployment authorization. That qualification must remain visible.
+
+### 3.7 BFF cleanup and retention
+
+**Observed state:** The BFF adapter exposes bounded cleanup operations but does not start a worker, timer or scheduler. Consumers own cadence and retention policy. Expired session cleanup preserves live leases and ambiguous dispatched refresh state. Auxiliary account-link and logout-replay cleanup is bounded.
+
+**Open retention work:** issuer refresh history (180 days) and security audit events (365 days) still need separate FK-safe, bounded purge implementations with replay/audit semantics and validation.
+
+### 3.8 Readiness, diagnostics and telemetry
+
+**Observed state:** The BFF security review records generic readiness descriptions, avoidance of attached provider exceptions, low-cardinality metrics/activities without session/token/user tags and metadata-only refresh warnings.
+
+**Assessment:** These are documented controls in reviewed paths, but a full operational observability audit remains open: exporters, retention, dashboards, alert rules, sampling, cardinality under load and production configuration have not been independently verified.
+
+### 3.9 Live UI updates
+
+**Observed state:** ADR-008 adopts SSE exclusively for future one-way server-to-browser live updates and rejects SignalR as an approved fallback. The ADR does not require an SSE endpoint in the absence of a feature requirement.
+
+**Assessment:** This is an adopted architectural constraint, not a claim that an SSE feature is implemented. HTTP remains the command and authoritative-read channel.
+
+### 3.10 Architecture and reusable templates
+
+**Observed discrepancy:** `docs/architecture/overview.md` opens with “target architecture foundation. No production implementation is implied,” which no longer accurately describes the entire repository because issuer and BFF capabilities are integrated. Some components remain conceptual or planned, including reusable Blazor components and consumer templates.
+
+**Required correction:** Split the architecture description into current implemented components, adopted contracts, consumer-owned responsibilities and future target components. Preserve genuinely planned elements as planned.
+
+## 4. Documentation consistency findings
+
+| Document | Confirmed issue | Required action |
+|---|---|---|
+| `README.md` | Refers to old baseline and historical 51-branch count as current governance context | Update audited SHA, current status and links to audit/plan; keep historical inventory explicitly historical |
+| `PROJECT_MEMORY.md` | Baseline remains older than audited master | Update handoff to the verified SHA and link canonical status/roadmap/audit |
+| `docs/project-status.md` | Baseline and branch snapshot are stale | Rebuild status from code, tests, merged PRs and CI at one exact SHA |
+| `docs/project-roadmap.md` | Baseline/status references require reconciliation | Recalculate phase/activity status only after atomic acceptance criteria are verified |
+| `docs/branch-inventory-2026-12-29.md` | 51 refs are not the current 33-branch snapshot | Preserve as historical snapshot; add a separately dated current inventory after per-branch classification |
+| `docs/architecture/overview.md` | Global target-only disclaimer conflicts with implemented issuer/BFF | Split implemented vs target architecture |
+| `docs/project-history.md` | Needs explicit PR #91 merge and validation event | Add dated factual event with commit and run evidence |
+| `docs/decisions/README.md` | Canonical index was not found at the audited path | Verify ADR tree and add a decisions index if no equivalent exists |
+| Tracking issue #57 | Retains an older branch-count/status snapshot | Update only after the current branch inventory is complete |
+
+No document should be updated by copying another document's claims without checking the underlying code and CI.
+
+## 5. Branch and PR inventory status
+
+- The live branch API returned 33 branches at the snapshot time.
+- The live open-PR API returned 23 open pull requests.
+- The old 51-ref inventory is historical.
+- PR #91's branch was confirmed removed after automated cleanup.
+- A complete row-by-row classification of all 33 branches has **not yet been completed**.
+
+The remaining inventory must identify for each branch: current head SHA, protection state, associated PR(s), PR state/draft status, base branch, merge status, whether its commits are ancestors of current master, whether it is a POC or active work, and the allowed cleanup path. A branch must not be called eligible for deletion merely because it is old or has a similarly named merged PR. No manual branch deletion is authorized by this audit.
+
+## 6. Security and operational residuals
+
+The following remain open or consumer-owned and must not be obscured by a successful build:
+1. Connect-time SSRF/DNS validation and provider-specific outbound transport behavior require final code/test verification; PR #50 is open in the observed snapshot.
+2. Consumer custom HTTP backchannel handlers must honor the no-redirect contract.
+3. Consumer BFF deployments must configure rate limiting and restrict Back-Channel Logout endpoint exposure.
+4. Secret/certificate provisioning and rotation, DB migrations, backup/restore drills and objectives, reverse proxy/TLS/security headers, telemetry exporters/retention/dashboards/alerts are consumer operational responsibilities.
+5. Threat modeling, dependency/vulnerability review and independent penetration testing remain outstanding.
+6. Issuer-side durable Back-Channel Logout delivery remains an open architectural/implementation track (PR #45).
+7. Refresh-history and security-audit retention purge jobs are not implemented.
+8. Production rollout, migration execution and production readiness are not established by this audit.
+
+## 7. Audit coverage and limitations
+
+### Verified in this pass
+- Exact default-branch baseline and PR #91 merge commit.
+- Selected PR and post-merge CI runs and their executed/skipped steps.
+- Live branch and open-PR counts.
+- Selected issuer, BFF, EF persistence, retention, architecture and ADR source files.
+- Selected test project/file inventory.
+- Key current documentation discrepancies.
+
+### Not yet exhaustively verified
+- Individual classification of all 33 branches and all closed-unmerged PRs.
+- Every source file, endpoint, handler, authorization policy and DI registration.
+- Every migration, schema/index constraint and upgrade/downgrade path.
+- Full test suite results at the exact audited SHA, including PostgreSQL integration tests.
+- Full coverage traceability from every requirement/ADR to tests.
+- All CI workflows, security scanners, dependency alerts and deployment configuration.
+- Complete current documentation link/heading inventory and exact roadmap percentage calculations.
+
+**Conclusion:** This is a useful, evidence-backed partial audit, not the final audit sign-off. The alignment plan must close the above gaps before the repository can claim a fully reconciled current-state baseline.
