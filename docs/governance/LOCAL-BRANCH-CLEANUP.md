@@ -54,14 +54,15 @@ The historical post-PR #84 inventory captured 51 remote refs (this count predate
 
 ## Reviewed abandoned-branch cleanup (separate from merged-branch lifecycle)
 
-- **Proposed workflow:** `.github/workflows/cleanup-reviewed-branches.yml`.
-- **Exact-ref allowlist:** `.github/branch-cleanup-candidates.json`.
-- **Proposed in:** [PR #84](https://github.com/marcosbrandi/Auth-Gateway/pull/84); not integrated.
-- **Candidates:** PR #31's closed/superseded test branch (replacement PR #32, exact merge validation #49694803944); PR #64's closed/duplicate implementation branch (replacement PR #63, exact merge validation #52196594283); and the pre-rebase backup branch for PR #63 (same validated replacement).
-- **Safeguards:** owner-only manual dispatch; versioned allowlist read from `master`; source PR closed-unmerged verification when applicable; replacement PR merged into `master`; successful `Validate master` on the exact replacement merge SHA; no open PR using the branch; protected/retained branch exclusions; exact current branch-tip SHA; serialized runs.
-- **Authorization:** merging the allowlist PR approves only those exact branch names, SHAs and rationales. No direct/manual ref deletion is used.
+- **Workflow:** `.github/workflows/cleanup-reviewed-branches.yml`.
+- **Exact-ref allowlist:** `.github/branch-cleanup-candidates.json`, read from `master`.
+- **Integration:** [PR #84](https://github.com/marcosbrandi/Auth-Gateway/pull/84) merged at `2d7a36aa505abcd57d24f86f9eb1ff1bd6dc52aa`.
+- **Execution evidence:** exact merge-SHA validation [#52537711412](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537711412) succeeded. Reviewed allowlist cleanup [#52537853758](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853758) removed the three explicitly approved candidates. The normal merged-branch cleanup [#52537853881](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853881) removed PR #84's own source branch.
+- **Candidates authorized by PR #84:** PR #31's closed/superseded test branch (replacement PR #32, exact merge validation #49694803944); PR #64's closed/duplicate implementation branch (replacement PR #63, exact merge validation #52196594283); and the pre-rebase backup branch for PR #63 (same validated replacement). All three candidate refs were confirmed absent after the reviewed cleanup run.
+- **Safeguards:** owner-only manual dispatch with an exact confirmation phrase; versioned exact-ref allowlist; source PR closed-unmerged verification when applicable; replacement PR merged into `master`; successful `Validate master` on the exact replacement merge SHA; no open PR using the branch as head or base; protected/retained branch exclusions; exact current branch-tip SHA; serialized runs. The schedule re-evaluates only the finite allowlist; it does not scan arbitrary historical branches.
+- **Authorization:** merging PR #84 approved only those exact branch names, SHAs and rationales. No direct/manual ref deletion was used.
 
-PR #58's `docs/roadmap-2026-12-19` branch is intentionally retained by the prior owner-authored decision and is not allowlisted. The 18 merged-to-master source branches lacking successful exact-SHA validation, the three POC-target branches and the remaining standalone references are preserved. Age or naming alone is never sufficient reason to delete.
+PR #58's `docs/roadmap-2026-12-19` branch is intentionally retained by the prior owner-authored decision and is not allowlisted. The historical 18 merged-to-master source branches lacking successful exact-SHA validation, the three POC-target branches and unmatched standalone references were preserved at the inventory checkpoint. Age or naming alone is never sufficient reason to delete.
 
 ## Adoption and maintenance
 
