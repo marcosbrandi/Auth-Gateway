@@ -3,7 +3,7 @@
 > **Implementation status:** the OIDC issuer, dynamic OIDC provider registry/credentialing portal and reusable `AuthGateway.Bff` implementation are integrated in `master`. The BFF package is not published, its public API contract is not frozen, and `AuthGateway.Templates` remains planned. Automated tests cover PostgreSQL-backed sessions, multi-instance coordination, crash boundaries and Data Protection recovery; production-like operational drills and key-management procedures remain gates. Bounded cleanup and readiness/diagnostic capabilities are implemented. The daily token-entry cleanup worker is integrated and validated; separate 180-day refresh-history and 365-day security-audit purge jobs, telemetry exporters/alerts and issuer-side durable Back-Channel Logout delivery remain open. Neither issuer nor BFF is declared production-ready. See [Project Status](docs/project-status.md) and verify the current branch/CI before operational use.
 
 
-**Central identity and authentication service for the RockPedia ecosystem and other applications.**
+**Central identity and authentication service for the Rockpedia ecosystem and other applications.**
 
 Auth-Gateway is intended to provide one trusted authentication authority for applications such as [Rockpedia](https://github.com/marcosbrandi/Rockpedia), [AI-Gateway](https://github.com/marcosbrandi/AI-Gateway), and future applications built with different UI and backend technologies.
 
@@ -17,6 +17,7 @@ The roadmap uses delivery states rather than provisional percentages. Phase and 
 
 | Workstream | Current state |
 |---|---|
+| Governance and branch lifecycle | Shared [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0) adopted; 55-ref inventory completed; cleanup workflow correction in PR #82, prior exact-head CI passed and audit amendments await revalidation ([inventory](docs/branch-inventory-2026-12-29.md)) |
 | Issuer and OIDC protocol foundation | Integrated and validated |
 | External identity federation and administration | Integrated; operational validation remains |
 | Consumer BFF implementation | Integrated and validated; package publication and adoption remain |
