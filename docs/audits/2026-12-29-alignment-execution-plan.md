@@ -257,3 +257,14 @@ The branch inventory work must classify all 35 current refs individually. Branch
 4. **Reconcile architecture overview.** Split implemented current architecture from target, proposed, and consumer-owned capabilities. Preserve explicit limits on package/API stability and production readiness.
 5. **Verify the decisions index.** The directory contains ADR-001..ADR-008; confirm whether a README index exists before creating or changing it.
 6. **Re-run exact-head documentation validation after each update.** Current head `cc009c2...` passed Validate master run `52636557878`; the corresponding cleanup workflows were skipped on PR validation, correctly.
+
+
+## 11. Test traceability and branch inventory work
+
+1. Map each of the four test projects to source slices, database dependencies, CI jobs and exact successful run evidence. The current audit has confirmed test source files and test responsibilities, but not execution of all PostgreSQL-backed scenarios on the PR #93 validation run.
+2. Distinguish PostgreSQL tests requiring `AUTHGATEWAY_POSTGRES_TEST_CONNECTION` from fast in-memory/TestServer tests. Record which tests run in hosted CI and which require a dedicated service/worker harness.
+3. Maintain the 35-branch/25-open-PR inventory as a timestamped snapshot, not a permanent current-state assertion. Re-fetch branch and PR sets before any lifecycle conclusion.
+4. Preserve the 25 open PR head branches. Explicitly preserve `master` and protected `poc/openiddict-dotnet11`.
+5. Review the ten no-open-PR branches individually. Three are merged only into the protected POC branch, not master; one is a closed-unmerged roadmap PR head; one is a standalone earlier .NET 10 POC; three are standalone test evidence branches. None is currently approved for deletion.
+6. Resolve the duplicate ADR-006 numbering by tracing inbound links, PR history and decision ownership before proposing any renumbering. No decisions index exists at `docs/decisions/README.md`; the general `docs/README.md` is present.
+7. Keep all branch cleanup within the Repo-Governance v1.5.0 adopted lifecycle; do not perform manual deletion or introduce a local duplicate cleanup engine.
