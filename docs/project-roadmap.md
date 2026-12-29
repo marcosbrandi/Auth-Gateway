@@ -17,7 +17,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 | Phase | Current state | Main remaining work |
 |---|---|---|
-| 0. Governance and architecture foundation | Integrated and validated | Routine maintenance |
+| 0. Governance and architecture foundation | Integrated; branch cleanup conformance remediation in progress | Validate PR #82's cleanup workflow against v1.5.0 and exact-SHA evidence |
 | 1. OIDC issuer and central session lifecycle | Integrated and validated | Independent protocol/security review |
 | 2. Upstream Identity Providers | Integrated; operational validation remains | Provider lifecycle review and production provider selection |
 | 3. Client credentialing and administration | Integrated; operational validation remains | Recovery and production procedure validation |
@@ -28,12 +28,13 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 ## Phase 0 — Governance and architecture foundation
 
-**State: Integrated and validated.**
+**State: Integrated; branch cleanup conformance remediation in progress.**
 
 - [x] .NET 11 solution baseline, Clean Architecture and Vertical Slices.
 - [x] PostgreSQL/EF Core and OpenIddict issuer foundation.
-- [x] CI, repository governance adoption and persistent project memory.
+- [x] CI, Repo-Governance v1.5.0 adoption and persistent project memory.
 - [x] OIDC issuer boundaries and core identity/security decisions.
+- [ ] Align the local merged-branch cleanup workflow with Repo-Governance v1.5.0: controlled validation-run-ID backfill, hourly successful-run backfill, explicit protected-branch checks and serialized cleanup (PR #82; exact-head validation pending).
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
