@@ -17,7 +17,7 @@ The roadmap uses delivery states rather than provisional percentages. Phase and 
 
 | Workstream | Current state |
 |---|---|
-| Governance and branch lifecycle | Shared [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0) adopted; 55-ref inventory completed; cleanup workflow correction in PR #82, prior exact-head CI passed and audit amendments await revalidation ([inventory](docs/branch-inventory-2026-12-29.md)) |
+| Governance and branch lifecycle | Repo-Governance v1.5.0 adopted; PR #82 cleanup-workflow correction integrated and post-merge validated; 55 live refs inventoried; PR #82 source branch removed by automated cleanup ([inventory](docs/branch-inventory-2026-12-29.md)) |
 | Issuer and OIDC protocol foundation | Integrated and validated |
 | External identity federation and administration | Integrated; operational validation remains |
 | Consumer BFF implementation | Integrated and validated; package publication and adoption remain |
