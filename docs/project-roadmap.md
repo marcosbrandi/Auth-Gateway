@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-29 (local project date)  
-**Authoritative implementation ref:** `master` at `2691b2e3259532fd563a954472c85be0b5e64856`  
+**Authoritative implementation ref:** `master` at `be9626e67257ea0f0e05c5e67c3816e836c5f590`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance:** Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -17,7 +17,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 | Phase | Current state | Main remaining work |
 |---|---|---|
-| 0. Governance and architecture foundation | Integrated; branch cleanup conformance remediation in progress | Validate PR #82's cleanup workflow against v1.5.0 and exact-SHA evidence |
+| 0. Governance and architecture foundation | Integrated and validated | Continue periodic verification of the automated branch lifecycle and keep the inventory current |
 | 1. OIDC issuer and central session lifecycle | Integrated and validated | Independent protocol/security review |
 | 2. Upstream Identity Providers | Integrated; operational validation remains | Provider lifecycle review and production provider selection |
 | 3. Client credentialing and administration | Integrated; operational validation remains | Recovery and production procedure validation |
@@ -28,13 +28,13 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 
 ## Phase 0 — Governance and architecture foundation
 
-**State: Integrated; branch cleanup conformance remediation in progress.**
+**State: Integrated and validated.**
 
 - [x] .NET 11 solution baseline, Clean Architecture and Vertical Slices.
 - [x] PostgreSQL/EF Core and OpenIddict issuer foundation.
 - [x] CI, Repo-Governance v1.5.0 adoption and persistent project memory.
 - [x] OIDC issuer boundaries and core identity/security decisions.
-- [ ] Integrate the local merged-branch cleanup workflow correction through PR #82. The pre-audit head `b5e37c174793466e57e5211e64d0438ee1dcfc02` passed [run #52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547). The current amended head is `8de4ca7a882bfa48302896e2a9b778a9aa0e416c`; exact-head [run #52528108317](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52528108317) is pending. PR remains open/unmerged, so the workflow on `master` is not yet corrected and Phase 0 is not complete.
+- [x] Integrate the Repo-Governance v1.5.0-aligned merged-branch cleanup workflow through [PR #82](https://github.com/marcosbrandi/Auth-Gateway/pull/82). Final PR head `e97f2dab32d420b1070e2cff48944fcb444079d7` passed [PR validation #52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570). Merge commit/current master `be9626e67257ea0f0e05c5e67c3816e836c5f590` passed exact-SHA [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869). The automated cleanup workflow [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029) succeeded and a subsequent live branch lookup confirmed that source branch `docs/reconcile-pr81-master-2026-12-29` is absent. The docs-only merge correctly skipped .NET and Docker builds while Markdown-link validation passed.
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
@@ -137,12 +137,12 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 | Order | Activity | Priority | Status / evidence |
 |---:|---|---|---|
 | — | Fresh PostgreSQL migration-chain correction | Completed | PR #62 merged; issue #60 closed; [master CI #52335286160](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52335286160) passed. |
-| 1 | Integrate automated merged-branch cleanup aligned with Repo-Governance v1.5.0 | High | The pre-audit PR #82 head `b5e37c174793466e57e5211e64d0438ee1dcfc02` passed [#52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547). The current amended head is `8de4ca7a882bfa48302896e2a9b778a9aa0e416c`; exact-head [run #52528108317](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52528108317) is pending. PR remains open/unmerged; the master workflow remains unchanged. No destructive cleanup path was exercised. |
-| 2 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains the BCL delivery design proposal; its current head passed PR validation in [#50492614101](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50492614101). Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational recovery on a branch stacked on PR #45; its current head has no exact-head validation (the prior #50493641744 run tested an older head). Neither is integrated into `master`. |
-| 3 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
-| 4 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
-| 5 | Define the generic Other Providers model and contracts | High | Planned; coordinate contracts with consumers without transferring project ownership. |
-| 6 | Complete package release and staged consumer adoption | Later | Requires owner-approved publication/deployment and separate consumer validation. |
+
+| 1 | Complete issuer-side durable Back-Channel Logout delivery and BCL operational recovery | High | Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains the BCL delivery design proposal; its current head passed PR validation in [#50492614101](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/50492614101). Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational recovery on a branch stacked on PR #45; its current head has no exact-head validation (the prior #50493641744 run tested an older head). Neither is integrated into `master`. |
+| 2 | Implement separate 180-day refresh-history and 365-day security-audit purge jobs | High | Approved policy; jobs and FK-safe tests remain unimplemented. |
+| 3 | Complete independent protocol/security review and operational recovery gates | High | Static review of PR #63 was limited and is not an independent security audit. |
+| 4 | Define the generic Other Providers model and contracts | High | Planned; coordinate contracts with consumers without transferring project ownership. |
+| 5 | Complete package release and staged consumer adoption | Later | Requires owner-approved publication/deployment and separate consumer validation. |
 
 ## Related open work and evidence boundaries
 
@@ -194,7 +194,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - The fresh PostgreSQL migration-chain correction is integrated and validated in CI. No production migration, deployment or package publication is implied. Independent protocol/security review remains separate.
 - Earlier PR #62 draft, unmerged and pending-validation statements are historical snapshots, superseded by this record.
 
-## Reconciliation record — current master and branch inventory — 2026-12-29
+## Historical reconciliation record — pre-PR #82 master and branch inventory — 2026-12-29 (superseded by the latest record)
 
 - Exact authoritative implementation ref: `master` at `2691b2e3259532fd563a954472c85be0b5e64856`.
 - PR #81 merged at this SHA; [Validate master #52340065084](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340065084) and automated cleanup [#52340419551](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52340419551) succeeded.
@@ -206,7 +206,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - No progress percentage is published; the atomic acceptance-criteria audit and equal-weight calculation remain outstanding.
 
 
-## Reconciliation record — master, codebase, roadmap and branches — 2026-12-29
+## Historical reconciliation record — pre-PR #82 master, codebase, roadmap and branches — 2026-12-29 (superseded by the latest record)
 
 ### Authoritative ref and validation boundary
 
@@ -243,3 +243,25 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - Updated README, persistent project memory, project status, roadmap, project history, local cleanup adoption record, PR #82 and tracking issue #57 to use the same 55-ref inventory and exact current master baseline.
 - Phase/overall percentages remain omitted because active roadmap criteria have not yet been decomposed into objectively comparable equal-weight units. No completion percentage is inferred from file counts, PR counts or CI alone.
 - CI for PR #82 validates Markdown links, .NET build/tests and the Issuer Docker image; it does not execute the destructive cleanup path. A successful exact-head run is still required for the amended PR head, followed by merge authorization and exact merge-SHA post-merge validation.
+
+
+## Reconciliation record — PR #82 integration and automated branch cleanup — 2026-12-29
+
+### Authoritative ref and exact validation evidence
+
+- Repository: `marcosbrandi/Auth-Gateway`; authoritative implementation branch: `master`; exact HEAD: `be9626e67257ea0f0e05c5e67c3816e836c5f590`.
+- PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) merged with merge commit `be9626e67257ea0f0e05c5e67c3816e836c5f590`; final PR head: `e97f2dab32d420b1070e2cff48944fcb444079d7`.
+- Exact PR-head validation: [Validate master #52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570), successful.
+- Exact merge-SHA post-merge validation: [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869), successful on `be9626e67257ea0f0e05c5e67c3816e836c5f590`. The documentation-only path ran Markdown-link validation and skipped product .NET and Issuer Docker builds by design.
+- Automated cleanup: [Cleanup merged source branches #52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029), successful. Live branch enumeration returned 54 refs and confirmed source branch `docs/reconcile-pr81-master-2026-12-29` is absent. No manual deletion was performed.
+
+### Governance and inventory result
+
+- The local cleanup workflow on `master` now implements the adopted Repo-Governance v1.5.0 lifecycle: required `validation_run_id` for controlled manual backfill, hourly scheduled backfill, exact workflow/repository/default-branch/SHA verification, unique merged-PR association, protected/retained-branch exclusions, unchanged source-head verification, least-privilege permissions and serialized execution.
+- Current remote refs: 54 — 1 default branch, 23 open-PR source branches, 18 remaining source branches for merged PRs targeting `master`, 3 source branches merged into `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR.
+- PR #82 is no longer an open PR. Its source branch is the one newly confirmed automated deletion. The 18 other merged-to-master source branches remain preserved: PR #27's exact-SHA run was cancelled and the other 17 have no matching successful validation. POC-target, closed-unmerged and unmatched refs remain outside this cleanup result.
+- No progress percentages are published; the active acceptance criteria still need decomposition and reproducible equal-weight calculation.
+
+### Next queue
+
+The next active workstream is the issuer-side durable Back-Channel Logout delivery and operational recovery review represented by open PR #45 and stacked Draft PR #56. Neither is integrated; do not infer implementation authorization from their design documentation. The remaining retention purges, independent security review, Other Providers contracts and release/adoption gates remain in the current queue.
