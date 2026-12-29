@@ -2,6 +2,17 @@
 
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
+## 2026-12-29 — PR #82 integrated, validated and automatically cleaned up
+
+- PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) merged into `master` using a merge commit. Final PR head: `e97f2dab32d420b1070e2cff48944fcb444079d7`; merge commit/current master HEAD: [`be9626e67257ea0f0e05c5e67c3816e836c5f590`](https://github.com/marcosbrandi/Auth-Gateway/commit/be9626e67257ea0f0e05c5e67c3816e836c5f590).
+- Exact PR-head validation passed in [Validate master #52529298570](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529298570).
+- Exact post-merge validation passed in [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869) on the full merge SHA. The docs-only validation path ran Markdown-link checks and skipped .NET and Docker builds as intended.
+- The adopted cleanup workflow ran successfully in [#52529760029](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529760029). A subsequent branch lookup confirmed that source branch `docs/reconcile-pr81-master-2026-12-29` was absent. No manual branch deletion was performed.
+- The current inventory is 54 refs: 1 default, 23 open-PR branches, 18 remaining source branches for merged PRs targeting `master`, 3 POC-target merged source branches, 3 closed-unmerged PR branches and 6 unmatched refs. The 18 remaining master-target source branches were preserved because exact merge-SHA validation evidence is still absent or cancelled.
+- The local workflow now has controlled manual validation-run input, hourly backfill, exact-SHA and merged-PR checks, protected/retained-branch exclusions, source-head immutability verification, least-privilege permissions and serialized execution under Repo-Governance v1.5.0.
+- No runtime product feature, production migration, deployment, package publication or consumer cutover was part of PR #82.
+
+
 ## 2026-12-27 — ADR-006 implementation integrated and validated
 
 - PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) merged into `master` using a merge commit. Final PR head: `79de13bef6356fe232a5e0b6397e12e994111927`; 74 commits preserved.
