@@ -45,3 +45,14 @@ This document records significant completed milestones and one-off actions. Curr
 - Automated merged-branch cleanup [#52533160549](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52533160549) succeeded. A subsequent live branch lookup confirmed `docs/record-pr82-post-merge-validation-2026-12-29` is absent. No manual branch deletion occurred.
 - The live inventory after cleanup contained 54 refs: 1 default, 23 open-PR branches, 18 merged-to-master source refs lacking exact-SHA validation, 3 POC-target merged source refs, 3 closed-unmerged PR branches and 6 unmatched refs.
 - A separate owner-reviewed cleanup workflow and exact-ref allowlist are proposed in PR #84 for three candidates only: PR #31's superseded PostgreSQL test branch (replacement PR #32 and exact validation #49694803944), PR #64's duplicate implementation branch (replacement PR #63 and exact validation #52196594283), and the pre-rebase backup for PR #63. This is a separate abandoned-branch assessment, not a relaxation of the post-merge cleanup gate. PR #58's roadmap branch remains intentionally preserved; other unvalidated or reference branches remain preserved.
+
+
+## 2026-12-29 — PR #84 integrated; reviewed branch cleanup completed
+
+- PR [#84](https://github.com/marcosbrandi/Auth-Gateway/pull/84) merged into `master` at [`2d7a36aa505abcd57d24f86f9eb1ff1bd6dc52aa`](https://github.com/marcosbrandi/Auth-Gateway/commit/2d7a36aa505abcd57d24f86f9eb1ff1bd6dc52aa); final PR head `060c6d4603154db54bcf5576136a8559322cbb23`.
+- Exact merge-SHA `Validate master` [#52537711412](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537711412) succeeded.
+- The separate reviewed-abandoned cleanup [#52537853758](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853758) succeeded and logs explicitly confirm deletion of exactly three allowlisted refs: `test/bff-postgresql-provider-validation-2026-12-15`, `feat/issuer-token-session-association`, and `backup/pr63-before-rebase-aeb19238`.
+- The normal merged-source cleanup [#52537853881](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52537853881) succeeded and deleted `chore/cleanup-reviewed-branches-2026-12-29`, the PR #84 source branch, after verifying the exact merge SHA.
+- Live GitHub API branch lookup confirms **51 remote branches** and confirms all four deleted branch names are absent. Current classification: 1 default; 23 open-PR; 18 master-merged refs without exact-SHA validation; 3 POC-target merged refs; 1 closed-unmerged PR #58 branch; 5 unmatched POC/standalone-test refs.
+- PR #58's roadmap branch, the 18 unvalidated merged refs, and all POC/standalone-test references remain preserved. No manual deletion occurred. See [current branch inventory](branch-inventory-2026-12-29.md).
+- This was a governance/documentation lifecycle change only; no product runtime behavior, production migration, deployment or package publication changed.

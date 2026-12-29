@@ -38,7 +38,7 @@ The workflow uses only:
 
 ## Current inventory and cleanup evidence — 2026-12-29
 
-The post-PR #83 cleanup live inventory contains 55 remote refs: 1 default branch, 24 open-PR source branches, 18 source branches from merged PRs targeting `master`, 3 source branches from merged PRs targeting `poc/openiddict-dotnet11`, 3 closed-unmerged PR branches and 6 refs without a matching source PR. The complete branch-by-branch list is in [Remote Branch Inventory — 2026-12-29](../branch-inventory-2026-12-29.md).
+The post-PR #84 live inventory contains 51 remote refs: 1 default branch, 23 open-PR source branches, 18 source branches from merged PRs targeting `master` without exact-SHA validation, 3 source branches from merged PRs targeting `poc/openiddict-dotnet11`, 1 closed-unmerged PR #58 branch and 5 unmatched POC/standalone-test refs. The current live list and cleanup evidence are in [Remote Branch Inventory — 2026-12-29](../branch-inventory-2026-12-29.md).
 
 - PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) merged at `be9626e67257ea0f0e05c5e67c3816e836c5f590` from PR head `e97f2dab32d420b1070e2cff48944fcb444079d7`.
 - Exact post-merge validation [Validate master #52529624869](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52529624869) succeeded on the exact merge SHA.
