@@ -17,7 +17,7 @@ on:
         type: boolean
 
 permissions:
-  actions: write
+  actions: read
   contents: write
   pull-requests: read
 
