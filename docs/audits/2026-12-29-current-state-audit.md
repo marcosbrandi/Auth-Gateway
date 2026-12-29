@@ -298,3 +298,46 @@ Two token-revocation paths do perform per-token persistence operations and requi
 These are confirmed per-token manager calls, but the audit has not measured their database round-trip count or proven a defect under realistic volumes. They must not be “optimized” by bypassing OpenIddict's supported token-manager semantics without a separate design and tests. The next technical pass should establish the manager/store query behavior, realistic token cardinalities, transaction/consistency requirements and whether a supported set-based revocation path exists. If no safe bulk API exists, document the boundedness/operational limit and retain correctness over an unsafe bulk update.
 
 Open PR #68 records the batch-query/N+1 rule but remains open and unintegrated. Treat it as proposed until merged and validated. This audit finding does not authorize a runtime change.
+
+
+## 13. Exact live branch-head register
+
+The following table records the branch API snapshot used for the 33-ref classification. Head SHAs are included so the snapshot can be reproduced and compared; a branch's presence does not itself establish integration or cleanup eligibility.
+
+| Branch | Head SHA | Classification |
+|---|---|---|
+| `chore/record-batch-query-rule` | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open PR #68 |
+| `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.AppHost-17.0.2` | `1cf769a4be9e1f1a237d5e2858e3f85337da3081` | Open PR #51 |
+| `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.PostgreSQL-17.0.2` | `f81f8f457b9f27f2f95f8fc3c74476b6fa810a92` | Open PR #52 |
+| `dependabot/nuget/src/AuthGateway.Infrastructure/Microsoft.Bcl.Cryptography-11.0.1` | `df7b3b530533cc968faa9fc9846661deb095d4b8` | Open PR #53 |
+| `dependabot/nuget/src/AuthGateway.Infrastructure/multi-2bc1b6e7e3` | `0fb93fcc4042b29679b55ec66de3fb768865f969` | Open PR #54 |
+| `dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.25.0` | `ef5cc270b2843f4c9629d9589b57a2dc10cd8dd0` | Open PR #55 |
+| `docs/backchannel-logout-delivery-design` | `6d642ca9e02cfd2c59c4dc3cce35fa2aaa56d61d` | Open PR #45 |
+| `docs/bcl-operational-recovery` | `b1f127d2c6f5c9364df58430599d092cb856a896` | Draft PR #56, stacked on #45 |
+| `docs/bff-threat-model-and-key-requirements` | `1b07d9b082f72a548da4126f085940a9dd408e5f` | Open PR #39 |
+| `docs/bff-threat-model-code-reconciliation` | `c507dfd7dc67ac59a7c9c4361828b03b736ca374` | Open PR #40 |
+| `docs/multi-category-provider-platform` | `647ea9328b5d7a448634582cfbb5cdf4732dfec3` | Draft PR #42 |
+| `docs/other-providers-future-requirement` | `94be08989959c8c3141768bd87e29735592e33ff` | Draft PR #44 |
+| `docs/reconcile-project-status-2026-12-16` | `c54cd32409b745ad442d97bf69455428a65bdd10` | Open PR #38 |
+| `docs/record-pr28-merge-2026-12-15` | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open PR #29 |
+| `docs/record-pr33-merge-2026-12-16` | `83ed03865481ddeccaf3aed53f42f1153df34edf` | Open PR #34 |
+| `docs/roadmap-2026-12-19` | `2dd523618d8ac9097958d1fc2cdcc639fe157af3` | Closed-unmerged PR #58; retained |
+| `docs/security-review-pr32-merged-status` | `c77ec487b646e9d0221a07d8e11119ae7f6ed286` | Open PR #37 |
+| `fix/consumer-sample-ci` | `5ac700f653fb4bc1af223a29a266d39e6c7823c5` | Standalone/unmatched ref; retain pending review |
+| `fix/poc-security-hardening` | `eb731880d5b31163e1dd6d582538a0946a472a14` | Historical POC branch; retain |
+| `master` | `aead010f0797fc9750229ea8a6c3970a0564f342` | Default/protected |
+| `ops/bff-postgresql-validation-plan-2026-12-15` | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open PR #30 |
+| `poc/consumer-sample` | `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586` | POC reference; retain |
+| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | POC reference; retain |
+| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | Protected POC integration branch; retain |
+| `test/assert-oidc-sid-session-correlation` | `b381fcf10a1538107eed714c4a4bafe6f0ba7e40` | Open PR #49 |
+| `test/bff-container-certificate-rollover` | `2a1976491eb94851f2745ff1cdd050ad660593cc` | Standalone test ref; retain pending disposition |
+| `test/bff-container-coordinated-backup-restore` | `a0eaf89f20eec03fd868234c5d9b1ff9c739786c` | Open PR #36 |
+| `test/bff-container-crash-recovery` | `49c36a095178900f29601a7bf3ae2df629875bf2` | Standalone test ref; retain pending disposition |
+| `test/bff-container-refresh-concurrency` | `9680f0183767226f0da150eb6142a6d8aa2477d0` | Standalone test ref; retain pending disposition |
+| `test/bff-container-validation-harness` | `eee93907ee0ae2423ed7df69b1c8c931910a721b` | Draft PR #35 |
+| `test/isolate-bff-ef-store-postgres-schema` | `29db4215f1b100d24cdaa59aeb8663099e3647e7` | Open PR #41 |
+| `test/issuer-openiddict-postgres-atomicity` | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft PR #59 |
+| `test/provider-uri-policy-connect-boundary` | `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` | Open PR #50 |
+
+**Snapshot arithmetic:** 23 open-PR source branches + 10 other refs = 33 live refs. The 10 other refs are the default branch, protected POC branch, retained closed-unmerged PR #58 branch, one historical POC branch and six standalone/POC/test references. This is a dated snapshot, not a promise that refs remain unchanged after the audit capture.
