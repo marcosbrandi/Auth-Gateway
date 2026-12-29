@@ -34,7 +34,7 @@ Statuses distinguish **Integrated and validated**, **Integrated; validation/oper
 - [x] PostgreSQL/EF Core and OpenIddict issuer foundation.
 - [x] CI, Repo-Governance v1.5.0 adoption and persistent project memory.
 - [x] OIDC issuer boundaries and core identity/security decisions.
-- [ ] Integrate the local merged-branch cleanup workflow correction through PR #82. Exact PR-head CI passed on `b5e37c174793466e57e5211e64d0438ee1dcfc02` in [run #52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547); PR remains open/unmerged, so the workflow on `master` is not yet corrected and Phase 0 is not complete.
+- [ ] Integrate the local merged-branch cleanup workflow correction through PR #82. The pre-audit head `b5e37c174793466e57e5211e64d0438ee1dcfc02` passed [run #52520501547](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52520501547); subsequent inventory corrections advanced the branch and require fresh exact-head validation. PR remains open/unmerged, so the workflow on `master` is not yet corrected and Phase 0 is not complete.
 
 ## Phase 1 — OIDC issuer and central session lifecycle
 
