@@ -261,3 +261,46 @@ These observations are source-presence checks, not a complete line-by-line secur
 ### Decision index
 
 The current `docs/decisions/` directory exists and contains ADR-001 through ADR-008, including both ADR-006 token-entry association and dynamic provider registry documents. The earlier audit note that the decisions index was not found was a path-level observation only; an actual `docs/decisions/README.md` index still needs explicit existence verification before deciding whether to create one.
+
+
+## 11. Test-project inventory and live branch classification
+
+### Test projects present on audited master
+
+The recursive Git tree at audited master `aead010f0797fc9750229ea8a6c3970a0564f342` contains four test projects:
+
+- `tests/AuthGateway.Issuer.Tests`: issuer discovery/JWKS, hosted login, OIDC code/refresh flows, provider federation, administration, PostgreSQL migration behavior and PostgreSQL/OpenIddict token/session scoping.
+- `tests/AuthGateway.Bff.Tests`: BFF end-to-end behavior and readiness checks.
+- `tests/AuthGateway.Bff.PostgreSql.Tests`: PostgreSQL durable session store, refresh lease/fencing, bounded session cleanup, readiness and coordinated database/Data Protection key-ring backup/restore.
+- `tests/AuthGateway.Bff.PostgreSql.Worker`: PostgreSQL worker host used by the integration/operational test harness; it is not itself a test project.
+
+Representative test files inspected include `IssuerTests.cs`, `TokenFlowTests.cs`, `ProviderTests.cs`, `AdminTests.cs`, `OpenIddictPostgreSqlTokenScopeTests.cs`, `PostgreSqlMigrationTests.cs`, `BffTests.cs`, `BffReadinessTests.cs`, `PostgreSqlSessionStoreTests.cs`, `PostgreSqlSessionCleanupTests.cs` and `PostgreSqlCoordinatedBackupTests.cs`.
+
+The PostgreSQL integration tests require `AUTHGATEWAY_POSTGRES_TEST_CONNECTION`; some also impose local-host/Docker reachability requirements and create isolated databases. Their source presence does not establish that they ran in the current PR #93 validation. CI evidence must be tied to the specific workflow run and job/test output.
+
+### Live branch inventory — 2026-12-29 API snapshot
+
+A fresh paired API query returned **35 branches** and **25 open PRs**. Every open PR head branch is present in the branch list. All open PR branches are preserved as active work, including PR #56 whose base is the still-open PR #45 branch.
+
+The ten branches without an open PR are individually classified below; “no open PR” is not equivalent to cleanup eligibility:
+
+| Branch | Exact tip | Observed relationship | Classification |
+|---|---|---|---|
+| `master` | `aead010f0797fc9750229ea8a6c3970a0564f342` | Default branch; protected | Protected; preserve |
+| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | Protected POC target for merged PRs #4, #16 and #17 | Protected; preserve |
+| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Standalone earlier OpenIddict evaluation branch; no open PR found | Purpose/retention owner review required; preserve pending review |
+| `poc/consumer-sample` | `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586` | Head of merged PR #16 targeting protected `poc/openiddict-dotnet11` | Integrated into POC target, not master; preserve pending explicit lifecycle policy |
+| `fix/consumer-sample-ci` | `5ac700f653fb4bc1af223a29a266d39e6c7823c5` | Head of merged PR #17 targeting protected `poc/openiddict-dotnet11` | Integrated into POC target, not master; preserve pending explicit lifecycle policy |
+| `fix/poc-security-hardening` | `eb731880d5b31163e1dd6d582538a0946a472a14` | Head of merged PR #4 targeting protected `poc/openiddict-dotnet11` | Integrated into POC target, not master; preserve pending explicit lifecycle policy |
+| `docs/roadmap-2026-12-19` | `2dd523618d8ac9097958d1fc2cdcc639fe157af3` | PR #58 closed without merge; no open replacement PR found | Unmerged/abandoned candidate only; no deletion evidence or allowlist approval |
+| `test/bff-container-certificate-rollover` | `2a1976491eb94851f2745ff1cdd050ad660593cc` | Standalone status/evidence commit dated 2026-12-16; no open PR found | Test evidence branch; purpose and replacement evidence require review |
+| `test/bff-container-crash-recovery` | `49c36a095178900f29601a7bf3ae2df629875bf2` | Standalone status/evidence commit dated 2026-12-16; no open PR found | Test evidence branch; purpose and replacement evidence require review |
+| `test/bff-container-refresh-concurrency` | `9680f0183767226f0da150eb6142a6d8aa2477d0` | Standalone status/evidence commit dated 2026-12-16; no open PR found | Test evidence branch; purpose and replacement evidence require review |
+
+The branch API marked only `master` and `poc/openiddict-dotnet11` protected. The three branches merged into the protected POC target are not merged into `master`; they must not be described as master-integrated. The three standalone test branches may contain evidence not represented on master. No branch is approved for deletion by this inventory.
+
+The shared v1.5.0 branch-lifecycle rule requires a finite owner-approved allowlist with exact branch/SHA, closed-unmerged source PR, merged replacement PR, exact replacement merge SHA, successful post-merge validation and all current safety checks for abandoned-branch deletion. The current evidence does not satisfy that record for `docs/roadmap-2026-12-19`; it also does not establish that any of the POC/test branches are candidates. No manual deletion is permitted.
+
+### ADR index correction
+
+The actual `docs/decisions/` listing contains nine ADR files: ADR-001 through ADR-008, with two distinct files both numbered ADR-006 (dynamic provider registry and token-entry/session association). No `docs/decisions/README.md` exists in the directory listing. The duplicate ADR number is a documentation integrity issue requiring reconciliation; do not silently renumber either decision without checking references and history. `docs/README.md` is present as the general documentation index.
