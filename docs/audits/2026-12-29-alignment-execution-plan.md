@@ -248,3 +248,13 @@ The alignment is complete when:
 - Separate 180-day refresh-history and 365-day security-audit purge jobs are not implemented.
 - Independent security assessment, production deployment drills and consumer adoption are not evidenced.
 - No progress percentages are currently supportable.
+
+
+### Additional A-02 check — batch operations and per-token manager calls
+
+- Inspect all database/network/service calls inside loops, distinguishing in-memory iteration from repeated persistence operations.
+- Specifically review the per-token `FindByIdAsync` / `TryRevokeAsync` path in `RevokeAssociatedTokensAsync`, sign-out-everywhere token enumeration, and client-block token enumeration.
+- Determine whether OpenIddict provides a supported bulk operation for the required revocation semantics; do not replace manager calls with direct set-based SQL without proving consistency, event, transaction and protocol behavior.
+- Record query/round-trip evidence and realistic cardinality limits. If a safe bulk path does not exist, preserve correctness and document the operational bound rather than introducing an unsafe optimization.
+
+**Acceptance:** repeated per-record persistence work is either eliminated through a supported, tested batch operation or explicitly justified and bounded; no unmeasured N+1 risk is silently classified as resolved.
