@@ -84,4 +84,4 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 - PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed exact-head documentation validation [#52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Markdown-link and docs-only checks passed; .NET build/tests and Docker were skipped.
 - This validates only the proposed documentation revision. Current-master full .NET/PostgreSQL validation remains Pending (P1-17).
-- Issue #57 and PR #93 description contain the current evidence boundary. The 108 candidate criteria remain provisional, with P4-13 traceability unresolved and no progress percentages.
+- Issue #57 and PR #93 description contain the current evidence boundary. The 108 candidate criteria remain provisional; P4-13 is documented as intentionally unused with package publication tracked under P7-02. No progress percentages are published.
