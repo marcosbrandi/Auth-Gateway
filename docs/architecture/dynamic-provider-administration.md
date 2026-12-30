@@ -1,6 +1,6 @@
 # Dynamic External Provider Administration
 
-**Status:** Decided (owner decision 2026-12-12, item 7; [ADR-006](../decisions/ADR-006-dynamic-provider-registry.md) Accepted). No provider-management UI, persistence model or dynamic runtime registration is implemented yet; this decision authorizes no implementation.
+**Status:** Accepted target design with partial implementation integrated for OIDC provider instances. Current master includes persisted OIDC provider instances, admin registration/test/enable/disable flows, write-only provider-secret handling, client-specific provider allowlists and an OIDC runtime adapter. The full target lifecycle (including edit/delete/decommission details) and the separate generic non-identity Other Providers platform remain incomplete. See the detailed roadmap and current-state audit for implementation and validation boundaries.
 
 **Owner decisions recorded:** data-driven provider registration in the Auth-Gateway UI over code-defined protocol adapters (a genuinely new protocol requires reviewed adapter code); only administrators create/test/enable/disable global provider instances, while a client's responsible manager only manages that client's provider allowlist; provider secrets write-only, encrypted at rest, rotatable; test before enabling; anti-SSRF validation of issuer/discovery destinations; disabling blocks new sign-ins without deleting linked identities; deletion only with no linked identities, otherwise decommission/tombstone. Which providers are enabled is a usage decision; no initial provider set is fixed.
 
