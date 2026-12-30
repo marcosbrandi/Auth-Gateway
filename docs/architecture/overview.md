@@ -105,7 +105,7 @@ Each consumer must:
 - configure the upstream Identity Providers permitted for that client in Auth-Gateway;
 - use the hosted OIDC authorization flow and Authorization Code + PKCE;
 - validate issuer, audience, signature, expiry, state/nonce and required scopes/claims as applicable;
-- identify the central user by `(iss, sub)), not email;
+- identify the central user by `(iss, sub), not email;
 - create or resolve its own local profile and apply its own roles and permissions;
 - avoid trusting client-side role flags or arbitrary user identifiers.
 
