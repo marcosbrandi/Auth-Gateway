@@ -847,3 +847,7 @@ The live `master` ref resolves to `aead010f0797fc9750229ea8a6c3970a0564f342`, th
 ## 34. Solution structure evidence — 2026-12-30
 
 At master `aead010f0797fc9750229ea8a6c3970a0564f342`, `global.json` specifies SDK 11.0.101 with latestFeature roll-forward; `Directory.Build.props` targets net11.0 and enables package lock files. `AuthGateway.slnx` lists six source projects, one sample and four test projects (including the PostgreSQL worker). This confirms the declared solution structure, not a successful build. P0-01 remains a provisional candidate classification; P1-17 remains Pending until the full exact-SHA build and test evidence is obtained. No status or progress percentage is changed by this check.
+
+## 35. Documentation validation outcome — 2026-12-30
+
+The documentation-only revision at `0079413adf18be5364f3832a809846c4ea3c7357` completed validation successfully in [run #52833494184](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52833494184). This is PR-branch evidence, not a full-suite validation of the implementation baseline. P1-17 remains Pending. The candidate counts remain provisional and no progress percentage is asserted.
