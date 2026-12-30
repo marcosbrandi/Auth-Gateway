@@ -668,3 +668,10 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - Exact-head pull-request validation [run #52837039808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837039808) completed successfully. Relative Markdown-link verification and docs-only validation passed.
 - The run skipped .NET setup, product build/tests and issuer Docker image build because the changes are documentation-only. It therefore does not close the independent current-master full .NET/PostgreSQL validation gate P1-17.
 - The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published. Criterion-level evidence review and final reconciliation remain open.
+
+
+## Final exact-head check for this revision — 2026-12-30
+
+- PR #93 head at this check: `d43268ea525e7085b75b93187afa1bea353ec69a`; base remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. The PR remains open and Draft.
+- Exact-head validation [run #52837199139](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837199139) completed successfully. Relative Markdown-link verification and docs-only validation passed. .NET setup, product build/tests and issuer Docker image build were skipped because the change set is documentation-only.
+- This successful documentation validation does not close P1-17: the full .NET/PostgreSQL suite against current master remains unverified. The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages.
