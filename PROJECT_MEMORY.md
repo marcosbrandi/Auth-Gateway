@@ -7,7 +7,7 @@
 
 - Repository: `github.com/marcosbrandi/Auth-Gateway`.
 - Implementation branch: `master`.
-- Current master SHA verified 2026-12-30: `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. The prior product/source audit baseline was `aead010...`; the intervening PR #90 commit changes only `.github/workflows/cleanup-merged-branches.yml`.
+- Current master SHA verified 2026-12-30: `aead010f0797fc9750229ea8a6c3970a0564f342` (PR #91 merge). PR #90's merge `7f502ac...` is its parent/intermediate commit; PR #91 subsequently changed the cleanup workflow and project documentation.
 - Shared governance adopted: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 - Local adoption evidence: `docs/governance/SHARED-GOVERNANCE.md`, adoption merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, exact-merge validation #51717012444.
 - Governance PR #32 is newer content merged in Repo-Governance master but is not part of the published v1.5.0 baseline adopted here. Do not apply it without a published release and explicit project adoption PR.
@@ -41,20 +41,20 @@
 - This worker is not the separate 180-day refresh-history purge or 365-day security-audit purge; both purge jobs remain unimplemented.
 - Provider connect-time DNS/URI protections are integrated. Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50.
 - Consumer-side BFF Back-Channel Logout receiver/replay protection is integrated. Issuer-side delivery is incomplete: recoverable `sid`, protected Logout Token materialization, durable attempts, sender, acknowledgement, retries/dead-letter and complete sign-out-everywhere fan-out remain open.
-- Current-master full .NET/PostgreSQL suite execution against `7f502ac...` remains unverified. Historical exact-merge run #52196594283 passed 118 tests on `635690...`; do not represent it as a current-master run.
+- Current-master full .NET/PostgreSQL suite execution against `aead010...` remains unverified. Exact push validation #52625586895 passed Markdown-link/docs-only checks but skipped .NET setup/build/tests and Docker. Historical exact-merge run #52196594283 passed 118 tests on `635690...`; do not represent it as a current-master run.
 
 ## Current audit/alignment work
 
 - Current working branch: `docs/consolidated-audit-alignment-plan`.
-- PR #93 is the current Draft candidate and its branch includes current master `7f502ac...` as the merge base. It contains the consolidated audit, alignment plan, revised 108-criterion roadmap inventory, corrected architecture overview, ADR index, README, project-status, project-history and this concise memory.
+- PR #93 is the current Draft candidate and its branch includes current master `aead010...` as the merge base (compare: 103 ahead, 0 behind). It contains the consolidated audit, alignment plan, revised 108-criterion roadmap inventory, corrected architecture overview, ADR index, README, project-status, project-history and this concise memory.
 - PR #92 remains open as a duplicate audit proposal. Do not close it without explicit owner authorization.
-- The 108 criteria are not yet approved for percentage calculation. On the proposed PR #93 branch, the root README, project status, roadmap and consolidated audit now identify the same audited master SHA and dated branch inventory; P0-07 remains Pending until integration into master and post-merge reconciliation. Complete criterion-by-criterion source/test/evidence review, resolve any remaining compound/overlapping units and validate statuses before calculating equal-weight progress.
+- The 108 criteria are not yet approved for percentage calculation. On the proposed PR #93 branch, the root README, project status, roadmap and consolidated audit identify current master `aead010...` and the rechecked branch inventory; P0-07 remains Pending until integration into master and post-merge reconciliation. Complete criterion-by-criterion source/test/evidence review, resolve any remaining compound/overlapping units and validate statuses before calculating equal-weight progress.
 - Exact-head docs-only validation for PR #93 head `e5a0579a285b319cc6f7302b875b010948a48db1` passed in workflow #52809312162. Markdown-link verification and docs-only checks passed; .NET setup/build/tests and Docker image build were skipped as expected for documentation-only changes. This does not validate product code; the current-master full-suite gate remains separate.
-- Live branch API refresh on 2026-12-30 returned 35 remote branches (25 with open PRs and 9 without); all nine unmatched/open-PR-free branches were compared with master and none is approved for deletion. Refresh again before final sign-off or any cleanup decision.
+- Live branch API refresh on 2026-12-30 returned 35 remote branches (25 with open PRs and 9 without); all nine no-open-PR branches were compared with current master `aead010...` and the recorded ahead/behind values were reproduced. The API reports `master` and `poc/openiddict-dotnet11` protected. All refs remain preserved; none is approved for deletion. Refresh again before any later lifecycle decision.
 
 ## Open workstreams
 
-1. Full current-master .NET/PostgreSQL suite validation on exact SHA `7f502ac...`.
+1. Full current-master .NET/PostgreSQL suite validation on exact SHA `aead010...`.
 2. Provider URI adversarial regression coverage — open PR #50, not integrated.
 3. Issuer Back-Channel Logout delivery and recovery — PR #45 (design) and stacked Draft PR #56 (recovery design); neither is integrated implementation.
 4. Separate 180-day refresh-history and 365-day security-audit purges.

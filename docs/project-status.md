@@ -1,7 +1,7 @@
 # Auth-Gateway — Project Status
 
 **Last reconciled:** 2026-12-30  
-**Authoritative implementation branch:** `master` at `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`  
+**Authoritative implementation branch:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`  
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -16,7 +16,7 @@ These are implementation statements, not production-readiness claims. A test met
 ## Validation evidence and limits
 
 - Historical source-affecting exact-merge validation [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283) passed 118 tests on merge SHA `6356905643825dbff99f86ee20627ac1506be0d0` (62 issuer, 32 BFF and 24 BFF PostgreSQL tests). This is valid historical evidence for that exact SHA, not a fresh current-master run.
-- Current master `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` has no verified full .NET/PostgreSQL suite run. Exact-SHA push validation [#52620650350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620650350) passed Markdown-link and docs-only checks; .NET setup/build/tests and Docker build were skipped. The commit changes only `.github/workflows/cleanup-merged-branches.yml` relative to the previously audited `aead010...` baseline.
+- Current master `aead010f0797fc9750229ea8a6c3970a0564f342` has no verified full .NET/PostgreSQL suite run. Exact-SHA push validation [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) passed Markdown-link and docs-only checks; .NET setup/build/tests and Docker build were skipped. It is the PR #91 merge; PR #90's `7f502ac...` merge is its parent/intermediate commit.
 - Documentation-only exact-head checks on the audit/alignment PR validate Markdown links and documentation scope only; .NET build/tests and Docker are skipped by the changed-file policy.
 - The workflow `.github/workflows/validate-master.yml` supports `workflow_dispatch` with an optional full 40-character `validation_sha`, and provisions PostgreSQL 17 for the full solution test path.
 
@@ -58,7 +58,7 @@ These are implementation statements, not production-readiness claims. A test met
 
 ## Branch lifecycle
 
-Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The 2026-12-30 live branch snapshot contains 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR), compared against the then-current `aead010...` baseline. It has not been refreshed against current master `7f502ac...`; none of the nine branches was approved for deletion in that earlier comparison. See the [remote branch inventory](branch-inventory-2026-12-29.md) for the dated comparison and dispositions. Refresh PR associations and exact post-merge validation before any lifecycle decision. Never delete branches manually; cleanup is workflow-driven and requires the exact validated merge SHA.
+Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The live branch list was rechecked on 2026-12-30 against current master `aead010...`: 35 refs (1 `master`, 25 associated with open PRs and 9 without an open PR). All nine no-open-PR branches were individually compared with current master and remain preserved; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected, with the other 33 refs reported unprotected. See the [remote branch inventory](branch-inventory-2026-12-29.md) for exact heads, ahead/behind values and dispositions. Recheck PR associations, protection and exact post-merge validation before any future lifecycle decision. Never delete branches manually; cleanup is workflow-driven and requires the exact validated merge SHA.
 
 ## Canonical navigation
 

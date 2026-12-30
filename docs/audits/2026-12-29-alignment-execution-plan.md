@@ -82,7 +82,7 @@ Acceptance:
 **Priority:** P0  
 **Status:** Partially complete
 
-Progress note (2026-12-30): the live snapshot contains 35 refs, including 25 open-PR branches and 9 without an open PR. All nine no-open-PR branches were compared against the audited master SHA and classified; all 25 open PRs have matching branch refs. No branch is approved for deletion. Remaining work: verify current protection/retention ownership where available and refresh PR/ref associations immediately before final sign-off.
+Progress note (2026-12-30): the live snapshot was rechecked against current master `aead010...`: 35 refs, including 25 open-PR branches and 9 without an open PR. All nine no-open-PR branches were compared and their ahead/behind counts reproduced; all 25 open PRs have matching branch refs. The branch API reports `master` and `poc/openiddict-dotnet11` protected; all other refs were reported unprotected. No branch is approved for deletion. Remaining work: verify ownership/retention of unmatched refs and refresh PR/ref associations immediately before any later lifecycle decision.
 
 For each of the 33 branches in the initial snapshot (re-query before use), record:
 - branch name and head SHA;
@@ -642,10 +642,12 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 8. This is a planning/audit document update only. It does not change product code, workflows, production configuration, PR state, branch lifecycle or governance adoption. PR #93 remains Draft; no merge, PR #92 closure or branch deletion is authorized.
 
 
-## Current baseline recheck — 2026-12-30
+## Current baseline and branch inventory recheck — 2026-12-30
 
-- Current master is `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`, advanced from the prior source-audit baseline `aead010f0797fc9750229ea8a6c3970a0564f342` by PR #90. Its commit diff changes only `.github/workflows/cleanup-merged-branches.yml`.
-- Exact-SHA push validation [#52620650350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620650350) passed docs-only checks. .NET setup/build/tests and Docker build were skipped; the full current-master suite remains unverified.
-- Recheck P0-05/P0-06 against the changed cleanup workflow before finalizing those candidate statuses. Other product-source mappings in audit Section 28 remain anchored to the prior source SHA and must be labelled as such.
-- The branch inventory is still compared against `aead010...`; refresh the remote refs and all branch comparisons against `7f502ac...` before any branch lifecycle decision.
-- PR #93 remains Draft/open. Its branch includes the current master SHA as merge base. Do not merge, close PR #92, or delete any branch without the established authorization and automated lifecycle.
+- The live `master` ref is `aead010f0797fc9750229ea8a6c3970a0564f342`, PR #91's merge commit. PR #90's `7f502ac...` merge is its parent/intermediate commit, not current master. The product/source audit baseline in audit Section 28 therefore matches current master.
+- Exact-SHA push validation [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) passed Markdown-link and docs-only checks. .NET setup, solution build/tests and Docker were skipped; the full current-master .NET/PostgreSQL suite remains unverified and P1-17 remains Pending.
+- Live branch inventory recheck: 35 refs (1 default, 25 associated with open PRs, 9 without an open PR). All nine no-open-PR branches were compared against `aead010...`; their recorded ahead/behind values were reproduced. The branch API reports `master` and `poc/openiddict-dotnet11` protected and the other 33 refs unprotected. All refs remain preserved; none is approved for deletion.
+- PR #93 remains Draft/open at head `98eb8f399f0eb1c0fae89c5aa459956d0c4d2513`, based on `aead010...`; compare: 103 ahead, 0 behind. Exact-head docs-only validation [#52812891015](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52812891015) passed. No product code or workflow definition is changed by PR #93.
+- Phase C can record the live ref/PR/ancestry snapshot as refreshed; ownership/retention disposition for unmatched refs and any lifecycle eligibility remain open. No deletion is authorized or performed.
+- P0-05/P0-06 remain provisional candidate statuses based on existing exact-SHA validation/cleanup evidence and PR #91's merged local policy reconciliation; no independent workflow implementation/security review is claimed here.
+- The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published. P0-07 remains Pending until integration and post-merge recheck.

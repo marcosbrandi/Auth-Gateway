@@ -1,9 +1,10 @@
-## Historical live snapshot — 2026-12-30 (supersedes the 2026-12-29 snapshot below; not refreshed against the later master commit)
+## Live branch snapshot — rechecked 2026-12-30 against current master
 
 **Master HEAD at inventory refresh:** `aead010f0797fc9750229ea8a6c3970a0564f342`  
 **Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan`  
 **Remote branch count:** **35** (1 default + 34 work branches).  
-**Open PRs:** **25**; all 25 have a matching remote head branch in the live branch listing.
+**Open PRs:** **25**; all 25 have a matching remote head branch in the live branch listing.  
+**Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
 
 | Current classification | Count | Treatment |
 |---|---:|---|
@@ -14,7 +15,7 @@
 
 ### Nine branches without an open PR — comparison and disposition
 
-The comparison is against the exact `master` SHA above, which was current when this snapshot was collected. Master later advanced to `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` via PR #90; this inventory has not been re-compared against that SHA. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately.
+The live branch list and open-PR metadata were re-fetched on 2026-12-30. All nine branches without an open PR were compared against exact current master SHA `aead010f0797fc9750229ea8a6c3970a0564f342`; the ahead/behind values below were reproduced. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
 
 | Branch | Ahead | Behind | PR/history evidence | Current disposition |
 |---|---:|---:|---|---|
@@ -23,7 +24,7 @@ The comparison is against the exact `master` SHA above, which was current when t
 | `fix/poc-security-hardening` | 348 | 425 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
 | `poc/consumer-sample` | 353 | 425 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
 | `poc/openiddict-dotnet10` | 1 | 425 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
-| `poc/openiddict-dotnet11` | 356 | 425 | Long-lived POC integration target; prior inventory recorded it as protected | Preserve; verify current protection and owner retention policy before any disposition. |
+| `poc/openiddict-dotnet11` | 356 | 425 | Long-lived POC integration target; current branch API reports it protected | Preserve; protected POC integration base; owner retention review remains. |
 | `test/bff-container-certificate-rollover` | 59 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
 | `test/bff-container-crash-recovery` | 50 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
 | `test/bff-container-refresh-concurrency` | 36 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |

@@ -38,9 +38,9 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Current implementation baseline: `master` at `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` (2026-12-30). The branch inventory below is an earlier snapshot compared with `aead010...`; refresh before lifecycle decisions.
-- Remote branch snapshot: 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were compared with the audited `master`; none is approved for deletion.
-- See the [2026-12-30 remote branch inventory](docs/branch-inventory-2026-12-29.md) for per-branch ahead/behind counts and disposition. This is a dated snapshot; refresh before any lifecycle decision.
+- Current implementation baseline: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` (2026-12-30; PR #91 merge). PR #90's `7f502ac...` merge is the immediately preceding historical commit, not current master.
+- Remote branch snapshot: 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). The live list and all nine no-open-PR branch comparisons were rechecked against current master `aead010...`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
+- See the [2026-12-30 remote branch inventory](docs/branch-inventory-2026-12-29.md) for exact heads, ahead/behind counts and dispositions. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
 ## Project progress overview
 
