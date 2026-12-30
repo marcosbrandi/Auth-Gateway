@@ -938,3 +938,14 @@ A fresh GitHub API query returned 64 closed pull requests: 61 merged and 3 close
 ## 47. P4-13 identifier crosswalk resolved — 2026-12-30
 
 The historical Phase 4 checklist contained a package-publication item after the public BFF API freeze gate. In the atomic roadmap, package publication is explicitly tracked as `P7-02` (supported NuGet packages published after API freeze and explicit owner authorization), while the following Phase 4 deliverables retain their identifiers `P4-14` through `P4-16` for reusable Blazor components, templates and consumer adoption. The roadmap now states that `P4-13` is intentionally unused because package publication moved to P7-02. This resolves the numbering traceability question; it does not add or remove an active criterion and does not change the 108-row denominator or provisional status counts.
+
+
+## 48. Remaining completion gates and authority boundaries — 2026-12-30
+
+- **P1-17:** current-master full .NET/PostgreSQL suite on `aead010f0797fc9750229ea8a6c3970a0564f342` remains unverified. The workflow supports manual `workflow_dispatch`, but the available GitHub connector has no dispatch action. Documentation-only PR checks skip .NET and Docker. A repo owner/maintainer must dispatch the workflow or provide an authorized dispatch capability.
+- **P1-18 / P7-08a:** independent protocol/security review remains required. No security code review or independent assurance is claimed in this audit.
+- **Phase B/E:** criterion-by-criterion source/test evidence review is incomplete; the 108 statuses remain provisional and percentages remain omitted.
+- **Phase C:** branch/PR inventory is complete, but owner/retention decisions for the nine no-open-PR refs remain follow-up; all refs are preserved.
+- **P0-07 / Phase F:** PR #93 is still Draft and unmerged. Documentation validation is not integration. P0-07 remains Pending until authorized merge and exact post-merge validation/reconciliation. Duplicate PR #92 remains open pending explicit owner authorization to close.
+
+No merge, closure, branch deletion, ruleset change or production action is inferred from autonomous audit continuation.
