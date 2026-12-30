@@ -865,3 +865,8 @@ The latest roadmap edit clarifies P0-01 as a criterion about the integrated solu
 ## 37. Current PR-head validation outcome — 2026-12-30
 
 PR #93 is open and Draft at head `eee6e04c7ca72537f56e7ed30f94acd9ab6dbfbf`, based on current master `aead010f0797fc9750229ea8a6c3970a0564f342`. Exact-head pull-request validation [run #52837039808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837039808) completed successfully. Relative Markdown-link verification and docs-only validation passed; .NET setup, product build/tests and issuer Docker image build were skipped because the changes are documentation-only. This does not close P1-17 or validate product code. The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published.
+
+
+## 38. Final exact-head documentation check for this revision — 2026-12-30
+
+PR #93 head `d43268ea525e7085b75b93187afa1bea353ec69a` passed exact-head validation [run #52837199139](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837199139). Relative Markdown-link verification and docs-only validation succeeded. .NET setup, product build/tests and issuer Docker image build were skipped because the PR changes documentation only. This result does not validate product code or close P1-17. PR #93 remains Draft/open against master `aead010f0797fc9750229ea8a6c3970a0564f342`; the 108 candidate statuses remain provisional (53 Completed, 5 Partial, 50 Pending), and no progress percentages are published.
