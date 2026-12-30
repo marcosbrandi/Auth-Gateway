@@ -195,3 +195,16 @@
 ## Roadmap count adjustment — 2026-12-30
 
 P1-17 moved from Pending to Completed after current-master `Validate master` run #52853103779. The provisional inventory is now 52 Completed / 7 Partial / 49 Pending (108 total); Phase 1 is 18 Completed / 1 Partial / 1 Pending. Percentages remain omitted until criterion-level evidence review is complete.
+
+
+## Latest verified handoff — 2026-12-30
+
+- Repository scope: Auth-Gateway only. Authoritative implementation baseline remains `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. Adopted Repo-Governance baseline is v1.5.0 exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`; do not apply later unadopted governance-master changes.
+- P1-17 is Completed: `Validate master` run #52853103779 passed exact master SHA with PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The old Pending statements earlier in this file are dated historical snapshots and are superseded.
+- Current provisional roadmap inventory: 108 criteria — 52 Completed, 7 Partial, 49 Pending; Phase 1 — 18 Completed, 1 Partial, 1 Pending. Percentages remain omitted until criterion-level evidence review is complete.
+- PR #93 is the consolidated audit/documentation branch `docs/consolidated-audit-alignment-plan`; current head at this handoff `142db7800f3107a7bf14af91052cd6a198440512`. It remains open/Draft and unmerged. The latest exact-head docs validation is pending; earlier successful exact-head docs run #52855320429 applies only to its then-current head.
+- PR #94 is the separate dependency-remediation branch `fix/yamldotnet-18.1.2-apphost-advisory` at `9d8caf990f93589d67fba140a8562b11cc6d6ce6`. Exact-head run #52856701970 succeeded: locked restore, Release build, 120/120 tests, Issuer Docker build, and no `NU1903`/YamlDotNet advisory warning. PR #94 remains open/Draft; the advisory remains on master until merge. Aspire 17.0.3 was not yet published to NuGet when checked.
+- Latest branch count after PR #94: 36 refs, 26 open PR head refs, 9 without an open PR. New PR branch is retained while open; no branch cleanup performed.
+- BFF consumer-local one-time identity linking is implemented via `/link/start` and consumer `IAccountLinkingService`; central issuer-owned Account/ExternalIdentity link/unlink/recovery remains unimplemented. Keep these scopes distinct in docs and status.
+- Remaining gates: criterion-by-criterion evidence review; independent qualified protocol/security review P1-18/P7-08a; provider adversarial regression PR #50; issuer Back-Channel Logout delivery; retention purges; admin recovery/bootstrap procedures; operational readiness and release/adoption. P0-07 remains pending until PR #93 is merged and post-merge reconciliation is validated.
+- PR #92 remains open/Draft as duplicate proposal. No PR merge/closure, branch deletion, ruleset change, package publication or production action has been performed or authorized.
