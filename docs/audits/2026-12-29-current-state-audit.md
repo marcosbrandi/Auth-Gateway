@@ -999,3 +999,17 @@ A focused review found that the prior Partial classification credited recorded p
 The Auth-Gateway adoption record `docs/governance/SHARED-GOVERNANCE.md` pins Repo-Governance v1.5.0 to exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, and the `v1.5.0` annotated tag dereferences to that same commit. However, the Repo-Governance README at that exact commit still describes v1.4.0 as the latest published baseline and lists ecosystem consumers at v1.3.0, while the tag/adoption records state v1.5.0. The project-local adoption record and exact SHA establish Auth-Gateway's pinned normative documents; the README/registry inconsistency is recorded as an upstream governance-documentation issue and is not silently resolved or modified in this Auth-Gateway audit.
 
 No product code, workflows, branch refs, PR state, rulesets or production configuration were changed by this evidence correction.
+
+
+## 51. Credential criterion evidence correction — 2026-12-30
+
+A complete search of the 16 C# test files in current master `aead010f0797fc9750229ea8a6c3970a0564f342` found no test referencing the client-secret rotation route and no test asserting the persisted `SecretVerifier` representation or proving that recoverable plaintext is not stored.
+
+- **P3-06 — Partial:** `AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt` covers initial approval/display and a successful client-secret token flow. The integrated admin source exposes a rotation route, but no test exercises rotation or its one-time disclosure. The complete criterion covers both creation and rotation.
+- **P3-07 — Partial:** the domain model contains the verifier field and the client-secret authentication flow is present. However, no test asserts the persisted verifier representation or absence of recoverable plaintext. A successful token flow alone does not prove the storage property.
+
+These are conservative evidence classifications, not findings of a security defect. No security code review or assurance is claimed. The roadmap, project status and execution plan now classify both criteria as Partial. Provisional totals are **51 Completed, 6 Partial and 51 Pending** (108 total); Phase 3 is 8 Completed, 2 Partial and 2 Pending. The IDs and phase assignment are unchanged, and percentages remain omitted.
+
+The earlier P6-02b correction remains in force: it is Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. P1-11's test evidence was also rechecked: `Program.cs` configures the issuer rate limiter and `PackageTests.LoginAttempts_RateLimitedPerAccount_AndAudited` asserts HTTP 429 and audit events. This test method is present in the current master test source; the historical full-suite run is #52196594283 on SHA `6356905643825dbff99f86ee20627ac1506be0d0`.
+
+No product code, workflow, branch ref, PR state, ruleset or production configuration was changed.
