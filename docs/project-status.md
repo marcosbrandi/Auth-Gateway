@@ -1,6 +1,6 @@
 # Auth-Gateway — Project Status
 
-**Last reconciled:** 2026-12-29  
+**Last reconciled:** 2026-12-30  
 **Authoritative implementation branch:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`  
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
@@ -44,12 +44,13 @@ These are implementation statements, not production-readiness claims. A test met
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
+- The provisional roadmap inventory now classifies P6-11 as Partial: the existing OIDC category is evidenced, but coexistence with the future generic platform is not. Candidate counts are 53 Completed, 5 Partial and 50 Pending; percentages remain omitted.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 
 ## Current audit and documentation alignment
 
-- Draft [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) is the current audit/alignment candidate. It contains the consolidated current-state audit, a 108-criterion roadmap inventory, architecture overview correction, canonical ADR index and synchronized project documents. It remains unmerged and Draft until the evidence review is complete.
+- Draft [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) is the current audit/alignment candidate at head `7edbb3ecd6de04c5dd319a1db31bf66fbd36ac1f`. It contains the consolidated current-state audit, a 108-criterion roadmap inventory, architecture overview correction, canonical ADR index and synchronized project documents. Exact-head documentation validation [#52767361242](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52767361242) passed. It remains unmerged and Draft pending final evidence review.
 - Draft [PR #92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) remains a duplicate proposal with overlapping audit paths. It has not been closed.
 - [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) and stacked Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) are documentation/design proposals for issuer-side Back-Channel Logout delivery and recovery, not integrated implementation.
 - [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes provider URI/DNS adversarial regression tests and remains unmerged.
