@@ -720,3 +720,8 @@ The live `master protection` ruleset satisfies the adopted v1.5.0 minimum branch
 ## Closed-PR lifecycle reconciliation — 2026-12-30
 
 Phase C closed-PR refresh: the live API returned 64 closed PRs, of which 61 are merged and three are closed without merge (#31, #58 and #64). Source branches for #31 and #64 are absent following the reviewed PR #84 automation; PR #58's source branch remains present and preserved. This matches the nine-ref no-open-PR inventory. All 35 remote refs remain preserved as classified; no deletion is inferred from closure or age.
+
+
+## P4-13 identifier crosswalk resolved — 2026-12-30
+
+The original Phase 4 checklist's package-publication item is represented in the atomic roadmap as `P7-02`, after the P4-12 public API freeze gate. The roadmap now explicitly records `P4-13` as intentionally unused and preserves P4-14 through P4-16 for the following BFF component/template/adoption work. The numbering gap is resolved; no criterion is added, removed or renumbered. Criterion-level evidence review and P1-17 remain open.
