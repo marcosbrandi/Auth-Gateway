@@ -901,3 +901,8 @@ This is a structural/documentation check only. It does not independently validat
 - PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed exact-head validation [run #52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Relative Markdown-link verification and docs-only validation passed; .NET setup, product build/tests and issuer Docker build were skipped because the change set is documentation-only.
 - Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`; P1-17 full .NET/PostgreSQL validation is still Pending.
 - Issue #57 and the PR description have been refreshed to identify this exact PR head/run and the evidence boundary. The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending); the P4-13 identifier gap remains unresolved; no progress percentages are published.
+
+
+## 43. README canonical-section alignment — 2026-12-30
+
+A review against the adopted Repo-Governance v1.5.0 documentation standard found that the proposed root README already covered current capabilities, planned direction, architecture, progress, documentation navigation and contribution/security guidance, but did not make purpose/scope a separate section, label the development entry point as Getting started, or link the repository license. PR #93 now adds an explicit Purpose and scope section, renames Development to Getting started with setup-oriented wording, and links the existing MIT License. The change is documentation-only and remains proposed until PR integration; the current PR-head CI result must be checked separately.
