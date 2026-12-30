@@ -544,8 +544,8 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | P3-03 | Client categories distinguish confidential BFF, credentialed SPA and service clients. | Completed | Client model and admin tests. |
 | P3-04 | Redirect URIs are restricted to the registered allowlist. | Completed | Client policy and issuer tests. |
 | P3-05 | Client assignment and per-client upstream-provider allowlists are enforced. | Completed | Admin/provider policy and tests. |
-| P3-06 | Client secrets are displayed only once at creation/rotation. | Completed | Admin credential flow and tests. |
-| P3-07 | Client secret verification uses stored verifiers rather than recoverable plaintext. | Completed | Credential persistence/verification implementation and tests. |
+| P3-06 | Client secrets are displayed only once at creation/rotation. | Partial | AdminTests covers one-time display at initial approval; the rotation route is integrated, but no test exercises rotation or its one-time disclosure. |
+| P3-07 | Client secret verification uses stored verifiers rather than recoverable plaintext. | Partial | The verifier field and client-secret authentication flow are present, but no test asserts the persisted verifier representation or proves that recoverable plaintext is not stored. |
 | P3-08 | Provider instances can be registered and configured through the management flow. | Completed | Admin/provider endpoints and tests. |
 | P3-09 | Provider client secrets are write-only in the management interface. | Completed | Provider administration implementation and tests. |
 | P3-10 | Provider connection testing is required by the configured provider activation gate. | Completed | Provider administration flow and tests. |
@@ -747,3 +747,10 @@ A focused review of P6-02b found that its prior Partial classification credited 
 The revised provisional inventory is **53 Completed, 4 Partial and 51 Pending** (108 total). Phase 6 is now 1 Completed, 1 Partial and 13 Pending. This is a targeted evidence correction, not completion of the criterion-by-criterion review; all statuses remain provisional and percentages remain omitted.
 
 The current PR #93 head `7bc3e2a10549b3aa5dd4ddf0dfb2888323afb4d2` still passes only docs-only validation [#52843038603](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52843038603). Current-master run [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) likewise skipped .NET build/tests and Docker. P1-17 remains Pending.
+
+
+## Additional credential-evidence review — 2026-12-30
+
+A full test-source search across the 16 C# test files on current master `aead010f0797fc9750229ea8a6c3970a0564f342` found no test referencing the client-secret rotation route and no test asserting the persisted `SecretVerifier` representation or absence of recoverable plaintext. `AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt` covers initial approval/display and a successful client-secret token flow, but it does not exercise rotation or inspect persisted secret representation. The integrated admin source exposes the rotation route and the domain model contains a verifier field; source presence alone does not validate both acceptance conditions.
+
+**Corrections:** P3-06 changes from Completed to Partial (initial display covered; rotation disclosure untested). P3-07 changes from Completed to Partial (verifier-oriented source field/flow present; persisted representation not asserted by tests). These are evidence/validation classifications only; no security code review or security assurance is claimed. The provisional inventory becomes **51 Completed, 6 Partial and 51 Pending** (108 total). Phase 3 becomes 8 Completed, 2 Partial and 2 Pending. All statuses remain provisional; no percentages are published.
