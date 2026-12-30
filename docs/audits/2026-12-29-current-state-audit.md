@@ -690,7 +690,7 @@ At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc
 - Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`.
 - PR [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) remains open and Draft on `docs/consolidated-audit-alignment-plan`, current head `0654f14cdd35ad488f72e475f9f1d26e242527c0`, based on the master SHA above.
 - Exact-head validation [#52649312990](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52649312990) completed successfully. Relative Markdown-link verification and docs-only validation passed. .NET setup/build/tests and Issuer Docker image build were skipped because the changed files are Markdown-only. This does not validate product code or satisfy the current-master full-suite gate.
-- The execution plan now contains 107 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
+- The execution plan now contains 108 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
 
 ### Governance baseline verification
 
@@ -707,7 +707,7 @@ At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc
 
 ## 28. Roadmap criterion-to-source/test traceability — source inspection pass — 2026-12-29 21:54 BRT
 
-This section maps the 98 candidate criteria in execution-plan Section 26 to representative source and test artifacts on `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. It is a **source inspection map**, not a claim that every listed test ran on the current master SHA. The full current-master .NET/PostgreSQL execution gate remains open.
+This section maps the 108 candidate criteria in execution-plan Section 26 to representative source and test artifacts on `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. It is a **source inspection map**, not a claim that every listed test ran on the current master SHA. The full current-master .NET/PostgreSQL execution gate remains open.
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
@@ -773,7 +773,7 @@ This section maps the 98 candidate criteria in execution-plan Section 26 to repr
 ### Evidence classification and next review
 
 1. A test method's presence is **test-source coverage**, not a passing result. The historical exact-merge run #52196594283 on `635690...` is the latest source-affecting full-suite evidence identified in this audit; it does not prove the same tests passed against `aead010...`.
-2. The test inventory above is representative. Before marking the 107 criteria final, inspect all relevant source and test methods, confirm each criterion's positive and negative cases, identify missing tests, and tie executed results to the exact commit that contains the implementation.
+2. The test inventory above is representative. Before marking the 108 criteria final, inspect all relevant source and test methods, confirm each criterion's positive and negative cases, identify missing tests, and tie executed results to the exact commit that contains the implementation.
 3. The BFF coordinated backup test proves an automated test scenario, not a production backup/restore drill. Likewise, BFF Back-Channel Logout receiver tests do not prove issuer delivery.
 4. The absence statements in this section are scoped to the current master tree and the test files inspected. They are not a claim that no proposal, branch or external operational process exists.
 5. The full current-master .NET/PostgreSQL validation gate remains open. Documentation-only PR #93 runs must not be represented as product-code test evidence.
