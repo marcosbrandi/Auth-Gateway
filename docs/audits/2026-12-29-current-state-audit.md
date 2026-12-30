@@ -465,3 +465,45 @@ A fresh GitHub API snapshot returned **35 remote branches and 25 open pull reque
 The merged-into-POC associations were rechecked against PR metadata: #4 merged to `poc/openiddict-dotnet11` at `5838d9b2d3bb4568eb6c692c65e1d795b1c332e7`; #16 merged to that POC branch at `590e47f3522915a1c078d6ea854e2bb942d1d777`; #17 merged to that POC branch at `3210693aee0ec605f98853a91955e4efb0f9eb9b`. PR #58 is closed without merge. The local cleanup policy explicitly says its branch is intentionally retained and is not allowlisted.
 
 **Disposition:** no branch is approved for deletion by this inventory. The 25 open-PR head branches remain protected by active-work association, while the ten unmatched refs above are retained for the stated reasons. This is a time-bound inventory; re-fetch refs and PR metadata before any later lifecycle decision. No manual deletion has been performed.
+
+
+## 17. Open pull-request register — refreshed 2026-12-29 21:22 BRT
+
+The same live API snapshot returned 25 open PRs. The table records their current head, base and Draft state at the snapshot; open PRs are proposals/in-review and are not integrated capabilities.
+
+| PR | Current purpose / title | Head branch | Head SHA (12 chars) | Base | Draft |
+|---:|---|---|---|---|---|
+| #93 | Consolidated audit and alignment plan | `docs/consolidated-audit-alignment-plan` | `f1841d9c07cd` | `master` | Yes |
+| #92 | Duplicate consolidated audit and alignment plan | `docs/consolidated-audit-alignment-plan-2026-12-29` | `3b24824d6159` | `master` | Yes |
+| #68 | Batch-query / N+1 prevention guidance | `chore/record-batch-query-rule` | `287ee4a18de1` | `master` | No |
+| #59 | Issuer/PostgreSQL atomicity tests | `test/issuer-openiddict-postgres-atomicity` | `d4e6e0a05e2e` | `master` | Yes |
+| #56 | BCL operational recovery | `docs/bcl-operational-recovery` | `b1f127d2c6f5` | `docs/backchannel-logout-delivery-design` | Yes |
+| #55 | Microsoft.IdentityModel.JsonWebTokens 8.25.0 | `dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.25.0` | `ef5cc270b284` | `master` | No |
+| #54 | Microsoft.Bcl.Cryptography 11.0.1 (multi-package update) | `dependabot/nuget/src/AuthGateway.Infrastructure/multi-2bc1b6e7e3` | `0fb93fcc4042` | `master` | No |
+| #53 | Microsoft.Bcl.Cryptography 11.0.1 | `dependabot/nuget/src/AuthGateway.Infrastructure/Microsoft.Bcl.Cryptography-11.0.1` | `df7b3b530533` | `master` | No |
+| #52 | Aspire.Hosting.PostgreSQL 17.0.2 | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.PostgreSQL-17.0.2` | `f81f8f457b9f` | `master` | No |
+| #51 | Aspire.Hosting.AppHost 17.0.2 | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.AppHost-17.0.2` | `1cf769a4be9e` | `master` | No |
+| #50 | Provider DNS/connect-time SSRF checks | `test/provider-uri-policy-connect-boundary` | `e14b7c5a9284` | `master` | No |
+| #49 | OIDC ID-token sid / central-session correlation | `test/assert-oidc-sid-session-correlation` | `b381fcf10a15` | `master` | No |
+| #45 | Durable issuer Back-Channel Logout delivery proposal | `docs/backchannel-logout-delivery-design` | `6d642ca9e02c` | `master` | No |
+| #44 | Generic “Other Providers” future requirement | `docs/other-providers-future-requirement` | `94be08989959` | `master` | Yes |
+| #42 | Extensible provider-platform direction | `docs/multi-category-provider-platform` | `647ea9328b5d` | `master` | Yes |
+| #41 | Isolate BFF EF-store PostgreSQL test schema | `test/isolate-bff-ef-store-postgres-schema` | `29db4215f1b1` | `master` | No |
+| #40 | BFF threat-model/code reconciliation | `docs/bff-threat-model-code-reconciliation` | `c507dfd7dc67` | `master` | No |
+| #39 | BFF threat model and key requirements | `docs/bff-threat-model-and-key-requirements` | `1b07d9b082f7` | `master` | No |
+| #38 | Project-status reconciliation after PR #32 | `docs/reconcile-project-status-2026-12-16` | `c54cd32409b7` | `master` | No |
+| #37 | Security-review status correction after PR #32 | `docs/security-review-pr32-merged-status` | `c77ec487b646` | `master` | No |
+| #36 | Coordinated PostgreSQL + Data Protection restore tests | `test/bff-container-coordinated-backup-restore` | `a0eaf89f20ee` | `master` | No |
+| #35 | Private multi-container validation harness | `test/bff-container-validation-harness` | `eee93907ee0a` | `master` | Yes |
+| #34 | Record PR #33 merge and BFF validation | `docs/record-pr33-merge-2026-12-16` | `83ed03865481` | `master` | No |
+| #30 | BFF PostgreSQL validation gate | `ops/bff-postgresql-validation-plan-2026-12-15` | `a3419195026e` | `master` | No |
+| #29 | Record PR #28 merge | `docs/record-pr28-merge-2026-12-15` | `8a49dacb59e7` | `master` | No |
+
+### Register observations
+
+- PR #56 is based on the open design branch from PR #45, not directly on `master`; its dependency chain must be respected.
+- PRs #92 and #93 duplicate the same two audit deliverables and both target the same master baseline. PR #93 is the updated candidate; explicit owner disposition is still required before either merge/closure decision.
+- PR #68 remains a proposal until rebased/updated to the current base, merged and validated; its N+1 rule is not yet an integrated master constraint.
+- The Dependabot PRs are separate proposed dependency updates; do not infer that any package update has been adopted.
+- Every head branch exists in the live branch list. The other ten branches are classified in Section 16.
+- This register records metadata only. Review state, CI status and exact mergeability should be refreshed immediately before any PR-specific decision.
