@@ -427,3 +427,10 @@ Phase B remains in progress, Phase D/E remain pending, and no completion percent
 ### Completion gates
 
 The audit is not complete until the full acceptance-criteria inventory is decomposed and mapped, current-master validation boundary is explicitly resolved or accepted as an outstanding gate, all canonical documents are reconciled, issue #57 and README/roadmap/status agree, relative links pass on exact PR head, and all remaining uncertainty is reported. PR #93 remains Draft until those conditions are satisfied. No merge/closure/deletion is authorized by this plan.
+
+
+## 23. ADR index preparation and latest PR validation — 2026-12-29 21:42 BRT
+
+- The decision inventory is nine ADR files: ADR-001 through ADR-008 with two ADR-006 files. ADR-005 remains Proposed; ADR-007 is accepted for DEV only; ADR-008 is accepted SSE-only and does not imply an endpoint. The general docs index omits the token-entry ADR-006, and the canonical `docs/decisions/README.md` is absent. Phase D must create the index with exact filenames, title, status/date and duplicate-ID warning, without renumbering either ADR.
+- PR #93 current head `b329c35c404d3cbd12378d1ccb647bf36859d68c` passed exact-head validation [#52647397945](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647397945). Markdown links and docs-only validation passed; .NET and Docker were skipped as expected.
+- PR #93 remains Draft/open against master `aead010...`; current-master full-suite validation remains a separate open gate. Do not merge or close PR #92 without explicit authorization.
