@@ -700,3 +700,8 @@ PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed [exact-head valida
 ## Governance release recheck — 2026-12-30
 
 Phase A2 was refreshed against the live public Repo-Governance release and tag endpoints. Latest published release remains v1.5.0; annotated tag `v1.5.0` dereferences to `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, exactly matching Auth-Gateway's adopted baseline. Repo-Governance `master` is newer at `be5c3b3281e59415a7b74813dc87e1d6032b28d8` due to merged PR #32, but that content is unreleased and not adopted here. No governance upgrade is made. Phase A remains partially complete pending live Auth-Gateway PR/ref/protection refresh and final pre-sign-off checks.
+
+
+## Final live ref/PR refresh — 2026-12-30
+
+Phase A3/C inventory refresh: current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`; audit PR #93 head at this snapshot was `0caf896c97a23271884706d788d7b1ffac852aa1`. The live API returned 35 remote refs and 25 open PRs, with all 25 PR heads represented by remote branches; the same nine refs have no open PR and remain preserved. Branch listing reports `master` and `poc/openiddict-dotnet11` protected and 33 other refs unprotected. A direct master branch-protection detail read returned 403, so exact ruleset/protection conditions could not be independently inspected. No deletion is approved. Exact-head docs-only validation [#52838697811](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52838697811) passed Markdown-link and docs-only checks; .NET and Docker were skipped. Phase C remains partially complete until ownership/retention decisions are resolved for unmatched refs.
