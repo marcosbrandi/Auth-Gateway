@@ -44,7 +44,7 @@ These are implementation statements, not production-readiness claims. The full s
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
-- The provisional roadmap inventory classifies P6-11 as Partial and P6-02b as Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. Candidate counts are 52 Completed, 7 Partial and 49 Pending (108 total); Phase 1 is 18 Completed, 1 Partial and 1 Pending. Percentages remain omitted pending criterion-level evidence review.
+- The provisional roadmap inventory classifies P6-11 as Partial and P6-02b as Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. Candidate counts are 51 Completed, 8 Partial and 49 Pending (108 total); Phase 1 is 18 Completed, 1 Partial and 1 Pending; Phase 2 is 6 Completed, 1 Partial and 3 Pending. Percentages remain omitted pending criterion-level evidence review.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 
@@ -77,7 +77,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 ## Audit/alignment candidate refresh — 2026-12-30
 
 - Draft PR #93 is the current documentation/audit candidate. Its current branch head and exact-head documentation validation are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57); the PR remains unmerged and Draft pending completion of the evidence review.
-- Historical snapshot superseded by the current roadmap: the initial 108-criterion classification was 53 Completed / 5 Partial / 50 Pending. After P1-17 passed run #52853103779, the current provisional counts are 52 Completed / 7 Partial / 49 Pending. Criterion-level evidence review remains incomplete and percentages remain omitted.
+- Historical snapshot superseded by the current roadmap: the initial 108-criterion classification was 53 Completed / 5 Partial / 50 Pending. After P1-17 passed run #52853103779 and P2-04 was conservatively reclassified to Partial for missing direct DNS connect-callback tests, the current provisional counts are 51 Completed / 8 Partial / 49 Pending. Criterion-level evidence review remains incomplete and percentages remain omitted.
 - The roadmap documents `P4-13` as intentionally unused: the former Phase 4 package-publication item is tracked as `P7-02` after the public API freeze gate. P4-14 through P4-16 retain their original identifiers; no active criterion is missing.
 - Current-master full .NET/PostgreSQL validation, criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
 
