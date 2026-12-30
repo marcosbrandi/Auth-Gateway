@@ -148,3 +148,12 @@
 - Repo-Governance latest published/adopted release remains v1.5.0 at exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`; newer master `be5c3b3281e59415a7b74813dc87e1d6032b28d8` is unreleased and not adopted.
 - Roadmap inventory: 108 unique IDs, provisional 53 Completed / 5 Partial / 50 Pending, no percentages. P4-13 is intentionally unused because package publication is tracked as P7-02. P1-17 current-master full .NET/PostgreSQL validation remains Pending.
 - PR #93 remains Draft/open; PR #92 remains open/Draft. No merge, closure or branch deletion authorized.
+
+
+## Remaining gates — 2026-12-30
+
+- P1-17 full .NET/PostgreSQL validation against current master `aead010f0797fc9750229ea8a6c3970a0564f342` is unverified. Workflow supports `workflow_dispatch`, but no dispatch action is exposed by the available GitHub connector; owner/maintainer dispatch or authorized capability is required.
+- P1-18/P7-08a independent protocol/security review remains required; no security code review or assurance is claimed here.
+- Criterion-by-criterion evidence review is incomplete; 108 statuses provisional and no percentages.
+- Phase C inventory is complete; owner/retention decisions for nine no-open-PR refs remain follow-up, all refs preserved.
+- PR #93 remains Draft; P0-07 awaits authorized merge and post-merge validation. PR #92 remains open/Draft pending explicit closure authorization. No merge/closure/deletion/ruleset/production change authorized.
