@@ -307,3 +307,25 @@ The latest live snapshot contains 35 branches and 25 open PRs; all open PR heads
 The current master SHA `aead010...` has a successful exact-SHA push validation, run `52625586895`, but that run followed documentation/governance-only changes and is not proof that the complete .NET/PostgreSQL suite executed. PR #63's source-affecting exact merge-SHA validation `52196594283` is the latest code-suite evidence identified here, but it validates its historical merge SHA. If a current full-suite baseline is required, dispatch `Validate master` with the exact current master SHA and verify that the solution restore/build/test and PostgreSQL-backed tests actually ran.
 
 The current roadmap and project-status files still point to `7f502ac...`; reconcile both to `aead010...` while preserving their historical entries and the already-correct removal of unsupported progress percentages.
+
+
+## 15. Test traceability — next evidence package
+
+**Status:** Partially completed; representative source-to-test mapping added to the consolidated audit. Full traceability and current-master execution remain open.
+
+### Verified test-project map
+
+| Test project | Scope evidenced by test source | Environment / execution requirements |
+|---|---|---|
+| `AuthGateway.Issuer.Tests` | Discovery/JWKS, protocol headers, authorization and PKCE, admin/client policy, provider federation, token/session association, migrations and cleanup | TestServer/fake provider tests plus PostgreSQL-backed token-scope tests; PostgreSQL tests require `AUTHGATEWAY_POSTGRES_TEST_CONNECTION` |
+| `AuthGateway.Bff.Tests` | BFF login/CSRF, refresh lifecycle, lease/fencing behavior, logout/backchannel validation, account linking, fail-closed configuration | Integration/TestServer harness with test issuer and test doubles; individual tests define their dependencies |
+| `AuthGateway.Bff.PostgreSql.Tests` | Durable sessions, multi-provider/process coordination, crash recovery, fencing, cleanup, readiness, coordinated backup/restore and key-ring rollover | PostgreSQL service/connection; selected scenarios launch independent OS processes |
+| `AuthGateway.Bff.PostgreSql.Worker` | Dedicated worker executable used by PostgreSQL/process-level scenarios | Built/invoked by the integration harness; not a separate test project by itself |
+
+### Execution evidence rule
+
+The PR #93 exact-head run `52638974540` was a documentation-only validation. It did not run the .NET solution or PostgreSQL integration tests. The earlier intermediate run `52638962619` was cancelled. The master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` still lacks a verified full-suite run in this audit.
+
+**Next action:** obtain an exact-SHA `Validate master` workflow-dispatch run for `aead010...`, then inspect job steps and test output to confirm restore, Release build, all solution tests and PostgreSQL-backed test execution. If the current GitHub connection cannot dispatch a workflow, record that as an access limitation and do not substitute the PR docs-only check or a historical source-code run.
+
+After that run, expand the matrix from representative methods to every roadmap/ADR invariant, including authorization outcomes, identity linking, token/session association, BFF refresh and logout invariants, migration compatibility, cleanup, readiness, recovery and security controls. Mark test source presence, executed test result and operational validation as separate states.
