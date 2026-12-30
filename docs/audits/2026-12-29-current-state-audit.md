@@ -1100,3 +1100,10 @@ Opening dependency-remediation PR #94 added one branch to the previously recorde
 ## 62. Live branch inventory addendum after PR #95 — 2026-12-30
 
 Opening compiler-warning cleanup PR #95 added a second new branch after PR #94. The refreshed live count is **37 remote refs and 27 open PRs**: 1 `master`, 27 open-PR head refs, and 9 refs without an open PR. The new ref `fix/efcore-obsolete-api-and-test-nullability` is at `53c3f9344f6ea45284d698fb6a2842ca7974085c`, associated with open/Draft PR #95 targeting `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. Retain it while the PR is open. Its full validation run #52857333808 is still in progress at this snapshot. No branch was deleted or added to a cleanup allowlist.
+
+
+## 63. Compiler-warning cleanup validated in PR #95 — 2026-12-30
+
+Draft PR [#95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) changes `IssuerEndpoints.cs` to use EF Core's supported `FromSql` interpolated API instead of obsolete `FromSqlInterpolated`, preserving the parameterized query and PostgreSQL row lock. It also asserts that the nullable OpenIddict token status is non-null before adding it to the test collection.
+
+Exact-head full validation [#52857333808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52857333808), run #898, succeeded: locked restore, Release build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Issuer Docker build and container cleanup. The build log contains neither targeted compiler warning (CS0618 for `FromSqlInterpolated` nor CS8604 for nullable test status). It still reports `NU1903` for YamlDotNet 18.1.0 because PR #95 is based on master; the independent fix is validated in PR #94. No warning suppression or nullable disable was added. PR #95 remains open/Draft and unmerged.
