@@ -20,7 +20,7 @@ The following capabilities are integrated in the audited `master` baseline:
 |---|---|---|
 | OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Current-master full .NET/PostgreSQL suite and independent protocol/security review remain open gates. |
 | Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
-| Account and external identity lifecycle | Central account, stable issuer/provider namespace + opaque subject identity, explicit linking and local identity policy | Recovery and broader lifecycle/security review remain. |
+| Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The explicit authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. |
 | Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused rotation-disclosure and verifier-persistence tests; administrator recovery and production bootstrap/migration procedures remain. |
 | Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Separate 180-day refresh-history and 365-day security-audit retention purge jobs are not implemented. |
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
@@ -80,7 +80,7 @@ The integrated issuer flow follows this high-level sequence:
 5. The provider authenticates the user and returns a provider-bound callback.
 6. Auth-Gateway validates the callback and provider response, including issuer/provider binding and required token/claim checks.
 7. Auth-Gateway resolves the external identity by its trusted provider namespace and exact opaque subject.
-8. The account/registration policy resolves or creates the central account. Account linking remains an explicit authenticated operation, never an email-only automatic merge.
+8. The account/registration policy resolves or creates the central account. A separate explicit authenticated multi-identity linking operation is required but is not part of the integrated sign-in flow; email equality must never trigger an automatic merge.
 9. Auth-Gateway completes the OIDC authorization transaction and returns an authorization code to the exact registered redirect URI.
 10. The client redeems the code using the PKCE verifier.
 11. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps `(iss, sub)` to its local user.
