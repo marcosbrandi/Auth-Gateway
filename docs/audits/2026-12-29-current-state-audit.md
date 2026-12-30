@@ -112,7 +112,7 @@ Verified behavior documented in the ADR and implementation includes:
 
 **Operational ownership:** Consumer applications own schema migrations, cleanup scheduling, retention policy, rate limiting, network exposure, secret/certificate provisioning and rotation, telemetry exporters/retention/alerts, reverse-proxy/TLS configuration and backup/restore drills.
 
-**Validation:** Existing PostgreSQL BFF test projects include session-store and coordinated backup/restore coverage. Exact full suite counts and test-to-requirement mapping remain to be revalidated against the current audited SHA.
+**Validation:** Existing PostgreSQL BFF test projects include session-store and coordinated backup/restore coverage. Exact current-master run #52853103779 passed BFF 32/32 and BFF PostgreSQL 24/24 as part of 120/120 total tests. The test-to-requirement mapping remains representative rather than exhaustive.
 
 **Security status:** `docs/security/bff-security-review-2026-12-15.md` explicitly describes a partial static review, not a penetration test, independent security assessment, production-readiness approval or deployment authorization. That qualification must remain visible.
 
@@ -437,7 +437,7 @@ The current `.github/workflows/validate-master.yml`:
 
 PR #93 head `2bec1665b03afa03ba4acefe068656abc22472fe` passed run [#52638974540](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52638974540). Its job log confirms Markdown-link verification and docs-only validation succeeded; .NET setup, product build/tests and Docker build were skipped. Intermediate run [#52638962619](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52638962619) was cancelled during the update and is superseded by the successful exact-head run.
 
-**Current-master validation gap remains:** the available successful run for master SHA `aead010...` is not evidence that the complete .NET/PostgreSQL suite ran against that SHA. The latest source-affecting exact-merge suite evidence identified in this audit remains historical (PR #63). A manual dispatch for `aead010...` has not been performed in this pass; do not infer its result. A connector action to dispatch a workflow was not available in the connected GitHub tool set during this execution.
+**Historical validation gap (superseded):** at the time this section was first written, no full suite had run on `aead010...`. This gap was closed later by exact-current-master run #52853103779, recorded in Sections 48 and 58. The historical docs-only runs below remain docs-only evidence.
 
 ### Coverage limits
 
@@ -515,7 +515,7 @@ A fresh pull-request API read confirms PR #93 remains **open and Draft**, target
 - Exact-head validation: [Validate master run #52645410825](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645410825) completed successfully against head `e795b129a5cde9c5ad905a2617daf8c86fb2ad10`.
 - Job `validate`: success. Relative Markdown-link verification and docs-only validation succeeded. The scope detector, project discovery and setup steps completed; .NET setup, solution build/tests and issuer Docker build were skipped because the PR changes are documentation-only.
 - The previously successful run #52638974540 validated the earlier head `2bec1665b03afa03ba4acefe068656abc22472fe`, not the current head. Run #52638962619 for intermediate commit `90d5faddb38135cb95f5791b395fece21034c0cf` was cancelled after the branch advanced. These earlier outcomes are historical and are superseded for current-head validation by #52645410825.
-- The latest successful PR check still does **not** validate product code, the full solution test suite, PostgreSQL-backed tests or Docker image build. Current-master full-suite evidence remains a separate gap for master SHA `aead010...`.
+- The latest successful PR check in this historical snapshot still did **not** validate product code, the full solution test suite, PostgreSQL-backed tests or Docker. This limitation was subsequently addressed by current-master run #52853103779 (Section 58).
 
 This update corrects the current-head references in the earlier test-to-workflow discussion; it does not change the audit's partial status, approve a merge, or authorize branch cleanup.
 
@@ -545,7 +545,7 @@ The three build warnings were: NU1903 for `YamlDotNet` 18.1.0 (high-severity adv
 
 ### Remaining validation boundary
 
-No connected GitHub action for dispatching a workflow was available in this pass. The current-master full-suite validation gap remains open. Do not promote the historical 118-test result or the latest docs-only PR check into evidence for `aead010...`; no product-test, production-readiness or security-audit conclusion is implied.
+No connected GitHub action for dispatching a workflow was available in this historical pass. The current-master full-suite gap was subsequently closed by run #52853103779. Do not promote the historical 118-test result or docs-only PR checks into evidence for `aead010...`; no production-readiness or security-audit conclusion is implied.
 
 
 ## 22. Additional subsystem and documentation-structure findings — 2026-12-29 21:31 BRT
@@ -598,7 +598,7 @@ These are structure and synchronization findings, not permission to discard hist
 | Roadmap phase | Codebase/test evidence found | Reconciliation and remaining acceptance work |
 |---|---|---|
 | 0 — Governance and architecture foundation | .NET 11 solution, Clean Architecture/vertical-slice projects, PostgreSQL/OpenIddict, CI, adopted v1.5.0 governance, local cleanup workflows; PRs #82–#91 integration history. | Broad phase label is plausible, but the checkboxes combine multiple outcomes. Current branch inventory and exact baseline need refresh. Workflow standardization in Repo-Governance is outside this Auth-Gateway task; retain local v1.5.0 conformance until an explicit later adoption. |
-| 1 — OIDC issuer and central session lifecycle | Issuer endpoints, discovery/JWKS, Authorization Code + PKCE, sessions, refresh rotation/replay handling, grant/token associations, logout/revocation and daily bounded token-entry cleanup; issuer and PostgreSQL test projects exist. Historical full-suite run #52196594283 passed 62 issuer + 32 BFF + 24 BFF PostgreSQL tests on SHA `635690...`, not current master. | Core implementation is integrated; current-master full-suite validation remains unverified. Independent protocol/security review remains. Distinguish already-issued self-contained JWT residual validity from online revocation. The daily 90-day token-creation-age worker is not either approved retention purge. |
+| 1 — OIDC issuer and central session lifecycle | Issuer endpoints, discovery/JWKS, Authorization Code + PKCE, sessions, refresh rotation/replay handling, grant/token associations, logout/revocation and daily bounded token-entry cleanup; issuer and PostgreSQL test projects exist. Current-master run #52853103779 passed 64 Issuer tests plus 24 BFF PostgreSQL and 32 BFF tests. | Core implementation is integrated and the full suite passed on current master. Independent protocol/security review remains. Distinguish already-issued self-contained JWT residual validity from online revocation. The daily 90-day token-creation-age worker is not either approved retention purge. |
 | 2 — Upstream Identity Providers | OIDC adapter/provider instance model, issuer/endpoint validation, ID-token validation, exact `(issuer, subject)` identity mapping, client/provider/user eligibility intersection. `ProviderUriPolicy` already implements connect-time DNS validation/pinning, rejects mixed private/public answers, disables proxy/redirect and bounds connection/request timeouts. | Roadmap's SSRF implementation claim is supported. Deterministic connect-time mixed-answer/rebinding/localhost regression tests are proposed by open PR #50, not integrated. Complete remaining provider lifecycle/security review and production provider selection/validation. |
 | 3 — Client credentialing and administration | Client registration/approval, client categories, redirect/provider allowlists, one-time secret/verifier handling, provider registration, write-only secret handling and connection-test path are present in issuer code/tests. | Core portal integrated; administrator recovery, bootstrap/production operations and migration/bootstrap procedure remain operational acceptance work. Keep these separate from implemented UI/API behavior. |
 | 4 — Consumer BFF implementation | `AuthGateway.Bff`, EF adapter, session/token services, back-channel logout reception, PostgreSQL session persistence, lease/fencing, cleanup/readiness and sample projects; test assemblies include BFF integration and PostgreSQL scenarios. | Implementation is integrated; package is unpublished, public API not frozen and `AuthGateway.Templates` absent. Consumer adoption and production recovery/operations are separate. Do not use the old architecture overview's proposed-only BFF language as current truth. |
@@ -706,7 +706,7 @@ At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc
 
 ## 28. Roadmap criterion-to-source/test traceability — source inspection pass — 2026-12-29 21:54 BRT
 
-This section maps the 108 candidate criteria in execution-plan Section 26 to representative source and test artifacts on `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. It is a **source inspection map**, not a claim that every listed test ran on the current master SHA. The full current-master .NET/PostgreSQL execution gate remains open.
+This section maps the 108 candidate criteria in execution-plan Section 26 to representative source and test artifacts on `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. It is a **source inspection map**, not a claim that every criterion has exhaustive focused-test coverage. The full current-master .NET/PostgreSQL suite did run successfully in #52853103779; independent security review and criterion-by-criterion mapping remain open.
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
