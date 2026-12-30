@@ -44,7 +44,7 @@ These are implementation statements, not production-readiness claims. A test met
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
-- The provisional roadmap inventory classifies P6-11 as Partial and P6-02b as Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. Candidate counts are 51 Completed, 7 Partial and 50 Pending; percentages remain omitted.
+- The provisional roadmap inventory classifies P6-11 as Partial and P6-02b as Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. Candidate counts are 52 Completed, 7 Partial and 49 Pending (108 total); Phase 1 is 18 Completed, 1 Partial and 1 Pending. Percentages remain omitted pending criterion-level evidence review.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 
