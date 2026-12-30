@@ -1048,3 +1048,15 @@ The accepted BFF durable-session/refresh-coordination ADR still described the am
 ## 56. Dynamic provider-administration design status reconciled — 2026-12-30
 
 The current-master `docs/architecture/dynamic-provider-administration.md` stated that no provider-management UI, persistence model or dynamic runtime registration existed. That statement contradicted the integrated OIDC provider implementation: `Provider` persistence, `AdminEndpoints.cs` registration/test/enable/disable and write-only secret surfaces, per-client provider allowlists, and the OIDC adapter/runtime are present. The document now identifies the accepted design as partially implemented for OIDC provider instances. Full edit/delete/decommission lifecycle details and the distinct generic non-identity Other Providers platform remain incomplete. This is source-presence/documentation reconciliation only; no security code review or production-readiness claim is made.
+
+
+## 57. Identity and persistence design-document status reconciliation — 2026-12-30
+
+A cross-check of the accepted identity/account design documents against current master found several blanket status statements that no longer reflected integrated persistence:
+
+- The README and architecture overview previously described explicit multi-identity linking as an integrated capability. They now distinguish integrated account provisioning, stable external-identity mapping and link-event persistence from the explicit authenticated link/unlink application flow, which remains unimplemented.
+- `account-linking-lifecycle.md` now records that the core Account/ExternalIdentity schema and link-event records exist, while the application flow and recovery lifecycle remain unimplemented. Its prior statement that implementation remained wholly unauthorized was too broad for the current schema state.
+- `account-security-lifecycle-policy.md` now distinguishes supporting slices present in master (bootstrap, core identity persistence and security-audit events) from the incomplete full linking/unlinking/recovery/retention lifecycle.
+- `identity-model.md` and `logical-persistence-model.md` now acknowledge that core entities, EF mappings and physical migrations exist for implemented slices, without implying that every conceptual/logical record or lifecycle operation is complete.
+
+These are documentation-status corrections based on source/schema presence; no security code review or correctness assurance is claimed. The explicit account-linking flow remains unimplemented, and operational recovery/retention gaps remain tracked in the roadmap. No product code or workflow was changed.
