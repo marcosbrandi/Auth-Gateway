@@ -74,3 +74,11 @@
 - `docs/audits/2026-12-29-current-state-audit.md` — consolidated audit and evidence limits.
 - `docs/audits/2026-12-29-alignment-execution-plan.md` — reconciliation phases and acceptance gates.
 - Tracking issue: https://github.com/marcosbrandi/Auth-Gateway/issues/57.
+
+
+## Latest handoff — 2026-12-30
+
+- PR #93 remains open/Draft; current branch head is `d2e0ed7bb2ee23b7a4c4247a307e1b652ae4f328`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`. PR #92 remains open/Draft and is still a duplicate; no closure is authorized.
+- Documentation validation [run #52836601103](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52836601103) passed on the preceding PR revision; it ran relative Markdown links and docs-only validation only. The current head's PR validation [run #52836911633](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52836911633) was queued at the latest check; verify its final conclusion before reporting current-head validation.
+- Audit Sections 36 and execution-plan “Exact-head validation refresh” record the latest evidence and P0-01 clarification. The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published. Criterion-level evidence review, final canonical-document synchronization, and current-master full .NET/PostgreSQL validation remain open.
+- The available GitHub actions in this session do not expose a workflow-dispatch operation. Do not imply the full-suite workflow was triggered; P1-17 remains Pending until an exact-master run is independently available.
