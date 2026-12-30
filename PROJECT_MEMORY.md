@@ -182,3 +182,11 @@
 - The current audit records the P6-02b evidence and a governance metadata discrepancy: Auth-Gateway's local adoption record pins v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, while the Repo-Governance README at that commit still says v1.4.0 is latest and lists consumers at v1.3.0. Apply the exact locally adopted documents; do not silently reconcile the upstream README in this repository.
 - Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`. The latest full product-suite run remains historical #52196594283 on `6356905643825dbff99f86ee20627ac1506be0d0`; subsequent changes include a migration edit and new migration test. Current-master run #52625586895 and PR docs-only runs skipped .NET tests/Docker; P1-17 remains Pending.
 - PR #93 remains Draft/open; no merge, PR #92 closure, branch deletion, ruleset change or production action is authorized.
+
+
+## Current-master full-suite validation — 2026-12-30
+
+- P1-17 completed on `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342` by `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779), job `validate` / ID `163615478717`, Success.
+- Blank `validation_sha` selected current master. PostgreSQL 17 healthy; 266 Markdown links / 63 files checked; .NET SDK selected via `global.json`; Release restore/build/tests passed; Issuer Docker image built locally. Suites: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 (120/120, zero failures/skips). Migration tests are included in PostgreSQL-backed Issuer tests; no separate migration workflow step exists. No image push.
+- Non-blocking warnings remain: obsolete `FromSqlInterpolated` (`IssuerEndpoints.cs:934`), possible nullable test reference (line 739), and `NU1903` YamlDotNet 18.1.0 / `GHSA-r5w3-c3gf-w53h`; triage separately.
+- This closes P1-17 only. P1-18/P7-08a independent protocol/security review, remaining criterion-level evidence review and operational gates remain open. PR #93 stays Draft/open; no merge/close/deletion/production action is implied.
