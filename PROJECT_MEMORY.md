@@ -138,3 +138,13 @@
 - Fresh GitHub API snapshot: 64 closed PRs, 61 merged, 3 closed without merge (#31, #58, #64).
 - Source branches for #31 and #64 are absent after the reviewed automated cleanup recorded in PR #84; PR #58's `docs/roadmap-2026-12-19` remains present and preserved. No manual deletion.
 - This reconciles closed PR history with the 9 remote refs that have no open PR; current total remains 35 refs and 25 open PRs.
+
+
+## Latest handoff — 2026-12-30 (Phase A/C completed)
+
+- PR #93 current head `d795957b8a58329fbdae2e42a021c3a8926ada64`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`, passed exact-head docs-only validation [#52840978540](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52840978540). Markdown links and docs-only checks passed; .NET build/tests and Docker were skipped.
+- Execution plan Phase A (baseline/governance/CI evidence) and Phase C (branch/PR inventory classification) are Completed. Live snapshot: 35 refs, 25 open PRs, 9 refs without open PRs; 64 closed PRs, 61 merged and 3 closed-unmerged (#31/#58/#64). All refs are retained/preserved; nine owner/retention decisions remain follow-up.
+- Active master ruleset: PR required, `validate` status check, deletion/force-push blocked, no bypass, zero approvals (consistent with Repo-Governance v1.5.0). POC ruleset blocks deletion/force-push and has no bypass.
+- Repo-Governance latest published/adopted release remains v1.5.0 at exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`; newer master `be5c3b3281e59415a7b74813dc87e1d6032b28d8` is unreleased and not adopted.
+- Roadmap inventory: 108 unique IDs, provisional 53 Completed / 5 Partial / 50 Pending, no percentages. P4-13 is intentionally unused because package publication is tracked as P7-02. P1-17 current-master full .NET/PostgreSQL validation remains Pending.
+- PR #93 remains Draft/open; PR #92 remains open/Draft. No merge, closure or branch deletion authorized.
