@@ -1081,3 +1081,12 @@ A focused source/test trace resolved an ambiguity across the roadmap and identit
 - Documentation now states this distinction in roadmap P4-03, project status, README, architecture overview and account-linking lifecycle note. No product code changed in this clarification.
 
 This is focused source-presence and test-execution evidence, not an independent security review of the link flow or its consumer implementations.
+
+
+## 60. YamlDotNet advisory remediation validated in PR #94 — 2026-12-30
+
+The current master snapshot's AppHost lock file resolved YamlDotNet 18.1.0 and emitted `NU1903` for [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h). The patched 18.1.2 package was pinned directly in AppHost because Aspire 17.0.3 was not yet published to NuGet when checked (both Aspire.Hosting.AppHost and Aspire.Hosting.PostgreSQL 17.0.3 registration URLs returned HTTP 404).
+
+Draft PR [#94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) changes only `src/AuthGateway.AppHost/AuthGateway.AppHost.csproj` and its `packages.lock.json`. Corrected exact-head run [#52856701970](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52856701970), run #889, passed locked restore, Release build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24 and Issuer Docker build. Its restore/build log contains no `NU1903` or YamlDotNet advisory warning. The first attempt #888 failed because the initial lock content hash was incorrect; the lock hash was corrected to the independently corroborated NuGet SHA-512 value before the successful run.
+
+**Disposition:** the proposed remediation is CI-validated but not integrated. The vulnerability remains on `master` until PR #94 is reviewed and merged; no merge was performed. Reassess removal of the direct pin after an Aspire servicing package that includes the fix is published. The obsolete `FromSqlInterpolated` and possible nullable-test warning from current master remain separate follow-ups.
