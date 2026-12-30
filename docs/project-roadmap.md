@@ -46,7 +46,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
 | P0-06a | The merged-branch cleanup workflow preserves source branches associated with open pull requests. | Completed | PR #89, exact-SHA validations and cleanup evidence in roadmap/history. |
 | P0-06b | The separate abandoned-branch process requires reviewed classification before any deletion. | Completed | PR #84 and its review/cleanup evidence in roadmap/history; no manual deletion. |
-| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Pending | Current roadmap/status/README contain stale current-state references; reconcile after the live inventory refresh. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Pending | The proposed README, roadmap, status and tracker now use the same audited master SHA and 2026-12-30 branch snapshot. The criterion remains Pending until this documentation is integrated into master and the post-merge state is rechecked. |
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
