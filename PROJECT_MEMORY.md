@@ -173,3 +173,12 @@
 - PR #93 head `d83133ff605bd0d3603e08575a016032b2eca3ba` passed exact-head documentation validation [run #52842853767](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52842853767).
 - Relative Markdown-link verification and docs-only validation passed. .NET setup/build/tests and Issuer Docker build were skipped because the PR changes are documentation-only.
 - Audit Section 49 records the structural integrity check of the 108-criterion roadmap inventory. This validation does not close P1-17, complete criterion-level evidence review, or authorize percentages.
+
+
+## Latest audit evidence correction — 2026-12-30
+
+- P6-02b was corrected from Partial to Pending: the integrated OIDC provider-management UI does not present distinct Identity Providers and Other Providers categories. The roadmap, project status, execution plan and audit now reflect this evidence.
+- Revised provisional inventory: 108 criteria — 53 Completed, 4 Partial, 51 Pending. Phase 6: 1 Completed, 1 Partial, 13 Pending. All statuses remain provisional; no percentages.
+- The current audit records the P6-02b evidence and a governance metadata discrepancy: Auth-Gateway's local adoption record pins v1.5.0 at `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, while the Repo-Governance README at that commit still says v1.4.0 is latest and lists consumers at v1.3.0. Apply the exact locally adopted documents; do not silently reconcile the upstream README in this repository.
+- Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`. The latest full product-suite run remains historical #52196594283 on `6356905643825dbff99f86ee20627ac1506be0d0`; subsequent changes include a migration edit and new migration test. Current-master run #52625586895 and PR docs-only runs skipped .NET tests/Docker; P1-17 remains Pending.
+- PR #93 remains Draft/open; no merge, PR #92 closure, branch deletion, ruleset change or production action is authorized.
