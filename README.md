@@ -36,6 +36,21 @@ For browser applications, the BFF runtime is implemented, but its public API is 
 
 SSE is the exclusive approved transport for future one-way server-to-browser live updates; HTTP remains authoritative for commands and reads. This does not imply an SSE endpoint is currently required. SignalR is not an approved fallback.
 
+## Project progress overview
+
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 active criteria and their evidence have completed review.
+
+| Phase | Current status |
+|---|---|
+| 0. Governance and architecture foundation | Integrated; canonical-document synchronization remains open |
+| 1. OIDC issuer and central session lifecycle | Core behavior integrated; current-master full-suite and review gates remain |
+| 2. Upstream Identity Providers | OIDC federation integrated; regression coverage and operational review remain |
+| 3. Client credentialing and administration | Core management flows integrated; recovery and production procedure review remain |
+| 4. Consumer BFF implementation | Runtime and persistence integrated; distribution and consumer adoption remain |
+| 5. Security, resilience and operations | Partially integrated; retention, issuer logout delivery, telemetry and drills remain |
+| 6. Other Providers platform | Scope direction recorded; generic platform not implemented |
+| 7. Release and ecosystem adoption | Planned |
+
 ## Development
 
 See [Development Environment](docs/operations/development-environment.md) for the repository's current DEV setup and commands. The project uses .NET 11, Clean Architecture, Vertical Slices, PostgreSQL, Docker and .NET Aspire according to its accepted development decision.
