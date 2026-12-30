@@ -906,3 +906,13 @@ This is a structural/documentation check only. It does not independently validat
 ## 43. README canonical-section alignment — 2026-12-30
 
 A review against the adopted Repo-Governance v1.5.0 documentation standard found that the proposed root README already covered current capabilities, planned direction, architecture, progress, documentation navigation and contribution/security guidance, but did not make purpose/scope a separate section, label the development entry point as Getting started, or link the repository license. PR #93 now adds an explicit Purpose and scope section, renames Development to Getting started with setup-oriented wording, and links the existing MIT License. The change is documentation-only and remains proposed until PR integration; the current PR-head CI result must be checked separately.
+
+
+## 44. Repo-Governance release and adopted-baseline recheck — 2026-12-30
+
+The public Repo-Governance repository was rechecked against its release and Git references:
+
+- Latest published release remains **v1.5.0**, published 2026-12-25, not draft and not prerelease: [release](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0).
+- Annotated tag `v1.5.0` dereferences to exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, matching Auth-Gateway's locally recorded adopted baseline.
+- Repo-Governance current `master` is newer at `be5c3b3281e59415a7b74813dc87e1d6032b28d8`, containing merged PR #32 after the v1.5.0 release. This newer master content is not a published release and is not part of Auth-Gateway's adopted v1.5.0 baseline. Do not silently adopt it; wait for a published release and a project adoption PR.
+- Auth-Gateway's existing `docs/governance/SHARED-GOVERNANCE.md` remains the authority for its exact local adoption. This recheck found no newer published Repo-Governance release to adopt.
