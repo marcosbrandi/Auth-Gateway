@@ -329,3 +329,12 @@ The PR #93 exact-head run `52638974540` was a documentation-only validation. It 
 **Next action:** obtain an exact-SHA `Validate master` workflow-dispatch run for `aead010...`, then inspect job steps and test output to confirm restore, Release build, all solution tests and PostgreSQL-backed test execution. If the current GitHub connection cannot dispatch a workflow, record that as an access limitation and do not substitute the PR docs-only check or a historical source-code run.
 
 After that run, expand the matrix from representative methods to every roadmap/ADR invariant, including authorization outcomes, identity linking, token/session association, BFF refresh and logout invariants, migration compatibility, cleanup, readiness, recovery and security controls. Mark test source presence, executed test result and operational validation as separate states.
+
+
+## 16. Refreshed branch inventory evidence
+
+**Status:** Snapshot refreshed; unmatched-ref classification verified; no deletion candidates approved.
+
+At 2026-12-29 21:22 BRT, the live API returned 35 remote branches and 25 open PRs. All 25 open PR head refs existed in the branch list. The ten unmatched refs are classified in Section 16 of the consolidated audit, with exact tip SHA, protection status, PR association and disposition. The three POC-source branches are confirmed as merged to `poc/openiddict-dotnet11`, not to `master`; PR #58 is closed unmerged and its branch is explicitly retained by local owner-authored policy. The standalone .NET 10 POC and three standalone BFF test branches remain preserved pending owner/retention review.
+
+**Acceptance outcome:** branch count and PR count are current to this snapshot; each unmatched ref has an evidence-backed disposition; no branch is authorized for deletion. Refresh before any future cleanup review. Do not use manual deletion.
