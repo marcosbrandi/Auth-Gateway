@@ -1,68 +1,72 @@
 ## Current live snapshot — 2026-12-30 (supersedes the 2026-12-29 snapshot below)
 
 **Verified master HEAD:** `aead010f0797fc9750229ea8a6c3970a0564f342`  
-**Audit branch:** `docs/consolidated-audit-alignment-plan` — `9303411931cb5e8840a21dc9570f98f772714797` (PR #93; verify current head again after this inventory update).  
-**Live remote branch count:** **35** (GitHub branches API).  
-**Open pull requests:** **25**; **25** current branches are directly associated with those open PRs.
+**Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan`  
+**Remote branch count:** **35** (1 default + 34 work branches).  
+**Open PRs:** **25**; all 25 have a matching remote head branch in the live branch listing.
 
 | Current classification | Count | Treatment |
 |---|---:|---|
 | Default branch | 1 | Retain; never a cleanup target. |
 | Branches associated with open PRs | 25 | Active; retain, including Draft and stacked PRs. |
-| Other work branches without an open PR | 9 | Ancestry, closed-PR state, protection and retention requirements not yet reconciled; preserve pending verification. |
-| **Total remote branches** | **35** | |
+| Branches without an open PR | 9 | Individually compared with master below; none is approved for deletion. |
+| **Total** | **35** | |
+
+### Nine branches without an open PR — comparison and disposition
+
+The comparison is against the exact `master` SHA above. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately.
+
+| Branch | Ahead | Behind | PR/history evidence | Current disposition |
+|---|---:|---:|---|---|
+| `docs/roadmap-2026-12-19` | 74 | 224 | PR #58 closed without merge, target `master` | Preserve; closed-unmerged work requires separate owner review. |
+| `fix/consumer-sample-ci` | 355 | 425 | PR #17 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `fix/poc-security-hardening` | 348 | 425 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `poc/consumer-sample` | 353 | 425 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `poc/openiddict-dotnet10` | 1 | 425 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
+| `poc/openiddict-dotnet11` | 356 | 425 | Long-lived POC integration target; prior inventory recorded it as protected | Preserve; verify current protection and owner retention policy before any disposition. |
+| `test/bff-container-certificate-rollover` | 59 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `test/bff-container-crash-recovery` | 50 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `test/bff-container-refresh-concurrency` | 36 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
 
 ### Branches associated with open PRs
 
+All branches below are active and must be retained while their PRs remain open. PR #56 is stacked on PR #45 rather than targeting master directly.
+
 | PR | Branch | Target | Head SHA | State |
 |---:|---|---|---|---|
-| [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | `master` | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
-| [#51](https://github.com/marcosbrandi/Auth-Gateway/pull/51) | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.AppHost-17.0.2` | `master` | `1cf769a4be9e1f1a237d5e2858e3f85337da3081` | Open |
-| [#52](https://github.com/marcosbrandi/Auth-Gateway/pull/52) | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.PostgreSQL-17.0.2` | `master` | `f81f8f457b9f27f2f95f8fc3c74476b6fa810a92` | Open |
-| [#53](https://github.com/marcosbrandi/Auth-Gateway/pull/53) | `dependabot/nuget/src/AuthGateway.Infrastructure/Microsoft.Bcl.Cryptography-11.0.1` | `master` | `df7b3b530533cc968faa9fc9846661deb095d4b8` | Open |
-| [#54](https://github.com/marcosbrandi/Auth-Gateway/pull/54) | `dependabot/nuget/src/AuthGateway.Infrastructure/multi-2bc1b6e7e3` | `master` | `0fb93fcc4042b29679b55ec66de3fb768865f969` | Open |
-| [#55](https://github.com/marcosbrandi/Auth-Gateway/pull/55) | `dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.25.0` | `master` | `ef5cc270b2843f4c9629d9589b57a2dc10cd8dd0` | Open |
-| [#45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) | `docs/backchannel-logout-delivery-design` | `master` | `6d642ca9e02cfd2c59c4dc3cce35fa2aaa56d61d` | Open |
-| [#56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) | `docs/bcl-operational-recovery` | `docs/backchannel-logout-delivery-design` | `b1f127d2c6f5c9364df58430599d092cb856a896` | Draft |
-| [#39](https://github.com/marcosbrandi/Auth-Gateway/pull/39) | `docs/bff-threat-model-and-key-requirements` | `master` | `1b07d9b082f72a548da4126f085940a9dd408e5f` | Open |
-| [#40](https://github.com/marcosbrandi/Auth-Gateway/pull/40) | `docs/bff-threat-model-code-reconciliation` | `master` | `c507dfd7dc67ac59a7c9c4361828b03b736ca374` | Open |
 | [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) | `docs/consolidated-audit-alignment-plan` | `master` | `9303411931cb5e8840a21dc9570f98f772714797` | Draft |
 | [#92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) | `docs/consolidated-audit-alignment-plan-2026-12-29` | `master` | `3b24824d615989d5f46f7cbc8fb511ff3f590a4c` | Draft |
-| [#42](https://github.com/marcosbrandi/Auth-Gateway/pull/42) | `docs/multi-category-provider-platform` | `master` | `647ea9328b5d7a448634582cfbb5cdf4732dfec3` | Draft |
-| [#44](https://github.com/marcosbrandi/Auth-Gateway/pull/44) | `docs/other-providers-future-requirement` | `master` | `94be08989959c8c3141768bd87e29735592e33ff` | Draft |
-| [#38](https://github.com/marcosbrandi/Auth-Gateway/pull/38) | `docs/reconcile-project-status-2026-12-16` | `master` | `c54cd32409b745ad442d97bf69455428a65bdd10` | Open |
-| [#29](https://github.com/marcosbrandi/Auth-Gateway/pull/29) | `docs/record-pr28-merge-2026-12-15` | `master` | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open |
-| [#34](https://github.com/marcosbrandi/Auth-Gateway/pull/34) | `docs/record-pr33-merge-2026-12-16` | `master` | `83ed03865481ddeccaf3aed53f42f1153df34edf` | Open |
-| [#37](https://github.com/marcosbrandi/Auth-Gateway/pull/37) | `docs/security-review-pr32-merged-status` | `master` | `c77ec487b646e9d0221a07d8e11119ae7f6ed286` | Open |
-| [#30](https://github.com/marcosbrandi/Auth-Gateway/pull/30) | `ops/bff-postgresql-validation-plan-2026-12-15` | `master` | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open |
+| [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | `master` | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
+| [#59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) | `test/issuer-openiddict-postgres-atomicity` | `master` | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft |
+| [#56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) | `docs/bcl-operational-recovery` | `docs/backchannel-logout-delivery-design` | `b1f127d2c6f5c9364df58430599d092cb856a896` | Draft |
+| [#55](https://github.com/marcosbrandi/Auth-Gateway/pull/55) | `dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.25.0` | `master` | `ef5cc270b2843f4c9629d9589b57a2dc10cd8dd0` | Open |
+| [#54](https://github.com/marcosbrandi/Auth-Gateway/pull/54) | `dependabot/nuget/src/AuthGateway.Infrastructure/multi-2bc1b6e7e3` | `master` | `0fb93fcc4042b29679b55ec66de3fb768865f969` | Open |
+| [#53](https://github.com/marcosbrandi/Auth-Gateway/pull/53) | `dependabot/nuget/src/AuthGateway.Infrastructure/Microsoft.Bcl.Cryptography-11.0.1` | `master` | `df7b3b530533cc968faa9fc9846661deb095d4b8` | Open |
+| [#52](https://github.com/marcosbrandi/Auth-Gateway/pull/52) | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.PostgreSQL-17.0.2` | `master` | `f81f8f457b9f27f2f95f8fc3c74476b6fa810a92` | Open |
+| [#51](https://github.com/marcosbrandi/Auth-Gateway/pull/51) | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.AppHost-17.0.2` | `master` | `1cf769a4be9e1f1a237d5e2858e3f85337da3081` | Open |
+| [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) | `test/provider-uri-policy-connect-boundary` | `master` | `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` | Open |
 | [#49](https://github.com/marcosbrandi/Auth-Gateway/pull/49) | `test/assert-oidc-sid-session-correlation` | `master` | `b381fcf10a1538107eed714c4a4bafe6f0ba7e40` | Open |
+| [#45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) | `docs/backchannel-logout-delivery-design` | `master` | `6d642ca9e02cfd2c59c4dc3cce35fa2aaa56d61d` | Open |
+| [#44](https://github.com/marcosbrandi/Auth-Gateway/pull/44) | `docs/other-providers-future-requirement` | `master` | `94be08989959c8c3141768bd87e29735592e33ff` | Draft |
+| [#42](https://github.com/marcosbrandi/Auth-Gateway/pull/42) | `docs/multi-category-provider-platform` | `master` | `647ea9328b5d7a448634582cfbb5cdf4732dfec3` | Draft |
+| [#41](https://github.com/marcosbrandi/Auth-Gateway/pull/41) | `test/isolate-bff-ef-store-postgres-schema` | `master` | `29db4215f1b100d24cdaa59aeb8663099e3647e7` | Open |
+| [#40](https://github.com/marcosbrandi/Auth-Gateway/pull/40) | `docs/bff-threat-model-code-reconciliation` | `master` | `c507dfd7dc67ac59a7c9c4361828b03b736ca374` | Open |
+| [#39](https://github.com/marcosbrandi/Auth-Gateway/pull/39) | `docs/bff-threat-model-and-key-requirements` | `master` | `1b07d9b082f72a548da4126f085940a9dd408e5f` | Open |
+| [#38](https://github.com/marcosbrandi/Auth-Gateway/pull/38) | `docs/reconcile-project-status-2026-12-16` | `master` | `c54cd32409b745ad442d97bf69455428a65bdd10` | Open |
+| [#37](https://github.com/marcosbrandi/Auth-Gateway/pull/37) | `docs/security-review-pr32-merged-status` | `master` | `c77ec487b646e9d0221a07d8e11119ae7f6ed286` | Open |
 | [#36](https://github.com/marcosbrandi/Auth-Gateway/pull/36) | `test/bff-container-coordinated-backup-restore` | `master` | `a0eaf89f20eec03fd868234c5d9b1ff9c739786c` | Open |
 | [#35](https://github.com/marcosbrandi/Auth-Gateway/pull/35) | `test/bff-container-validation-harness` | `master` | `eee93907ee0ae2423ed7df69b1c8c931910a721b` | Draft |
-| [#41](https://github.com/marcosbrandi/Auth-Gateway/pull/41) | `test/isolate-bff-ef-store-postgres-schema` | `master` | `29db4215f1b100d24cdaa59aeb8663099e3647e7` | Open |
-| [#59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) | `test/issuer-openiddict-postgres-atomicity` | `master` | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft |
-| [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) | `test/provider-uri-policy-connect-boundary` | `master` | `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` | Open |
+| [#34](https://github.com/marcosbrandi/Auth-Gateway/pull/34) | `docs/record-pr33-merge-2026-12-16` | `master` | `83ed03865481ddeccaf3aed53f42f1153df34edf` | Open |
+| [#30](https://github.com/marcosbrandi/Auth-Gateway/pull/30) | `ops/bff-postgresql-validation-plan-2026-12-15` | `master` | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open |
+| [#29](https://github.com/marcosbrandi/Auth-Gateway/pull/29) | `docs/record-pr28-merge-2026-12-15` | `master` | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open |
 
-### Branches without an open PR — preserve pending reconciliation
+### Cleanup conclusion
 
-These branches are **not** declared merged, abandoned, protected or eligible for deletion by this snapshot. Each requires a live comparison against `master`, closed-PR/replacement-reference review, protection/retention verification and applicable validation evidence before a disposition can be assigned.
-
-- `docs/roadmap-2026-12-19` — tip `2dd523618d8ac9097958d1fc2cdcc639fe157af3`.
-- `fix/consumer-sample-ci` — tip `5ac700f653fb4bc1af223a29a266d39e6c7823c5`.
-- `fix/poc-security-hardening` — tip `eb731880d5b31163e1dd6d582538a0946a472a14`.
-- `poc/consumer-sample` — tip `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586`.
-- `poc/openiddict-dotnet10` — tip `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a`.
-- `poc/openiddict-dotnet11` — tip `3210693aee0ec605f98853a91955e4efb0f9eb9b`.
-- `test/bff-container-certificate-rollover` — tip `2a1976491eb94851f2745ff1cdd050ad660593cc`.
-- `test/bff-container-crash-recovery` — tip `49c36a095178900f29601a7bf3ae2df629875bf2`.
-- `test/bff-container-refresh-concurrency` — tip `9680f0183767226f0da150eb6142a6d8aa2477d0`.
-
-### Evidence limits and next verification
-
-- The live API snapshot establishes branch names/tips and open-PR head relationships only.
-- No branch is classified as integrated into `master` solely from its name, PR history or lack of an open PR.
-- No branch is approved for deletion in this update.
-- Continue by comparing each no-open-PR branch with `master`, checking its associated closed/merged PR and merge target, then verifying exact merge-SHA post-merge validation, protection/retention exclusions and the configured automated cleanup workflow.
-- Per Repo-Governance v1.5.0 `BRANCH-LIFECYCLE.md`, deletion must occur only through the adopted automated process after all eligibility checks. A successful validation run alone does not prove deletion.
+- No branch is currently declared eligible for cleanup by this audit.
+- The nine branches without open PRs are not presumed abandoned. Three were merged into the POC branch; one PR was closed without merge; the remaining refs require ownership/retention decisions.
+- The 25 open-PR branches remain active and retained.
+- Do not perform manual deletion. Follow Repo-Governance v1.5.0 `docs/governance/BRANCH-LIFECYCLE.md`: exact target-commit post-merge validation, merged-PR/source identity, protected/retained exclusions, and cleanup workflow evidence are all required.
+- Branch comparisons are commit-graph metadata, not proof that any branch's work is obsolete or safe to remove.
 
 ---
 
