@@ -12,12 +12,12 @@ The authoritative implementation branch, `master`, currently contains:
 
 - .NET 11 issuer based on OpenIddict, with OIDC discovery/JWKS, Authorization Code + PKCE, token and UserInfo flows.
 - Configurable upstream OIDC Identity Provider instances, client/provider eligibility policy and outbound URI/DNS protections.
-- Central account provisioning, upstream external-identity federation, OP sessions, refresh-family association and scoped revocation. The explicit multi-identity link/unlink application flow remains unimplemented.
+- Central account provisioning, upstream external-identity federation, OP sessions, refresh-family association and scoped revocation. The consumer BFF includes an explicit, authenticated, one-time external-identity linking transaction delegated to the consumer's `IAccountLinkingService`. The separate central Auth-Gateway Account/ExternalIdentity link/unlink lifecycle and recovery workflow remain unimplemented.
 - Client registration/approval, redirect allowlists, client categories and provider administration.
 - `AuthGateway.Bff` runtime and EF Core session-store adapter, including durable sessions, refresh coordination, CSRF protection and consumer-side Back-Channel Logout reception.
 - PostgreSQL persistence, migrations and dedicated issuer/BFF/PostgreSQL test projects.
 
-Implementation does not imply production readiness. The current-master full .NET/PostgreSQL suite has not been freshly verified in the audit; independent security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
+Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on current master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` in [Validate master run #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779): 120/120 tests, PostgreSQL 17 and Issuer Docker build. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
 
 ## Planned and incomplete capabilities
 
@@ -51,7 +51,7 @@ The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md)
 | Phase | Current status |
 |---|---|
 | 0. Governance and architecture foundation | Integrated; canonical-document synchronization remains open |
-| 1. OIDC issuer and central session lifecycle | Core behavior integrated; current-master full-suite and review gates remain |
+| 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | OIDC federation integrated; regression coverage and operational review remain |
 | 3. Client credentialing and administration | Core management flows integrated; recovery and production procedure review remain |
 | 4. Consumer BFF implementation | Runtime and persistence integrated; distribution and consumer adoption remain |
