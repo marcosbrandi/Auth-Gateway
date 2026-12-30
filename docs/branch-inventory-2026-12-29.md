@@ -1,7 +1,7 @@
 ## Live branch snapshot — rechecked 2026-12-30 against current master
 
 **Master HEAD at inventory refresh:** `aead010f0797fc9750229ea8a6c3970a0564f342`  
-**Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan`  
+**Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan` at `0caf896c97a23271884706d788d7b1ffac852aa1`  
 **Remote branch count:** **35** (1 default + 34 work branches).  
 **Open PRs:** **25**; all 25 have a matching remote head branch in the live branch listing.  
 **Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
