@@ -150,7 +150,7 @@ Acceptance:
 **Priority:** P1  
 **Status:** Partially complete
 
-Progress note (2026-12-30): PR #93 now proposes synchronized README, project status, roadmap, project history, architecture overview, ADR index, docs index, branch inventory and project memory; issue #57 is synchronized. The audit executive summary distinguishes its historical findings from the proposed current reconciliation. P0-07 remains Pending until merge and post-merge verification; final consistency review remains open.
+Progress note (2026-12-30): PR #93 proposes synchronized README, project status, roadmap, project history, architecture overview, ADR index, docs index, branch inventory and project memory; issue #57 is synchronized. The README was additionally aligned with the adopted documentation standard by making purpose/scope explicit, labelling the development entry point as Getting started, and linking the MIT license. The audit executive summary distinguishes historical findings from the proposed current reconciliation. P0-07 remains Pending until merge and post-merge verification; final consistency review remains open.
 
 Update only after Phases B–E provide verified facts:
 - `README.md`: purpose, implemented capabilities, important limitations, current baseline and links to status/roadmap/audit.
