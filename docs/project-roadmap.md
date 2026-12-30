@@ -164,7 +164,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P6-09a | Other Providers consumer grants and authorization boundaries are implemented. | Pending | No generic consumer-grant platform. |
 | P6-09b | Other Providers grant activity is auditable and diagnosable. | Pending | No generic consumer-grant platform. |
 | P6-10 | A first non-identity provider is integrated end-to-end with a consumer contract. | Pending | MusicHub is an initial candidate; no end-to-end integration is claimed. |
-| P6-11 | OIDC identity federation remains a distinct protocol category when Other Providers is introduced. | Completed | Existing OIDC adapter/model boundary; preserve in future design. |
+| P6-11 | OIDC identity federation remains a distinct protocol category when Other Providers is introduced. | Partial | The integrated OIDC adapter/model boundary demonstrates the existing identity-federation category. The generic Other Providers platform is not implemented, so coexistence with that platform is not yet demonstrated. |
 
 ### Phase 7 — Release and ecosystem adoption
 
