@@ -117,7 +117,7 @@
 
 - PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed exact-head docs-only validation [#52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Relative Markdown links and docs-only checks passed; .NET setup/build/tests and Docker were skipped.
 - Issue #57 and PR #93 description were refreshed with the exact current head/run and explicit evidence boundary.
-- Inventory remains 108 unique IDs; provisional statuses 53 Completed / 5 Partial / 50 Pending; no percentages. P4-13 remains unresolved. P1-17 remains Pending. PR #93 is Draft; PR #92 remains open/Draft; no merge/closure/deletion authorized.
+- Inventory remains 108 unique IDs; provisional statuses 53 Completed / 5 Partial / 50 Pending; no percentages. P4-13 is documented as intentionally unused with its package-publication crosswalk to P7-02. P1-17 remains Pending. PR #93 is Draft; PR #92 remains open/Draft; no merge/closure/deletion authorized.
 
 
 ## Governance release recheck — 2026-12-30
