@@ -764,3 +764,8 @@ The current-master operations documentation includes `docs/operations/bff-backup
 ## Account-administration documentation reconciliation — 2026-12-30
 
 The current-master account-administration design document contained the stale statement “No implementation exists.” The document has been corrected to describe an accepted target design with partial implementation: bootstrap, OIDC client administration and provider administration flows are integrated, but the full account/recovery/operational contract is not complete. The architecture overview now also surfaces the P3-06/P3-07 focused evidence gaps. This is source-presence/documentation reconciliation only, not a security code review. P3-11 recovery/break-glass and P3-12 production bootstrap/migration procedures remain Pending.
+
+
+## Hosted-login design documentation reconciliation — 2026-12-30
+
+The hosted-login architecture note's blanket “Not implemented” status was stale: the core hosted login page and client-specific provider selection are integrated. The status now distinguishes those capabilities from the optional reusable Blazor RCL, which remains planned, and preserves open branding/auto-redirect details. No product code or workflow was changed.
