@@ -146,7 +146,7 @@
 - Execution plan Phase A (baseline/governance/CI evidence) and Phase C (branch/PR inventory classification) are Completed. Live snapshot: 35 refs, 25 open PRs, 9 refs without open PRs; 64 closed PRs, 61 merged and 3 closed-unmerged (#31/#58/#64). All refs are retained/preserved; nine owner/retention decisions remain follow-up.
 - Active master ruleset: PR required, `validate` status check, deletion/force-push blocked, no bypass, zero approvals (consistent with Repo-Governance v1.5.0). POC ruleset blocks deletion/force-push and has no bypass.
 - Repo-Governance latest published/adopted release remains v1.5.0 at exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`; newer master `be5c3b3281e59415a7b74813dc87e1d6032b28d8` is unreleased and not adopted.
-- Roadmap inventory: 108 unique IDs, provisional 51 Completed / 7 Partial / 50 Pending, no percentages. P4-13 is intentionally unused because package publication is tracked as P7-02. P1-17 current-master full .NET/PostgreSQL validation is now Completed by run #52853103779.
+- Roadmap inventory: 108 unique IDs, provisional 52 Completed / 7 Partial / 49 Pending, no percentages; Phase 1 is 18 Completed / 1 Partial / 1 Pending. P4-13 is intentionally unused because package publication is tracked as P7-02. P1-17 current-master full .NET/PostgreSQL validation is now Completed by run #52853103779.
 - PR #93 remains Draft/open; PR #92 remains open/Draft. No merge, closure or branch deletion authorized.
 
 
@@ -190,3 +190,8 @@
 - Blank `validation_sha` selected current master. PostgreSQL 17 healthy; 266 Markdown links / 63 files checked; .NET SDK selected via `global.json`; Release restore/build/tests passed; Issuer Docker image built locally. Suites: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 (120/120, zero failures/skips). Migration tests are included in PostgreSQL-backed Issuer tests; no separate migration workflow step exists. No image push.
 - Non-blocking warnings remain: obsolete `FromSqlInterpolated` (`IssuerEndpoints.cs:934`), possible nullable test reference (line 739), and `NU1903` YamlDotNet 18.1.0 / `GHSA-r5w3-c3gf-w53h`; triage separately.
 - This closes P1-17 only. P1-18/P7-08a independent protocol/security review, remaining criterion-level evidence review and operational gates remain open. PR #93 stays Draft/open; no merge/close/deletion/production action is implied.
+
+
+## Roadmap count adjustment — 2026-12-30
+
+P1-17 moved from Pending to Completed after current-master `Validate master` run #52853103779. The provisional inventory is now 52 Completed / 7 Partial / 49 Pending (108 total); Phase 1 is 18 Completed / 1 Partial / 1 Pending. Percentages remain omitted until criterion-level evidence review is complete.
