@@ -599,7 +599,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 |---|---|---|---|
 | P6-01 | Auth-Gateway's approved future scope distinguishes identity federation from broader external-service integration. | Completed | Project direction and roadmap record. |
 | P6-02a | The product model represents Identity Providers and Other Providers as distinct categories. | Pending | Generic product model is not implemented. |
-| P6-02b | The administration UX labels and presents Identity Providers separately from Other Providers. | Partial | Naming/direction is recorded; the generic administration UX is not implemented. |
+| P6-02b | The administration UX labels and presents Identity Providers separately from Other Providers. | Pending | The current OIDC provider-management UI does not label or present separate Identity Providers and Other Providers categories; the generic administration UX is not implemented. |
 | P6-03 | Generic provider lifecycle and category/capability model are defined and accepted. | Pending | Design PRs #42/#44 are proposals. |
 | P6-04 | Generic adapter contracts are defined and accepted. | Pending | No integrated non-identity adapter contract. |
 | P6-05 | Application-level credentials and scoped retrieval are defined and implemented. | Pending | No generic credential platform. |
@@ -738,3 +738,12 @@ The following items are the actual remaining completion gates; none is silently 
 5. **Phase F / P0-07 — integration and post-merge reconciliation.** PR #93 remains Draft/open. Its documentation validation passes, but proposed docs are not integrated. P0-07 remains Pending until authorized merge and exact post-merge validation/reconciliation. PR #92 is a duplicate Draft PR and remains open; closure requires explicit owner authorization.
 
 No merge, PR closure, branch deletion, ruleset modification or production change is performed by this plan. These are separate owner-authorized actions, not inferred from the instruction to continue the audit autonomously.
+
+
+## Additional criterion evidence correction — 2026-12-30
+
+A focused review of P6-02b found that its prior Partial classification credited project direction/documentation rather than the stated administration-UX acceptance condition. On authoritative implementation `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`, the only integrated provider administration surface is the OIDC provider-management UI in `src/AuthGateway.Issuer/AdminEndpoints.cs`. It presents a generic “Providers” section and client types, but does not present separate Identity Providers and Other Providers categories. The inspected `AdminEndpoints.cs`, `ProviderEndpoints.cs`, `AuthGateway.Domain/Entities.cs` and `IssuerEndpoints.cs` contain no “Identity Providers” or “Other Providers” category labels. The generic Other Providers model/UX is not integrated. P6-02b is therefore corrected to **Pending**; documentation of future direction does not satisfy a UI implementation criterion.
+
+The revised provisional inventory is **53 Completed, 4 Partial and 51 Pending** (108 total). Phase 6 is now 1 Completed, 1 Partial and 13 Pending. This is a targeted evidence correction, not completion of the criterion-by-criterion review; all statuses remain provisional and percentages remain omitted.
+
+The current PR #93 head `7bc3e2a10549b3aa5dd4ddf0dfb2888323afb4d2` still passes only docs-only validation [#52843038603](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52843038603). Current-master run [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) likewise skipped .NET build/tests and Docker. P1-17 remains Pending.
