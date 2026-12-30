@@ -916,3 +916,15 @@ The public Repo-Governance repository was rechecked against its release and Git 
 - Annotated tag `v1.5.0` dereferences to exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, matching Auth-Gateway's locally recorded adopted baseline.
 - Repo-Governance current `master` is newer at `be5c3b3281e59415a7b74813dc87e1d6032b28d8`, containing merged PR #32 after the v1.5.0 release. This newer master content is not a published release and is not part of Auth-Gateway's adopted v1.5.0 baseline. Do not silently adopt it; wait for a published release and a project adoption PR.
 - Auth-Gateway's existing `docs/governance/SHARED-GOVERNANCE.md` remains the authority for its exact local adoption. This recheck found no newer published Repo-Governance release to adopt.
+
+
+## 45. Final live branch and PR inventory refresh — 2026-12-30
+
+A fresh read-only GitHub API snapshot was taken against current Auth-Gateway master `aead010f0797fc9750229ea8a6c3970a0564f342` and audit PR #93 head `0caf896c97a23271884706d788d7b1ffac852aa1`:
+
+- Remote branch refs: 35 total. Open PRs: 25; all 25 open PRs have a matching remote head branch. The remaining nine refs have no open PR, matching the previously reviewed nine-branch inventory. The ref names and heads match the recorded inventory; the audit branch head is the current PR #93 head.
+- Branch listing reports `master` and `poc/openiddict-dotnet11` protected; the other 33 refs unprotected. No branch is approved for deletion. All nine no-open-PR refs remain preserved.
+- A direct branch-protection detail read for `master` returned HTTP 403 (integration lacks access). Therefore this audit can report the branch API's protected boolean but cannot independently inspect the detailed protection/ruleset configuration. Do not infer required reviewers, status checks, bypass actors or enforcement semantics from the boolean alone.
+- Exact-head documentation validation [run #52838697811](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52838697811) passed Markdown-link verification and docs-only validation. .NET setup/build/tests and Docker were skipped.
+
+This refresh completes the live PR/ref association snapshot for Phase A3/C. Ownership/retention decisions for the nine no-open-PR refs remain unresolved, so no cleanup action is eligible or performed. Detailed branch-protection configuration remains an evidence limitation.
