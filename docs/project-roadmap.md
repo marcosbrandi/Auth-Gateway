@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-30  
-**Authoritative implementation ref:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`  
+**Authoritative implementation ref:** `master` at `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -18,7 +18,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 - **Pending — 0 points:** no demonstrable integrated result.
 - Parked/deferred/cancelled work is excluded from active progress and must be recorded separately if introduced.
 
-**Phase and overall percentages remain omitted.** Although the initial 108 criteria are now enumerated, criterion-level evidence review and validation-strength checks are not complete. In particular, a full .NET/PostgreSQL suite run against current master `aead010...` remains unverified. Percentages will be published only after all statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
+**Phase and overall percentages remain omitted.** Although the initial 108 criteria are now enumerated, criterion-level evidence review and validation-strength checks are not complete. In particular, a full .NET/PostgreSQL suite run against current master `7f502ac...` remains unverified. Percentages will be published only after all statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
 ## Current delivery overview
 
@@ -70,7 +70,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
 | P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
 | P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
-| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Pending | No verified full-suite run for `aead010...`; historical PR #63 tests do not satisfy this exact-current-master gate. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Pending | No verified full-suite run for `7f502ac...`; historical PR #63 tests do not satisfy this exact-current-master gate. |
 | P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
 
 ### Phase 2 — Upstream Identity Providers
@@ -188,7 +188,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 The following queue is ordered by prerequisite and risk, not by estimated completion date:
 
 1. **Complete criterion-level evidence review.** Verify every Completed/Partial criterion against the current implementation tree, focused tests and exact-SHA workflow evidence. Resolve any remaining oversized or overlapping criteria before calculating progress.
-2. **Close the current-master validation gate.** Execute the full locked restore, Release build and .NET/PostgreSQL test suite against exact master SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. The workflow supports `workflow_dispatch` with a full 40-character `validation_sha`; no successful run for this SHA has been verified in this audit.
+2. **Close the current-master validation gate.** Execute the full locked restore, Release build and .NET/PostgreSQL test suite against exact master SHA `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. The workflow supports `workflow_dispatch` with a full 40-character `validation_sha`; no successful run for this SHA has been verified in this audit.
 3. **Complete provider URI adversarial regression coverage.** Open [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes mixed-answer, rebinding and localhost/private-resolution tests. It is not integrated; review and validate its current head before any merge decision.
 4. **Complete issuer-side Back-Channel Logout delivery.** Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains a design proposal; Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational-recovery design. Both remain unmerged. The implementation must cover recoverable `sid`, protected Logout Token material, durable attempts, sender, acknowledgement, retry/dead-letter and complete sign-out-everywhere fan-out.
 5. **Implement the separate retention purges.** Deliver the 180-day refresh-history and 365-day security-audit purge workers with bounded FK-safe deletion and PostgreSQL boundary/idempotency tests. Do not conflate them with the existing 90-day OpenIddict token-entry cleanup.
@@ -216,8 +216,15 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 
 ## Reconciliation record — 2026-12-29
 
-- Implementation ref inspected: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`.
+- Implementation ref inspected for the original product/source mapping: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`; current master has since advanced to `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` through a workflow-only commit.
 - The original 66 compound roadmap checkbox rows were decomposed into 108 candidate criteria across Phases 0–7. Ten criterion families were further split during atomicity review; suffix IDs preserve traceability to the original family. The inventory count is verified by a parser: 108 rows, 108 unique IDs.
 - Architecture overview and decision index were reconciled on the audit branch. The two existing ADR-006 files remain unrenumbered and the duplicate identifier is explicitly flagged.
 - PR #93 is the current Draft documentation/alignment candidate. Exact-head docs-only validation passed for head `d09012d37298e5c95bc8725b3d277d6d856aca23` in [workflow #52811501328](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52811501328). This validates documentation/link integrity only; it does not validate product code or close the current-master full-suite gate.
 - Current-master full .NET/PostgreSQL test execution, criterion-by-criterion evidence review, live branch refresh and final README/status synchronization remain open. No progress percentages are published.
+
+## Current baseline refresh — 2026-12-30
+
+- Current `master` is `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`, which advances the prior audited baseline `aead010f0797fc9750229ea8a6c3970a0564f342` by the PR #90 merge `fix(cleanup): remove scheduled historical branch backfill`.
+- The exact commit diff changes only `.github/workflows/cleanup-merged-branches.yml`. Exact-SHA push workflow [#52620650350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620650350) passed Markdown-link and docs-only validation; .NET setup/build/tests and Docker build were skipped. The full .NET/PostgreSQL suite against current master remains unverified.
+- Product-source mapping in audit Section 28 was performed against `aead010...`; because the intervening commit changes only the cleanup workflow, that mapping remains a prior source-inspection reference, not a new complete audit. Reassess Phase 0 cleanup criteria P0-05/P0-06 against the changed workflow before final status approval.
+- The 2026-12-30 branch inventory was compared against `aead010...`, not the new `7f502ac...` baseline. Its counts and ahead/behind values are a dated snapshot and must be refreshed before any branch lifecycle decision.
