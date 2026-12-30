@@ -759,3 +759,8 @@ A full test-source search across the 16 C# test files on current master `aead010
 ## Additional operational-documentation evidence correction — 2026-12-30
 
 The current-master operations documentation includes `docs/operations/bff-backup-restore.md`, which specifies a coordinated database/Data Protection key-ring backup and restore procedure, required certificate dependencies, validation steps and operational limits. The checked operations-document set does not contain a distinct consumer incident-response procedure/runbook. Because P5-13a explicitly requires both backup/restore and incident-response procedures, its status changes from Pending to **Partial**. The automated PostgreSQL backup/restore test is separate evidence and does not constitute an operational drill. Revised provisional totals: **51 Completed, 7 Partial and 50 Pending** (108 total); Phase 5 is 0 Completed, 3 Partial and 13 Pending. Percentages remain omitted.
+
+
+## Account-administration documentation reconciliation — 2026-12-30
+
+The current-master account-administration design document contained the stale statement “No implementation exists.” The document has been corrected to describe an accepted target design with partial implementation: bootstrap, OIDC client administration and provider administration flows are integrated, but the full account/recovery/operational contract is not complete. The architecture overview now also surfaces the P3-06/P3-07 focused evidence gaps. This is source-presence/documentation reconciliation only, not a security code review. P3-11 recovery/break-glass and P3-12 production bootstrap/migration procedures remain Pending.
