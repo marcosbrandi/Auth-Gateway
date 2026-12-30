@@ -1013,3 +1013,16 @@ These are conservative evidence classifications, not findings of a security defe
 The earlier P6-02b correction remains in force: it is Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. P1-11's test evidence was also rechecked: `Program.cs` configures the issuer rate limiter and `PackageTests.LoginAttempts_RateLimitedPerAccount_AndAudited` asserts HTTP 429 and audit events. This test method is present in the current master test source; the historical full-suite run is #52196594283 on SHA `6356905643825dbff99f86ee20627ac1506be0d0`.
 
 No product code, workflow, branch ref, PR state, ruleset or production configuration was changed.
+
+
+## 52. Consumer backup/restore and incident-response documentation — 2026-12-30
+
+A recheck of the current-master operations documentation found a substantive backup/restore procedure that was not represented in the earlier P5-13a evidence row:
+
+- `docs/operations/bff-backup-restore.md` is integrated on master and documents the BFF database/Data Protection key-ring recovery unit, quiesced capture, PostgreSQL dump, key-ring copy, checksums, restore order, protected-ticket recovery validation and operational limits.
+- `docs/operations/bff-health-observability.md` and `docs/operations/bff-session-retention.md` document readiness/diagnostics and consumer-owned cleanup responsibilities, respectively.
+- The checked `docs/operations/` inventory contains no distinct consumer incident-response procedure/runbook. The proposed hosting/deployment reference is not an approved operational runbook. A coordinated backup/restore integration test does not replace an incident-response procedure or a production drill.
+
+**Correction:** P5-13a changes from Pending to Partial. Backup/restore procedures are documented; incident-response procedures remain missing. The revised provisional inventory is **51 Completed, 7 Partial and 50 Pending** (108 total). Phase 5 is 0 Completed, 3 Partial and 13 Pending. All statuses remain provisional; no percentages are published.
+
+No product code, workflow, branch, PR state, ruleset or production configuration changed.
