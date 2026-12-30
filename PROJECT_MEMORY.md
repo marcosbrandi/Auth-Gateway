@@ -89,3 +89,10 @@
 - PR #93 current head: `eee6e04c7ca72537f56e7ed30f94acd9ab6dbfbf`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`; PR remains open/Draft. Exact-head docs-only validation [#52837039808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837039808) passed relative Markdown-link and docs-only checks. .NET setup/build/tests and Docker were skipped; P1-17 remains Pending.
 - PR #92 remains open/Draft as a duplicate; no closure is authorized. No merge, manual branch deletion, product-code change or workflow change occurred.
 - The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages. Criterion-level evidence review and canonical-document reconciliation remain in progress.
+
+
+## Latest validated handoff — 2026-12-30
+
+- PR #93 current validated head: `d43268ea525e7085b75b93187afa1bea353ec69a`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`. Exact-head docs validation [#52837199139](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837199139) passed Markdown-link and docs-only checks; .NET setup/build/tests and Docker were skipped. P1-17 remains Pending.
+- PR #93 remains open/Draft; PR #92 remains open/Draft as a duplicate. No merge, PR closure, branch deletion, product-code change or workflow change occurred.
+- The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages. Criterion-level evidence review and final canonical-document reconciliation remain open.
