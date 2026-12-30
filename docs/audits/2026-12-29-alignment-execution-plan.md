@@ -680,7 +680,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 ## Roadmap inventory integrity and latest validation — 2026-12-30
 
 - A deterministic check of the proposed roadmap found 108 rows and 108 unique criterion IDs, with no duplicates. Phase distribution: P0 8, P1 20, P2 10, P3 12, P4 15, P5 16, P6 15, P7 12. Provisional status totals reproduce 53 Completed, 5 Partial and 50 Pending.
-- The ID sequence has an unresolved `P4-13` gap: the active Phase 4 inventory moves from P4-12 to P4-14. A current-default-branch search found no P4-13 reference. Do not invent or renumber a criterion; determine whether it was intentionally retired or omitted and document the traceability outcome.
+- The ID sequence skips `P4-13`: Phase 4 moves from P4-12 to P4-14. A current-default-branch search found no P4-13 reference. The former Phase 4 checklist's package-publication item now appears as P7-02, after P4-12's API-freeze gate, which plausibly explains the numbering gap; however, no explicit crosswalk confirms this. Treat the gap as likely intentional and add a concise crosswalk note if verified. Do not invent or renumber a criterion.
 - PR #93 current head `9bbb1f3c90a2ba38f172617faced557724a31811`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`, passed exact-head documentation validation [#52837356602](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837356602). Relative Markdown-link and docs-only checks passed; .NET setup/build/tests and Docker were skipped. This does not close P1-17.
 - The criterion inventory and statuses remain provisional. Criterion-level implementation/test evidence review and resolution of the P4-13 traceability gap remain open. No percentages are published.
 
