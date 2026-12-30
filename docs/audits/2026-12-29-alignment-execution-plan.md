@@ -660,3 +660,11 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - The run skipped requested-commit-SHA validation, .NET setup, product build/tests and issuer Docker image build. Therefore it validates documentation/link integrity only; it does not close P1-17 or provide product-code validation.
 - The latest change to the roadmap clarifies P0-01 as an architectural-structure criterion, separating that property from current-SHA build/test validation, which remains tracked independently. This avoids treating the same unexecuted full-suite gate as a failure of the architecture criterion or double-counting it as validated.
 - The criterion inventory remains provisional (53 Completed, 5 Partial, 50 Pending); no phase or overall percentages are published. Criterion-level evidence review remains in progress.
+
+
+## Current PR-head validation outcome — 2026-12-30
+
+- PR #93 current head: `eee6e04c7ca72537f56e7ed30f94acd9ab6dbfbf`; base: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. The PR remains open and Draft.
+- Exact-head pull-request validation [run #52837039808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837039808) completed successfully. Relative Markdown-link verification and docs-only validation passed.
+- The run skipped .NET setup, product build/tests and issuer Docker image build because the changes are documentation-only. It therefore does not close the independent current-master full .NET/PostgreSQL validation gate P1-17.
+- The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published. Criterion-level evidence review and final reconciliation remain open.
