@@ -217,3 +217,10 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - PR #94 full CI run #52856701970 passed all 120 tests, locked restore, Release build and Issuer Docker build; no NU1903/YamlDotNet warning was present. PR remains Draft/unmerged, so master still has the advisory.
 - PR #95 is open/Draft at head `53c3f9344f6ea45284d698fb6a2842ca7974085c`; it changes the EF Core FromSql API and adds a non-null assertion in the PostgreSQL token-scope test. Full CI run #52857333808 was in progress at the latest check; do not claim success until it completes.
 - Roadmap remains 52 Completed / 7 Partial / 49 Pending (108 total); P1-17 complete. Independent P1-18/P7-08a, criterion-level evidence review and operational gates remain open.
+
+
+## Maintenance PR validation completion — 2026-12-30
+
+- PR #94 exact-head run #52856701970 passed locked restore, Release build, all 120 tests and Issuer Docker build; successful log has no NU1903/YamlDotNet warning. The fix is not integrated; master remains affected until merge.
+- PR #95 exact-head run #52857333808 passed locked restore, Release build, all 120 tests and Issuer Docker build. CS0618 FromSqlInterpolated and CS8604 nullable-status warnings are absent. NU1903 remains in PR #95 because its base is master and is separately addressed by PR #94.
+- Both PRs #94 and #95 remain open/Draft; no merge was performed. Current branch inventory remains 37 refs, 27 open-PR heads and 9 refs without open PRs.
