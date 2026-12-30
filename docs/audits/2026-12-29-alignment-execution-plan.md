@@ -710,3 +710,8 @@ Phase A3/C inventory refresh: current master remains `aead010f0797fc9750229ea8a6
 ## Branch ruleset detail verification — 2026-12-30
 
 Although the legacy branch-protection detail endpoint returned 403, the GitHub repository rulesets API was readable. It confirms active ruleset `master protection` (ID 29376446) targets only `refs/heads/master`, blocks deletion and non-fast-forward updates, requires a PR but requires **zero approvals**, and requires status check `validate` with strict mode disabled. No bypass actors are configured and the current user cannot bypass. Code-owner review, last-push approval and review-thread resolution are not required. The active `poc protection` ruleset (ID 29384330) targets only `refs/heads/poc/openiddict-dotnet11`, blocks deletion and non-fast-forward updates, and has no bypass actors; it does not define PR or required-status-check rules. The live protection configuration is therefore now documented rather than inferred from the branch-list boolean. Whether the zero-approval master threshold should be changed is not altered by this audit and requires governance/owner direction.
+
+
+## Branch ruleset conformance to adopted minimum — 2026-12-30
+
+The live `master protection` ruleset satisfies the adopted v1.5.0 minimum branch strategy: default branch protected from deletion and force-push, changes submitted through PRs, and exact validation status check required. The ruleset's zero-approval threshold is not a deviation from the shared standard; `PULL-REQUESTS.md` explicitly avoids mandating a fixed number of human approvals. No ruleset modification is proposed by this audit.
