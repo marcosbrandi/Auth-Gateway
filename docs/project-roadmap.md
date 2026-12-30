@@ -125,6 +125,8 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P4-15 | `AuthGateway.Templates` is implemented and validated. | Pending | Project is not present on master. |
 | P4-16 | At least one consumer adopts the supported package/API through its own validated PR. | Pending | Consumer adoption is independently owned and not evidenced. |
 
+**Identifier continuity:** `P4-13` is intentionally unused. The former Phase 4 package-publication item was moved to Phase 7 as `P7-02`, where publication is gated by API freeze and explicit owner authorization. The existing `P4-14`–`P4-16` identifiers are preserved for traceability; no active acceptance criterion is omitted by this numbering gap.
+
 ### Phase 5 — Security, resilience and operations
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
