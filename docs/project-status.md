@@ -15,10 +15,10 @@ These are implementation statements, not production-readiness claims. A test met
 
 ## Validation evidence and limits
 
-- Historical source-affecting exact-merge validation [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283) passed 118 tests on merge SHA `6356905643825dbff99f86ee20627ac1506be0d0` (62 issuer, 32 BFF and 24 BFF PostgreSQL tests). This is valid historical evidence for that exact SHA, not a fresh current-master run.
-- Current master `aead010f0797fc9750229ea8a6c3970a0564f342` has no verified full .NET/PostgreSQL suite run. Exact-SHA push validation [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) passed Markdown-link and docs-only checks; .NET setup/build/tests and Docker build were skipped. It is the PR #91 merge; PR #90's `7f502ac...` merge is its parent/intermediate commit.
-- Documentation-only exact-head checks on the audit/alignment PR validate Markdown links and documentation scope only; .NET build/tests and Docker are skipped by the changed-file policy.
-- The workflow `.github/workflows/validate-master.yml` supports `workflow_dispatch` with an optional full 40-character `validation_sha`, and provisions PostgreSQL 17 for the full solution test path.
+- Full current-master validation [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) passed on exact `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. Job `validate` succeeded; PostgreSQL 17 was healthy; 266 Markdown links across 63 files passed; .NET SDK was selected from `global.json`; Release restore/build/tests and Issuer Docker image build passed.
+- Test results: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, 0 failed, 0 skipped. Migration tests are included in the PostgreSQL-backed Issuer suite; the workflow has no separate migration step. The Docker image was built locally without push/publication.
+- Non-blocking warnings remain: obsolete `FromSqlInterpolated` in `IssuerEndpoints.cs:934`, possible nullable test reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). The dependency advisory is not resolved by this run and requires separate triage.
+- Documentation-only exact-head checks on the audit/alignment PR validate Markdown links and documentation scope only; .NET build/tests and Docker are skipped by the changed-file policy. The workflow also supports `workflow_dispatch` with optional `validation_sha` and provisions PostgreSQL 17 for the full solution test path.
 
 ## Current limitations and open gates
 
