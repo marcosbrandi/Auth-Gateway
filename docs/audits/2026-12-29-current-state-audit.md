@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-The repository has a substantial integrated OIDC issuer and reusable BFF foundation, including PostgreSQL-backed persistence, session/token lifecycle controls, provider administration/federation, bounded cleanup operations and automated validation. The PR #91 merge is validated. However, the current documentation set is not yet a reliable single representation of the audited codebase: several canonical documents retain an older baseline, branch count or architectural status. The current open pull requests also contain proposals and tests that must not be represented as integrated capabilities.
+The audited master snapshot has a substantial integrated OIDC issuer and reusable BFF foundation, including PostgreSQL-backed persistence, session/token lifecycle controls, provider administration/federation, bounded cleanup operations and automated validation. The PR #91 merge is validated. At the time of the source audit, several canonical documents retained older baselines, branch counts or architectural status; those discrepancies are being reconciled in the proposed documentation branch PR #93. The latest proposed README, roadmap and status now identify the same audited master SHA and dated branch inventory. These changes are not integrated into master until PR #93 is reviewed and merged. The current open pull requests also contain proposals and tests that must not be represented as integrated capabilities.
 
 This audit deliberately distinguishes:
 - **Implemented**: behavior exists in the audited default-branch code.
