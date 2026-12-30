@@ -62,7 +62,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 ## Canonical navigation
 
-- [Detailed roadmap](project-roadmap.md) — active acceptance criteria and execution queue.
+- [Detailed roadmap](project-roadmap.md) — provisional candidate acceptance criteria and execution queue.
 - [Project history](project-history.md) — completed milestones and one-off actions.
 - [Decision index](decisions/README.md) — all ADRs and their status.
 - [Architecture overview](architecture/overview.md) — implemented architecture and planned boundaries.
