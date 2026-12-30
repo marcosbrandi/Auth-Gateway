@@ -933,3 +933,8 @@ This refresh completes the live PR/ref association snapshot for Phase A3/C. Owne
 ## 46. Closed pull-request and source-ref reconciliation — 2026-12-30
 
 A fresh GitHub API query returned 64 closed pull requests: 61 merged and 3 closed without merge. The three closed-unmerged PRs are #31, #58 and #64. Their source-ref state matches the live 35-branch inventory: #31 and #64 source refs are absent following the reviewed abandoned-branch automation previously recorded under PR #84; #58's `docs/roadmap-2026-12-19` branch remains present and preserved. The other 61 closed PRs have merge commits; POC-target merges remain distinct from master integration. This reconciles closed PR history with the nine current refs that have no open PR. No manual deletion or new cleanup action was performed.
+
+
+## 47. P4-13 identifier crosswalk resolved — 2026-12-30
+
+The historical Phase 4 checklist contained a package-publication item after the public BFF API freeze gate. In the atomic roadmap, package publication is explicitly tracked as `P7-02` (supported NuGet packages published after API freeze and explicit owner authorization), while the following Phase 4 deliverables retain their identifiers `P4-14` through `P4-16` for reusable Blazor components, templates and consumer adoption. The roadmap now states that `P4-13` is intentionally unused because package publication moved to P7-02. This resolves the numbering traceability question; it does not add or remove an active criterion and does not change the 108-row denominator or provisional status counts.
