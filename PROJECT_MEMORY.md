@@ -146,13 +146,13 @@
 - Execution plan Phase A (baseline/governance/CI evidence) and Phase C (branch/PR inventory classification) are Completed. Live snapshot: 35 refs, 25 open PRs, 9 refs without open PRs; 64 closed PRs, 61 merged and 3 closed-unmerged (#31/#58/#64). All refs are retained/preserved; nine owner/retention decisions remain follow-up.
 - Active master ruleset: PR required, `validate` status check, deletion/force-push blocked, no bypass, zero approvals (consistent with Repo-Governance v1.5.0). POC ruleset blocks deletion/force-push and has no bypass.
 - Repo-Governance latest published/adopted release remains v1.5.0 at exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`; newer master `be5c3b3281e59415a7b74813dc87e1d6032b28d8` is unreleased and not adopted.
-- Roadmap inventory: 108 unique IDs, provisional 53 Completed / 5 Partial / 50 Pending, no percentages. P4-13 is intentionally unused because package publication is tracked as P7-02. P1-17 current-master full .NET/PostgreSQL validation remains Pending.
+- Roadmap inventory: 108 unique IDs, provisional 51 Completed / 7 Partial / 50 Pending, no percentages. P4-13 is intentionally unused because package publication is tracked as P7-02. P1-17 current-master full .NET/PostgreSQL validation is now Completed by run #52853103779.
 - PR #93 remains Draft/open; PR #92 remains open/Draft. No merge, closure or branch deletion authorized.
 
 
 ## Remaining gates — 2026-12-30
 
-- P1-17 full .NET/PostgreSQL validation against current master `aead010f0797fc9750229ea8a6c3970a0564f342` is unverified. Workflow supports `workflow_dispatch`, but no dispatch action is exposed by the available GitHub connector; owner/maintainer dispatch or authorized capability is required.
+- P1-17 full .NET/PostgreSQL validation against current master `aead010f0797fc9750229ea8a6c3970a0564f342` passed in `Validate master` run #52853103779; the workflow-dispatch blocker is closed.
 - P1-18/P7-08a independent protocol/security review remains required; no security code review or assurance is claimed here.
 - Criterion-by-criterion evidence review is incomplete; 108 statuses provisional and no percentages.
 - Phase C inventory is complete; owner/retention decisions for nine no-open-PR refs remain follow-up, all refs preserved.
@@ -163,8 +163,8 @@
 
 - Current audit PR #93 head: `c2b0accdc2d37e098e2469d3df804867abb912c9`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`. The PR remains Draft/open; the newest documentation-only commit is awaiting its own exact-head validation.
 - The consolidated audit now records a structural recount of the roadmap: 108 criterion rows, 108 unique IDs, no duplicate IDs, all assigned to the matching one of eight phases. Status totals reproduce as 53 Completed, 5 Partial and 50 Pending. The per-phase distribution is recorded in audit Section 49.
-- The README phase names/order match the detailed roadmap. Percentages remain omitted because this structural check does not validate criterion-level implementation/test evidence.
-- Phase B/E remain incomplete: the structural inventory subtask is verified, but the evidence behind Completed/Partial classifications is not yet exhaustively reviewed. P1-17 full current-master .NET/PostgreSQL validation remains Pending; P1-18/P7-08a requires an independent qualified reviewer.
+- The README phase names/order match the detailed roadmap. Percentages remain omitted because criterion-level implementation/test evidence review is incomplete.
+- Phase B/E remain in progress: the structural inventory subtask is verified, but the evidence behind Completed/Partial classifications is not yet exhaustively reviewed. P1-17 is now Completed by exact-current-master run #52853103779; P1-18/P7-08a still requires an independent qualified reviewer.
 - Nine no-open-PR refs remain preserved pending owner retention decisions. PR #92 remains open/Draft. No merge, PR closure, branch deletion, ruleset change or production action was performed.
 
 
