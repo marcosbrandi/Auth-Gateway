@@ -975,3 +975,27 @@ A fresh structured recount of the acceptance-criteria table in `docs/project-roa
 The README phase summary was also compared with the roadmap's eight phase names and order; they match. Both documents intentionally omit percentages while criterion-level evidence review remains incomplete.
 
 **Evidence boundary:** this is a structural/integrity check of the roadmap table and its README projection. It does not independently validate the implementation or test evidence behind each Completed/Partial label, does not satisfy P1-17, and does not authorize progress percentages. All 108 statuses remain provisional until the remaining evidence review is complete.
+
+
+## 50. Additional criterion evidence correction and governance source cross-check — 2026-12-30
+
+### P6-02b — administration UX category distinction
+
+A focused review found that the prior Partial classification credited recorded product direction rather than the criterion's required integrated administration UX. On authoritative implementation `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`:
+
+- `src/AuthGateway.Issuer/AdminEndpoints.cs` is the integrated provider-administration surface. It contains an OIDC provider-management section and a client-type selector, but no distinct Identity Providers / Other Providers category presentation.
+- `src/AuthGateway.Issuer/ProviderEndpoints.cs`, `src/AuthGateway.Domain/Entities.cs` and `src/AuthGateway.Issuer/IssuerEndpoints.cs` likewise contain no “Identity Providers” or “Other Providers” category labels. The model and endpoints inspected remain OIDC-specific; no generic Other Providers product model or administration UI is present in the audited tree.
+- The criterion is specifically about administration UX. Roadmap/ADR wording that records future scope does not count as partial UI implementation.
+
+**Correction:** P6-02b changes from Partial to Pending. The candidate inventory is now **53 Completed, 4 Partial and 51 Pending** (108 total); Phase 6 is 1 Completed, 1 Partial and 13 Pending. The 108 IDs and phase assignment are unchanged. This is one evidence-based status correction only; the remaining statuses are still provisional pending the complete criterion-by-criterion review. No percentages are published.
+
+### Current validation boundary
+
+- PR #93 remains open/Draft at head `7bc3e2a10549b3aa5dd4ddf0dfb2888323afb4d2`. Exact-head run [#52843038603](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52843038603) passed relative Markdown-link and docs-only checks; .NET setup/build/tests and Docker were skipped.
+- Current-master push run [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) passed documentation checks but skipped .NET build/tests and Docker. The most recent full product suite evidence remains run [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283) on historical merge SHA `6356905643825dbff99f86ee20627ac1506be0d0`; the subsequent diff to current master includes a migration change and a new migration test. P1-17 therefore remains Pending.
+
+### Shared-governance metadata discrepancy
+
+The Auth-Gateway adoption record `docs/governance/SHARED-GOVERNANCE.md` pins Repo-Governance v1.5.0 to exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, and the `v1.5.0` annotated tag dereferences to that same commit. However, the Repo-Governance README at that exact commit still describes v1.4.0 as the latest published baseline and lists ecosystem consumers at v1.3.0, while the tag/adoption records state v1.5.0. The project-local adoption record and exact SHA establish Auth-Gateway's pinned normative documents; the README/registry inconsistency is recorded as an upstream governance-documentation issue and is not silently resolved or modified in this Auth-Gateway audit.
+
+No product code, workflows, branch refs, PR state, rulesets or production configuration were changed by this evidence correction.
