@@ -1038,3 +1038,8 @@ This is a documentation-status correction based on source presence only. It does
 ## 54. Hosted-login design status reconciled — 2026-12-30
 
 The current-master `docs/architecture/hosted-login-experience.md` stated that the hosted login experience was “Not implemented,” which contradicted the integrated issuer login page and client-specific provider policy. Its status now distinguishes the integrated core hosted login/provider-selection flow from the optional reusable Blazor RCL, which remains planned and unimplemented. Branding and auto-redirect details remain open. This is documentation/source-presence reconciliation only; it does not claim a complete UX review or production readiness.
+
+
+## 55. BFF refresh-coordination ADR status reconciled — 2026-12-30
+
+The accepted BFF durable-session/refresh-coordination ADR still described the ambiguous-refresh fail-closed behavior as “not yet implemented.” Current master contains the integrated behavior in `src/AuthGateway.Bff/TokenService.cs`, and `tests/AuthGateway.Bff.Tests/BffTests.cs` contains `AmbiguousRefreshResponsesRetireTheLocalSession` and `CancellationAfterRefreshDispatchRetiresTheLocalSession`. The ADR now distinguishes its original decision-only authorization boundary from the subsequent implementation integrated by PR #63 and records the implementation/test evidence. The full current-master .NET/PostgreSQL suite remains Pending under P1-17; this correction does not claim production readiness or independent security assurance.
