@@ -779,3 +779,8 @@ The accepted BFF durable-session/refresh-coordination ADR contained a stale stat
 ## Dynamic provider-administration documentation reconciliation — 2026-12-30
 
 The provider-administration design note's blanket “no UI/persistence/runtime implementation” statement was stale. Current master contains OIDC provider persistence, admin registration/test/enable/disable flows, write-only provider-secret handling, client allowlists and OIDC runtime integration. The note now records partial implementation for OIDC provider instances and keeps edit/delete/decommission details plus the separate generic Other Providers platform open. This is source-presence reconciliation, not a security review.
+
+
+## Identity/persistence documentation status reconciliation — 2026-12-30
+
+The README, architecture overview and identity/persistence design notes were reconciled with the current source/schema boundary. Core Account/ExternalIdentity persistence and link-event records exist, but the explicit authenticated multi-identity link/unlink application flow is not integrated. The policy and logical-model documents now distinguish accepted decisions from implemented slices and do not imply that the full lifecycle or all logical records are implemented. No security code review is claimed; the roadmap remains the status source.
