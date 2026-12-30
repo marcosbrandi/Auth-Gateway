@@ -690,3 +690,8 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - PR #93 head `1f68815e62fafa0ba2ef85305d198f29e9809169` passed exact-head documentation validation [#52837751347](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837751347). Relative Markdown-link and docs-only checks passed; .NET setup/build/tests and Docker were skipped.
 - Issue #57 has been refreshed to identify the current PR head, base SHA, exact validation run, current-master P1-17 boundary, provisional criterion counts and P4-13 traceability gap. Earlier snapshots remain below as historical tracker records.
 - The proposed 108-criterion inventory remains provisional. P4-13's missing identifier must be resolved by traceability evidence, not guessed or renumbered. Current-master product validation and criterion-level evidence review remain open; no progress percentages are published.
+
+
+## Exact-head documentation validation — 2026-12-30 (run 846)
+
+PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed [exact-head validation #52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Relative Markdown-link and docs-only checks passed. .NET setup, product build/tests and Docker were skipped; this is not product-code validation and does not close P1-17. Issue #57 and the PR description were refreshed with this exact evidence. The 108-criterion inventory remains provisional; P4-13 traceability is unresolved; percentages remain omitted.
