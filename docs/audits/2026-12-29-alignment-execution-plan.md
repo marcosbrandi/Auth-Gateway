@@ -376,3 +376,54 @@ This historical full-suite result is not evidence for current master `aead010...
 The master snapshot shows README 474 lines, project-status 743 lines, detailed roadmap 273 lines, project history 59 lines and PROJECT_MEMORY 972 lines. The README/status/roadmap/memory contain historical and handoff material that conflicts with the shared document responsibilities. Reorganize without losing evidence: concise README; current-state-only project status; active/planned roadmap; chronological project history; concise branch-aware memory. The project history must include PR #91 and later verified milestones. Create `docs/decisions/README.md` because no index exists; list both ADR-006 files as currently named and flag the duplicate identifier for owner decision rather than silently renumbering.
 
 Phase B remains in progress, Phase D/E remain pending, and no completion percentages should be calculated until the full active acceptance-criteria inventory is complete and the adopted equal-weight formula is reproducible.
+
+
+## 20. Phase-by-phase reconciliation and canonical-document execution — 2026-12-29 21:38 BRT
+
+### Phase A — Baseline and evidence inventory (updated)
+
+- Current implementation baseline: `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342` (PR #91 merge).
+- Live snapshot: 35 branches, 25 open PRs, all open PR head refs present. The older 51/55-ref snapshots are historical. PR #93 remains Draft/open; current head `9251b00aa4058e3bc7de7c8b6251d350e26d8905`; exact-head docs check [#52646805592](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52646805592) passed. PR #92 remains an unresolved duplicate; do not close without authorization.
+- The phase-level evidence map is now in audit Section 21. It is not a percentage calculation; atomic criteria decomposition is still required.
+
+### Phase B — Implementation, test and workflow traceability (updated)
+
+- Phase 1 core issuer/session behavior and Phase 4 BFF runtime are integrated; historical exact-merge SHA `635690...` has 118 passing tests across the three test assemblies, but current master `aead010...` has no verified full-suite result in the evidence reviewed.
+- Phase 2 connect-time SSRF controls are implemented; PR #50 proposes deterministic regression coverage, not an integrated feature.
+- Phase 5 has a bounded daily token-entry cleanup worker and separate queue-intent persistence for issuer BCL, but not refresh-history/security-audit purge jobs or an actual BCL delivery engine. The current sign-out-everywhere fan-out defect is a required acceptance item.
+- Phase 6 generic Other Providers remains planned only; open design PRs do not count as integrated delivery.
+
+### Phase C — Roadmap repair
+
+1. Update roadmap baseline to exact `aead010...` and identify the PR #91 merge evidence.
+2. Preserve the seven project-owned phases, but split compound checkboxes into atomic, comparable acceptance criteria. Each criterion must have a unique ID, one phase, explicit acceptance evidence, dependencies and status.
+3. Correct Phase 5 BCL status to “pending delivery engine; durable pending intent partially implemented”; explicitly track the incomplete sign-out-everywhere fan-out and recoverable OIDC `sid` prerequisite.
+4. Keep the 180-day refresh-history and 365-day security-audit purges distinct from the daily OpenIddict token-entry cleanup worker.
+5. Refresh current queue and open-PR links/head SHAs only after rechecking each referenced PR. Keep open/Draft work Proposed/In progress; never label it integrated.
+6. Preserve historical reconciliation records by moving dated one-off narratives to project history and retaining concise evidence links in the roadmap.
+7. Do not publish phase/overall percentages until all active criteria are atomic, statuses are evidence-backed, and numerator/denominator are reproducible under the equal-weight standard.
+
+### Phase D — Architecture and decision reconciliation
+
+1. Rewrite `docs/architecture/overview.md` to distinguish integrated issuer/provider/BFF behavior, accepted architectural decisions, consumer-owned responsibilities, and target/planned components. Remove the global target-only disclaimer while retaining a clear statement that production readiness is not approved.
+2. Preserve ADR-008 as accepted SSE-only transport, feature-driven, with no endpoint implied and no SignalR fallback.
+3. Create `docs/decisions/README.md` indexing ADR-001–ADR-008 by exact filename, title, status, date and supersession; flag the two ADR-006 identifiers for explicit owner resolution. Do not rename records without authorization.
+4. Reconcile BCL queue-intent, delivery-worker and fan-out statements with source; retain provider SSRF controls as implemented and the open PR #50 deterministic test proposal as non-integrated.
+
+### Phase E — Current status, history and memory
+
+1. Replace the stale `docs/project-status.md` current snapshot (old `7f502ac...`, old branch inventory, old PR queue) with exact master `aead010...`, current 35/25 inventory, implementation/validation distinctions and operational gates. Move dated handoff narratives to project history, preserving links and exact evidence.
+2. Extend `docs/project-history.md` with PR #89, #90 and #91 plus the verified audit/inventory event. Keep the historical 51/55 counts only in their dated entries.
+3. Reduce `PROJECT_MEMORY.md` to a concise branch-aware handoff after preserving significant past events in history and topic docs.
+4. Refresh issue #57 after each material reconciliation and at closeout.
+
+### Phase F — README and validation
+
+1. Rewrite README's status summary to remove the stale 51-ref count and replace it with concise verified capability/phase summaries and links to canonical docs. Move long practical examples to focused topic guides without losing content.
+2. Add links to the roadmap, project history, decision index, architecture and status snapshot.
+3. Keep README progress table omitted until roadmap criteria and percentages are reproducible; README and roadmap must match exactly once available.
+4. Validate all relative Markdown links and semantic consistency on the exact PR head. Documentation-only changes should continue to skip .NET and Docker builds as configured; separately obtain a full current-master .NET/PostgreSQL validation if required, without conflating it with docs validation.
+
+### Completion gates
+
+The audit is not complete until the full acceptance-criteria inventory is decomposed and mapped, current-master validation boundary is explicitly resolved or accepted as an outstanding gate, all canonical documents are reconciled, issue #57 and README/roadmap/status agree, relative links pass on exact PR head, and all remaining uncertainty is reported. PR #93 remains Draft until those conditions are satisfied. No merge/closure/deletion is authorized by this plan.
