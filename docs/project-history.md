@@ -56,3 +56,13 @@ This document records significant completed milestones and one-off actions. Curr
 - Live GitHub API branch lookup confirms **51 remote branches** and confirms all four deleted branch names are absent. Current classification: 1 default; 23 open-PR; 18 master-merged refs without exact-SHA validation; 3 POC-target merged refs; 1 closed-unmerged PR #58 branch; 5 unmatched POC/standalone-test refs.
 - PR #58's roadmap branch, the 18 unvalidated merged refs, and all POC/standalone-test references remain preserved. No manual deletion occurred. See [current branch inventory](branch-inventory-2026-12-29.md).
 - This was a governance/documentation lifecycle change only; no product runtime behavior, production migration, deployment or package publication changed.
+
+
+## 2026-12-29 — PRs #89 and #90 integrated; cleanup lifecycle reconciled by PR #91
+
+- PR [#89](https://github.com/marcosbrandi/Auth-Gateway/pull/89) merged at `6095e0015ebc879fe1900a9f8b29835b3ed26e1b`. Exact post-merge validation [#52619985183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52619985183) and automated cleanup [#52620059222](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620059222) succeeded; its source branch was confirmed absent.
+- PR [#90](https://github.com/marcosbrandi/Auth-Gateway/pull/90) merged at `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. Exact PR validation [#52620139200](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620139200), post-merge validation [#52620650350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620650350), and automated cleanup [#52620764402](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620764402) succeeded; its source branch was confirmed absent.
+- PR [#91](https://github.com/marcosbrandi/Auth-Gateway/pull/91) merged at `aead010f0797fc9750229ea8a6c3970a0564f342`, which is the current implementation baseline at the time of this reconciliation. It corrected local cleanup governance, restricted manual merged-branch cleanup dispatch to the repository owner, removed stale 51-ref current-state wording, and reconciled branch lifecycle evidence. It did not change product runtime behavior.
+- The 51-ref inventory in earlier records is historical. A later audit snapshot recorded 35 remote refs and 25 open PRs; refresh live refs before using any inventory for current decisions.
+- These changes implement the adopted Repo-Governance v1.5.0 branch lifecycle locally. No manual branch deletion occurred; cleanup outcomes above were produced by the automated workflows.
+
