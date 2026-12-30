@@ -36,6 +36,12 @@ For browser applications, the BFF runtime is implemented, but its public API is 
 
 SSE is the exclusive approved transport for future one-way server-to-browser live updates; HTTP remains authoritative for commands and reads. This does not imply an SSE endpoint is currently required. SignalR is not an approved fallback.
 
+## Audited implementation baseline and branch inventory
+
+- Audited implementation baseline: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` (2026-12-30).
+- Remote branch snapshot: 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were compared with the audited `master`; none is approved for deletion.
+- See the [2026-12-30 remote branch inventory](docs/branch-inventory-2026-12-29.md) for per-branch ahead/behind counts and disposition. This is a dated snapshot; refresh before any lifecycle decision.
+
 ## Project progress overview
 
 The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 active criteria and their evidence have completed review.
