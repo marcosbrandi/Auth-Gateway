@@ -784,3 +784,10 @@ The provider-administration design note's blanket “no UI/persistence/runtime i
 ## Identity/persistence documentation status reconciliation — 2026-12-30
 
 The README, architecture overview and identity/persistence design notes were reconciled with the current source/schema boundary. Core Account/ExternalIdentity persistence and link-event records exist, but the explicit authenticated multi-identity link/unlink application flow is not integrated. The policy and logical-model documents now distinguish accepted decisions from implemented slices and do not imply that the full lifecycle or all logical records are implemented. No security code review is claimed; the roadmap remains the status source.
+
+
+## Current-master validation outcome — 2026-12-30
+
+The owner supplied the successful `Validate master` result [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779), independently checked through the GitHub job record. It validates exact `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342` with blank `validation_sha`. PostgreSQL 17, 266 Markdown links/63 files, .NET Release restore/build/tests and Issuer Docker build all passed. BFF 32/32, BFF PostgreSQL 24/24 and Issuer 64/64: 120/120 passed, no failed or skipped tests. Migration tests are included in the Issuer PostgreSQL test suite; the workflow has no separate migration step. The Docker image was built locally without publication. Non-blocking warnings are recorded in roadmap/history: obsolete `FromSqlInterpolated`, a possible nullable test reference, and `NU1903` for YamlDotNet 18.1.0 / `GHSA-r5w3-c3gf-w53h`.
+
+**Plan update:** the P1-17 owner-dispatch blocker is closed. Remaining independent gates are P1-18/P7-08a qualified protocol/security review, criterion-level evidence review and operational readiness. The successful workflow does not close those items or authorize production activity.
