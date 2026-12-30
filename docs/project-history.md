@@ -2,6 +2,13 @@
 
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
+## 2026-12-30 — current baseline and branch inventory synchronized in proposed docs
+
+- The proposed root README now states the audited `master` baseline `aead010f0797fc9750229ea8a6c3970a0564f342` and links the 2026-12-30 branch inventory.
+- Project status and the roadmap's P0-07 evidence note now use the same dated snapshot: 35 remote refs (1 default, 25 associated with open PRs, 9 without open PRs); all nine no-open-PR branches were compared with master and none is approved for deletion.
+- The consolidated audit executive summary now distinguishes the historical discrepancies found at the audit baseline from the proposed reconciliation on PR #93. P0-07 remains Pending until the changes are integrated into master and rechecked post-merge.
+- This is documentation-only work; PR #93 remains Draft/unmerged and no branch lifecycle action is authorized.
+
 ## 2026-12-30 — exact-head documentation validation and index correction
 
 - The branch inventory refresh, project-memory synchronization and issue #57 update are present on PR #93 head `e5a0579a285b319cc6f7302b875b010948a48db1`.
