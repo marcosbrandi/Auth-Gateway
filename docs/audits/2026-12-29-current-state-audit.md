@@ -851,3 +851,12 @@ At master `aead010f0797fc9750229ea8a6c3970a0564f342`, `global.json` specifies SD
 ## 35. Documentation validation outcome — 2026-12-30
 
 The documentation-only revision at `0079413adf18be5364f3832a809846c4ea3c7357` completed validation successfully in [run #52833494184](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52833494184). This is PR-branch evidence, not a full-suite validation of the implementation baseline. P1-17 remains Pending. The candidate counts remain provisional and no progress percentage is asserted.
+
+
+## 36. Latest PR-head documentation validation — 2026-12-30
+
+The current PR #93 head is `ce9becdf6a83d5df76b5be634493c7a7eb279089`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`. The pull-request validation [run #52836601103](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52836601103) completed successfully.
+
+The run executed and passed relative Markdown-link verification and docs-only validation. It skipped requested-commit-SHA validation, .NET SDK setup, product build/tests and issuer Docker image build. This is evidence of documentation/link integrity for the PR revision only; it does not validate the product solution or close P1-17.
+
+The latest roadmap edit clarifies P0-01 as a criterion about the integrated solution's architectural structure. It no longer conflates architecture conformance with successful build/test execution at the audited SHA. The latter remains independently tracked by P1-17. This refinement does not change the provisional 53 Completed / 5 Partial / 50 Pending inventory or authorize progress percentages.
