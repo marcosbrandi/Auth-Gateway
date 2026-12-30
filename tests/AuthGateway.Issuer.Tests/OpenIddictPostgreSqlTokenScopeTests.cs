@@ -736,7 +736,9 @@ public sealed class OpenIddictPostgreSqlTokenScopeTests
             {
                 var token = await tokens.FindByIdAsync(association.OpenIddictTokenEntryId);
                 Assert.IsNotNull(token);
-                firstFamilyStatuses.Add(await tokens.GetStatusAsync(token!));
+                var status = await tokens.GetStatusAsync(token!);
+                Assert.IsNotNull(status);
+                firstFamilyStatuses.Add(status);
             }
             Assert.IsTrue(firstFamilyStatuses.Contains(OpenIddictConstants.Statuses.Redeemed),
                 "The presented refresh token remains terminally redeemed in OpenIddict.");
