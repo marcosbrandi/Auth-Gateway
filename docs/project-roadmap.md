@@ -70,7 +70,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
 | P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
 | P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
-| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Pending | No verified full-suite run for `aead010...`; historical PR #63 tests do not satisfy this exact-current-master gate. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Completed | Exact current-master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` passed `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779): Release restore/build, PostgreSQL-backed tests 120/120, and Issuer Docker build. |
 | P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
 
 ### Phase 2 — Upstream Identity Providers
@@ -232,3 +232,14 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 - PR #93 remains open and Draft at head `98eb8f399f0eb1c0fae89c5aa459956d0c4d2513`, based on current master `aead010...`. The branch compare confirms `aead010...` as its merge base and reports no commits behind master. Its diff against current master is documentation-only; exact-head docs validation [#52812891015](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52812891015) passed.
 - P0-05/P0-06 remain provisional candidate classifications supported by the recorded PR #82/#89/#90 exact-SHA validation and automated-cleanup evidence, plus PR #91's local cleanup-policy reconciliation. This recheck does not claim a new independent workflow implementation audit or security assurance. Keep the criterion-level review open until its required evidence is reviewed.
 - The 108 criteria remain provisional (51 Completed, 7 Partial, 50 Pending); no progress percentages are published. P0-07 remains Pending until the proposed canonical documents are integrated and rechecked after merge.
+
+
+## Current-master full-suite validation — 2026-12-30
+
+- P1-17 is **Completed** for authoritative `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`.
+- `Validate master` workflow run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) completed successfully on 2026-12-30. The exact checkout was the current master SHA above; `validation_sha` was left blank so the workflow resolved the live `master` ref.
+- Job `validate` (job ID `163615478717`) succeeded. PostgreSQL 17 initialized and became healthy; Markdown-link verification checked 266 links across 63 files; .NET SDK setup used `global.json`; Release restore/build/tests passed; and the Issuer Docker image built successfully. Containers shut down successfully.
+- Test results: `AuthGateway.Bff.Tests` 32/32, `AuthGateway.Bff.PostgreSql.Tests` 24/24, and `AuthGateway.Issuer.Tests` 64/64 — **120 passed, 0 failed, 0 skipped**. PostgreSQL integration coverage includes the migration tests; the workflow has no separate migration step. Docker was built locally on the runner; no image push/publication occurred.
+- Expected skips: explicit SHA-input validation (blank input), alternate .NET setup (SDK resolved from `global.json`) and docs-only validation (full source scope selected). No required step failed.
+- Non-blocking warnings: obsolete `FromSqlInterpolated` usage in `IssuerEndpoints.cs:934`; possible null reference in a test at line 739; and `NU1903` for YamlDotNet 18.1.0 referenced by AppHost, reporting `GHSA-r5w3-c3gf-w53h`. The workflow succeeded, but the dependency advisory remains a separate triage item; this record does not claim it is fixed.
+- This closes the current-master full-suite gate only. It does not complete the independent protocol/security review (P1-18/P7-08a), production operational gates, criterion-by-criterion evidence review, or overall audit/alignment work.
