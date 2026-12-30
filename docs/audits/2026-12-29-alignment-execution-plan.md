@@ -725,3 +725,16 @@ Phase C closed-PR refresh: the live API returned 64 closed PRs, of which 61 are 
 ## P4-13 identifier crosswalk resolved — 2026-12-30
 
 The original Phase 4 checklist's package-publication item is represented in the atomic roadmap as `P7-02`, after the P4-12 public API freeze gate. The roadmap now explicitly records `P4-13` as intentionally unused and preserves P4-14 through P4-16 for the following BFF component/template/adoption work. The numbering gap is resolved; no criterion is added, removed or renumbered. Criterion-level evidence review and P1-17 remain open.
+
+
+## Remaining gates and owner-dependent actions — 2026-12-30
+
+The following items are the actual remaining completion gates; none is silently treated as complete:
+
+1. **P1-17 — current-master full .NET/PostgreSQL validation.** Master remains `aead010f0797fc9750229ea8a6c3970a0564f342`. The validation workflow supports `workflow_dispatch` with optional `validation_sha` (blank means current master), but the available GitHub connector exposes no workflow-dispatch action. PR-head documentation runs skip .NET and Docker by design. A repo owner/maintainer must dispatch the master workflow from GitHub Actions or provide an authorized dispatch capability; then record exact run ID, tested SHA and result.
+2. **P1-18 / P7-08a — independent protocol/security review.** This audit does not perform security code review or claim independent security assurance. A qualified independent reviewer must assess the relevant protocol/security scope and disposition findings.
+3. **Phase B / E — criterion-level evidence review.** The 108-row inventory is structurally unique and the status totals reproduce, but criterion-by-criterion source/test evidence review is incomplete. Keep statuses provisional and do not publish percentages until the review is complete.
+4. **Phase C follow-up — nine no-open-PR refs.** Inventory and classification are complete; owner/retention decisions remain follow-up. Preserve all nine until the owner confirms retention or authorizes the adopted lifecycle path.
+5. **Phase F / P0-07 — integration and post-merge reconciliation.** PR #93 remains Draft/open. Its documentation validation passes, but proposed docs are not integrated. P0-07 remains Pending until authorized merge and exact post-merge validation/reconciliation. PR #92 is a duplicate Draft PR and remains open; closure requires explicit owner authorization.
+
+No merge, PR closure, branch deletion, ruleset modification or production change is performed by this plan. These are separate owner-authorized actions, not inferred from the instruction to continue the audit autonomously.
