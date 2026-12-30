@@ -9,7 +9,7 @@
 
 The audited `master` branch contains an integrated .NET 11/OpenIddict OIDC issuer, generic upstream OIDC Identity Provider adapter, provider/client administration flows, central account/session/token lifecycle, PostgreSQL persistence and the `AuthGateway.Bff` runtime with an EF Core session-store adapter.
 
-The BFF runtime includes Authorization Code + PKCE, consumer-owned identity provisioning, explicit account linking, durable protected sessions, database-backed refresh coordination, CSRF protection, local logout and consumer-side Back-Channel Logout reception/replay protection.
+The BFF runtime includes Authorization Code + PKCE, consumer-owned identity provisioning, an explicit authenticated one-time consumer-local identity-linking transaction (through `IAccountLinkingService`), durable protected sessions, database-backed refresh coordination, CSRF protection, local logout and consumer-side Back-Channel Logout reception/replay protection. This is distinct from the central Auth-Gateway Account/ExternalIdentity link/unlink and recovery lifecycle, which remains unimplemented.
 
 These are implementation statements, not production-readiness claims. A test method or project present in the tree is test-source coverage; it does not prove that the complete suite passed against the current master SHA.
 
@@ -17,7 +17,7 @@ These are implementation statements, not production-readiness claims. A test met
 
 - Full current-master validation [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) passed on exact `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. Job `validate` succeeded; PostgreSQL 17 was healthy; 266 Markdown links across 63 files passed; .NET SDK was selected from `global.json`; Release restore/build/tests and Issuer Docker image build passed.
 - Test results: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, 0 failed, 0 skipped. Migration tests are included in the PostgreSQL-backed Issuer suite; the workflow has no separate migration step. The Docker image was built locally without push/publication.
-- Non-blocking warnings remain: obsolete `FromSqlInterpolated` in `IssuerEndpoints.cs:934`, possible nullable test reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). The dependency advisory is not resolved by this run and requires separate triage.
+- Non-blocking warnings from the successful master run: obsolete `FromSqlInterpolated` in `IssuerEndpoints.cs:934`, possible nullable test reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). Draft remediation PR [#94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) pins patched YamlDotNet 18.1.2 and awaits exact-head validation; do not consider the advisory resolved until its CI and merged-master validation succeed.
 - Documentation-only exact-head checks on the audit/alignment PR validate Markdown links and documentation scope only; .NET build/tests and Docker are skipped by the changed-file policy. The workflow also supports `workflow_dispatch` with optional `validation_sha` and provisions PostgreSQL 17 for the full solution test path.
 
 ## Current limitations and open gates
