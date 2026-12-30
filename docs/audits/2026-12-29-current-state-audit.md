@@ -860,3 +860,8 @@ The current PR #93 head is `ce9becdf6a83d5df76b5be634493c7a7eb279089`, based on 
 The run executed and passed relative Markdown-link verification and docs-only validation. It skipped requested-commit-SHA validation, .NET SDK setup, product build/tests and issuer Docker image build. This is evidence of documentation/link integrity for the PR revision only; it does not validate the product solution or close P1-17.
 
 The latest roadmap edit clarifies P0-01 as a criterion about the integrated solution's architectural structure. It no longer conflates architecture conformance with successful build/test execution at the audited SHA. The latter remains independently tracked by P1-17. This refinement does not change the provisional 53 Completed / 5 Partial / 50 Pending inventory or authorize progress percentages.
+
+
+## 37. Current PR-head validation outcome — 2026-12-30
+
+PR #93 is open and Draft at head `eee6e04c7ca72537f56e7ed30f94acd9ab6dbfbf`, based on current master `aead010f0797fc9750229ea8a6c3970a0564f342`. Exact-head pull-request validation [run #52837039808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837039808) completed successfully. Relative Markdown-link verification and docs-only validation passed; .NET setup, product build/tests and issuer Docker image build were skipped because the changes are documentation-only. This does not close P1-17 or validate product code. The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published.
