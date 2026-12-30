@@ -939,13 +939,14 @@ A fresh GitHub API query returned 64 closed pull requests: 61 merged and 3 close
 The historical Phase 4 checklist contained a package-publication item after the public BFF API freeze gate. In the atomic roadmap, package publication is explicitly tracked as `P7-02` (supported NuGet packages published after API freeze and explicit owner authorization), while the following Phase 4 deliverables retain their identifiers `P4-14` through `P4-16` for reusable Blazor components, templates and consumer adoption. The roadmap now states that `P4-13` is intentionally unused because package publication moved to P7-02. This resolves the numbering traceability question; it does not add or remove an active criterion and does not change the 108-row denominator or provisional status counts.
 
 
-## 48. Remaining completion gates and authority boundaries — 2026-12-30
+## 48. Remaining completion gates and authority boundaries — 2026-12-30 (refreshed)
 
-- **P1-17:** current-master full .NET/PostgreSQL suite on `aead010f0797fc9750229ea8a6c3970a0564f342` remains unverified. The workflow supports manual `workflow_dispatch`, but the available GitHub connector has no dispatch action. Documentation-only PR checks skip .NET and Docker. A repo owner/maintainer must dispatch the workflow or provide an authorized dispatch capability.
-- **P1-18 / P7-08a:** independent protocol/security review remains required. No security code review or independent assurance is claimed in this audit.
+- **P1-17:** Completed on exact current master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` by [Validate master run #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779). PostgreSQL 17, Release restore/build, BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 and Issuer Docker build passed.
+- **P1-18 / P7-08a:** independent protocol/security review remains required from a qualified reviewer. No security code review or independent assurance is claimed in this audit.
 - **Phase B/E:** criterion-by-criterion source/test evidence review is incomplete; the 108 statuses remain provisional and percentages remain omitted.
-- **Phase C:** branch/PR inventory is complete, but owner/retention decisions for the nine no-open-PR refs remain follow-up; all refs are preserved.
-- **P0-07 / Phase F:** PR #93 is still Draft and unmerged. Documentation validation is not integration. P0-07 remains Pending until authorized merge and exact post-merge validation/reconciliation. Duplicate PR #92 remains open pending explicit owner authorization to close.
+- **Phase C:** the refreshed live inventory after PR #95 is 37 refs (1 default, 27 open-PR heads and 9 without an open PR). The nine no-open-PR refs remain preserved; owner/retention decisions are still follow-up.
+- **P0-07 / Phase F:** PR #93 is still Draft and unmerged. Documentation validation is not integration. P0-07 remains Pending until the owner authorizes merge and exact post-merge validation/reconciliation completes. Duplicate PR #92 remains open pending explicit owner authorization to close.
+- **Maintenance PRs:** PR #94's YamlDotNet 18.1.2 remediation passed full CI run #52856701970 with no NU1903 warning; PR #95's compiler-warning cleanup passed full CI run #52857333808 with the targeted CS0618/CS8604 warnings absent. Both remain Draft/unmerged; master remains affected by NU1903 until PR #94 is integrated.
 
 No merge, closure, branch deletion, ruleset change or production action is inferred from autonomous audit continuation.
 
