@@ -458,3 +458,16 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - This closes structural integrity only. Criterion-by-criterion evidence review remains incomplete; no percentages.
 - PR #93 current head before this note: `20d49235b37073edf2c165d902c60574131f0262`; latest docs-only run #900 is queued. PR #94/#95 full CI runs #889/#898 passed; both remain Draft/unmerged.
 - P1-17 completed by master run #883 (#52853103779). Remaining external/owner gates: independent P1-18/P7-08a review, PR approvals/merges, P0-07 post-merge reconciliation, operational and release/adoption work. No merge/closure/deletion/production action.
+
+
+## Final verified continuation handoff — 2026-12-30
+
+- PR #93 consolidated documentation branch is `docs/consolidated-audit-alignment-plan`. Its pre-handoff documentation revision `b127925d72a0f38751ddf5e95e8ec0c77d6c9857` passed exact-head docs-only validation [run #52857989672](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52857989672), run #904. This memory update is itself a docs-only commit; re-fetch the current PR head and validate that exact revision before describing it as validated.
+- P1-17 completed on master `aead010f0797fc9750229ea8a6c3970a0564f342` in run #52853103779: PostgreSQL 17, Release restore/build, 120/120 tests, Issuer Docker build.
+- PR #94 exact-head run #52856701970 passed all 120 tests and Docker; no NU1903/YamlDotNet warning. It pins YamlDotNet 18.1.2. The fix is not on master until merge.
+- PR #95 exact-head run #52857333808 passed all 120 tests and Docker; targeted CS0618 and CS8604 warnings are absent. NU1903 remains in its build because it is based on master and PR #94 is separate.
+- PRs #93, #94 and #95 remain open/Draft. PR #92 remains open/Draft as a duplicate. No merge/closure or branch deletion has been performed.
+- Latest branch inventory: 37 refs, 27 open-PR heads, 9 refs without an open PR. All preserved.
+- Roadmap structure verified: 108 rows/unique IDs, no duplicates, totals 52 Completed / 7 Partial / 49 Pending; README phase names/order match. Percentages omitted pending criterion-level evidence review.
+- BFF consumer-local identity linking is implemented; central issuer-owned Account/ExternalIdentity link/unlink/recovery is not.
+- Remaining external/owner gates: criterion-level evidence review; independent qualified protocol/security review P1-18/P7-08a; P0-07 post-merge reconciliation; provider adversarial tests; issuer Back-Channel Logout delivery; retention, admin recovery/bootstrap, operations and release/adoption.
