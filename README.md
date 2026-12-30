@@ -44,7 +44,7 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Project progress overview
 
-The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 active criteria and their evidence have completed review.
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review.
 
 | Phase | Current status |
 |---|---|
@@ -65,7 +65,7 @@ See [Development Environment](docs/operations/development-environment.md) for th
 
 | Record | Purpose |
 |---|---|
-| [Detailed roadmap](docs/project-roadmap.md) | 108 active acceptance criteria, phase status, dependencies and next work |
+| [Detailed roadmap](docs/project-roadmap.md) | 108 provisional candidate acceptance criteria, phase status, dependencies and next work |
 | [Project status](docs/project-status.md) | Current implementation, validation boundaries and open gates |
 | [Project history](docs/project-history.md) | Significant completed milestones and evidence |
 | [Decision index](docs/decisions/README.md) | Accepted, proposed and scoped architecture decisions |
