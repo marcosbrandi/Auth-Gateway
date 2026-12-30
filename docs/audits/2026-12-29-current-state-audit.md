@@ -1054,12 +1054,13 @@ The current-master `docs/architecture/dynamic-provider-administration.md` stated
 
 A cross-check of the accepted identity/account design documents against current master found several blanket status statements that no longer reflected integrated persistence:
 
-- The README and architecture overview previously described explicit multi-identity linking as an integrated capability. They now distinguish integrated account provisioning, stable external-identity mapping and link-event persistence from the explicit authenticated link/unlink application flow, which remains unimplemented.
-- `account-linking-lifecycle.md` now records that the core Account/ExternalIdentity schema and link-event records exist, while the application flow and recovery lifecycle remain unimplemented. Its prior statement that implementation remained wholly unauthorized was too broad for the current schema state.
+- The README and architecture overview previously described the central issuer's multi-identity linking as an integrated capability. They now distinguish integrated account provisioning, stable external-identity mapping and link-event persistence from the issuer-owned authenticated Account/ExternalIdentity link/unlink and recovery lifecycle, which remains unimplemented.
+- Separately, `AuthGateway.Bff` has an integrated consumer-local one-time linking flow: `Extensions.cs` maps the authenticated `/link/start` route, forces reauthentication for the new identity, binds the transaction to the current local user/session, consumes the transaction once and delegates local persistence to `IAccountLinkingService`; `BffTests.LinkingPreservesOriginalSession` verifies that the original cookie is preserved. This is the BFF contract, not central issuer identity mutation.
+- `account-linking-lifecycle.md` now explicitly distinguishes the central issuer-owned flow (not integrated) from the consumer-local BFF link transaction (integrated). The core central Account/ExternalIdentity schema and link-event records are present; recovery remains incomplete.
 - `account-security-lifecycle-policy.md` now distinguishes supporting slices present in master (bootstrap, core identity persistence and security-audit events) from the incomplete full linking/unlinking/recovery/retention lifecycle.
 - `identity-model.md` and `logical-persistence-model.md` now acknowledge that core entities, EF mappings and physical migrations exist for implemented slices, without implying that every conceptual/logical record or lifecycle operation is complete.
 
-These are documentation-status corrections based on source/schema presence; no security code review or correctness assurance is claimed. The explicit account-linking flow remains unimplemented, and operational recovery/retention gaps remain tracked in the roadmap. No product code or workflow was changed.
+These are documentation-status corrections based on source/schema presence and focused BFF test evidence; no security code review or correctness assurance is claimed. The issuer-owned central account-link/unlink and recovery lifecycle remains unimplemented, while the consumer-local BFF link transaction is implemented. Operational recovery/retention gaps remain tracked in the roadmap. No product code or workflow was changed.
 
 
 ## 58. Current-master full-suite validation — 2026-12-30
