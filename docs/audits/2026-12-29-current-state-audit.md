@@ -690,7 +690,7 @@ At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc
 - Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`.
 - PR [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) remains open and Draft on `docs/consolidated-audit-alignment-plan`, current head `0654f14cdd35ad488f72e475f9f1d26e242527c0`, based on the master SHA above.
 - Exact-head validation [#52649312990](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52649312990) completed successfully. Relative Markdown-link verification and docs-only validation passed. .NET setup/build/tests and Issuer Docker image build were skipped because the changed files are Markdown-only. This does not validate product code or satisfy the current-master full-suite gate.
-- The execution plan now contains 97 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
+- The execution plan now contains 107 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
 
 ### Governance baseline verification
 
@@ -773,7 +773,27 @@ This section maps the 98 candidate criteria in execution-plan Section 26 to repr
 ### Evidence classification and next review
 
 1. A test method's presence is **test-source coverage**, not a passing result. The historical exact-merge run #52196594283 on `635690...` is the latest source-affecting full-suite evidence identified in this audit; it does not prove the same tests passed against `aead010...`.
-2. The test inventory above is representative. Before marking the 98 criteria final, inspect all relevant source and test methods, confirm each criterion's positive and negative cases, identify missing tests, and tie executed results to the exact commit that contains the implementation.
+2. The test inventory above is representative. Before marking the 107 criteria final, inspect all relevant source and test methods, confirm each criterion's positive and negative cases, identify missing tests, and tie executed results to the exact commit that contains the implementation.
 3. The BFF coordinated backup test proves an automated test scenario, not a production backup/restore drill. Likewise, BFF Back-Channel Logout receiver tests do not prove issuer delivery.
 4. The absence statements in this section are scoped to the current master tree and the test files inspected. They are not a claim that no proposal, branch or external operational process exists.
 5. The full current-master .NET/PostgreSQL validation gate remains open. Documentation-only PR #93 runs must not be represented as product-code test evidence.
+
+
+## 29. Acceptance-criteria atomicity refinement — 2026-12-29
+
+The initial 97-row candidate inventory in execution-plan Section 26 was reviewed against the adopted Repo-Governance acceptance-criterion quality rule. Ten criteria that bundled distinct endpoints, policy outputs, operational procedures, or consumer deliverables were split into independently verifiable criteria. The revised inventory contains **107 uniquely identified criteria**.
+
+The following ID families were split; suffixes preserve traceability to the original criterion family:
+
+- `P0-06a/b`: open-PR branch protection versus abandoned-branch review.
+- `P1-01a/b`: OIDC discovery metadata versus JWKS publication.
+- `P1-04a/b`: access-token claims/scopes versus ID-token claims/scopes.
+- `P5-13a/b`: documented backup/restore procedures versus executed operational drills.
+- `P5-14a/b`: endpoint/network exposure validation versus secret/certificate/Data Protection key lifecycle validation.
+- `P6-02a/b`: distinct product-model categories versus administration UX distinction.
+- `P6-06a/b/c`: credential custody, rotation, and audit as separate controls.
+- `P6-09a/b`: consumer grant/authorization boundary versus audit/diagnostics.
+- `P7-08a/b`: independent security review versus production runbooks.
+- `P7-09a/b`: consumer contract validation versus staged consumer adoption.
+
+This refinement changes the candidate denominator, not the project's implementation status. New split criteria inherit the prior family status only where the specific outcome is supported; otherwise they are Pending (for example, the generic Other Providers model remains Pending while its UX direction is only Partial). No progress percentages are authorized yet. Remaining families must still be reviewed for criterion size, comparability, dependencies, and exact-SHA evidence before roadmap adoption.
