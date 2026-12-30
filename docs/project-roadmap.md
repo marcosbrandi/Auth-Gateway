@@ -1,6 +1,6 @@
 # Auth-Gateway — Detailed Project Roadmap
 
-**Last reconciled:** 2026-12-29  
+**Last reconciled:** 2026-12-30  
 **Authoritative implementation ref:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
