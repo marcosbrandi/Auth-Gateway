@@ -1,6 +1,7 @@
 # Documentation
 
 | Document | Purpose |
+| [Remote branch inventory (2026-12-30 snapshot)](branch-inventory-2026-12-29.md) | Live remote refs, open-PR ownership and branches pending ancestry/retention reconciliation |
 |---|---|
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
 | [Aspire + Docker development environment](operations/development-environment.md) | Accepted DEV policy: Aspire orchestration, Docker execution, independent project workflows and shared PostgreSQL with isolated databases/users |
