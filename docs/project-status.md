@@ -78,3 +78,10 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 - The proposed roadmap inventory contains 108 unique criterion IDs (53 Completed, 5 Partial, 50 Pending); the statuses remain provisional and percentages are intentionally omitted.
 - Structural review identified an unresolved Phase 4 identifier gap: P4-12 is followed by P4-14, with no P4-13 reference found on the current default branch. Resolve the historical traceability before finalizing the inventory; do not renumber or invent a criterion.
 - Current-master full .NET/PostgreSQL validation, criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
+
+
+## Latest audit candidate evidence — 2026-12-30
+
+- PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed exact-head documentation validation [#52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Markdown-link and docs-only checks passed; .NET build/tests and Docker were skipped.
+- This validates only the proposed documentation revision. Current-master full .NET/PostgreSQL validation remains Pending (P1-17).
+- Issue #57 and PR #93 description contain the current evidence boundary. The 108 candidate criteria remain provisional, with P4-13 traceability unresolved and no progress percentages.
