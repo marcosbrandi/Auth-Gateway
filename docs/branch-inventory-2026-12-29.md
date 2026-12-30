@@ -1,6 +1,6 @@
-## Current live snapshot — 2026-12-30 (supersedes the 2026-12-29 snapshot below)
+## Historical live snapshot — 2026-12-30 (supersedes the 2026-12-29 snapshot below; not refreshed against the later master commit)
 
-**Verified master HEAD:** `aead010f0797fc9750229ea8a6c3970a0564f342`  
+**Master HEAD at inventory refresh:** `aead010f0797fc9750229ea8a6c3970a0564f342`  
 **Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan`  
 **Remote branch count:** **35** (1 default + 34 work branches).  
 **Open PRs:** **25**; all 25 have a matching remote head branch in the live branch listing.
@@ -14,7 +14,7 @@
 
 ### Nine branches without an open PR — comparison and disposition
 
-The comparison is against the exact `master` SHA above. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately.
+The comparison is against the exact `master` SHA above, which was current when this snapshot was collected. Master later advanced to `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` via PR #90; this inventory has not been re-compared against that SHA. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately.
 
 | Branch | Ahead | Behind | PR/history evidence | Current disposition |
 |---|---:|---:|---|---|
