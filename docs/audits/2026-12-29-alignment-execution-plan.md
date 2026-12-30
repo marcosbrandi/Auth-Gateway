@@ -683,3 +683,10 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - The ID sequence has an unresolved `P4-13` gap: the active Phase 4 inventory moves from P4-12 to P4-14. A current-default-branch search found no P4-13 reference. Do not invent or renumber a criterion; determine whether it was intentionally retired or omitted and document the traceability outcome.
 - PR #93 current head `9bbb1f3c90a2ba38f172617faced557724a31811`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`, passed exact-head documentation validation [#52837356602](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837356602). Relative Markdown-link and docs-only checks passed; .NET setup/build/tests and Docker were skipped. This does not close P1-17.
 - The criterion inventory and statuses remain provisional. Criterion-level implementation/test evidence review and resolution of the P4-13 traceability gap remain open. No percentages are published.
+
+
+## Latest tracker and exact-head synchronization — 2026-12-30
+
+- PR #93 head `1f68815e62fafa0ba2ef85305d198f29e9809169` passed exact-head documentation validation [#52837751347](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837751347). Relative Markdown-link and docs-only checks passed; .NET setup/build/tests and Docker were skipped.
+- Issue #57 has been refreshed to identify the current PR head, base SHA, exact validation run, current-master P1-17 boundary, provisional criterion counts and P4-13 traceability gap. Earlier snapshots remain below as historical tracker records.
+- The proposed 108-criterion inventory remains provisional. P4-13's missing identifier must be resolved by traceability evidence, not guessed or renumbered. Current-master product validation and criterion-level evidence review remain open; no progress percentages are published.
