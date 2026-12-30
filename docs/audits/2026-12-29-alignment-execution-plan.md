@@ -347,3 +347,12 @@ The live PR API confirms PR #93 remains open and Draft, with base `aead010f0797f
 This supersedes the earlier PR-head validation reference to run #52638974540 (which covered the prior head `2bec1665b03afa03ba4acefe068656abc22472fe`). Run #52638962619 for intermediate head `90d5faddb38135cb95f5791b395fece21034c0cf` was cancelled. Do not describe either earlier run as validation of the current PR head.
 
 The current-master full-suite gap remains open: the successful PR check is documentation-only and does not establish execution of the .NET/PostgreSQL test suite against master SHA `aead010...`. PR #93 remains Draft; no merge, closure or branch deletion is authorized by this update.
+
+
+## 18. Current PR head and historical full-suite evidence — 2026-12-29 21:27 BRT
+
+The latest audit-document commits are `d1812747e428844eefc917dfae8498eb7e2b1f04` and `023ac942294c6ffea4ed2719844f26fc1a19cadf`. PR #93 remains open/Draft at current head `023ac942294c6ffea4ed2719844f26fc1a19cadf`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`. Exact-head documentation validation [#52645867571](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645867571) succeeded: Markdown-link and docs-only checks passed; .NET build/tests and Docker build were skipped.
+
+Inspection of the latest source-affecting exact-merge run identified here, [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283), confirms historical commit `6356905643825dbff99f86ee20627ac1506be0d0` passed Release build, 118 tests (BFF 32, issuer 62, BFF PostgreSQL 24; no failures/skips) and issuer Docker build. Build emitted three warnings: vulnerable `YamlDotNet` 18.1.0 (NU1903 / GHSA-r5w3-c3gf-w53h), obsolete `FromSqlInterpolated`, and a possible null test argument. Verify current package/source state before classifying those warnings as open or resolved.
+
+This historical full-suite result is not evidence for current master `aead010...`. The exact-current-master full-suite run remains required; no workflow-dispatch action was available through the connected GitHub tools in this pass. Keep Phase B in progress and do not mark the full test matrix validated.
