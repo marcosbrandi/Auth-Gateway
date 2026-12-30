@@ -819,5 +819,17 @@ The proposed README, project status, roadmap, project memory and issue #57 ident
 
 - P0-07 remains Pending until the proposed canonical documents are integrated and the tracking issue is reconciled against the resulting master.
 - The proposed documentation describes the current-master full-suite validation as unverified. The successful docs-only PR validation does not close P1-17.
-- The current roadmap's P6-11 wording is conditional on introduction of the Other Providers platform. Its existing Completed classification requires reconsideration: the present OIDC boundary is evidence of an existing design boundary, not validation of coexistence with an implemented generic platform. Review this criterion before calculating progress.
-- The 108-criterion inventory remains provisional. No percentage is published by this review.
+- P6-11 was reclassified from Completed to Partial in the proposed roadmap and execution plan. The integrated OIDC adapter/model boundary demonstrates the existing identity-federation category; the generic Other Providers platform is not implemented, so coexistence is not yet demonstrated.
+- This changes the candidate inventory to **53 Completed, 5 Partial and 50 Pending (108 total)**. The inventory remains provisional; no percentage is published because the criterion-by-criterion evidence review is incomplete.
+
+
+## 32. P6-11 evidence reclassification — 2026-12-30
+
+The roadmap's P6-11 acceptance condition is explicitly conditional on the introduction of the generic Other Providers platform. The current master baseline demonstrates an existing OIDC-specific adapter/model boundary, but it does not demonstrate that this category remains distinct alongside an implemented generic Other Providers platform. The earlier Completed status therefore overstated the available evidence.
+
+- Reclassified P6-11 from **Completed** to **Partial** in the proposed detailed roadmap and execution plan.
+- Evidence achieved: the existing OIDC adapter/model boundary demonstrates the identity-federation category.
+- Remaining acceptance condition: implement the generic Other Providers platform and verify that OIDC identity federation remains a distinct protocol category within the resulting model.
+- Revised candidate inventory: **53 Completed, 5 Partial, 50 Pending (108 total)**. This is a status-count correction, not a progress percentage or approval of the full inventory.
+- The change is documentation-only on PR #93. The authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`; no product implementation or validation claim changes.
+
