@@ -315,7 +315,7 @@ The final paragraph of `docs/README.md` says the index and linked architecture d
 The root README, `docs/project-status.md`, `docs/project-roadmap.md`, `docs/project-history.md`, and `docs/architecture/overview.md` remain in the reconciliation scope. No edits to those master documents have been made in this audit PR.
 
 
-## 11. Latest PR validation and test-source traceability
+## 13. Latest PR validation and test-source traceability
 
 ### PR #93 current exact head
 
@@ -351,7 +351,7 @@ The current `docs/decisions/` directory contains ADR-001 through ADR-008 (with t
 At the audited master SHA, the README, `docs/project-status.md` and `docs/project-roadmap.md` still identify `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` as current master. Actual master is `aead010f0797fc9750229ea8a6c3970a0564f342`. The README also presents the 51-ref branch inventory as current in its governance summary, although its own inventory document and local cleanup record explain that it is historical. Correct these references only after the live branch classification is complete.
 
 
-## 12. Branch inventory classification — live snapshot
+## 14. Branch inventory classification — live snapshot
 
 A single live API snapshot returned 35 remote branches and 25 open PRs. All 25 open PR head branches exist; no open PR head is missing. The remaining ten refs were cross-checked against all 89 PR records:
 
@@ -373,7 +373,7 @@ The six non-default branches with no open-PR association and no explicit retaine
 The current branch count and classification are point-in-time evidence, not a durable guarantee. Refresh before any future cleanup decision. The ten non-open-PR refs include the protected default branch and protected POC target; protection alone is not inferred from naming.
 
 
-## 13. Validation workflow execution model and exact evidence
+## 15. Validation workflow execution model and exact evidence
 
 ### Exact-head documentation validation
 
@@ -394,7 +394,7 @@ Scheduled run [#52638508132](https://github.com/marcosbrandi/Auth-Gateway/action
 Repo-Governance's latest published release remains `v1.5.0` (published 2026-12-25), and Auth-Gateway's adoption record pins the exact v1.5.0 commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Current Repo-Governance `master` contains the newer reusable branch-cleanup engine, but that newer content is not in the published release currently adopted by Auth-Gateway. Auth-Gateway's local workflows and local governance record remain the operative implementation until a future published release and separately validated adoption PR.
 
 
-## 14. Current-master validation coverage and roadmap baseline
+## 16. Current-master validation coverage and roadmap baseline
 
 ### Exact current-master validation
 
@@ -411,7 +411,7 @@ After the preceding audit update, PR #93 head advanced to `f970a6d3c956450181198
 The current `docs/project-roadmap.md` and `docs/project-status.md` still declare `7f502ac...` as the authoritative/current master SHA. Both must be reconciled to `aead010...`. Their historical detail remains useful and should be preserved; update only the current baseline claims and add the new PR #91 / #93 audit context. The roadmap already correctly labels its 51-ref inventory historical and omits unsupported progress percentages; preserve those corrections.
 
 
-## 15. Test-to-workflow traceability — verified against master SHA `aead010f0797fc9750229ea8a6c3970a0564f342`
+## 17. Test-to-workflow traceability — verified against master SHA `aead010f0797fc9750229ea8a6c3970a0564f342`
 
 The following is a representative source-to-test map from the exact audited master tree. It identifies test coverage present in the repository; it does **not** claim that these tests ran successfully on the current master SHA.
 
@@ -445,7 +445,7 @@ PR #93 head `2bec1665b03afa03ba4acefe068656abc22472fe` passed run [#52638974540]
 This matrix is representative, not exhaustive. It does not map every requirement, ADR, source method, authorization branch, migration, query-count invariant or operational drill to a test. It also does not establish that test cases cover every negative, concurrency, fault-injection or security boundary. Continue with a full invariant-to-test inventory and exact-master suite evidence before sign-off.
 
 
-## 16. Refreshed branch and pull-request inventory — 2026-12-29 21:22 BRT
+## 18. Refreshed branch and pull-request inventory — 2026-12-29 21:22 BRT
 
 A fresh GitHub API snapshot returned **35 remote branches and 25 open pull requests**. All 25 open PR head refs map to existing branches. The ten refs without an open-PR head association are listed below with their exact tips and current branch-protection state.
 
@@ -467,7 +467,7 @@ The merged-into-POC associations were rechecked against PR metadata: #4 merged t
 **Disposition:** no branch is approved for deletion by this inventory. The 25 open-PR head branches remain protected by active-work association, while the ten unmatched refs above are retained for the stated reasons. This is a time-bound inventory; re-fetch refs and PR metadata before any later lifecycle decision. No manual deletion has been performed.
 
 
-## 17. Open pull-request register — refreshed 2026-12-29 21:22 BRT
+## 19. Open pull-request register — refreshed 2026-12-29 21:22 BRT
 
 The same live API snapshot returned 25 open PRs. The table records their current head, base and Draft state at the snapshot; open PRs are proposals/in-review and are not integrated capabilities.
 
@@ -505,11 +505,11 @@ The same live API snapshot returned 25 open PRs. The table records their current
 - PRs #92 and #93 duplicate the same two audit deliverables and both target the same master baseline. PR #93 is the updated candidate; explicit owner disposition is still required before either merge/closure decision.
 - PR #68 remains a proposal until rebased/updated to the current base, merged and validated; its N+1 rule is not yet an integrated master constraint.
 - The Dependabot PRs are separate proposed dependency updates; do not infer that any package update has been adopted.
-- Every head branch exists in the live branch list. The other ten branches are classified in Section 16.
+- Every head branch exists in the live branch list. The other ten branches are classified in Section 18.
 - This register records metadata only. Review state, CI status and exact mergeability should be refreshed immediately before any PR-specific decision.
 
 
-## 18. Latest PR #93 validation and source-to-test continuation — 2026-12-29 21:24 BRT
+## 20. Latest PR #93 validation and source-to-test continuation — 2026-12-29 21:24 BRT
 
 A fresh pull-request API read confirms PR #93 remains **open and Draft**, targeting `master` at base SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. Its current head is `e795b129a5cde9c5ad905a2617daf8c86fb2ad10`.
 
@@ -521,7 +521,7 @@ A fresh pull-request API read confirms PR #93 remains **open and Draft**, target
 This update corrects the current-head references in the earlier test-to-workflow discussion; it does not change the audit's partial status, approve a merge, or authorize branch cleanup.
 
 
-## 19. Latest PR head validation and historical full-suite log inspection — 2026-12-29 21:27 BRT
+## 21. Latest PR head validation and historical full-suite log inspection — 2026-12-29 21:27 BRT
 
 ### Current PR #93 head
 
@@ -549,7 +549,7 @@ The three build warnings were: NU1903 for `YamlDotNet` 18.1.0 (high-severity adv
 No connected GitHub action for dispatching a workflow was available in this pass. The current-master full-suite validation gap remains open. Do not promote the historical 118-test result or the latest docs-only PR check into evidence for `aead010...`; no product-test, production-readiness or security-audit conclusion is implied.
 
 
-## 20. Additional subsystem and documentation-structure findings — 2026-12-29 21:31 BRT
+## 22. Additional subsystem and documentation-structure findings — 2026-12-29 21:31 BRT
 
 ### Provider federation and connect-time SSRF
 
