@@ -25,7 +25,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | Phase | Current state | Main remaining work |
 |---|---|---|
 | 0. Governance and architecture foundation | Integrated; canonical-document synchronization remains open | Align README, roadmap, status, history, decision index and tracking issue |
-| 1. OIDC issuer and central session lifecycle | Core behavior integrated; validation/review gates remain | Current-master full suite and independent protocol/security review |
+| 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; review gate remains | Independent protocol/security review and disposition of findings |
 | 2. Upstream Identity Providers | OIDC federation integrated; adversarial regression and operational review remain | DNS regression tests, provider review and production provider selection |
 | 3. Client credentialing and administration | Core management flows integrated | Administrator recovery and production bootstrap/migration procedure review |
 | 4. Consumer BFF implementation | Runtime and persistence integrated; distribution/adoption remain | Public API freeze, Blazor components, templates, packages and consumer adoption |
@@ -111,7 +111,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 |---|---|---|---|
 | P4-01 | BFF login uses OIDC Authorization Code + PKCE. | Completed | `AuthGateway.Bff` implementation and BFF integration tests. |
 | P4-02 | BFF provisions/resolves consumer-owned local identities from the validated issuer subject. | Completed | BFF identity provisioning implementation and tests. |
-| P4-03 | BFF account linking requires the explicit authenticated flow. | Completed | Account-linking implementation and BFF tests. |
+| P4-03 | BFF account linking requires the explicit authenticated flow. | Completed | `src/AuthGateway.Bff/Extensions.cs` maps the authenticated `/link/start` flow, reauthenticates the new identity and binds a one-time transaction to the current local user/session; `Hooks.cs` defines the consumer-owned linking contract; `BffTests.LinkingPreservesOriginalSession` verifies completion without replacing the original cookie. Full current-master run #52853103779 passed the BFF suite (32/32). This is consumer-local linking, not the separate central issuer Account/ExternalIdentity lifecycle. |
 | P4-04 | BFF sessions are stored durably using protected ticket/session data. | Completed | EF Core store and PostgreSQL session tests. |
 | P4-05 | Concurrent refresh is coordinated with database-backed leases/fencing. | Completed | EF store and PostgreSQL multi-provider/process tests. |
 | P4-06 | BFF logout performs the implemented local session termination behavior. | Completed | BFF logout flow and integration tests. |
@@ -190,7 +190,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 The following queue is ordered by prerequisite and risk, not by estimated completion date:
 
 1. **Complete criterion-level evidence review.** Verify every Completed/Partial criterion against the current implementation tree, focused tests and exact-SHA workflow evidence. Resolve any remaining oversized or overlapping criteria before calculating progress.
-2. **Close the current-master validation gate.** Execute the full locked restore, Release build and .NET/PostgreSQL test suite against exact master SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. The successful push validation #52625586895 ran Markdown-link and docs-only checks; .NET setup/build/tests and Docker were skipped, so it does not satisfy this gate.
+2. **Complete independent protocol/security review (P1-18/P7-08a).** The current-master full suite passed on exact SHA `aead010f0797fc9750229ea8a6c3970a0564f342` in [Validate master #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779), including 120/120 tests and the Issuer Docker build. A qualified independent reviewer must assess the OIDC/protocol/security scope and disposition findings; CI is not a substitute.
 3. **Complete provider URI adversarial regression coverage.** Open [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes mixed-answer, rebinding and localhost/private-resolution tests. It is not integrated; review and validate its current head before any merge decision.
 4. **Complete issuer-side Back-Channel Logout delivery.** Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains a design proposal; Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational-recovery design. Both remain unmerged. The implementation must cover recoverable `sid`, protected Logout Token material, durable attempts, sender, acknowledgement, retry/dead-letter and complete sign-out-everywhere fan-out.
 5. **Implement the separate retention purges.** Deliver the 180-day refresh-history and 365-day security-audit purge workers with bounded FK-safe deletion and PostgreSQL boundary/idempotency tests. Do not conflate them with the existing 90-day OpenIddict token-entry cleanup.
