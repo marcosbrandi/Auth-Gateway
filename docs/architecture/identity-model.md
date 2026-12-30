@@ -1,6 +1,6 @@
 # Identity Model
 
-**Status:** conceptual model. Persistence schema and EF Core mappings are not approved.
+**Status:** Conceptual model; core Account/ExternalIdentity entities, persistence schema and EF Core mappings are integrated in master. The full identity lifecycle—especially explicit multi-identity linking, unlinking and recovery—is not implemented. See the roadmap and current-state audit for implementation boundaries.
 
 ## 1. Core concepts
 
