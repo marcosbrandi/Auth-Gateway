@@ -887,3 +887,10 @@ This is a structural/documentation check only. It does not independently validat
 - The exact-head result does not validate product code and does not close P1-17 (current-master full .NET/PostgreSQL suite).
 - Issue #57's current-state block still referenced a superseded PR #93 head and validation run. Refresh it to the current head/run; retain older entries only as dated historical records.
 - The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages. Structural inventory check found no duplicate IDs and flagged the unresolved P4-13 numbering gap for traceability review.
+
+
+## 41. Latest audit candidate validation refresh — 2026-12-30
+
+- PR #93 head `1f68815e62fafa0ba2ef85305d198f29e9809169` passed exact-head validation [run #52837751347](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837751347). Relative Markdown-link verification and docs-only validation passed; .NET setup/build/tests and issuer Docker build were skipped because the PR changes are documentation-only.
+- This is validation of the proposed documentation branch only. It does not validate product code or close P1-17 on current master `aead010f0797fc9750229ea8a6c3970a0564f342`.
+- Issue #57's current-state block has been refreshed to the current PR head and validation run. The 108-criterion inventory remains provisional (53 Completed, 5 Partial, 50 Pending); the P4-13 traceability gap remains unresolved; no percentages are published.
