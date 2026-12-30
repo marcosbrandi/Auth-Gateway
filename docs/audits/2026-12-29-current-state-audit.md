@@ -547,3 +547,40 @@ The three build warnings were: NU1903 for `YamlDotNet` 18.1.0 (high-severity adv
 ### Remaining validation boundary
 
 No connected GitHub action for dispatching a workflow was available in this pass. The current-master full-suite validation gap remains open. Do not promote the historical 118-test result or the latest docs-only PR check into evidence for `aead010...`; no product-test, production-readiness or security-audit conclusion is implied.
+
+
+## 20. Additional subsystem and documentation-structure findings — 2026-12-29 21:31 BRT
+
+### Provider federation and connect-time SSRF
+
+The current master source contains connect-time protections; it would be inaccurate to describe them as wholly unimplemented:
+
+- `ProviderUriPolicy.ValidateIssuerUri` and `ValidateEndpointUri` enforce absolute URI and scheme rules, reject user-info/fragments, restrict HTTP to Development loopback, and reject private/reserved/metadata address ranges.
+- `ProviderUriPolicy.IsPublicAddress` covers IPv4 private/link-local/CGNAT/multicast/reserved ranges and IPv6 unique-local, link-local, mapped, NAT64, Teredo and 6to4 categories.
+- `ProviderUriPolicy.CreateHandler` disables redirects and proxies, applies a five-second connect timeout, resolves DNS in `ConnectCallback`, rejects the complete answer set if any address is non-public (except Development loopback), and connects directly to a validated address.
+- `OidcProviderAdapter.DiscoverAsync` validates the discovered issuer against the configured issuer and validates advertised authorization, token and JWKS endpoints. `Program.cs` configures the provider HTTP client with a ten-second request timeout and the dedicated handler.
+- Master tests include fake-provider flow coverage and `ProviderTests.ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints`, but do not include deterministic connect-time mixed-answer/rebinding regression tests.
+- Open PR [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) extracts an injectable `ConnectAsync` seam and adds four deterministic tests: mixed public/private DNS answers are rejected before connect; a later DNS answer rebinding to metadata is rejected; Development `localhost` accepts only loopback answers; and the handler disables proxy/redirects with the configured connect timeout. This is proposed test coverage, not integrated master evidence. The implementation exists on master; the regression-test enhancement remains open.
+
+### Issuer Back-Channel Logout — queue intent exists; delivery engine does not
+
+The previous broad statement that issuer-side durable delivery remains open needs this more precise boundary:
+
+- `LogoutAsync` records `RevocationEvent` and calls `AddLogoutDelivery` for app-only and sign-out-everywhere flows. The `LogoutDelivery` entity, `LogoutDeliveryAttempt` entity, `DeliveryState` enum, EF DbSets, foreign keys, unique deduplication index and database migration/model snapshot exist on master. Pending delivery intent is therefore partially implemented.
+- There is no issuer dispatcher/worker, no code that materializes or persists `EncryptedLogoutToken`, no attempt writer, no HTTP sender, no acknowledgement processing, no retry scheduler and no dead-letter processing. `LogoutDeliveryAttempt` is currently schema/model only; code search found no product writes to it.
+- `AddLogoutDelivery` stores the internal `OpSession.Id` in `TargetSessionId`; `CentralSession` persists only `SessionIdHash`. The original OIDC `sid` cannot be reconstructed from that hash for asynchronous delivery. The proposed design calls for a protected recoverable sid representation before the sender can be implemented safely.
+- **Fan-out defect in current sign-out-everywhere enqueue:** `CentralSession.TerminateAllAsync` returns all affected sessions, but the enqueue loop iterates client grants and passes only the initiating browser's `session` object to `AddLogoutDelivery`. It does not create one delivery for every affected `(client, terminated OP session)` pair. This must be corrected and tested before treating account-wide delivery intent as complete.
+- Open PR [#45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains a design proposal, not the missing worker. It explicitly documents the queue/worker gap, missing recoverable `sid`, incomplete fan-out, stable encrypted token requirements, leases/fencing, HTTP classification, retry/dead-letter, endpoint eligibility and operational requirements. These remain proposed; no implementation authorization is inferred from the design PR.
+
+### Canonical documentation structure and decision index
+
+A fresh structural review of the exact master tree found:
+
+- `README.md`: 474 lines. It contains a stale 51-branch count as current, a large practical-example section, a source-material section, and a 2026 development-policy/memory instruction section. The shared documentation standard says README is a concise front door and must not contain chronological PR/CI narratives, one-off history or copied agent instructions. Preserve useful examples by moving/linking them to topic guides; reduce README to current identity, capabilities, approved direction, concise progress and navigation.
+- `docs/project-status.md`: 743 lines. Its first current-status block is followed by many historical slice/PR/CI handoffs from 2026-12-12 through 2026-12-28. This is a replaceable current-state snapshot mixed with history; retain dated evidence but move it to `docs/project-history.md` or focused topic records.
+- `docs/project-roadmap.md`: 273 lines. It contains active phases and queue plus multiple dated reconciliation/history sections. The canonical roadmap should retain active/planned work, acceptance criteria, dependencies, statuses and latest exact implementation ref; historical snapshots belong in project history.
+- `docs/project-history.md`: 59 lines and currently ends with PR #84-era milestones; it lacks later PR #91 and the subsequent audit/branch inventory events. It should become the chronological home for preserved dated events moved out of status/roadmap.
+- `PROJECT_MEMORY.md`: 972 lines and contains extensive chronological implementation/CI history. The adopted standard defines it as a concise branch-aware handoff, not a substitute for project history or roadmap. Reduce it only after preserving the useful historical evidence in the canonical records.
+- `docs/decisions/` contains ADR-001 through ADR-008, but two different files are both numbered ADR-006 (`ADR-006-dynamic-provider-registry.md` and `ADR-006-token-entry-session-association.md`). No `docs/decisions/README.md` exists. Add a canonical index that lists exact filenames/titles/status and flags the duplicate identifier; do not silently renumber either durable decision without owner review.
+
+These are structure and synchronization findings, not permission to discard history. The reconciliation must preserve evidence and links while separating current state, active roadmap, history, durable decisions and handoff memory.
