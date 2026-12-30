@@ -37,7 +37,7 @@ The plan does not authorize product-code changes, deployment, production migrati
 **Priority:** P0  
 **Status:** Partially complete
 
-Progress note (2026-12-30): the audited master SHA, adopted Repo-Governance v1.5.0 commit, live branch count and exact-head validation evidence have been refreshed. Current branch-protection state and final pre-sign-off refresh remain outstanding.
+Progress note (2026-12-30): the audited master SHA, latest published/adopted Repo-Governance release, live branch/PR inventory, active branch rulesets and exact-head validation evidence have been refreshed. The detailed ruleset API confirms master protection and the required `validate` status check; final pre-sign-off refresh remains outstanding.
 
 Tasks:
 - A1. Record the current `master` SHA, branch protection and repository state.
