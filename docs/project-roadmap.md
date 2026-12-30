@@ -39,7 +39,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
 |---|---|---|---|
-| P0-01 | Buildable .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree; exact current-master full-suite run remains separately unverified. |
+| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree establishes the structure. Build and full-suite validation at the audited SHA are tracked separately under P1-17; this criterion does not assert that the current SHA was built. |
 | P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | Current master persistence, migration chain and issuer projects; PR #62 exact-merge validation #52335286160. |
 | P0-03 | CI selects documentation checks versus source build/test/Docker validation according to changed-file scope. | Completed | Current master `.github/workflows/validate-master.yml`; docs-only exact-head validation evidence is recorded in audit Section 25. |
 | P0-04 | Auth-Gateway explicitly adopts the exact Repo-Governance v1.5.0 commit. | Completed | `docs/governance/SHARED-GOVERNANCE.md`; merge `507883e...`; exact-merge run #51717012444. |
