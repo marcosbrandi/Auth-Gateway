@@ -713,7 +713,7 @@ This section maps the 108 candidate criteria in execution-plan Section 26 to rep
 
 | Criteria | Source artifacts inspected | Test methods present on master | Evidence boundary |
 |---|---|---|---|
-| P1-01 | `src/AuthGateway.Issuer/IssuerEndpoints.cs` | `IssuerTests.Discovery_AdvertisesCodeFlowPkceAndJwks`; `IssuerTests.Jwks_PublishesSigningKey` | Source and test definitions present; current-master full suite not executed in this audit. |
+| P1-01a/b | `src/AuthGateway.Issuer/IssuerEndpoints.cs` | `IssuerTests.Discovery_AdvertisesCodeFlowPkceAndJwks`; `IssuerTests.Jwks_PublishesSigningKey` | Source and test definitions present; current-master full suite not executed in this audit. |
 | P1-02–P1-05 | `IssuerEndpoints.cs`, `CentralSession.cs` | `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant`; `TokenFlowTests.CodeReplay_AndWrongVerifier_AreRejected`; `TokenFlowTests.OfflineAccess_RequiresConsent_ThenRefreshRotatesWithoutGrace`; `TokenFlowTests.ConsentDenied_RedirectsAccessDenied` | Representative protocol-flow coverage is present. Separate consent, token, and UserInfo assertions should be retained as distinct criterion evidence. |
 | P1-06–P1-09 | `CentralSession.cs`, `IssuerEndpoints.cs` | `TokenFlowTests.Logout_ConfirmationAntiforgery_AppOnlyThenEverywhere`; `TokenFlowTests.IdleExpiredSession_RequiresSignInAgain`; `OpenIddictPostgreSqlTokenScopeTests.AppOnlyLogout_RevokesOnlyTargetRefreshFamilyButLeavesDefaultJwtEntriesUsable` | App-only behavior is explicitly characterized; sign-out-everywhere remains Partial because issuer-side delivery/fan-out is incomplete (Phase 5). |
 | P1-10 | `SecurityAudit.cs`, `IssuerEndpoints.cs` | `ProviderTests.MalformedDiscovery_ShowsErrorAndAudits`; `OpenIddictPostgreSqlTokenScopeTests.Refresh_MissingTokenAssociation_FailsClosedAndWritesSafeAudit` | Audit write paths have representative tests; retention purge is separate and absent. |
@@ -762,13 +762,13 @@ This section maps the 108 candidate criteria in execution-plan Section 26 to rep
 | P5-05–P5-10 | Issuer logout queue/persistence artifacts and current fan-out code; BFF receiver is separate | BFF receiver tests do not validate issuer delivery; no integrated issuer sender/retry/dead-letter test suite was identified | Pending-intent persistence is Partial. Recoverable `sid`, sender, attempt persistence, retries, acknowledgement, dead-letter and complete fan-out remain gaps. |
 | P5-11 | BFF refresh/recovery implementation | `BffTests.AmbiguousRefreshResponsesRetireTheLocalSession`; `CancellationAfterRefreshDispatchRetiresTheLocalSession`; `PostgreSqlSessionStoreTests.Crash_after_refresh_dispatch_retires_session_without_redeeming_the_token_again`; `Crash_after_issuer_response_before_refresh_commit_retires_session_without_replay` | Important recovery scenarios are tested; remaining review and operational recovery acceptance are not complete. |
 | P5-12 | No complete telemetry exporter/alerting/retention configuration was identified | No telemetry/alert integration tests identified | Pending. |
-| P5-13 | PostgreSQL coordinated backup/restore test and key-ring implementation | `PostgreSqlCoordinatedBackupTests.Coordinated_database_and_key_ring_backup_restores_existing_bff_ticket`; `PostgreSqlSessionStoreTests.DataProtectionKeyRingBackupRestoreRecoversTicketsAndMissingKeyRingFailsClosed` | Automated test evidence exists; production backup/restore and incident-response drills remain unverified. |
-| P5-14 | Host security/configuration and Data Protection key requirements | `BffTests.ProductionWithoutKeyEncryptionCertificateFailsClosed`; `ProductionWithoutKeyRingFailsClosed`; `InMemoryStoreOutsideDevelopmentFailsClosed` | Fail-closed configuration tests exist; production endpoint/network and key lifecycle drills remain pending. |
+| P5-13a | PostgreSQL coordinated backup/restore test and key-ring implementation | `PostgreSqlCoordinatedBackupTests.Coordinated_database_and_key_ring_backup_restores_existing_bff_ticket`; `PostgreSqlSessionStoreTests.DataProtectionKeyRingBackupRestoreRecoversTicketsAndMissingKeyRingFailsClosed` | Automated test evidence exists; production backup/restore and incident-response drills remain unverified. |
+| P5-14a/b | Host security/configuration and Data Protection key requirements | `BffTests.ProductionWithoutKeyEncryptionCertificateFailsClosed`; `ProductionWithoutKeyRingFailsClosed`; `InMemoryStoreOutsideDevelopmentFailsClosed` | Fail-closed configuration tests exist; production endpoint/network and key lifecycle drills remain pending. |
 
 ### Phase 6 and Phase 7
 
-- **Phase 6 (P6-01–P6-11):** current master contains the OIDC-specific adapter/model boundary and project direction, but no generic non-identity provider lifecycle, adapter/capability platform, credential custody, delegated-token lifecycle or end-to-end non-identity provider. The current test inventory does not demonstrate those pending capabilities. PRs #42 and #44 remain proposals.
-- **Phase 7 (P7-01–P7-10):** no production release, package publication, deployment approval, RPO/RTO drill, consumer cutover or production-readiness authorization is claimed. Existing coordinated backup tests and current CI do not satisfy these operational/release gates.
+- **Phase 6 (P6-01–P6-11 (including the split P6-02a/b, P6-06a/b/c and P6-09a/b criteria)):** current master contains the OIDC-specific adapter/model boundary and project direction, but no generic non-identity provider lifecycle, adapter/capability platform, credential custody, delegated-token lifecycle or end-to-end non-identity provider. The current test inventory does not demonstrate those pending capabilities. PRs #42 and #44 remain proposals.
+- **Phase 7 (P7-01–P7-10 (including the split P7-08a/b and P7-09a/b criteria)):** no production release, package publication, deployment approval, RPO/RTO drill, consumer cutover or production-readiness authorization is claimed. Existing coordinated backup tests and current CI do not satisfy these operational/release gates.
 
 ### Evidence classification and next review
 
@@ -781,7 +781,7 @@ This section maps the 108 candidate criteria in execution-plan Section 26 to rep
 
 ## 29. Acceptance-criteria atomicity refinement — 2026-12-29
 
-The initial 97-row candidate inventory in execution-plan Section 26 was reviewed against the adopted Repo-Governance acceptance-criterion quality rule. Ten criteria that bundled distinct endpoints, policy outputs, operational procedures, or consumer deliverables were split into independently verifiable criteria. The revised inventory contains **107 uniquely identified criteria**.
+The initial 97-row candidate inventory in execution-plan Section 26 was reviewed against the adopted Repo-Governance acceptance-criterion quality rule. Ten criteria that bundled distinct endpoints, policy outputs, operational procedures, or consumer deliverables were split into independently verifiable criteria. The revised inventory contains **108 uniquely identified criteria**.
 
 The following ID families were split; suffixes preserve traceability to the original criterion family:
 
