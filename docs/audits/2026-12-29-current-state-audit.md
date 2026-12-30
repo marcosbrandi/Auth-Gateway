@@ -797,3 +797,17 @@ The following ID families were split; suffixes preserve traceability to the orig
 - `P7-09a/b`: consumer contract validation versus staged consumer adoption.
 
 This refinement changes the candidate denominator, not the project's implementation status. New split criteria inherit the prior family status only where the specific outcome is supported; otherwise they are Pending (for example, the generic Other Providers model remains Pending while its UX direction is only Partial). No progress percentages are authorized yet. Remaining families must still be reviewed for criterion size, comparability, dependencies, and exact-SHA evidence before roadmap adoption.
+
+
+## 30. Architecture overview and decision-index reconciliation — 2026-12-29
+
+The target-only disclaimer in `docs/architecture/overview.md` and the final disclaimer in `docs/README.md` were confirmed inconsistent with the audited implementation. They have been corrected on the audit/alignment branch:
+
+- `docs/architecture/overview.md` now identifies the audited implementation baseline and separates integrated issuer, OIDC provider, account/session, administration, BFF and PostgreSQL capabilities from the explicitly planned BCL delivery, retention, reusable package/template, Other Providers and production-readiness work.
+- The architecture component table now assigns an implementation state and names the remaining boundary for each major component.
+- Consumer-side BFF Back-Channel Logout reception is explicitly distinguished from the incomplete issuer-side delivery engine.
+- The document records ADR-007 as DEV-only, ADR-005 as Proposed, and ADR-008 as SSE-only without implying an SSE endpoint exists.
+- A canonical `docs/decisions/README.md` now indexes all nine ADR files. Both distinct ADR-006 records remain under their existing filenames; the duplicate identifier is visible and awaits an explicit owner decision rather than silent renumbering.
+- `docs/README.md` links the new decision index, includes the token-entry/session ADR-006 entry and describes the architecture overview as a mixture of current implementation and explicitly labelled proposals.
+
+These are documentation corrections only. They do not change product implementation, approve ADR-005, freeze/publish BFF packages, close the duplicate ADR identifier, or imply production readiness.
