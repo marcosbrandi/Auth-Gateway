@@ -517,7 +517,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
 | P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
 | P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
-| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Pending | No verified full-suite run for `aead010...`; historical PR #63 tests do not satisfy this exact-current-master gate. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Completed | Exact current-master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` passed `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779): Release restore/build, PostgreSQL-backed tests 120/120, Issuer Docker build. |
 | P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
 
 ### Phase 2 — Upstream Identity Providers
@@ -796,3 +796,10 @@ The owner supplied the successful `Validate master` result [#52853103779](https:
 ## Roadmap status-count adjustment after P1-17 validation — 2026-12-30
 
 P1-17 changed from Pending to Completed after exact-current-master run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779). The provisional 108-criterion totals therefore change from 51 Completed / 7 Partial / 50 Pending to **52 Completed / 7 Partial / 49 Pending**. Phase 1 changes from 17 Completed / 1 Partial / 2 Pending to **18 Completed / 1 Partial / 1 Pending**. These are status counts, not a completion percentage; criterion-level evidence review remains in progress.
+
+
+## Current-master validation gate closure — 2026-12-30
+
+P1-17 is **Completed**. The full `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) passed against exact current `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`, including PostgreSQL 17, Release restore/build, BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 and the Issuer Docker build. Historical statements earlier in this plan that P1-17 was Pending describe the state at their dated snapshots and are superseded by this section and the current roadmap row.
+
+The 108-criterion provisional inventory is now 52 Completed / 7 Partial / 49 Pending. Phase 1 is 18 Completed / 1 Partial / 1 Pending. Percentages remain omitted until the criterion-by-criterion evidence review is complete. Independent protocol/security review (P1-18/P7-08a) remains an external qualified-review gate.
