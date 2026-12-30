@@ -774,3 +774,8 @@ The hosted-login architecture note's blanket “Not implemented” status was st
 ## BFF refresh-coordination decision/implementation status reconciliation — 2026-12-30
 
 The accepted BFF durable-session/refresh-coordination ADR contained a stale statement that ambiguous-refresh fail-closed behavior was not yet implemented. The behavior is integrated in `TokenService.cs` and exercised by `AmbiguousRefreshResponsesRetireTheLocalSession` and `CancellationAfterRefreshDispatchRetiresTheLocalSession`. The ADR now records that PR #63 subsequently integrated the implementation; current-master full-suite validation remains Pending (P1-17), and production rollout/recovery drills remain separate gates.
+
+
+## Dynamic provider-administration documentation reconciliation — 2026-12-30
+
+The provider-administration design note's blanket “no UI/persistence/runtime implementation” statement was stale. Current master contains OIDC provider persistence, admin registration/test/enable/disable flows, write-only provider-secret handling, client allowlists and OIDC runtime integration. The note now records partial implementation for OIDC provider instances and keeps edit/delete/decommission details plus the separate generic Other Providers platform open. This is source-presence reconciliation, not a security review.
