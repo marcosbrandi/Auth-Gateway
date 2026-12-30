@@ -5,7 +5,7 @@
 | [Remote branch inventory (2026-12-30 snapshot)](branch-inventory-2026-12-29.md) | Live remote refs, open-PR ownership and branches pending ancestry/retention reconciliation |
 | [Consolidated current-state audit](audits/2026-12-29-current-state-audit.md) | Evidence-based audit baseline, implementation limits and unresolved verification scope |
 | [Alignment execution plan](audits/2026-12-29-alignment-execution-plan.md) | Ordered reconciliation activities, acceptance gates and remaining work |
-| [Detailed project roadmap](project-roadmap.md) | Active acceptance criteria, status, dependencies and progress calculation |
+| [Detailed project roadmap](project-roadmap.md) | Provisional candidate acceptance criteria, status, dependencies and progress calculation |
 | [Project status](project-status.md) | Current implementation, validation evidence and open gates |
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
 | [Aspire + Docker development environment](operations/development-environment.md) | Accepted DEV policy: Aspire orchestration, Docker execution, independent project workflows and shared PostgreSQL with isolated databases/users |
