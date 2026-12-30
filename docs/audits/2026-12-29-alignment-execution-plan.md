@@ -434,3 +434,19 @@ The audit is not complete until the full acceptance-criteria inventory is decomp
 - The decision inventory is nine ADR files: ADR-001 through ADR-008 with two ADR-006 files. ADR-005 remains Proposed; ADR-007 is accepted for DEV only; ADR-008 is accepted SSE-only and does not imply an endpoint. The general docs index omits the token-entry ADR-006, and the canonical `docs/decisions/README.md` is absent. Phase D must create the index with exact filenames, title, status/date and duplicate-ID warning, without renumbering either ADR.
 - PR #93 current head `b329c35c404d3cbd12378d1ccb647bf36859d68c` passed exact-head validation [#52647397945](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647397945). Markdown links and docs-only validation passed; .NET and Docker were skipped as expected.
 - PR #93 remains Draft/open against master `aead010...`; current-master full-suite validation remains a separate open gate. Do not merge or close PR #92 without explicit authorization.
+
+
+## 24. Roadmap acceptance-criteria decomposition — baseline inventory
+
+The exact current roadmap contains 66 checkbox rows (40 checked, 26 unchecked): Phase 0 9/9, Phase 1 10/10, Phase 2 4/6, Phase 3 5/7, Phase 4 5/9, Phase 5 5/11, Phase 6 2/8, Phase 7 0/6. These are only raw source counts; they are **not** a progress percentage because many rows combine several outcomes and validation levels.
+
+Next decomposition requirements:
+- Split every compound checkbox into atomic, objectively testable criteria assigned to exactly one phase.
+- Remove completed one-off PR/cleanup events from active delivery criteria; preserve them as history/evidence. Keep Phase 0 only for enduring architecture/governance acceptance, not repeated historical milestones.
+- Separate implementation from tests/validation, package publication, consumer adoption, operational drills and production approval.
+- In Phase 2 separate SSRF source implementation (already present) from deterministic connect-time regression tests (PR #50 open, not integrated) and provider operational selection.
+- In Phase 4 separate BFF runtime, EF adapter, PostgreSQL/process resilience tests, API contract freeze, package publication, template and consumer adoption.
+- In Phase 5 separate token-entry cleanup, 180-day refresh-history purge, 365-day audit purge, BCL pending queue intent, BCL sender/retry/ack/dead-letter, sign-out-everywhere fan-out and recoverable `sid`, BFF recovery, telemetry and drills.
+- In Phase 6 keep generic Other Providers contract/model/credentials/adapter requirements Pending until integrated.
+- Assign Completed only to criteria integrated on master and validated to their acceptance level; Partial only where a measurable part is demonstrated. Open PRs alone do not count.
+- Recalculate numerator/denominator only after the full criterion inventory and evidence map are reviewed; until then omit all percentages in README and roadmap.
