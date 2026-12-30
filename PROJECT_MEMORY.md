@@ -124,3 +124,10 @@
 
 - Latest Repo-Governance published release is still v1.5.0 (published 2026-12-25). Its annotated tag dereferences to adopted exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 - Repo-Governance current master is newer at `be5c3b3281e59415a7b74813dc87e1d6032b28d8` after merged PR #32, but no newer release is published. Do not adopt this unreleased master content; wait for a release and explicit Auth-Gateway adoption PR.
+
+
+## Live branch inventory refresh — 2026-12-30
+
+- Fresh API snapshot at audit PR #93 head `0caf896c97a23271884706d788d7b1ffac852aa1`: 35 remote refs, 25 open PRs, all open PRs have matching branches; 9 refs have no open PR. Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`.
+- Branch listing reports `master` and `poc/openiddict-dotnet11` protected, 33 other refs unprotected. Direct branch-protection detail endpoint returned 403; detailed required checks/review/bypass configuration is not independently verified.
+- No branch is approved for deletion; all nine no-open-PR refs remain preserved pending ownership/retention review. Exact-head docs-only validation #52838697811 passed; product .NET/PostgreSQL tests and Docker were skipped.
