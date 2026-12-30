@@ -82,3 +82,10 @@
 - Documentation validation [run #52836601103](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52836601103) passed on the preceding PR revision; it ran relative Markdown links and docs-only validation only. The current head's PR validation [run #52836911633](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52836911633) was queued at the latest check; verify its final conclusion before reporting current-head validation.
 - Audit Sections 36 and execution-plan “Exact-head validation refresh” record the latest evidence and P0-01 clarification. The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published. Criterion-level evidence review, final canonical-document synchronization, and current-master full .NET/PostgreSQL validation remain open.
 - The available GitHub actions in this session do not expose a workflow-dispatch operation. Do not imply the full-suite workflow was triggered; P1-17 remains Pending until an exact-master run is independently available.
+
+
+## Latest handoff — 2026-12-30 (validation refreshed)
+
+- PR #93 current head: `eee6e04c7ca72537f56e7ed30f94acd9ab6dbfbf`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`; PR remains open/Draft. Exact-head docs-only validation [#52837039808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837039808) passed relative Markdown-link and docs-only checks. .NET setup/build/tests and Docker were skipped; P1-17 remains Pending.
+- PR #92 remains open/Draft as a duplicate; no closure is authorized. No merge, manual branch deletion, product-code change or workflow change occurred.
+- The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages. Criterion-level evidence review and canonical-document reconciliation remain in progress.
