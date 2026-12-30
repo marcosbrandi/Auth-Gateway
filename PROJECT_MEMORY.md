@@ -471,3 +471,10 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - Roadmap structure verified: 108 rows/unique IDs, no duplicates, totals 52 Completed / 7 Partial / 49 Pending; README phase names/order match. Percentages omitted pending criterion-level evidence review.
 - BFF consumer-local identity linking is implemented; central issuer-owned Account/ExternalIdentity link/unlink/recovery is not.
 - Remaining external/owner gates: criterion-level evidence review; independent qualified protocol/security review P1-18/P7-08a; P0-07 post-merge reconciliation; provider adversarial tests; issuer Back-Channel Logout delivery; retention, admin recovery/bootstrap, operations and release/adoption.
+
+
+## Provider DNS evidence reclassification — 2026-12-30
+
+- P2-04 is now Partial, not Completed: `ProviderUriPolicy.CreateHandler` implements connect-time DNS pinning, private/mixed answer rejection, proxy disable and redirect disable, but integrated ProviderTests only test URI preflight. No direct deterministic connect-callback test for mixed answers, rebinding or localhost exists on master. PR #50's proposed tests are not integrated; P2-08 remains Pending.
+- Updated provisional roadmap totals: 108 criteria — 51 Completed / 8 Partial / 49 Pending. Phase 2: 6 Completed / 1 Partial / 3 Pending. Other phase counts unchanged. Percentages remain omitted.
+- This is a conservative evidence classification, not a claim of security review. P1-17 remains Completed; PR #94/#95 full CI passed; PR #93 docs branch requires a new exact-head validation after this update.
