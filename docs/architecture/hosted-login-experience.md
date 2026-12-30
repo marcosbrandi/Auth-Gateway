@@ -1,6 +1,6 @@
 # Hosted Login Experience and Client Provider Policy
 
-**Status:** Decided direction (owner decision 2026-12-12, item 7): centrally hosted login is the default; an optional reusable Blazor component only presents and initiates the flow, with no provider parameters. Branding and auto-redirect details remain open below. Not implemented.  
+**Status:** The core centrally hosted login page and client-specific provider selection are integrated in master. Branding and auto-redirect details remain open. The optional reusable Blazor RCL described here remains planned and is not implemented. See the detailed roadmap and current-state audit for the implementation and validation boundaries.  
 **Date:** 2026-12-04  
 **Owner:** Auth-Gateway  
 **Applies to:** Auth-Gateway and registered consuming applications
