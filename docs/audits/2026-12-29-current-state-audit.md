@@ -443,3 +443,25 @@ PR #93 head `2bec1665b03afa03ba4acefe068656abc22472fe` passed run [#52638974540]
 ### Coverage limits
 
 This matrix is representative, not exhaustive. It does not map every requirement, ADR, source method, authorization branch, migration, query-count invariant or operational drill to a test. It also does not establish that test cases cover every negative, concurrency, fault-injection or security boundary. Continue with a full invariant-to-test inventory and exact-master suite evidence before sign-off.
+
+
+## 16. Refreshed branch and pull-request inventory — 2026-12-29 21:22 BRT
+
+A fresh GitHub API snapshot returned **35 remote branches and 25 open pull requests**. All 25 open PR head refs map to existing branches. The ten refs without an open-PR head association are listed below with their exact tips and current branch-protection state.
+
+| Branch | Current tip SHA | Protection | Verified association / disposition |
+|---|---|---|---|
+| `master` | `aead010f0797fc9750229ea8a6c3970a0564f342` | Protected | Default branch; retain. |
+| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | Protected | POC integration target; retain. PRs #4, #16 and #17 targeted this branch, not master. |
+| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | Unprotected | Standalone historical .NET 10 POC with no open-PR head association; preserve pending owner/retention review. |
+| `poc/consumer-sample` | `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586` | Unprotected | Source of merged PR #16, whose base was `poc/openiddict-dotnet11`; preserve as POC evidence. |
+| `fix/consumer-sample-ci` | `5ac700f653fb4bc1af223a29a266d39e6c7823c5` | Unprotected | Source of merged PR #17, whose base was `poc/openiddict-dotnet11`; preserve as POC evidence. |
+| `fix/poc-security-hardening` | `eb731880d5b31163e1dd6d582538a0946a472a14` | Unprotected | Source of merged PR #4, whose base was `poc/openiddict-dotnet11`; preserve as POC evidence. |
+| `docs/roadmap-2026-12-19` | `2dd523618d8ac9097958d1fc2cdcc639fe157af3` | Unprotected | Source of PR #58, closed without merge; local branch-cleanup policy explicitly records owner-directed retention. Preserve. |
+| `test/bff-container-certificate-rollover` | `2a1976491eb94851f2745ff1cdd050ad660593cc` | Unprotected | Standalone BFF test branch without an open-PR head association; preserve pending owner/retention review. |
+| `test/bff-container-crash-recovery` | `49c36a095178900f29601a7bf3ae2df629875bf2` | Unprotected | Standalone BFF test branch without an open-PR head association; preserve pending owner/retention review. |
+| `test/bff-container-refresh-concurrency` | `9680f0183767226f0da150eb6142a6d8aa2477d0` | Unprotected | Standalone BFF test branch without an open-PR head association; preserve pending owner/retention review. |
+
+The merged-into-POC associations were rechecked against PR metadata: #4 merged to `poc/openiddict-dotnet11` at `5838d9b2d3bb4568eb6c692c65e1d795b1c332e7`; #16 merged to that POC branch at `590e47f3522915a1c078d6ea854e2bb942d1d777`; #17 merged to that POC branch at `3210693aee0ec605f98853a91955e4efb0f9eb9b`. PR #58 is closed without merge. The local cleanup policy explicitly says its branch is intentionally retained and is not allowlisted.
+
+**Disposition:** no branch is approved for deletion by this inventory. The 25 open-PR head branches remain protected by active-work association, while the ten unmatched refs above are retained for the stated reasons. This is a time-bound inventory; re-fetch refs and PR metadata before any later lifecycle decision. No manual deletion has been performed.
