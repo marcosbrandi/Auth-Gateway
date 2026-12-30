@@ -1026,3 +1026,10 @@ A recheck of the current-master operations documentation found a substantive bac
 **Correction:** P5-13a changes from Pending to Partial. Backup/restore procedures are documented; incident-response procedures remain missing. The revised provisional inventory is **51 Completed, 7 Partial and 50 Pending** (108 total). Phase 5 is 0 Completed, 3 Partial and 13 Pending. All statuses remain provisional; no percentages are published.
 
 No product code, workflow, branch, PR state, ruleset or production configuration changed.
+
+
+## 53. Account-administration design status reconciled — 2026-12-30
+
+The master version of `docs/architecture/credentials-account-administration.md` stated “No implementation exists,” which no longer matched the integrated source tree. The document now accurately identifies itself as an accepted target design with partial implementation: the issuer contains bootstrap, OIDC client-administration and provider-administration flows, while the full account/recovery/operational contract is not complete. The architecture overview now also records the P3-06/P3-07 focused evidence gaps.
+
+This is a documentation-status correction based on source presence only. It does not claim that the security behavior of the implementation has been independently reviewed. P3-11 administrator recovery/break-glass procedures and P3-12 production bootstrap/migration procedures remain Pending. No product code or workflow was changed.
