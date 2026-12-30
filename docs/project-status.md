@@ -85,3 +85,14 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 - PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed exact-head documentation validation [#52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Markdown-link and docs-only checks passed; .NET build/tests and Docker were skipped.
 - This validates only the proposed documentation revision. Current-master full .NET/PostgreSQL validation remains Pending (P1-17).
 - Issue #57 and PR #93 description contain the current evidence boundary. The 108 candidate criteria remain provisional; P4-13 is documented as intentionally unused with package publication tracked under P7-02. No progress percentages are published.
+
+
+## Current-master full-suite validation — 2026-12-30
+
+- P1-17 is **Completed** for authoritative `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`.
+- `Validate master` workflow run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) completed successfully on 2026-12-30. The exact checkout was the current master SHA above; `validation_sha` was left blank so the workflow resolved the live `master` ref.
+- Job `validate` (job ID `163615478717`) succeeded. PostgreSQL 17 initialized and became healthy; Markdown-link verification checked 266 links across 63 files; .NET SDK setup used `global.json`; Release restore/build/tests passed; and the Issuer Docker image built successfully. Containers shut down successfully.
+- Test results: `AuthGateway.Bff.Tests` 32/32, `AuthGateway.Bff.PostgreSql.Tests` 24/24, and `AuthGateway.Issuer.Tests` 64/64 — **120 passed, 0 failed, 0 skipped**. PostgreSQL integration coverage includes the migration tests; the workflow has no separate migration step. Docker was built locally on the runner; no image push/publication occurred.
+- Expected skips: explicit SHA-input validation (blank input), alternate .NET setup (SDK resolved from `global.json`) and docs-only validation (full source scope selected). No required step failed.
+- Non-blocking warnings: obsolete `FromSqlInterpolated` usage in `IssuerEndpoints.cs:934`; possible null reference in a test at line 739; and `NU1903` for YamlDotNet 18.1.0 referenced by AppHost, reporting `GHSA-r5w3-c3gf-w53h`. The workflow succeeded, but the dependency advisory remains a separate triage item; this record does not claim it is fixed.
+- This closes the current-master full-suite gate only. It does not complete the independent protocol/security review (P1-18/P7-08a), production operational gates, criterion-by-criterion evidence review, or overall audit/alignment work.
