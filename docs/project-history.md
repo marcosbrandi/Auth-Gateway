@@ -2,6 +2,12 @@
 
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
+## 2026-12-30 — P6-11 roadmap evidence classification corrected
+
+- The consolidated audit found that P6-11's Completed status overstated the evidence: the integrated OIDC adapter/model boundary exists, but the generic Other Providers platform is not implemented, so coexistence cannot yet be demonstrated.
+- The proposed roadmap and alignment plan reclassified P6-11 as Partial and now record 53 Completed, 5 Partial and 50 Pending criteria (108 total). Progress percentages remain omitted pending the full criterion-by-criterion evidence review.
+- Documentation correction is included in [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93), head `7edbb3ecd6de04c5dd319a1db31bf66fbd36ac1f`; exact-head docs-only validation [#52767361242](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52767361242) passed. No product code or workflow definition changed, and the PR remains Draft/unmerged.
+
 ## 2026-12-29 — PR #82 integrated, validated and automatically cleaned up
 
 - PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) merged into `master` using a merge commit. Final PR head: `e97f2dab32d420b1070e2cff48944fcb444079d7`; merge commit/current master HEAD: [`be9626e67257ea0f0e05c5e67c3816e836c5f590`](https://github.com/marcosbrandi/Auth-Gateway/commit/be9626e67257ea0f0e05c5e67c3816e836c5f590).
