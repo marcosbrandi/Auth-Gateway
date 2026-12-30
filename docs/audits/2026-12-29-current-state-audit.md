@@ -1112,6 +1112,13 @@ Exact-head full validation [#52857333808](https://github.com/marcosbrandi/Auth-G
 
 ## 64. Final roadmap structural recount — 2026-12-30
 
-A fresh parse of the latest roadmap branch revision confirms **108 criterion rows, 108 unique IDs and zero duplicates**. Every row maps to one of the eight phase prefixes. Status totals are **52 Completed, 7 Partial and 49 Pending**. Per-phase distribution (Completed / Partial / Pending): P0 **7/0/1** (8 total); P1 **18/1/1** (20); P2 **7/0/3** (10); P3 **8/2/2** (12); P4 **11/0/4** (15); P5 **0/3/13** (16); P6 **1/1/13** (15); P7 **0/0/12** (12). The README's eight phase names and order exactly match the roadmap.
+A fresh parse of the latest roadmap branch revision confirms **108 criterion rows, 108 unique IDs and zero duplicates**. Every row maps to one of the eight phase prefixes. Status totals are **51 Completed, 8 Partial and 49 Pending**. Per-phase distribution (Completed / Partial / Pending): P0 **7/0/1** (8 total); P1 **18/1/1** (20); P2 **6/1/3** (10); P3 **8/2/2** (12); P4 **11/0/4** (15); P5 **0/3/13** (16); P6 **1/1/13** (15); P7 **0/0/12** (12). The README's eight phase names and order exactly match the roadmap.
 
 This verifies the structure, identifiers, counts and README crosswalk only. It does not complete the criterion-by-criterion source/test review, justify progress percentages, or satisfy independent protocol/security review or operational readiness.
+
+
+## 65. Provider connect-time DNS criterion reclassified — 2026-12-30
+
+A focused check of `ProviderAdapter.cs` and the complete current `ProviderTests.cs` test-method inventory found that `ProviderUriPolicy.CreateHandler` implements connect-time DNS resolution/pinning, rejects non-public answers, disables proxy and redirects, and applies a localhost development-only exception. However, the integrated `ProviderTests` suite contains only `ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` for URI policy; that test validates preflight URI rejection and does not exercise the connect callback with mixed DNS answers, rebinding or localhost resolution. The deterministic tests proposed in open PR #50 are not integrated.
+
+**Correction:** P2-04 changes from Completed to **Partial** until the connect-time behavior has direct deterministic regression coverage. P2-08 remains Pending for the broader adversarial regression suite. This is a conservative evidence/validation classification, not a finding that the source implementation is absent and not a security code review. The provisional inventory becomes **51 Completed, 8 Partial and 49 Pending** (108 total); Phase 2 becomes **6 Completed, 1 Partial and 3 Pending**. Percentages remain omitted.
