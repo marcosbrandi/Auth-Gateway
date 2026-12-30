@@ -86,3 +86,12 @@ This document records significant completed milestones and one-off actions. Curr
 - The 51-ref inventory in earlier records is historical. A later audit snapshot recorded 35 remote refs and 25 open PRs; refresh live refs before using any inventory for current decisions.
 - These changes implement the adopted Repo-Governance v1.5.0 branch lifecycle locally. No manual branch deletion occurred; cleanup outcomes above were produced by the automated workflows.
 
+
+
+## 2026-12-30 — Current-master full .NET/PostgreSQL validation passed
+
+- `Validate master` [run #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) succeeded on exact `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342` with blank `validation_sha` (current master).
+- PostgreSQL 17 initialized successfully; Markdown validation checked 266 links in 63 files; .NET SDK was selected from `global.json`; Release restore/build/tests and Issuer Docker image build passed.
+- Test suites: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, zero failed or skipped. Migration coverage ran within the PostgreSQL-backed Issuer test suite; there was no separate workflow migration step. Docker image was built locally without push/publication.
+- Non-blocking warnings: obsolete `FromSqlInterpolated` use in `IssuerEndpoints.cs:934`, a possible null reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). Dependency triage remains open.
+- P1-17 is now validated; independent protocol/security review and production/operational gates remain open. No deployment, migration against production data, package publication or image push occurred.
