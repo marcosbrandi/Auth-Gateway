@@ -11,7 +11,7 @@ The audited `master` branch contains an integrated .NET 11/OpenIddict OIDC issue
 
 The BFF runtime includes Authorization Code + PKCE, consumer-owned identity provisioning, an explicit authenticated one-time consumer-local identity-linking transaction (through `IAccountLinkingService`), durable protected sessions, database-backed refresh coordination, CSRF protection, local logout and consumer-side Back-Channel Logout reception/replay protection. This is distinct from the central Auth-Gateway Account/ExternalIdentity link/unlink and recovery lifecycle, which remains unimplemented.
 
-These are implementation statements, not production-readiness claims. A test method or project present in the tree is test-source coverage; it does not prove that the complete suite passed against the current master SHA.
+These are implementation statements, not production-readiness claims. The full solution suite was executed successfully against the exact current master SHA in run #52853103779, as recorded below; this validates the workflow's 120 tests, not independent protocol/security assurance or production operations.
 
 ## Validation evidence and limits
 
@@ -75,7 +75,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 ## Audit/alignment candidate refresh — 2026-12-30
 
 - Draft PR #93 is the current documentation/audit candidate. Its current branch head and exact-head documentation validation are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57); the PR remains unmerged and Draft pending completion of the evidence review.
-- The proposed roadmap inventory contains 108 unique criterion IDs (53 Completed, 5 Partial, 50 Pending); the statuses remain provisional and percentages are intentionally omitted.
+- Historical snapshot superseded by the current roadmap: the initial 108-criterion classification was 53 Completed / 5 Partial / 50 Pending. After P1-17 passed run #52853103779, the current provisional counts are 52 Completed / 7 Partial / 49 Pending. Criterion-level evidence review remains incomplete and percentages remain omitted.
 - The roadmap documents `P4-13` as intentionally unused: the former Phase 4 package-publication item is tracked as `P7-02` after the public API freeze gate. P4-14 through P4-16 retain their original identifiers; no active criterion is missing.
 - Current-master full .NET/PostgreSQL validation, criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
 
