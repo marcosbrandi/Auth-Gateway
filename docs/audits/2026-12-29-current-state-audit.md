@@ -1060,3 +1060,10 @@ A cross-check of the accepted identity/account design documents against current 
 - `identity-model.md` and `logical-persistence-model.md` now acknowledge that core entities, EF mappings and physical migrations exist for implemented slices, without implying that every conceptual/logical record or lifecycle operation is complete.
 
 These are documentation-status corrections based on source/schema presence; no security code review or correctness assurance is claimed. The explicit account-linking flow remains unimplemented, and operational recovery/retention gaps remain tracked in the roadmap. No product code or workflow was changed.
+
+
+## 58. Current-master full-suite validation — 2026-12-30
+
+P1-17 is now validated on exact current `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779), job `validate` (ID `163615478717`), completed successfully. PostgreSQL 17 was healthy; 266 Markdown links across 63 files passed; .NET setup resolved SDK from `global.json`; Release restore/build/tests passed; and the Issuer Docker image built locally. Test totals: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, zero failed or skipped. Migration tests are part of the PostgreSQL-backed Issuer suite; there is no separate migration step in this workflow. No image push/publication occurred.
+
+The workflow reported non-blocking warnings for obsolete `FromSqlInterpolated` in `IssuerEndpoints.cs:934`, a possible null reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). The run succeeded; dependency advisory triage remains open. This closes P1-17, not P1-18/P7-08a independent protocol/security review, operational readiness, or the criterion-by-criterion audit.
