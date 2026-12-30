@@ -731,7 +731,7 @@ The original Phase 4 checklist's package-publication item is represented in the 
 
 The following items are the actual remaining completion gates; none is silently treated as complete:
 
-1. **P1-17 — current-master full .NET/PostgreSQL validation.** Master remains `aead010f0797fc9750229ea8a6c3970a0564f342`. The validation workflow supports `workflow_dispatch` with optional `validation_sha` (blank means current master), but the available GitHub connector exposes no workflow-dispatch action. PR-head documentation runs skip .NET and Docker by design. A repo owner/maintainer must dispatch the master workflow from GitHub Actions or provide an authorized dispatch capability; then record exact run ID, tested SHA and result.
+1. **P1-17 — Completed.** Full current-master .NET/PostgreSQL validation passed on `aead010f0797fc9750229ea8a6c3970a0564f342` in [run #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779). The owner-dispatch blocker is closed; see the latest validation record below.
 2. **P1-18 / P7-08a — independent protocol/security review.** This audit does not perform security code review or claim independent security assurance. A qualified independent reviewer must assess the relevant protocol/security scope and disposition findings.
 3. **Phase B / E — criterion-level evidence review.** The 108-row inventory is structurally unique and the status totals reproduce, but criterion-by-criterion source/test evidence review is incomplete. Keep statuses provisional and do not publish percentages until the review is complete.
 4. **Phase C follow-up — nine no-open-PR refs.** Inventory and classification are complete; owner/retention decisions remain follow-up. Preserve all nine until the owner confirms retention or authorizes the adopted lifecycle path.
@@ -773,7 +773,7 @@ The hosted-login architecture note's blanket “Not implemented” status was st
 
 ## BFF refresh-coordination decision/implementation status reconciliation — 2026-12-30
 
-The accepted BFF durable-session/refresh-coordination ADR contained a stale statement that ambiguous-refresh fail-closed behavior was not yet implemented. The behavior is integrated in `TokenService.cs` and exercised by `AmbiguousRefreshResponsesRetireTheLocalSession` and `CancellationAfterRefreshDispatchRetiresTheLocalSession`. The ADR now records that PR #63 subsequently integrated the implementation; current-master full-suite validation remains Pending (P1-17), and production rollout/recovery drills remain separate gates.
+The accepted BFF durable-session/refresh-coordination ADR contained a stale statement that ambiguous-refresh fail-closed behavior was not yet implemented. The behavior is integrated in `TokenService.cs` and exercised by `AmbiguousRefreshResponsesRetireTheLocalSession` and `CancellationAfterRefreshDispatchRetiresTheLocalSession`. The ADR now records that PR #63 subsequently integrated the implementation. Current-master full-suite validation has since passed under P1-17; production rollout/recovery drills remain separate gates.
 
 
 ## Dynamic provider-administration documentation reconciliation — 2026-12-30
