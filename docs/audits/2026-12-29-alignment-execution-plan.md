@@ -4,7 +4,7 @@
 - Repository: `marcosbrandi/Auth-Gateway`
 - Starting baseline: `aead010f0797fc9750229ea8a6c3970a0564f342`
 - Companion audit: [2026-12-29 current-state audit](2026-12-29-current-state-audit.md)
-- Status: **Proposed execution plan — work not yet completed**
+- Status: **In progress — documentation reconciliation and branch inventory are partially complete; criterion-level evidence review and final validation gates remain open**
 
 ## 1. Objective
 
@@ -36,6 +36,8 @@ The plan does not authorize product-code changes, deployment, production migrati
 
 **Priority:** P0  
 **Status:** Partially complete
+
+Progress note (2026-12-30): the audited master SHA, adopted Repo-Governance v1.5.0 commit, live branch count and exact-head validation evidence have been refreshed. Current branch-protection state and final pre-sign-off refresh remain outstanding.
 
 Tasks:
 - A1. Record the current `master` SHA, branch protection and repository state.
@@ -78,7 +80,9 @@ Acceptance:
 ### Phase C — Complete branch and PR inventory
 
 **Priority:** P0  
-**Status:** Pending
+**Status:** Partially complete
+
+Progress note (2026-12-30): the live snapshot contains 35 refs, including 25 open-PR branches and 9 without an open PR. All nine no-open-PR branches were compared against the audited master SHA and classified; all 25 open PRs have matching branch refs. No branch is approved for deletion. Remaining work: verify current protection/retention ownership where available and refresh PR/ref associations immediately before final sign-off.
 
 For each of the 33 branches in the initial snapshot (re-query before use), record:
 - branch name and head SHA;
@@ -102,6 +106,8 @@ Acceptance:
 **Priority:** P1  
 **Status:** Pending
 
+Progress note (2026-12-30): non-security architecture documentation has been reconciled to distinguish integrated components, adopted contracts and planned capabilities. Security-specific implementation validation and independent review remain unverified; no security assurance is claimed by this documentation pass.
+
 Tasks:
 - D1. Rewrite the architecture overview structure to distinguish implemented components, adopted contracts, consumer-owned responsibilities and future target components.
 - D2. Reconcile the BFF security review with current code and tests while preserving the explicit limitation that it is not a pentest or independent assessment.
@@ -120,7 +126,9 @@ Acceptance:
 ### Phase E — Reconcile roadmap and project status
 
 **Priority:** P1  
-**Status:** Pending
+**Status:** Partially complete
+
+Progress note (2026-12-30): the 108-criterion candidate inventory has been decomposed and assigned provisional statuses; P6-11 was corrected to Partial. Representative source/test traceability is recorded in audit Section 28, and README/status/roadmap now share the audited master baseline. Criterion-by-criterion evidence review is incomplete; P0-07 remains Pending until the proposed docs are integrated; percentages remain omitted.
 
 Tasks:
 - E1. Decompose each roadmap phase into atomic, testable deliverables.
@@ -140,7 +148,9 @@ Acceptance:
 ### Phase F — Reconcile canonical documentation
 
 **Priority:** P1  
-**Status:** Pending
+**Status:** Partially complete
+
+Progress note (2026-12-30): PR #93 now proposes synchronized README, project status, roadmap, project history, architecture overview, ADR index, docs index, branch inventory and project memory; issue #57 is synchronized. The audit executive summary distinguishes its historical findings from the proposed current reconciliation. P0-07 remains Pending until merge and post-merge verification; final consistency review remains open.
 
 Update only after Phases B–E provide verified facts:
 - `README.md`: purpose, implemented capabilities, important limitations, current baseline and links to status/roadmap/audit.
@@ -162,7 +172,9 @@ Acceptance:
 ### Phase G — Validate and submit a documentation PR
 
 **Priority:** P0  
-**Status:** Pending
+**Status:** Partially complete
+
+Progress note (2026-12-30): Draft PR #93 is open and reviewable. Exact-head docs-only validation [#52810483994](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52810483994) passed on `94298f97c577bb6a13cbf156b1ed65cc1ebd2161`, including relative Markdown-link verification and docs-only checks. .NET build/tests and Docker build were skipped because the change set is documentation-only. Final review remains open; merge requires explicit owner authorization.
 
 Tasks:
 - G1. Review the diff for factual claims, scope, dates, SHAs and links.
