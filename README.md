@@ -38,7 +38,7 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Audited implementation baseline: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` (2026-12-30).
+- Current implementation baseline: `master` at `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` (2026-12-30). The branch inventory below is an earlier snapshot compared with `aead010...`; refresh before lifecycle decisions.
 - Remote branch snapshot: 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were compared with the audited `master`; none is approved for deletion.
 - See the [2026-12-30 remote branch inventory](docs/branch-inventory-2026-12-29.md) for per-branch ahead/behind counts and disposition. This is a dated snapshot; refresh before any lifecycle decision.
 
