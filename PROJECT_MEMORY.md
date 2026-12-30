@@ -208,3 +208,12 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - BFF consumer-local one-time identity linking is implemented via `/link/start` and consumer `IAccountLinkingService`; central issuer-owned Account/ExternalIdentity link/unlink/recovery remains unimplemented. Keep these scopes distinct in docs and status.
 - Remaining gates: criterion-by-criterion evidence review; independent qualified protocol/security review P1-18/P7-08a; provider adversarial regression PR #50; issuer Back-Channel Logout delivery; retention purges; admin recovery/bootstrap procedures; operational readiness and release/adoption. P0-07 remains pending until PR #93 is merged and post-merge reconciliation is validated.
 - PR #92 remains open/Draft as duplicate proposal. No PR merge/closure, branch deletion, ruleset change, package publication or production action has been performed or authorized.
+
+
+## Live inventory and maintenance PR refresh — 2026-12-30
+
+- After opening PR #95, live branch count is 37 refs, 27 open-PR head refs, and 9 without an open PR. PR #94 and #95 branches are retained while their PRs are open.
+- PR #93 current head is `39155f0b80434e1f05035be34c842edfdd584ac4`; exact-head docs-only run #52857268683 (run #897) succeeded. This is documentation validation only. PR #93 remains open/Draft and P0-07 remains pending until merge/post-merge reconciliation.
+- PR #94 full CI run #52856701970 passed all 120 tests, locked restore, Release build and Issuer Docker build; no NU1903/YamlDotNet warning was present. PR remains Draft/unmerged, so master still has the advisory.
+- PR #95 is open/Draft at head `53c3f9344f6ea45284d698fb6a2842ca7974085c`; it changes the EF Core FromSql API and adds a non-null assertion in the PostgreSQL token-scope test. Full CI run #52857333808 was in progress at the latest check; do not claim success until it completes.
+- Roadmap remains 52 Completed / 7 Partial / 49 Pending (108 total); P1-17 complete. Independent P1-18/P7-08a, criterion-level evidence review and operational gates remain open.
