@@ -507,3 +507,15 @@ The same live API snapshot returned 25 open PRs. The table records their current
 - The Dependabot PRs are separate proposed dependency updates; do not infer that any package update has been adopted.
 - Every head branch exists in the live branch list. The other ten branches are classified in Section 16.
 - This register records metadata only. Review state, CI status and exact mergeability should be refreshed immediately before any PR-specific decision.
+
+
+## 18. Latest PR #93 validation and source-to-test continuation — 2026-12-29 21:24 BRT
+
+A fresh pull-request API read confirms PR #93 remains **open and Draft**, targeting `master` at base SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. Its current head is `e795b129a5cde9c5ad905a2617daf8c86fb2ad10`.
+
+- Exact-head validation: [Validate master run #52645410825](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645410825) completed successfully against head `e795b129a5cde9c5ad905a2617daf8c86fb2ad10`.
+- Job `validate`: success. Relative Markdown-link verification and docs-only validation succeeded. The scope detector, project discovery and setup steps completed; .NET setup, solution build/tests and issuer Docker build were skipped because the PR changes are documentation-only.
+- The previously successful run #52638974540 validated the earlier head `2bec1665b03afa03ba4acefe068656abc22472fe`, not the current head. Run #52638962619 for intermediate commit `90d5faddb38135cb95f5791b395fece21034c0cf` was cancelled after the branch advanced. These earlier outcomes are historical and are superseded for current-head validation by #52645410825.
+- The latest successful PR check still does **not** validate product code, the full solution test suite, PostgreSQL-backed tests or Docker image build. Current-master full-suite evidence remains a separate gap for master SHA `aead010...`.
+
+This update corrects the current-head references in the earlier test-to-workflow discussion; it does not change the audit's partial status, approve a merge, or authorize branch cleanup.
