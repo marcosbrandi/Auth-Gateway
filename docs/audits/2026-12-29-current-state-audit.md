@@ -1108,3 +1108,10 @@ Opening compiler-warning cleanup PR #95 added a second new branch after PR #94. 
 Draft PR [#95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) changes `IssuerEndpoints.cs` to use EF Core's supported `FromSql` interpolated API instead of obsolete `FromSqlInterpolated`, preserving the parameterized query and PostgreSQL row lock. It also asserts that the nullable OpenIddict token status is non-null before adding it to the test collection.
 
 Exact-head full validation [#52857333808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52857333808), run #898, succeeded: locked restore, Release build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Issuer Docker build and container cleanup. The build log contains neither targeted compiler warning (CS0618 for `FromSqlInterpolated` nor CS8604 for nullable test status). It still reports `NU1903` for YamlDotNet 18.1.0 because PR #95 is based on master; the independent fix is validated in PR #94. No warning suppression or nullable disable was added. PR #95 remains open/Draft and unmerged.
+
+
+## 64. Final roadmap structural recount — 2026-12-30
+
+A fresh parse of the latest roadmap branch revision confirms **108 criterion rows, 108 unique IDs and zero duplicates**. Every row maps to one of the eight phase prefixes. Status totals are **52 Completed, 7 Partial and 49 Pending**. Per-phase distribution (Completed / Partial / Pending): P0 **7/0/1** (8 total); P1 **18/1/1** (20); P2 **7/0/3** (10); P3 **8/2/2** (12); P4 **11/0/4** (15); P5 **0/3/13** (16); P6 **1/1/13** (15); P7 **0/0/12** (12). The README's eight phase names and order exactly match the roadmap.
+
+This verifies the structure, identifiers, counts and README crosswalk only. It does not complete the criterion-by-criterion source/test review, justify progress percentages, or satisfy independent protocol/security review or operational readiness.
