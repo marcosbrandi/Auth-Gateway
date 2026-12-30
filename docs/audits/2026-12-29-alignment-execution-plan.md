@@ -675,3 +675,11 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - PR #93 head at this check: `d43268ea525e7085b75b93187afa1bea353ec69a`; base remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. The PR remains open and Draft.
 - Exact-head validation [run #52837199139](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837199139) completed successfully. Relative Markdown-link verification and docs-only validation passed. .NET setup, product build/tests and issuer Docker image build were skipped because the change set is documentation-only.
 - This successful documentation validation does not close P1-17: the full .NET/PostgreSQL suite against current master remains unverified. The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages.
+
+
+## Roadmap inventory integrity and latest validation — 2026-12-30
+
+- A deterministic check of the proposed roadmap found 108 rows and 108 unique criterion IDs, with no duplicates. Phase distribution: P0 8, P1 20, P2 10, P3 12, P4 15, P5 16, P6 15, P7 12. Provisional status totals reproduce 53 Completed, 5 Partial and 50 Pending.
+- The ID sequence has an unresolved `P4-13` gap: the active Phase 4 inventory moves from P4-12 to P4-14. A current-default-branch search found no P4-13 reference. Do not invent or renumber a criterion; determine whether it was intentionally retired or omitted and document the traceability outcome.
+- PR #93 current head `9bbb1f3c90a2ba38f172617faced557724a31811`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`, passed exact-head documentation validation [#52837356602](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837356602). Relative Markdown-link and docs-only checks passed; .NET setup/build/tests and Docker were skipped. This does not close P1-17.
+- The criterion inventory and statuses remain provisional. Criterion-level implementation/test evidence review and resolution of the P4-13 traceability gap remain open. No percentages are published.
