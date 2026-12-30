@@ -12,7 +12,7 @@ The authoritative implementation branch, `master`, currently contains:
 
 - .NET 11 issuer based on OpenIddict, with OIDC discovery/JWKS, Authorization Code + PKCE, token and UserInfo flows.
 - Configurable upstream OIDC Identity Provider instances, client/provider eligibility policy and outbound URI/DNS protections.
-- Central accounts, external identity linking, OP sessions, refresh-family association and scoped revocation.
+- Central account provisioning, upstream external-identity federation, OP sessions, refresh-family association and scoped revocation. The explicit multi-identity link/unlink application flow remains unimplemented.
 - Client registration/approval, redirect allowlists, client categories and provider administration.
 - `AuthGateway.Bff` runtime and EF Core session-store adapter, including durable sessions, refresh coordination, CSRF protection and consumer-side Back-Channel Logout reception.
 - PostgreSQL persistence, migrations and dedicated issuer/BFF/PostgreSQL test projects.
