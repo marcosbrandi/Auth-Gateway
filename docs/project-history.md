@@ -2,6 +2,13 @@
 
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
+## 2026-12-30 — exact-head documentation validation and index correction
+
+- The branch inventory refresh, project-memory synchronization and issue #57 update are present on PR #93 head `e5a0579a285b319cc6f7302b875b010948a48db1`.
+- Exact-head validation [#52809312162](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52809312162) completed successfully. The job passed relative Markdown-link verification and docs-only validation; .NET setup/build/tests and issuer Docker image build were skipped because the changed scope was documentation-only.
+- The full current-master .NET/PostgreSQL suite on `aead010f0797fc9750229ea8a6c3970a0564f342` remains a separate, unverified gate. PR #93 remains Draft/open/unmerged.
+- The documentation index was corrected so its Markdown table has a valid header separator and directly exposes the consolidated audit and execution plan. No product code, workflow, PR state or branch lifecycle changed.
+
 ## 2026-12-30 — P6-11 roadmap evidence classification corrected
 
 - The consolidated audit found that P6-11's Completed status overstated the evidence: the integrated OIDC adapter/model boundary exists, but the generic Other Providers platform is not implemented, so coexistence cannot yet be demonstrated.
