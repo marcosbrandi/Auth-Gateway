@@ -58,7 +58,7 @@ These are implementation statements, not production-readiness claims. A test met
 
 ## Branch lifecycle
 
-Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. A live branch API refresh during this reconciliation returned 35 remote branches; branch purpose and cleanup eligibility must be checked against current PR associations and exact post-merge validation before any cleanup. No branch is approved for deletion by this audit. Never delete branches manually; cleanup is workflow-driven and requires the exact validated merge SHA.
+Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The 2026-12-30 live branch snapshot contains 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were compared with `master`; none is approved for deletion. See the [remote branch inventory](branch-inventory-2026-12-29.md) for exact refs, ahead/behind counts and dispositions. Refresh PR associations and exact post-merge validation before any lifecycle decision. Never delete branches manually; cleanup is workflow-driven and requires the exact validated merge SHA.
 
 ## Canonical navigation
 
