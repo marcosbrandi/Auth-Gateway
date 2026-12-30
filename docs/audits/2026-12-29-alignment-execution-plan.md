@@ -80,9 +80,9 @@ Acceptance:
 ### Phase C — Complete branch and PR inventory
 
 **Priority:** P0  
-**Status:** Partially complete
+**Status:** Completed (inventory and classification)
 
-Progress note (2026-12-30): the live snapshot was rechecked against current master `aead010...`: 35 refs, including 25 open-PR branches and 9 without an open PR. All nine no-open-PR branches were compared and their ahead/behind counts reproduced; all 25 open PRs have matching branch refs. The branch API reports `master` and `poc/openiddict-dotnet11` protected; all other refs were reported unprotected. No branch is approved for deletion. Remaining work: verify ownership/retention of unmatched refs and refresh PR/ref associations immediately before any later lifecycle decision.
+Completion evidence (2026-12-30): the live snapshot against master `aead010f0797fc9750229ea8a6c3970a0564f342` contains 35 refs: 25 associated with open PRs and 9 without an open PR. All 25 open PRs have matching remote head branches; all nine no-open-PR refs were individually compared and their ahead/behind values reproduced. A fresh closed-PR query returned 64 closed PRs (61 merged, 3 closed-unmerged: #31, #58 and #64); #31/#64 source refs are absent after reviewed automation, while #58 remains preserved. Active master/POC rulesets were read and recorded. All refs have an explicit retain/preserve disposition; no branch is approved for deletion. Ownership/retention decisions for the nine no-open-PR refs remain follow-up actions, not an inventory/classification defect. Refresh the live snapshot before any future lifecycle decision.
 
 For each of the 33 branches in the initial snapshot (re-query before use), record:
 - branch name and head SHA;
