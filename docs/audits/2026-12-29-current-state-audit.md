@@ -949,3 +949,29 @@ The historical Phase 4 checklist contained a package-publication item after the 
 - **P0-07 / Phase F:** PR #93 is still Draft and unmerged. Documentation validation is not integration. P0-07 remains Pending until authorized merge and exact post-merge validation/reconciliation. Duplicate PR #92 remains open pending explicit owner authorization to close.
 
 No merge, closure, branch deletion, ruleset change or production action is inferred from autonomous audit continuation.
+
+
+## 49. Roadmap criterion inventory structural verification — 2026-12-30
+
+A fresh structured recount of the acceptance-criteria table in `docs/project-roadmap.md`, against the audited documentation branch and implementation baseline `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`, confirms:
+
+- Exactly **108 acceptance-criteria rows** are present, with **108 unique IDs** and no duplicate table IDs.
+- Every row is assigned to one of Phases 0–7, and each ID's phase prefix matches its containing phase.
+- The status totals reproduce exactly: **53 Completed, 5 Partial and 50 Pending**.
+- The per-phase counts are:
+
+| Phase | Criteria | Completed | Partial | Pending |
+|---|---:|---:|---:|---:|
+| 0 — Governance and architecture foundation | 8 | 7 | 0 | 1 |
+| 1 — OIDC issuer and central session lifecycle | 20 | 17 | 1 | 2 |
+| 2 — Upstream Identity Providers | 10 | 7 | 0 | 3 |
+| 3 — Client credentialing and administration | 12 | 10 | 0 | 2 |
+| 4 — Consumer BFF implementation | 15 | 11 | 0 | 4 |
+| 5 — Security, resilience and operations | 16 | 0 | 2 | 14 |
+| 6 — Other Providers platform | 15 | 1 | 2 | 12 |
+| 7 — Release and ecosystem adoption | 12 | 0 | 0 | 12 |
+| **Total** | **108** | **53** | **5** | **50** |
+
+The README phase summary was also compared with the roadmap's eight phase names and order; they match. Both documents intentionally omit percentages while criterion-level evidence review remains incomplete.
+
+**Evidence boundary:** this is a structural/integrity check of the roadmap table and its README projection. It does not independently validate the implementation or test evidence behind each Completed/Partial label, does not satisfy P1-17, and does not authorize progress percentages. All 108 statuses remain provisional until the remaining evidence review is complete.
