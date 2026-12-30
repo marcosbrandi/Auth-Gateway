@@ -870,3 +870,20 @@ PR #93 is open and Draft at head `eee6e04c7ca72537f56e7ed30f94acd9ab6dbfbf`, bas
 ## 38. Final exact-head documentation check for this revision — 2026-12-30
 
 PR #93 head `d43268ea525e7085b75b93187afa1bea353ec69a` passed exact-head validation [run #52837199139](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837199139). Relative Markdown-link verification and docs-only validation succeeded. .NET setup, product build/tests and issuer Docker image build were skipped because the PR changes documentation only. This result does not validate product code or close P1-17. PR #93 remains Draft/open against master `aead010f0797fc9750229ea8a6c3970a0564f342`; the 108 candidate statuses remain provisional (53 Completed, 5 Partial, 50 Pending), and no progress percentages are published.
+
+
+## 39. Roadmap inventory integrity check — 2026-12-30
+
+A deterministic structural check of the proposed `docs/project-roadmap.md` acceptance-criteria table found 108 rows and 108 unique IDs, with no duplicate identifiers. The phase distribution is P0: 8, P1: 20, P2: 10, P3: 12, P4: 15, P5: 16, P6: 15 and P7: 12. Status totals reproduce the documented provisional inventory: 53 Completed, 5 Partial and 50 Pending.
+
+The identifier sequence contains a gap at `P4-13` (the active Phase 4 rows include P4-12 and P4-14 through P4-16). A repository-wide search of the current default branch returned no `P4-13` reference. This check does not establish whether the identifier was intentionally retired or omitted during decomposition; preserve existing IDs and resolve the traceability gap before declaring the inventory final. No criterion was added, removed or renumbered.
+
+This is a structural/documentation check only. It does not independently validate implementation, tests, security properties or the candidate statuses. Percentages remain omitted pending the required evidence review.
+
+## 40. Latest exact-head validation and tracker reconciliation — 2026-12-30
+
+- PR #93 current head: `9bbb1f3c90a2ba38f172617faced557724a31811`; base/current master: `aead010f0797fc9750229ea8a6c3970a0564f342`. PR remains open and Draft.
+- Exact-head validation [run #52837356602](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837356602) completed successfully. Relative Markdown-link verification and docs-only validation passed; .NET setup, product build/tests and issuer Docker build were skipped because the PR changes are documentation-only.
+- The exact-head result does not validate product code and does not close P1-17 (current-master full .NET/PostgreSQL suite).
+- Issue #57's current-state block still referenced a superseded PR #93 head and validation run. Refresh it to the current head/run; retain older entries only as dated historical records.
+- The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending), with no percentages. Structural inventory check found no duplicate IDs and flagged the unresolved P4-13 numbering gap for traceability review.
