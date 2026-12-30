@@ -478,3 +478,12 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - P2-04 is now Partial, not Completed: `ProviderUriPolicy.CreateHandler` implements connect-time DNS pinning, private/mixed answer rejection, proxy disable and redirect disable, but integrated ProviderTests only test URI preflight. No direct deterministic connect-callback test for mixed answers, rebinding or localhost exists on master. PR #50's proposed tests are not integrated; P2-08 remains Pending.
 - Updated provisional roadmap totals: 108 criteria — 51 Completed / 8 Partial / 49 Pending. Phase 2: 6 Completed / 1 Partial / 3 Pending. Other phase counts unchanged. Percentages remain omitted.
 - This is a conservative evidence classification, not a claim of security review. P1-17 remains Completed; PR #94/#95 full CI passed; PR #93 docs branch requires a new exact-head validation after this update.
+
+
+## Latest exact-head validation and conservative evidence status — 2026-12-30
+
+- PR #93 pre-memory head `50e8ae30ede5df87b1180a33bb37c20b9120de04` passed exact-head docs-only validation [#52858404115](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52858404115), run #909. This memory update is itself a documentation commit; re-fetch the new head and validate it before claiming exact-head status.
+- Final structural recount after evidence reclassification: 108 rows/unique IDs, zero duplicates; 51 Completed / 8 Partial / 49 Pending. Phase counts C/P/P: P0 7/0/1, P1 18/1/1, P2 6/1/3, P3 8/2/2, P4 11/0/4, P5 0/3/13, P6 1/1/13, P7 0/0/12. README phase names/order match.
+- P2-04 is Partial pending direct deterministic connect-callback tests for mixed DNS, rebinding and localhost; implementation exists, but current tests cover only URI preflight. PR #50/P2-08 remains Pending.
+- P1-17 completed on master run #52853103779. PR #94 full CI #52856701970 and PR #95 full CI #52857333808 passed; both remain Draft/unmerged. PR #94 fixes YamlDotNet 18.1.2/NU1903; PR #95 removes CS0618/CS8604 warnings but still inherits NU1903 from master.
+- PR #93 remains Draft; PR #92 remains open/Draft. P0-07 awaits PR #93 merge and post-merge reconciliation. P1-18/P7-08a independent qualified review, remaining criterion evidence and operational gates remain open. No merge, closure, branch deletion or production action.
