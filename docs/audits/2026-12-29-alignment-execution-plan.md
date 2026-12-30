@@ -461,14 +461,14 @@ The current roadmap has 66 raw checkbox rows (40 checked/26 unchecked); do not c
 PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs validation [#52647548527](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647548527). The check ran Markdown-link and docs-only validation, skipped .NET and Docker. PR #93 remains Draft/open against `aead010...`; any later revision must be validated on its exact head.
 
 
-## 26. Atomic roadmap acceptance-criteria inventory — initial decomposition — 2026-12-30
+## 26. Atomic roadmap acceptance-criteria inventory — initial decomposition — 2026-12-29
 
 ### Baseline and governance identity
 
 - Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`; this supersedes the stale current-baseline header in the existing roadmap that still names `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. Historical references to the latter remain valid in dated PR #90 records.
 - PR #93 is open/Draft on `docs/consolidated-audit-alignment-plan`, currently at `f59371033841ef9f5ca79117b91d11c54eb23de2`. Re-fetch before further edits.
 - The v1.5.0 governance identity is verified: published GitHub Release [v1.5.0](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0), annotated tag object `9254ba7fcadc0098cf410cd0ff8074d58c81cb0f`, peeled commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b). Auth-Gateway's `docs/governance/SHARED-GOVERNANCE.md` records that exact SHA, adoption PR merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, and successful exact-merge validation #51717012444. Therefore v1.5.0 is adopted; the governance README and VERSIONING.md at the tag contain stale publication summaries that still call v1.4.0 latest. This documentation inconsistency does not change the exact adopted SHA or release/tag identity. Do not silently rewrite Repo-Governance from this project.
-- The decomposition below is an initial project-owned inventory. It replaces the raw 66 checkbox rows as the candidate measurement units; it does not yet authorize percentages. Statuses are evidence classifications from the current audit, not a substitute for the final criterion-by-criterion evidence review. `Completed` means integrated with the evidence level currently mapped; `Partial` means a measurable implementation exists but a named acceptance gap remains; `Pending` means no demonstrable integrated result. Current-master full-suite validation and independent security review remain separate gates.
+- The decomposition below is an initial project-owned inventory of 98 candidate criteria across eight phases. It replaces the raw 66 checkbox rows as the candidate measurement units; it does not yet authorize percentages. Statuses are evidence classifications from the current audit, not a substitute for the final criterion-by-criterion evidence review. `Completed` means integrated with the evidence level currently mapped; `Partial` means a measurable implementation exists but a named acceptance gap remains; `Pending` means no demonstrable integrated result. Current-master full-suite validation and independent security review remain separate gates.
 
 ### Phase 0 — Governance and architecture foundation
 
