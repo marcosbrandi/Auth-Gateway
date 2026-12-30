@@ -110,7 +110,7 @@
 
 - PR #93 head `1f68815e62fafa0ba2ef85305d198f29e9809169` passed exact-head docs-only validation [#52837751347](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837751347). Relative Markdown links and docs-only checks passed; .NET setup/build/tests and Docker were skipped.
 - Issue #57 current-state section is refreshed to the exact PR head/run and current master baseline. The 108 candidate criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages.
-- P4-13 remains an unresolved identifier/traceability gap. Do not invent or renumber. P1-17 current-master full .NET/PostgreSQL validation remains Pending. PR #93 remains Draft; PR #92 remains open/Draft; no merge or branch deletion.
+- P4-13 is intentionally unused; package publication is tracked under P7-02. P1-17 current-master full .NET/PostgreSQL validation remains Pending. PR #93 remains Draft; PR #92 remains open/Draft; no merge or branch deletion.
 
 
 ## Latest handoff — 2026-12-30 (run 846)
