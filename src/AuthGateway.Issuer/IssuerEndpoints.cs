@@ -932,7 +932,7 @@ public static class IssuerEndpoints
             StringComparison.Ordinal))
         {
             var lockedFamilies = await db.RefreshTokenFamilies
-                .FromSqlInterpolated($"SELECT *, xmin FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
+                .FromSql($"SELECT *, xmin FROM refresh_token_families WHERE id = {family.Id} FOR UPDATE")
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
             if (lockedFamilies.Count == 0)
