@@ -1,9 +1,9 @@
 # Account Linking and External Identity Lifecycle
 
-**Status:** accepted cardinality and core security invariants; operational policy decided 2026-12-12 (item 8) in the single [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) — this document is a historical/invariant reference and that policy prevails where they differ.  
+**Status:** Accepted cardinality and core security invariants; operational policy decided 2026-12-12 (item 8) in the single [Account Security Lifecycle Policy](account-security-lifecycle-policy.md). Current master contains Account/ExternalIdentity persistence and link-event records, but the explicit authenticated multi-identity linking/unlinking/recovery application flow remains unimplemented. This document is a historical/invariant reference; the security policy prevails where they differ.  
 **Date:** 2026-12-04
 
-This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants. Operational policy is maintained in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) and was owner-decided on 2026-12-12 (item 8); implementation remains unauthorized. Neither document authorizes schema creation or account migration.
+This document records the accepted one-to-many Account–ExternalIdentity relationship and its security invariants. The core Account/ExternalIdentity schema and link-event persistence are integrated in master; the explicit application flow for linking/unlinking multiple identities remains unimplemented. Operational policy is maintained in [Account Security Lifecycle Policy](account-security-lifecycle-policy.md) and was owner-decided on 2026-12-12 (item 8). This document does not authorize additional schema changes, account migration or production rollout.
 
 ## 1. Problem
 
