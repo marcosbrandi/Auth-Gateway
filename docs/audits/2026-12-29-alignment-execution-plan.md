@@ -378,7 +378,7 @@ The master snapshot shows README 474 lines, project-status 743 lines, detailed r
 Phase B remains in progress, Phase D/E remain pending, and no completion percentages should be calculated until the full active acceptance-criteria inventory is complete and the adopted equal-weight formula is reproducible.
 
 
-## 20. Phase-by-phase reconciliation and canonical-document execution — 2026-12-29 21:38 BRT
+## 22. Phase-by-phase reconciliation and canonical-document execution — 2026-12-29 21:38 BRT
 
 ### Phase A — Baseline and evidence inventory (updated)
 
