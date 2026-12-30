@@ -486,7 +486,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 
 | ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
 |---|---|---|---|
-| P0-01 | Buildable .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree; exact current-master full-suite run remains separately unverified. |
+| P0-01 | Buildable .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree; exact current-master run #52853103779 passed Release restore/build and all 120 tests under P1-17. This criterion remains specifically about architectural structure. |
 | P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | Current master persistence, migration chain and issuer projects; PR #62 exact-merge validation #52335286160. |
 | P0-03 | CI selects documentation checks versus source build/test/Docker validation according to changed-file scope. | Completed | Current master `.github/workflows/validate-master.yml`; docs-only exact-head validation evidence is recorded in audit Section 25. |
 | P0-04 | Auth-Gateway explicitly adopts the exact Repo-Governance v1.5.0 commit. | Completed | `docs/governance/SHARED-GOVERNANCE.md`; merge `507883e...`; exact-merge run #51717012444. |
@@ -566,7 +566,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | P4-08 | BFF receives and validates issuer Back-Channel Logout tokens. | Completed | Receiver/replay implementation and BFF tests; this is consumer-side reception only. |
 | P4-09 | BFF Back-Channel Logout replay protection rejects duplicate/replayed tokens. | Completed | BFF tests and replay store implementation. |
 | P4-10 | A consumer sample compiles against the current BFF implementation. | Completed | Consumer sample and exact source-affecting validation evidence recorded in the audit. |
-| P4-11 | PostgreSQL-backed BFF persistence tests cover durable sessions and coordination. | Completed | `AuthGateway.Bff.PostgreSql.Tests` and historical exact-merge evidence; current-master full-suite remains P1-17. |
+| P4-11 | PostgreSQL-backed BFF persistence tests cover durable sessions and coordination. | Completed | `AuthGateway.Bff.PostgreSql.Tests`; exact current-master run #52853103779 passed all 24 PostgreSQL BFF tests under P1-17. |
 | P4-12 | Public BFF API names, signatures and security defaults are frozen and reviewed. | Pending | Package API is not frozen; contract remains proposed. |
 | P4-14 | Reusable Blazor integration components are implemented and validated. | Pending | Not present as an integrated package/component. |
 | P4-15 | `AuthGateway.Templates` is implemented and validated. | Pending | Project is not present on master. |
