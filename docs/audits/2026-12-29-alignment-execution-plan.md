@@ -277,7 +277,7 @@ The branch inventory work must classify all 35 current refs individually. Branch
 - Reconcile root README, project status, roadmap, project history and architecture overview only after the subsystem traceability matrix is complete.
 
 
-## 11. Test traceability and documentation reconciliation
+## 13. Test traceability and documentation reconciliation
 
 1. Build a complete invariant-to-test matrix for issuer discovery/JWKS, authorization/PKCE, consent, refresh rotation/replay, session lifecycle, provider federation, account linking, admin/client policy, BFF cookie/session/refresh/logout, EF persistence, cleanup, readiness and recovery.
 2. For every test, record whether it is unit, in-memory integration, TestServer, PostgreSQL integration, container/process test, or external operational drill; identify required environment and whether the test is included in PR validation, post-merge validation, or a separate opt-in workflow.
@@ -288,12 +288,12 @@ The branch inventory work must classify all 35 current refs individually. Branch
 7. Re-run exact-head validation after this update. Current preceding PR #93 head `173a39c...` passed run `52637358958`; this new commit requires its own run.
 
 
-## 12. Branch inventory disposition
+## 14. Branch inventory disposition
 
 The latest live snapshot contains 35 branches and 25 open PRs; all open PR heads map to existing refs. The ten remaining refs are classified in the audit. Preserve the protected default branch and POC target, the PR #58 branch explicitly retained by the owner, the three merged POC-target source branches, the standalone .NET 10 POC and three standalone BFF test branches pending explicit purpose/retention review. No branch is currently authorized for cleanup by this audit. The six standalone/unmerged/POC cases must not be swept into a cleanup allowlist based on age or naming. Refresh the inventory immediately before any later cleanup review.
 
 
-## 13. Validation workflow and governance evidence
+## 15. Validation workflow and governance evidence
 
 1. Preserve the distinction between documentation-only PR validation and product validation. PR #93 head `6ee9460...` passed run `52637720231`; Markdown links ran, while .NET tests and Docker were correctly skipped.
 2. For code/test changes, the current master workflow is configured to provision PostgreSQL 17, restore locked dependencies, build Release, test the `AuthGateway.slnx` solution and build the issuer Docker image when relevant source/configuration changes are present.
@@ -302,14 +302,14 @@ The latest live snapshot contains 35 branches and 25 open PRs; all open PR heads
 5. Keep Auth-Gateway's shared-governance adoption pinned to published Repo-Governance v1.5.0 commit `40defd73...`. The reusable cleanup engine on Repo-Governance master is not yet a published adopted baseline; wait for release and a separate consumer adoption PR.
 
 
-## 14. Exact-master test validation gap
+## 16. Exact-master test validation gap
 
 The current master SHA `aead010...` has a successful exact-SHA push validation, run `52625586895`, but that run followed documentation/governance-only changes and is not proof that the complete .NET/PostgreSQL suite executed. PR #63's source-affecting exact merge-SHA validation `52196594283` is the latest code-suite evidence identified here, but it validates its historical merge SHA. If a current full-suite baseline is required, dispatch `Validate master` with the exact current master SHA and verify that the solution restore/build/test and PostgreSQL-backed tests actually ran.
 
 The current roadmap and project-status files still point to `7f502ac...`; reconcile both to `aead010...` while preserving their historical entries and the already-correct removal of unsupported progress percentages.
 
 
-## 15. Test traceability — next evidence package
+## 17. Test traceability — next evidence package
 
 **Status:** Partially completed; representative source-to-test mapping added to the consolidated audit. Full traceability and current-master execution remain open.
 
@@ -331,16 +331,16 @@ The PR #93 exact-head run `52638974540` was a documentation-only validation. It 
 After that run, expand the matrix from representative methods to every roadmap/ADR invariant, including authorization outcomes, identity linking, token/session association, BFF refresh and logout invariants, migration compatibility, cleanup, readiness, recovery and security controls. Mark test source presence, executed test result and operational validation as separate states.
 
 
-## 16. Refreshed branch inventory evidence
+## 18. Refreshed branch inventory evidence
 
 **Status:** Snapshot refreshed; unmatched-ref classification verified; no deletion candidates approved.
 
-At 2026-12-29 21:22 BRT, the live API returned 35 remote branches and 25 open PRs. All 25 open PR head refs existed in the branch list. The ten unmatched refs are classified in Section 16 of the consolidated audit, with exact tip SHA, protection status, PR association and disposition. The three POC-source branches are confirmed as merged to `poc/openiddict-dotnet11`, not to `master`; PR #58 is closed unmerged and its branch is explicitly retained by local owner-authored policy. The standalone .NET 10 POC and three standalone BFF test branches remain preserved pending owner/retention review.
+At 2026-12-29 21:22 BRT, the live API returned 35 remote branches and 25 open PRs. All 25 open PR head refs existed in the branch list. The ten unmatched refs are classified in Section 18 of the consolidated audit, with exact tip SHA, protection status, PR association and disposition. The three POC-source branches are confirmed as merged to `poc/openiddict-dotnet11`, not to `master`; PR #58 is closed unmerged and its branch is explicitly retained by local owner-authored policy. The standalone .NET 10 POC and three standalone BFF test branches remain preserved pending owner/retention review.
 
 **Acceptance outcome:** branch count and PR count are current to this snapshot; each unmatched ref has an evidence-backed disposition; no branch is authorized for deletion. Refresh before any future cleanup review. Do not use manual deletion.
 
 
-## 17. Latest PR #93 exact-head validation — 2026-12-29 21:24 BRT
+## 19. Latest PR #93 exact-head validation — 2026-12-29 21:24 BRT
 
 The live PR API confirms PR #93 remains open and Draft, with base `aead010f0797fc9750229ea8a6c3970a0564f342` and current head `e795b129a5cde9c5ad905a2617daf8c86fb2ad10`. Exact-head Validate master run [#52645410825](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645410825) completed successfully. The job ran relative Markdown-link verification and docs-only validation; .NET setup, Release build/tests and Docker image build were skipped by the documented change-scope rules.
 
@@ -349,7 +349,7 @@ This supersedes the earlier PR-head validation reference to run #52638974540 (wh
 The current-master full-suite gap remains open: the successful PR check is documentation-only and does not establish execution of the .NET/PostgreSQL test suite against master SHA `aead010...`. PR #93 remains Draft; no merge, closure or branch deletion is authorized by this update.
 
 
-## 18. Current PR head and historical full-suite evidence — 2026-12-29 21:27 BRT
+## 20. Current PR head and historical full-suite evidence — 2026-12-29 21:27 BRT
 
 The latest audit-document commits are `d1812747e428844eefc917dfae8498eb7e2b1f04` and `023ac942294c6ffea4ed2719844f26fc1a19cadf`. PR #93 remains open/Draft at current head `023ac942294c6ffea4ed2719844f26fc1a19cadf`, based on master `aead010f0797fc9750229ea8a6c3970a0564f342`. Exact-head documentation validation [#52645867571](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645867571) succeeded: Markdown-link and docs-only checks passed; .NET build/tests and Docker build were skipped.
 
@@ -358,7 +358,7 @@ Inspection of the latest source-affecting exact-merge run identified here, [#521
 This historical full-suite result is not evidence for current master `aead010...`. The exact-current-master full-suite run remains required; no workflow-dispatch action was available through the connected GitHub tools in this pass. Keep Phase B in progress and do not mark the full test matrix validated.
 
 
-## 19. Provider, Back-Channel Logout and documentation-structure work packages — 2026-12-29 21:31 BRT
+## 21. Provider, Back-Channel Logout and documentation-structure work packages — 2026-12-29 21:31 BRT
 
 ### Phase B additions — source/test traceability
 
