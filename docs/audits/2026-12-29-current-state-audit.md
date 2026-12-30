@@ -651,3 +651,22 @@ The general `docs/README.md` links ADR-001–ADR-008 but omits the token-entry/s
 After the roadmap and document reconciliation update, PR #93 remains open/Draft and targets master `aead010f0797fc9750229ea8a6c3970a0564f342`. Its latest head is `b329c35c404d3cbd12378d1ccb647bf36859d68c`. Exact-head Validate master run [#52647397945](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647397945) completed successfully. The job passed relative Markdown-link verification and docs-only validation; .NET setup, solution build/tests and issuer Docker build were skipped because only audit/plan Markdown changed. This does not validate product code or the current-master .NET/PostgreSQL suite.
 
 No merge, closure of duplicate PR #92, branch deletion, production readiness approval, package publication or deployment is authorized by this audit.
+
+
+## 25. Roadmap checkbox baseline and progress-calculation boundary — 2026-12-29 21:44 BRT
+
+A parser over the exact `master` roadmap at `aead010f0797fc9750229ea8a6c3970a0564f342` identified **66 existing checkbox rows**: 40 checked and 26 unchecked. This is a source-document inventory, not a defensible progress metric; several checked and unchecked rows combine multiple independent deliverables, validation levels or operational outcomes.
+
+| Phase | Existing checkbox rows | Checked | Unchecked | Audit observation |
+|---|---:|---:|---:|---|
+| 0 — Governance and architecture foundation | 9 | 9 | 0 | Includes foundational architecture and multiple separate cleanup PR/validation events; split product foundation from individual governance lifecycle evidence. |
+| 1 — OIDC issuer and central session lifecycle | 10 | 10 | 0 | Broad criteria combine distinct protocol, session, token, logout, diagnostics and cleanup invariants; map each to implementation and named tests. |
+| 2 — Upstream Identity Providers | 6 | 4 | 2 | SSRF implementation is present; deterministic connect-time regression tests remain proposed in PR #50. Separate implementation from test assurance and provider operations. |
+| 3 — Client credentialing and administration | 7 | 5 | 2 | Core admin behaviors exist; administrator recovery and production migration/bootstrap procedures remain pending. |
+| 4 — Consumer BFF implementation | 9 | 5 | 4 | Split BFF behavior, persistence adapter, PostgreSQL/process tests, public API freeze, package publication, template and consumer adoption. |
+| 5 — Security, resilience and operations | 11 | 5 | 6 | Split the daily OpenIddict cleanup, refresh-history purge, security-audit purge, BCL pending intent, BCL delivery engine/fan-out, BFF recovery, telemetry and production drills. |
+| 6 — Other Providers | 8 | 2 | 6 | Two direction/terminology criteria are checked; all generic provider model/contracts/adapter delivery remains pending. |
+| 7 — Release and ecosystem adoption | 6 | 0 | 6 | Release, deployment, disaster recovery, monitoring, consumer adoption and production-readiness gates remain pending. |
+| **Total** | **66** | **40** | **26** | Raw checkbox totals must not be converted to percentages. |
+
+The equal-weight method requires one objectively verifiable, comparable active acceptance unit per criterion. Before calculating progress, split compound rows, remove repeated historical PR milestones from active criteria, define acceptance tests/evidence and dependencies, and reclassify each unit against the exact master SHA. Do not simply calculate `40/66`; that would overweight broad rows and conflate implementation, validation, publication and operational readiness.
