@@ -459,3 +459,161 @@ The old current-master SHA `7f502ac...` is stale as a current baseline in `docs/
 The current roadmap has 66 raw checkbox rows (40 checked/26 unchecked); do not calculate 40/66 because rows are compound and mix delivery/validation/operations. Split them into atomic criteria first.
 
 PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs validation [#52647548527](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647548527). The check ran Markdown-link and docs-only validation, skipped .NET and Docker. PR #93 remains Draft/open against `aead010...`; any later revision must be validated on its exact head.
+
+
+## 26. Atomic roadmap acceptance-criteria inventory — initial decomposition — 2026-12-30
+
+### Baseline and governance identity
+
+- Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`; this supersedes the stale current-baseline header in the existing roadmap that still names `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. Historical references to the latter remain valid in dated PR #90 records.
+- PR #93 is open/Draft on `docs/consolidated-audit-alignment-plan`, currently at `f59371033841ef9f5ca79117b91d11c54eb23de2`. Re-fetch before further edits.
+- The v1.5.0 governance identity is verified: published GitHub Release [v1.5.0](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0), annotated tag object `9254ba7fcadc0098cf410cd0ff8074d58c81cb0f`, peeled commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b). Auth-Gateway's `docs/governance/SHARED-GOVERNANCE.md` records that exact SHA, adoption PR merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, and successful exact-merge validation #51717012444. Therefore v1.5.0 is adopted; the governance README and VERSIONING.md at the tag contain stale publication summaries that still call v1.4.0 latest. This documentation inconsistency does not change the exact adopted SHA or release/tag identity. Do not silently rewrite Repo-Governance from this project.
+- The decomposition below is an initial project-owned inventory. It replaces the raw 66 checkbox rows as the candidate measurement units; it does not yet authorize percentages. Statuses are evidence classifications from the current audit, not a substitute for the final criterion-by-criterion evidence review. `Completed` means integrated with the evidence level currently mapped; `Partial` means a measurable implementation exists but a named acceptance gap remains; `Pending` means no demonstrable integrated result. Current-master full-suite validation and independent security review remain separate gates.
+
+### Phase 0 — Governance and architecture foundation
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P0-01 | Buildable .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree; exact current-master full-suite run remains separately unverified. |
+| P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | Current master persistence, migration chain and issuer projects; PR #62 exact-merge validation #52335286160. |
+| P0-03 | CI selects documentation checks versus source build/test/Docker validation according to changed-file scope. | Completed | Current master `.github/workflows/validate-master.yml`; docs-only exact-head validation evidence is recorded in audit Section 25. |
+| P0-04 | Auth-Gateway explicitly adopts the exact Repo-Governance v1.5.0 commit. | Completed | `docs/governance/SHARED-GOVERNANCE.md`; merge `507883e...`; exact-merge run #51717012444. |
+| P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
+| P0-06 | Cleanup workflows preserve open-PR source branches and apply reviewed abandoned-branch handling separately. | Completed | PRs #84 and #89, exact-SHA validations and cleanup evidence in roadmap/history; no manual deletion. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Pending | Current roadmap/status/README contain stale current-state references; reconcile after the live inventory refresh. |
+
+### Phase 1 — OIDC issuer and central session lifecycle
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P1-01 | OIDC discovery metadata and JWKS endpoints expose the issuer's signing-key metadata. | Completed | `IssuerEndpoints.cs` and issuer tests. |
+| P1-02 | Authorization Code flow enforces PKCE for supported public-client authorization requests. | Completed | Issuer endpoint/token-flow implementation and `TokenFlowTests.cs`. |
+| P1-03 | Authorization and consent decisions enforce registered-client policy. | Completed | Issuer authorization flow and admin/client policy tests. |
+| P1-04 | Access tokens and ID tokens are issued with the configured protocol claims and scopes. | Completed | Issuer token flow and token-flow tests. |
+| P1-05 | UserInfo returns the authorized subject claims for a valid access token. | Completed | Issuer endpoint and protocol tests. |
+| P1-06 | Central OP sessions support the implemented SSO/session lifecycle. | Completed | `CentralSession.cs`, issuer session tests and PostgreSQL token-scope tests. |
+| P1-07 | Refresh rotation and revocation enforce the current token-family rules. | Completed | Token flow and PostgreSQL-backed token-scope tests. |
+| P1-08 | App-only logout revokes the intended client/session scope. | Completed | Issuer logout flow and token/session tests. |
+| P1-09 | Sign-out-everywhere revokes all intended client/session scopes. | Partial | Current issuer BCL enqueue fan-out is incomplete; see P5-08/P5-09. Do not equate revocation intent with delivery completion. |
+| P1-10 | Security-relevant issuer events are recorded through the audit implementation. | Completed | `SecurityAudit.cs` and issuer tests; retention remains P5 work. |
+| P1-11 | Critical issuer flows apply configured rate limits. | Completed | Issuer endpoint/middleware configuration and tests; production exposure tuning remains an operational gate. |
+| P1-12 | OpenIddict token entries are durably associated with the internal OP session and client grant. | Completed | Handler, migration and PostgreSQL token-scope tests; PR #63 exact-merge validation #52196594283. |
+| P1-13 | Refresh-family operations are resource-scoped and replay revocation affects the exact family. | Completed | Token association handler and PostgreSQL-backed tests at PR #63 merge SHA. |
+| P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
+| P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
+| P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Pending | No verified full-suite run for `aead010...`; historical PR #63 tests do not satisfy this exact-current-master gate. |
+| P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
+
+### Phase 2 — Upstream Identity Providers
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P2-01 | A generic OIDC upstream adapter is integrated. | Completed | `ProviderAdapter.cs` and provider tests. |
+| P2-02 | Provider instances have persisted configuration and client/user eligibility policy. | Completed | Provider endpoints/model and issuer tests. |
+| P2-03 | Discovery metadata and provider endpoint URIs are validated before use. | Completed | `ProviderUriPolicy` and provider adapter implementation. |
+| P2-04 | Connect-time DNS validation/pinning rejects unsafe or mixed private/public resolution and avoids proxy/redirect behavior. | Completed | Current source implementation; deterministic adversarial regression coverage is tracked separately. |
+| P2-05 | Upstream ID tokens are validated against issuer, signature, audience and transaction binding. | Completed | Provider adapter and provider-flow tests. |
+| P2-06 | External identity resolution uses exact issuer/provider namespace plus opaque subject, never email-only identity matching. | Completed | Provider identity resolution and tests. |
+| P2-07 | Provider eligibility intersects global availability, client allowlist and user/session constraints. | Completed | Provider endpoints and provider tests. |
+| P2-08 | Deterministic regression tests cover mixed DNS answers, rebinding and localhost/private resolution. | Pending | Proposed by open PR #50; not integrated. |
+| P2-09 | Remaining provider lifecycle and security review findings are closed or explicitly accepted. | Pending | Operational/security review remains. |
+| P2-10 | Initial production provider set is selected and operationally validated. | Pending | No production provider enablement/validation is claimed. |
+
+### Phase 3 — Client credentialing and administration
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P3-01 | Administrators can register OIDC clients through the implemented management flow. | Completed | `AdminEndpoints.cs` and admin tests. |
+| P3-02 | New client registrations require the implemented administrator approval state transition. | Completed | Admin endpoint and tests. |
+| P3-03 | Client categories distinguish confidential BFF, credentialed SPA and service clients. | Completed | Client model and admin tests. |
+| P3-04 | Redirect URIs are restricted to the registered allowlist. | Completed | Client policy and issuer tests. |
+| P3-05 | Client assignment and per-client upstream-provider allowlists are enforced. | Completed | Admin/provider policy and tests. |
+| P3-06 | Client secrets are displayed only once at creation/rotation. | Completed | Admin credential flow and tests. |
+| P3-07 | Client secret verification uses stored verifiers rather than recoverable plaintext. | Completed | Credential persistence/verification implementation and tests. |
+| P3-08 | Provider instances can be registered and configured through the management flow. | Completed | Admin/provider endpoints and tests. |
+| P3-09 | Provider client secrets are write-only in the management interface. | Completed | Provider administration implementation and tests. |
+| P3-10 | Provider connection testing is required by the configured provider activation gate. | Completed | Provider administration flow and tests. |
+| P3-11 | Administrator recovery procedures are documented and operationally validated. | Pending | Recovery and operator validation remain. |
+| P3-12 | Production bootstrap and database migration procedures are reviewed and validated. | Pending | No production migration execution is implied. |
+
+### Phase 4 — Consumer BFF implementation
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P4-01 | BFF login uses OIDC Authorization Code + PKCE. | Completed | `AuthGateway.Bff` implementation and BFF integration tests. |
+| P4-02 | BFF provisions/resolves consumer-owned local identities from the validated issuer subject. | Completed | BFF identity provisioning implementation and tests. |
+| P4-03 | BFF account linking requires the explicit authenticated flow. | Completed | Account-linking implementation and BFF tests. |
+| P4-04 | BFF sessions are stored durably using protected ticket/session data. | Completed | EF Core store and PostgreSQL session tests. |
+| P4-05 | Concurrent refresh is coordinated with database-backed leases/fencing. | Completed | EF store and PostgreSQL multi-provider/process tests. |
+| P4-06 | BFF logout performs the implemented local session termination behavior. | Completed | BFF logout flow and integration tests. |
+| P4-07 | BFF state-changing browser requests enforce CSRF protection. | Completed | BFF middleware/endpoints and integration tests. |
+| P4-08 | BFF receives and validates issuer Back-Channel Logout tokens. | Completed | Receiver/replay implementation and BFF tests; this is consumer-side reception only. |
+| P4-09 | BFF Back-Channel Logout replay protection rejects duplicate/replayed tokens. | Completed | BFF tests and replay store implementation. |
+| P4-10 | A consumer sample compiles against the current BFF implementation. | Completed | Consumer sample and exact source-affecting validation evidence recorded in the audit. |
+| P4-11 | PostgreSQL-backed BFF persistence tests cover durable sessions and coordination. | Completed | `AuthGateway.Bff.PostgreSql.Tests` and historical exact-merge evidence; current-master full-suite remains P1-17. |
+| P4-12 | Public BFF API names, signatures and security defaults are frozen and reviewed. | Pending | Package API is not frozen; contract remains proposed. |
+| P4-13 | Supported BFF NuGet packages are published after owner authorization. | Pending | No package publication is claimed. |
+| P4-14 | Reusable Blazor integration components are implemented and validated. | Pending | Not present as an integrated package/component. |
+| P4-15 | `AuthGateway.Templates` is implemented and validated. | Pending | Project is not present on master. |
+| P4-16 | At least one consumer adopts the supported package/API through its own validated PR. | Pending | Consumer adoption is independently owned and not evidenced. |
+
+### Phase 5 — Security, resilience and operations
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P5-01 | The separate 180-day refresh-history retention purge is implemented with bounded, FK-safe deletion. | Pending | Approved policy exists; purge job and tests do not. |
+| P5-02 | The 180-day refresh-history purge has PostgreSQL-backed boundary/idempotency tests. | Pending | Depends on P5-01. |
+| P5-03 | The separate 365-day security-audit retention purge is implemented with bounded, FK-safe deletion. | Pending | Approved policy exists; purge job and tests do not. |
+| P5-04 | The 365-day audit purge has PostgreSQL-backed boundary/idempotency tests. | Pending | Depends on P5-03. |
+| P5-05 | Issuer Back-Channel Logout persists durable pending delivery intents for affected sessions/clients. | Partial | Pending-intent persistence exists; this is not a delivery engine. |
+| P5-06 | Issuer can materialize a stable Logout Token with recoverable OIDC `sid` and protected token material. | Pending | Current stored hash does not recover original OIDC sid; design prerequisite remains. |
+| P5-07 | Issuer records delivery attempts and outcomes durably. | Pending | Attempt persistence is absent. |
+| P5-08 | Issuer sends Back-Channel Logout HTTP requests with redirects disabled and bounded transport behavior. | Pending | Sender/dispatcher is absent. |
+| P5-09 | Issuer retries transient failures and dead-letters exhausted deliveries. | Pending | Retry/dead-letter engine is absent. |
+| P5-10 | Sign-out-everywhere enqueues every affected client/session pair rather than only the initiating session. | Pending | Current fan-out loop is incomplete and must be corrected before delivery acceptance. |
+| P5-11 | BFF operational recovery behavior is complete for documented crash/ambiguous-outcome scenarios. | Partial | Runtime and tests exist, but remaining recovery/security review items are open. |
+| P5-12 | Telemetry exporters, actionable alerts and retention settings are implemented and validated. | Pending | Operational telemetry/alerting remains. |
+| P5-13 | Backup/restore and incident-response procedures are documented and exercised. | Pending | Coordinated test exists; consumer/production operational drills remain. |
+| P5-14 | Production endpoint/network policy and key/certificate lifecycle are validated through operational drills. | Pending | Consumer-owned operational responsibilities and production drills remain. |
+
+### Phase 6 — Other Providers platform
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P6-01 | Auth-Gateway's approved future scope distinguishes identity federation from broader external-service integration. | Completed | Project direction and roadmap record. |
+| P6-02 | Identity Providers and Other Providers remain distinct provider categories in the product model and UX. | Partial | Naming/direction is recorded; generic product model is not implemented. |
+| P6-03 | Generic provider lifecycle and category/capability model are defined and accepted. | Pending | Design PRs #42/#44 are proposals. |
+| P6-04 | Generic adapter contracts are defined and accepted. | Pending | No integrated non-identity adapter contract. |
+| P6-05 | Application-level credentials and scoped retrieval are defined and implemented. | Pending | No generic credential platform. |
+| P6-06 | Secret custody, rotation and audit controls are defined and implemented for Other Providers. | Pending | No generic credential platform. |
+| P6-07 | User-delegated OAuth/token custody is defined and implemented. | Pending | No generic delegated-token lifecycle. |
+| P6-08 | Delegated token refresh and revocation lifecycle is implemented and tested. | Pending | Depends on P6-07. |
+| P6-09 | Consumer grants, authorization boundaries, audit and diagnostics are implemented. | Pending | No generic consumer-grant platform. |
+| P6-10 | A first non-identity provider is integrated end-to-end with a consumer contract. | Pending | MusicHub is an initial candidate; no end-to-end integration is claimed. |
+| P6-11 | OIDC identity federation remains a distinct protocol category when Other Providers is introduced. | Completed | Existing OIDC adapter/model boundary; preserve in future design. |
+
+### Phase 7 — Release and ecosystem adoption
+
+| ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
+|---|---|---|---|
+| P7-01 | Project release/versioning policy is finalized and approved. | Pending | No final project release policy is claimed. |
+| P7-02 | BFF package publication is authorized and completed. | Pending | Depends on P4-12/P4-13. |
+| P7-03 | Deployment topology and public issuer/network boundaries are approved. | Pending | No production topology approval is claimed. |
+| P7-04 | Production secrets and Data Protection key management are implemented and validated. | Pending | Operational design and validation remain. |
+| P7-05 | Production database migration/bootstrap procedures are validated. | Pending | Depends on P3-12. |
+| P7-06 | Coordinated backup/restore and disaster-recovery drills demonstrate explicit RPO/RTO. | Pending | Test coverage is not a production drill. |
+| P7-07 | Monitoring and alerting are operationally validated. | Pending | Depends on P5-12. |
+| P7-08 | Independent security review and production runbooks are completed. | Pending | Security review and operational documentation remain. |
+| P7-09 | Consumer contracts and staged adoption are validated through consumer-owned PRs. | Pending | No consumer cutover/adoption evidence. |
+| P7-10 | Production-readiness review is completed and explicit owner authorization is recorded. | Pending | No production-readiness approval is claimed. |
+
+### Decomposition review notes and next actions
+
+1. The inventory now separates implementation from validation, package publication, consumer adoption and operational drills. It also prevents duplicate counting: provider SSRF implementation belongs to Phase 2; BFF Back-Channel Logout reception belongs to Phase 4; issuer-side delivery belongs to Phase 5; current-master full-suite validation is P1-17.
+2. The original Phase 0 checklist contained historical one-off PR/cleanup events. P0-05/P0-06 retain only the enduring automated lifecycle capabilities; dated PR outcomes remain historical evidence. P0-07 captures the still-open canonical-document synchronization defect.
+3. Phase 1's original global logout checkbox is Partial because issuer-side fan-out/delivery is incomplete; the issuer-side delivery subcriteria are separately represented in Phase 5. The 90-day OpenIddict token-entry cleanup is not conflated with the separate 180-day refresh-history or 365-day audit purges.
+4. P5-05 is Partial only for durable pending intent. It does not imply a sender, retry, acknowledgement, attempt persistence or dead-letter behavior.
+5. The criterion count is intentionally not converted into percentages in this pass. Before calculation, verify each Completed criterion against current master source plus criterion-appropriate exact-SHA tests; split or combine only where the criterion fails the governance atomicity/equal-comparability test; document any scope exclusions and dependencies; then compute phase and overall values directly from criterion scores.
+6. Next execution: complete source/test evidence mapping for every criterion; correct the roadmap's current baseline header and replace the 66 raw checkboxes with this reviewed atomic inventory; then reconcile architecture overview and create the ADR decision index. Update project status/history/memory and README only after those canonical records are reconciled. Refresh issue #57 after material updates.
+7. This is a planning/audit document update only. It does not change product code, workflows, production configuration, PR state, branch lifecycle or governance adoption. PR #93 remains Draft; no merge, PR #92 closure or branch deletion is authorized.
