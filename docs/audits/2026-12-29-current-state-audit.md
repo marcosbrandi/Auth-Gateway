@@ -811,3 +811,13 @@ The target-only disclaimer in `docs/architecture/overview.md` and the final disc
 - `docs/README.md` links the new decision index, includes the token-entry/session ADR-006 entry and describes the architecture overview as a mixture of current implementation and explicitly labelled proposals.
 
 These are documentation corrections only. They do not change product implementation, approve ADR-005, freeze/publish BFF packages, close the duplicate ADR identifier, or imply production readiness.
+
+
+## 31. Documentation baseline review — 2026-12-30
+
+The proposed README, project status, roadmap, project memory and issue #57 identify the same audited implementation baseline (`aead010f0797fc9750229ea8a6c3970a0564f342`) and adopted governance version (v1.5.0). This is a documentation consistency check, not a new product validation.
+
+- P0-07 remains Pending until the proposed canonical documents are integrated and the tracking issue is reconciled against the resulting master.
+- The proposed documentation describes the current-master full-suite validation as unverified. The successful docs-only PR validation does not close P1-17.
+- The current roadmap's P6-11 wording is conditional on introduction of the Other Providers platform. Its existing Completed classification requires reconsideration: the present OIDC boundary is evidence of an existing design boundary, not validation of coexistence with an implemented generic platform. Review this criterion before calculating progress.
+- The 108-criterion inventory remains provisional. No percentage is published by this review.
