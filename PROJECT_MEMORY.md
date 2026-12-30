@@ -49,8 +49,8 @@
 - PR #93 is the current Draft candidate, based on master `aead010...`. It contains the consolidated audit, alignment plan, revised 108-criterion roadmap inventory, corrected architecture overview, ADR index, README, project-status, project-history and this concise memory.
 - PR #92 remains open as a duplicate audit proposal. Do not close it without explicit owner authorization.
 - The 108 criteria are not yet approved for percentage calculation. Complete criterion-by-criterion source/test/evidence review, resolve any remaining compound/overlapping units and validate statuses before calculating equal-weight progress.
-- Current documentation PR validation is docs-only; successful Markdown/link checks do not validate product code. The current-master full-suite gate remains separate.
-- Live branch API refresh during this audit returned 35 remote branches. Refresh again before final sign-off or any cleanup decision. No branch is approved for deletion by this audit.
+- Exact-head docs-only validation for PR #93 head `e5a0579a285b319cc6f7302b875b010948a48db1` passed in workflow #52809312162. Markdown-link verification and docs-only checks passed; .NET setup/build/tests and Docker image build were skipped as expected for documentation-only changes. This does not validate product code; the current-master full-suite gate remains separate.
+- Live branch API refresh on 2026-12-30 returned 35 remote branches (25 with open PRs and 9 without); all nine unmatched/open-PR-free branches were compared with master and none is approved for deletion. Refresh again before final sign-off or any cleanup decision.
 
 ## Open workstreams
 
