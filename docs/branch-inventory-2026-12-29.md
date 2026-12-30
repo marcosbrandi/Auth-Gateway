@@ -34,7 +34,7 @@ All branches below are active and must be retained while their PRs remain open. 
 
 | PR | Branch | Target | Head SHA | State |
 |---:|---|---|---|---|
-| [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) | `docs/consolidated-audit-alignment-plan` | `master` | `9303411931cb5e8840a21dc9570f98f772714797` | Draft |
+| [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) | `docs/consolidated-audit-alignment-plan` | `master` | See live PR head (documentation branch advances with this inventory) | Draft |
 | [#92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) | `docs/consolidated-audit-alignment-plan-2026-12-29` | `master` | `3b24824d615989d5f46f7cbc8fb511ff3f590a4c` | Draft |
 | [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | `master` | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
 | [#59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) | `test/issuer-openiddict-postgres-atomicity` | `master` | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft |
