@@ -928,3 +928,8 @@ A fresh read-only GitHub API snapshot was taken against current Auth-Gateway mas
 - Exact-head documentation validation [run #52838697811](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52838697811) passed Markdown-link verification and docs-only validation. .NET setup/build/tests and Docker were skipped.
 
 This refresh completes the live PR/ref association snapshot for Phase A3/C. Ownership/retention decisions for the nine no-open-PR refs remain unresolved, so no cleanup action is eligible or performed. Detailed branch-protection configuration remains an evidence limitation.
+
+
+## 46. Closed pull-request and source-ref reconciliation — 2026-12-30
+
+A fresh GitHub API query returned 64 closed pull requests: 61 merged and 3 closed without merge. The three closed-unmerged PRs are #31, #58 and #64. Their source-ref state matches the live 35-branch inventory: #31 and #64 source refs are absent following the reviewed abandoned-branch automation previously recorded under PR #84; #58's `docs/roadmap-2026-12-19` branch remains present and preserved. The other 61 closed PRs have merge commits; POC-target merges remain distinct from master integration. This reconciles closed PR history with the nine current refs that have no open PR. No manual deletion or new cleanup action was performed.
