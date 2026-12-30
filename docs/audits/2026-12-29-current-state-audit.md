@@ -1043,3 +1043,8 @@ The current-master `docs/architecture/hosted-login-experience.md` stated that th
 ## 55. BFF refresh-coordination ADR status reconciled — 2026-12-30
 
 The accepted BFF durable-session/refresh-coordination ADR still described the ambiguous-refresh fail-closed behavior as “not yet implemented.” Current master contains the integrated behavior in `src/AuthGateway.Bff/TokenService.cs`, and `tests/AuthGateway.Bff.Tests/BffTests.cs` contains `AmbiguousRefreshResponsesRetireTheLocalSession` and `CancellationAfterRefreshDispatchRetiresTheLocalSession`. The ADR now distinguishes its original decision-only authorization boundary from the subsequent implementation integrated by PR #63 and records the implementation/test evidence. The full current-master .NET/PostgreSQL suite remains Pending under P1-17; this correction does not claim production readiness or independent security assurance.
+
+
+## 56. Dynamic provider-administration design status reconciled — 2026-12-30
+
+The current-master `docs/architecture/dynamic-provider-administration.md` stated that no provider-management UI, persistence model or dynamic runtime registration existed. That statement contradicted the integrated OIDC provider implementation: `Provider` persistence, `AdminEndpoints.cs` registration/test/enable/disable and write-only secret surfaces, per-client provider allowlists, and the OIDC adapter/runtime are present. The document now identifies the accepted design as partially implemented for OIDC provider instances. Full edit/delete/decommission lifecycle details and the distinct generic non-identity Other Providers platform remain incomplete. This is source-presence/documentation reconciliation only; no security code review or production-readiness claim is made.
