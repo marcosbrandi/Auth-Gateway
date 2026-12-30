@@ -70,3 +70,11 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 - [Alignment execution plan](audits/2026-12-29-alignment-execution-plan.md).
 - [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57).
 
+
+
+## Audit/alignment candidate refresh — 2026-12-30
+
+- Draft PR #93 is the current documentation/audit candidate. Its current branch head and exact-head documentation validation are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57); the PR remains unmerged and Draft pending completion of the evidence review.
+- The proposed roadmap inventory contains 108 unique criterion IDs (53 Completed, 5 Partial, 50 Pending); the statuses remain provisional and percentages are intentionally omitted.
+- Structural review identified an unresolved Phase 4 identifier gap: P4-12 is followed by P4-14, with no P4-13 reference found on the current default branch. Resolve the historical traceability before finalizing the inventory; do not renumber or invent a criterion.
+- Current-master full .NET/PostgreSQL validation, criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
