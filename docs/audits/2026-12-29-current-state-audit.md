@@ -703,3 +703,77 @@ At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc
 - The live branch/PR inventory in the audit remains the 35-branch / 25-open-PR snapshot captured at 2026-12-29 21:22 BRT and summarized in issue #57 at 21:46 BRT. It has not been refreshed in this revision; refresh before final sign-off or any cleanup decision.
 - Current-master full .NET/PostgreSQL test execution against `aead010...` remains unverified. Historical exact-merge run #52196594283 is not current-master evidence.
 - PR #92 remains open as a duplicate proposal; no closure is authorized. No merge, branch deletion, product-code change or workflow-standardization change occurred in this revision.
+
+
+## 28. Roadmap criterion-to-source/test traceability — source inspection pass — 2026-12-29 21:54 BRT
+
+This section maps the 98 candidate criteria in execution-plan Section 26 to representative source and test artifacts on `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. It is a **source inspection map**, not a claim that every listed test ran on the current master SHA. The full current-master .NET/PostgreSQL execution gate remains open.
+
+### Phase 1 — OIDC issuer and central session lifecycle
+
+| Criteria | Source artifacts inspected | Test methods present on master | Evidence boundary |
+|---|---|---|---|
+| P1-01 | `src/AuthGateway.Issuer/IssuerEndpoints.cs` | `IssuerTests.Discovery_AdvertisesCodeFlowPkceAndJwks`; `IssuerTests.Jwks_PublishesSigningKey` | Source and test definitions present; current-master full suite not executed in this audit. |
+| P1-02–P1-05 | `IssuerEndpoints.cs`, `CentralSession.cs` | `TokenFlowTests.FullFlow_CodeTokensUserInfoAndSingleGrant`; `TokenFlowTests.CodeReplay_AndWrongVerifier_AreRejected`; `TokenFlowTests.OfflineAccess_RequiresConsent_ThenRefreshRotatesWithoutGrace`; `TokenFlowTests.ConsentDenied_RedirectsAccessDenied` | Representative protocol-flow coverage is present. Separate consent, token, and UserInfo assertions should be retained as distinct criterion evidence. |
+| P1-06–P1-09 | `CentralSession.cs`, `IssuerEndpoints.cs` | `TokenFlowTests.Logout_ConfirmationAntiforgery_AppOnlyThenEverywhere`; `TokenFlowTests.IdleExpiredSession_RequiresSignInAgain`; `OpenIddictPostgreSqlTokenScopeTests.AppOnlyLogout_RevokesOnlyTargetRefreshFamilyButLeavesDefaultJwtEntriesUsable` | App-only behavior is explicitly characterized; sign-out-everywhere remains Partial because issuer-side delivery/fan-out is incomplete (Phase 5). |
+| P1-10 | `SecurityAudit.cs`, `IssuerEndpoints.cs` | `ProviderTests.MalformedDiscovery_ShowsErrorAndAudits`; `OpenIddictPostgreSqlTokenScopeTests.Refresh_MissingTokenAssociation_FailsClosedAndWritesSafeAudit` | Audit write paths have representative tests; retention purge is separate and absent. |
+| P1-11 | `IssuerEndpoints.cs` and issuer host configuration | No dedicated rate-limit test was identified in the inspected test files | Implementation presence is not a complete abuse-control/production tuning validation. Search remaining test and host configuration before final status. |
+| P1-12–P1-16 | `TokenEntryAssociationHandler.cs`, `TokenEntryAssociationCleanupService.cs`, `TokenEntryAssociationCleanupWorker.cs`, migration `20261220230000_AddTokenEntryAssociations.cs` | `OpenIddictPostgreSqlTokenScopeTests.Refresh_RequiresLiveCentralSession_EvenWithOfflineAccess`; `Refresh_MissingTokenAssociation_FailsClosedAndWritesSafeAudit`; `TokenAssociationCleanup_PrunesOnlyOrphanedAssociationsAndIsIdempotent`; `ConcurrentRefreshReuse_RevokesOnlyTheExactSessionFamily`; `RefreshFamilies_AreIsolatedByResourceAndUniqueWhileActive`; `AddTokenEntryAssociationsMigration_BackfillsExistingFamilyResource` | Strong source-to-test mapping exists. The exact merge-SHA test run #52196594283 is historical evidence on `635690...`, not current-master execution. |
+
+### Phase 2 — Upstream Identity Providers
+
+| Criteria | Source artifacts inspected | Test methods present on master | Evidence boundary |
+|---|---|---|---|
+| P2-01–P2-02 | `src/AuthGateway.Issuer/ProviderAdapter.cs`, `ProviderEndpoints.cs`, provider model in `AuthGateway.Domain/Entities.cs` | `ProviderTests.ProviderSignIn_CreatesQuarantinedAccountAndIssuesTokens`; `SameIssuerDifferentInstance_CreatesDistinctAccounts` | Generic OIDC adapter and provider-instance behavior have representative test definitions. |
+| P2-03–P2-04 | `ProviderAdapter.cs` (including URI/DNS policy) | `ProviderTests.ProviderUriPolicy_RejectsMetadataAndPrivateEndpoints` | Basic unsafe URI/private endpoint test exists; mixed-answer/rebinding/localhost deterministic regression tests remain proposed in open PR #50 and are not integrated. |
+| P2-05 | `ProviderAdapter.cs`, `ProviderEndpoints.cs` | `ProviderTests.ProviderSignIn_CreatesQuarantinedAccountAndIssuesTokens`; `StaleUpstreamAuthTime_FailsMaxAgeAndIsForwarded`; `PromptLogin_IsForwardedUpstreamAndFreshAuthTimePasses` | Representative upstream token and authentication-time behavior is covered in test source. |
+| P2-06 | Provider identity resolution in `ProviderAdapter.cs` and provider persistence | `ProviderTests.SameEmailDifferentSubject_CreatesDistinctAccounts`; `SameIssuerDifferentInstance_CreatesDistinctAccounts`; `TombstonedIdentity_DeniesSilentReregistration` | Exact subject/issuer and identity lifecycle cases are represented. |
+| P2-07 | `ProviderEndpoints.cs`, client/provider policy in `AdminEndpoints.cs` | `ProviderTests.ProviderNotInClientAllowlist_IsNotOfferedAndStartIsRejected`; `DisabledIdentity_IsHiddenAndCallbackDenied`; `ProviderDisabledAfterSignIn_BlocksAuthorize`; `DirectLoginSession_CannotAuthorizeClientThatRejectsProvider` | Eligibility intersection has focused test definitions. |
+| P2-08–P2-10 | No integrated implementation/test artifact for the pending acceptance items | No integrated test methods for the proposed DNS adversarial matrix; no production provider selection evidence | PR #50 remains proposed; provider lifecycle/security review and production provider selection remain pending. |
+
+### Phase 3 — Client credentialing and administration
+
+| Criteria | Source artifacts inspected | Test methods present on master | Evidence boundary |
+|---|---|---|---|
+| P3-01–P3-03 | `src/AuthGateway.Issuer/AdminEndpoints.cs`, client model/persistence | `AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt`; `AdminTests.Spa_ApprovedWithoutSecret_OfflineAccessRefused`; `AdminTests.Bootstrap_WrongSecretDenied_RightSecretGrantsOnce` | Registration/approval, SPA credential behavior and bootstrap paths have representative tests; map client categories separately before final acceptance. |
+| P3-04 | `AdminEndpoints.cs`, redirect validation in issuer/client policy | `AdminTests.ClientRequest_WildcardOrHttpRedirectRejected` | Negative redirect validation is present. |
+| P3-05 | `AdminEndpoints.cs`, `ProviderEndpoints.cs` | `ProviderTests.ProviderNotInClientAllowlist_IsNotOfferedAndStartIsRejected` | Client/provider allowlist behavior has a focused test. |
+| P3-06–P3-07 | `AdminEndpoints.cs`, credential verifier persistence | `AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt` | One-time display is explicit in the test name; add direct storage-verifier assertions to the evidence map if the implementation criterion requires them. |
+| P3-08–P3-10 | `AdminEndpoints.cs`, `ProviderEndpoints.cs` | `AdminTests.Provider_EnableRequiresSuccessfulTest_SecretWriteOnly` | Provider registration/activation and write-only secret behavior are represented by a focused test. |
+| P3-11–P3-12 | No completed recovery or production bootstrap/migration procedure artifact was identified | No operational recovery or production migration drill is claimed | Pending; source/test presence cannot replace operator validation. |
+
+### Phase 4 — Consumer BFF implementation
+
+| Criteria | Source artifacts inspected | Test methods present on master | Evidence boundary |
+|---|---|---|---|
+| P4-01–P4-03 | `src/AuthGateway.Bff` and BFF endpoint/identity services | `BffTests.FullLoginSessionCsrfLogoutAgainstRealIssuer`; `BffTests.DeniedProvisioningIssuesNoSession`; `BffTests.LinkingPreservesOriginalSession`; `ExpiredAndOverlongLinkTransactionsAreRejected` | Login, fail-closed provisioning and explicit account-link transaction behavior have representative tests. |
+| P4-04 | `src/AuthGateway.Bff.EntityFrameworkCore/EfBffSessionStore.cs` | `BffTests.DurableSessionSurvivesConsumerRestart`; `PostgreSqlSessionStoreTests.Two_independent_service_providers_share_durable_sessions_and_fenced_refresh_state` | Durable session behavior is represented in integration and PostgreSQL test source. |
+| P4-05 | `EfBffSessionStore.cs`, BFF refresh service | `PostgreSqlSessionStoreTests.Expired_lease_takeover_fences_a_stale_worker_commit`; `Two_os_processes_share_postgresql_sessions_leases_and_logout_state_across_restart`; `Two_bff_processes_redeem_one_refresh_token_and_share_the_committed_ticket` | Lease/fencing and cross-process coordination have dedicated test definitions. |
+| P4-06–P4-07 | BFF logout/antiforgery middleware and endpoints | `BffTests.FullLoginSessionCsrfLogoutAgainstRealIssuer`; `EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout` | Local logout and CSRF are exercised in integration test source. |
+| P4-08–P4-09 | `src/AuthGateway.Bff/BackchannelLogout.cs` | `BffTests.BackchannelLogoutIsScopedAndDuplicateDeliveryIsIdempotent`; `BackchannelLogoutRevokesAndRejectsReplay`; `BackchannelLogoutRejectsOversizedDuplicateAndMalformedTokenInputs`; `DefaultBackchannelHandlerDoesNotFollowRedirects` | Consumer-side receipt/validation/replay behavior is represented. It does not prove issuer-side delivery. |
+| P4-10–P4-11 | Consumer sample, `AuthGateway.Bff.EntityFrameworkCore`, PostgreSQL test project | `PostgreSqlSessionStoreTests` scenarios listed above; `PostgreSqlSessionCleanupTests.Cleanup_deletes_expired_sessions_in_bounded_batches_and_preserves_live_or_ambiguous_leases` | Test projects and sample artifacts exist; full exact-current-master execution remains P1-17. |
+| P4-12–P4-16 | No frozen public package API, published package, reusable Blazor component, `AuthGateway.Templates` project or consumer adoption record in master | No integrated tests for those planned deliverables | Pending; open PRs/design documents do not count as integrated implementation. |
+
+### Phase 5 — Security, resilience and operations
+
+| Criteria | Source artifacts inspected | Test methods present on master | Evidence boundary |
+|---|---|---|---|
+| P5-01–P5-04 | No separate refresh-history or security-audit purge worker/service was found in the audited source tree | No purge-specific PostgreSQL tests identified | Both approved retention purge jobs and their boundary/idempotency tests remain absent. |
+| P5-05–P5-10 | Issuer logout queue/persistence artifacts and current fan-out code; BFF receiver is separate | BFF receiver tests do not validate issuer delivery; no integrated issuer sender/retry/dead-letter test suite was identified | Pending-intent persistence is Partial. Recoverable `sid`, sender, attempt persistence, retries, acknowledgement, dead-letter and complete fan-out remain gaps. |
+| P5-11 | BFF refresh/recovery implementation | `BffTests.AmbiguousRefreshResponsesRetireTheLocalSession`; `CancellationAfterRefreshDispatchRetiresTheLocalSession`; `PostgreSqlSessionStoreTests.Crash_after_refresh_dispatch_retires_session_without_redeeming_the_token_again`; `Crash_after_issuer_response_before_refresh_commit_retires_session_without_replay` | Important recovery scenarios are tested; remaining review and operational recovery acceptance are not complete. |
+| P5-12 | No complete telemetry exporter/alerting/retention configuration was identified | No telemetry/alert integration tests identified | Pending. |
+| P5-13 | PostgreSQL coordinated backup/restore test and key-ring implementation | `PostgreSqlCoordinatedBackupTests.Coordinated_database_and_key_ring_backup_restores_existing_bff_ticket`; `PostgreSqlSessionStoreTests.DataProtectionKeyRingBackupRestoreRecoversTicketsAndMissingKeyRingFailsClosed` | Automated test evidence exists; production backup/restore and incident-response drills remain unverified. |
+| P5-14 | Host security/configuration and Data Protection key requirements | `BffTests.ProductionWithoutKeyEncryptionCertificateFailsClosed`; `ProductionWithoutKeyRingFailsClosed`; `InMemoryStoreOutsideDevelopmentFailsClosed` | Fail-closed configuration tests exist; production endpoint/network and key lifecycle drills remain pending. |
+
+### Phase 6 and Phase 7
+
+- **Phase 6 (P6-01–P6-11):** current master contains the OIDC-specific adapter/model boundary and project direction, but no generic non-identity provider lifecycle, adapter/capability platform, credential custody, delegated-token lifecycle or end-to-end non-identity provider. The current test inventory does not demonstrate those pending capabilities. PRs #42 and #44 remain proposals.
+- **Phase 7 (P7-01–P7-10):** no production release, package publication, deployment approval, RPO/RTO drill, consumer cutover or production-readiness authorization is claimed. Existing coordinated backup tests and current CI do not satisfy these operational/release gates.
+
+### Evidence classification and next review
+
+1. A test method's presence is **test-source coverage**, not a passing result. The historical exact-merge run #52196594283 on `635690...` is the latest source-affecting full-suite evidence identified in this audit; it does not prove the same tests passed against `aead010...`.
+2. The test inventory above is representative. Before marking the 98 criteria final, inspect all relevant source and test methods, confirm each criterion's positive and negative cases, identify missing tests, and tie executed results to the exact commit that contains the implementation.
+3. The BFF coordinated backup test proves an automated test scenario, not a production backup/restore drill. Likewise, BFF Back-Channel Logout receiver tests do not prove issuer delivery.
+4. The absence statements in this section are scoped to the current master tree and the test files inspected. They are not a claim that no proposal, branch or external operational process exists.
+5. The full current-master .NET/PostgreSQL validation gate remains open. Documentation-only PR #93 runs must not be represented as product-code test evidence.
