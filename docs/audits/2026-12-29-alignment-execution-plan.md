@@ -356,3 +356,23 @@ The latest audit-document commits are `d1812747e428844eefc917dfae8498eb7e2b1f04`
 Inspection of the latest source-affecting exact-merge run identified here, [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283), confirms historical commit `6356905643825dbff99f86ee20627ac1506be0d0` passed Release build, 118 tests (BFF 32, issuer 62, BFF PostgreSQL 24; no failures/skips) and issuer Docker build. Build emitted three warnings: vulnerable `YamlDotNet` 18.1.0 (NU1903 / GHSA-r5w3-c3gf-w53h), obsolete `FromSqlInterpolated`, and a possible null test argument. Verify current package/source state before classifying those warnings as open or resolved.
 
 This historical full-suite result is not evidence for current master `aead010...`. The exact-current-master full-suite run remains required; no workflow-dispatch action was available through the connected GitHub tools in this pass. Keep Phase B in progress and do not mark the full test matrix validated.
+
+
+## 19. Provider, Back-Channel Logout and documentation-structure work packages — 2026-12-29 21:31 BRT
+
+### Phase B additions — source/test traceability
+
+- **Provider SSRF:** current master already implements URI validation, broad non-public address rejection, connect-time DNS resolution/pinning, no proxy/redirect and bounded timeouts. The remaining gap is deterministic regression coverage for mixed DNS answers, rebinding and localhost resolution. Open PR #50 proposes the test seam and four focused tests; do not count it as integrated.
+- **Issuer Back-Channel Logout:** current master persists `LogoutDelivery` pending intents and revocation records, but no dispatcher/worker, stable encrypted Logout Token materialization, attempt recording, HTTP sender, acknowledgement, retry or dead-letter engine exists. `TargetSessionId` currently stores an internal session GUID while the original OIDC sid is not recoverable from the stored hash. The sign-out-everywhere enqueue loop also uses only the initiating session instead of every affected client/session pair. Open PR #45 is a design proposal. Treat queue intent as partially implemented and delivery as not implemented; require a corrected fan-out and recoverable protected sid design before sender implementation.
+
+### Phase D additions — architecture/security reconciliation
+
+- Split current implemented issuer/provider/BFF/EF components from adopted contracts, consumer-owned operational responsibilities and target/planned components. The architecture overview's global “No production implementation is implied” disclaimer is inaccurate for the whole repository; do not replace it with an unqualified production-ready claim.
+- Preserve the 180-day refresh-history and 365-day security-audit purge gap; the daily 90-day OpenIddict token-entry cleanup worker does not implement either purge.
+- Keep ADR-008's SSE-only future transport decision distinct from implementation: no SSE endpoint is implied, and SignalR is not a fallback.
+
+### Phase F additions — canonical-document restructuring
+
+The master snapshot shows README 474 lines, project-status 743 lines, detailed roadmap 273 lines, project history 59 lines and PROJECT_MEMORY 972 lines. The README/status/roadmap/memory contain historical and handoff material that conflicts with the shared document responsibilities. Reorganize without losing evidence: concise README; current-state-only project status; active/planned roadmap; chronological project history; concise branch-aware memory. The project history must include PR #91 and later verified milestones. Create `docs/decisions/README.md` because no index exists; list both ADR-006 files as currently named and flag the duplicate identifier for owner decision rather than silently renumbering.
+
+Phase B remains in progress, Phase D/E remain pending, and no completion percentages should be calculated until the full active acceptance-criteria inventory is complete and the adopted equal-weight formula is reproducible.
