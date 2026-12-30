@@ -690,7 +690,7 @@ At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc
 - Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`.
 - PR [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) remains open and Draft on `docs/consolidated-audit-alignment-plan`, current head `0654f14cdd35ad488f72e475f9f1d26e242527c0`, based on the master SHA above.
 - Exact-head validation [#52649312990](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52649312990) completed successfully. Relative Markdown-link verification and docs-only validation passed. .NET setup/build/tests and Issuer Docker image build were skipped because the changed files are Markdown-only. This does not validate product code or satisfy the current-master full-suite gate.
-- The execution plan now contains 98 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
+- The execution plan now contains 97 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
 
 ### Governance baseline verification
 
