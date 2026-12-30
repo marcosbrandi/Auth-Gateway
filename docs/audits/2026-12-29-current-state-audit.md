@@ -681,3 +681,25 @@ A search for the old 51-ref count found only the root README current summary; it
 The roadmap contains 66 checkbox rows (40 checked/26 unchecked); these are not atomic/comparable and must not be used to calculate 40/66 progress. The ADR inventory and canonical index gap are recorded in Section 24.
 
 At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs validation in [#52647548527](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647548527). It ran relative Markdown-link verification and docs-only validation successfully; .NET and Docker steps were skipped. PR #93 remains open/Draft against master `aead010...`. This evidence validates the prior audit/plan revision only; later changes require their own exact-head check.
+
+
+## 27. Latest consolidated audit revision and acceptance-criteria decomposition — 2026-12-29 21:52 BRT
+
+### Current audit branch and validation
+
+- Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`.
+- PR [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) remains open and Draft on `docs/consolidated-audit-alignment-plan`, current head `0654f14cdd35ad488f72e475f9f1d26e242527c0`, based on the master SHA above.
+- Exact-head validation [#52649312990](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52649312990) completed successfully. Relative Markdown-link verification and docs-only validation passed. .NET setup/build/tests and Issuer Docker image build were skipped because the changed files are Markdown-only. This does not validate product code or satisfy the current-master full-suite gate.
+- The execution plan now contains 98 uniquely identified candidate acceptance criteria across Phases 0–7, replacing the 66 compound checkbox rows as the proposed measurement inventory. This is an initial decomposition for review, not a published progress calculation. No percentages are calculated.
+
+### Governance baseline verification
+
+- The published Repo-Governance [v1.5.0 release](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0) is verified. Annotated tag object `9254ba7fcadc0098cf410cd0ff8074d58c81cb0f` peels to exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
+- Auth-Gateway's `docs/governance/SHARED-GOVERNANCE.md` records the same exact commit, adoption PR merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, and successful exact-merge validation [#51717012444](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/51717012444). The v1.5.0 adoption is therefore verified.
+- The Repo-Governance README and VERSIONING.md at the v1.5.0 tag still describe v1.4.0 as latest and Decision 0007 as not yet published. These are stale summaries inside the tagged source; they do not override the immutable release/tag identity or Auth-Gateway's exact-SHA adoption record. Correcting Repo-Governance itself is outside this Auth-Gateway workstream.
+
+### Remaining evidence boundary
+
+- The live branch/PR inventory in the audit remains the 35-branch / 25-open-PR snapshot captured at 2026-12-29 21:22 BRT and summarized in issue #57 at 21:46 BRT. It has not been refreshed in this revision; refresh before final sign-off or any cleanup decision.
+- Current-master full .NET/PostgreSQL test execution against `aead010...` remains unverified. Historical exact-merge run #52196594283 is not current-master evidence.
+- PR #92 remains open as a duplicate proposal; no closure is authorized. No merge, branch deletion, product-code change or workflow-standardization change occurred in this revision.
