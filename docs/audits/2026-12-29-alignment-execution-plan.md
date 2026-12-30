@@ -468,7 +468,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - Authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`; this supersedes the stale current-baseline header in the existing roadmap that still names `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. Historical references to the latter remain valid in dated PR #90 records.
 - PR #93 remains open/Draft on `docs/consolidated-audit-alignment-plan`; the earlier head `f59371033841ef9f5ca79117b91d11c54eb23de2` is a historical snapshot only. Re-fetch the live PR metadata before further edits.
 - The v1.5.0 governance identity is verified: published GitHub Release [v1.5.0](https://github.com/marcosbrandi/Repo-Governance/releases/tag/v1.5.0), annotated tag object `9254ba7fcadc0098cf410cd0ff8074d58c81cb0f`, peeled commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b). Auth-Gateway's `docs/governance/SHARED-GOVERNANCE.md` records that exact SHA, adoption PR merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, and successful exact-merge validation #51717012444. Therefore v1.5.0 is adopted; the governance README and VERSIONING.md at the tag contain stale publication summaries that still call v1.4.0 latest. This documentation inconsistency does not change the exact adopted SHA or release/tag identity. Do not silently rewrite Repo-Governance from this project.
-- The decomposition below is an initial project-owned inventory of 98 candidate criteria across eight phases. It replaces the raw 66 checkbox rows as the candidate measurement units; it does not yet authorize percentages. Statuses are evidence classifications from the current audit, not a substitute for the final criterion-by-criterion evidence review. `Completed` means integrated with the evidence level currently mapped; `Partial` means a measurable implementation exists but a named acceptance gap remains; `Pending` means no demonstrable integrated result. Current-master full-suite validation and independent security review remain separate gates.
+- The decomposition below is an initial project-owned inventory of 97 candidate criteria across eight phases. It replaces the raw 66 checkbox rows as the candidate measurement units; it does not yet authorize percentages. Statuses are evidence classifications from the current audit, not a substitute for the final criterion-by-criterion evidence review. `Completed` means integrated with the evidence level currently mapped; `Partial` means a measurable implementation exists but a named acceptance gap remains; `Pending` means no demonstrable integrated result. Current-master full-suite validation and independent security review remain separate gates.
 
 ### Phase 0 — Governance and architecture foundation
 
@@ -535,7 +535,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | P3-09 | Provider client secrets are write-only in the management interface. | Completed | Provider administration implementation and tests. |
 | P3-10 | Provider connection testing is required by the configured provider activation gate. | Completed | Provider administration flow and tests. |
 | P3-11 | Administrator recovery procedures are documented and operationally validated. | Pending | Recovery and operator validation remain. |
-| P3-12 | Production bootstrap and database migration procedures are reviewed and validated. | Pending | No production migration execution is implied. |
+| P3-12 | Production bootstrap and database migration procedures are documented and reviewed for correctness. | Pending | Procedure review remains; no production migration execution is implied. |
 
 ### Phase 4 — Consumer BFF implementation
 
@@ -553,7 +553,6 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | P4-10 | A consumer sample compiles against the current BFF implementation. | Completed | Consumer sample and exact source-affecting validation evidence recorded in the audit. |
 | P4-11 | PostgreSQL-backed BFF persistence tests cover durable sessions and coordination. | Completed | `AuthGateway.Bff.PostgreSql.Tests` and historical exact-merge evidence; current-master full-suite remains P1-17. |
 | P4-12 | Public BFF API names, signatures and security defaults are frozen and reviewed. | Pending | Package API is not frozen; contract remains proposed. |
-| P4-13 | Supported BFF NuGet packages are published after owner authorization. | Pending | No package publication is claimed. |
 | P4-14 | Reusable Blazor integration components are implemented and validated. | Pending | Not present as an integrated package/component. |
 | P4-15 | `AuthGateway.Templates` is implemented and validated. | Pending | Project is not present on master. |
 | P4-16 | At least one consumer adopts the supported package/API through its own validated PR. | Pending | Consumer adoption is independently owned and not evidenced. |
@@ -598,10 +597,10 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | ID | Atomic acceptance criterion | Initial status | Evidence / remaining condition |
 |---|---|---|---|
 | P7-01 | Project release/versioning policy is finalized and approved. | Pending | No final project release policy is claimed. |
-| P7-02 | BFF package publication is authorized and completed. | Pending | Depends on P4-12/P4-13. |
+| P7-02 | Supported BFF NuGet packages are published after public API freeze and explicit owner authorization. | Pending | Depends on P4-12; no package publication is claimed. |
 | P7-03 | Deployment topology and public issuer/network boundaries are approved. | Pending | No production topology approval is claimed. |
 | P7-04 | Production secrets and Data Protection key management are implemented and validated. | Pending | Operational design and validation remain. |
-| P7-05 | Production database migration/bootstrap procedures are validated. | Pending | Depends on P3-12. |
+| P7-05 | A production-like migration/bootstrap rehearsal validates the reviewed procedure and recovery path. | Pending | Depends on P3-12; no production migration execution is implied. |
 | P7-06 | Coordinated backup/restore and disaster-recovery drills demonstrate explicit RPO/RTO. | Pending | Test coverage is not a production drill. |
 | P7-07 | Monitoring and alerting are operationally validated. | Pending | Depends on P5-12. |
 | P7-08 | Independent security review and production runbooks are completed. | Pending | Security review and operational documentation remain. |
