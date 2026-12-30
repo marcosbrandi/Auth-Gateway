@@ -35,9 +35,9 @@ The plan does not authorize product-code changes, deployment, production migrati
 ### Phase A — Freeze and verify the audit baseline
 
 **Priority:** P0  
-**Status:** Partially complete
+**Status:** Completed
 
-Progress note (2026-12-30): the audited master SHA, latest published/adopted Repo-Governance release, live branch/PR inventory, active branch rulesets and exact-head validation evidence have been refreshed. The detailed ruleset API confirms master protection and the required `validate` status check; final pre-sign-off refresh remains outstanding.
+Completion evidence (2026-12-30): current master `aead010f0797fc9750229ea8a6c3970a0564f342`; latest published/adopted Repo-Governance v1.5.0 exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`; Repo-Governance master/release divergence documented; active master/POC rulesets inspected; live snapshot refreshed to 35 refs, 25 open PRs (all matched), 64 closed PRs (61 merged, 3 closed-unmerged); exact PR-head documentation validation [#52840451350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52840451350) passed with checks executed/skipped recorded. The audit baseline is frozen; repeat the live refresh if the authoritative master or PR/ref inventory changes before final sign-off.
 
 Tasks:
 - A1. Record the current `master` SHA, branch protection and repository state.
