@@ -450,3 +450,12 @@ Next decomposition requirements:
 - In Phase 6 keep generic Other Providers contract/model/credentials/adapter requirements Pending until integrated.
 - Assign Completed only to criteria integrated on master and validated to their acceptance level; Partial only where a measurable part is demonstrated. Open PRs alone do not count.
 - Recalculate numerator/denominator only after the full criterion inventory and evidence map are reviewed; until then omit all percentages in README and roadmap.
+
+
+## 25. Stale-reference sweep and exact-head validation evidence
+
+The old current-master SHA `7f502ac...` is stale as a current baseline in `docs/project-roadmap.md`, `docs/project-status.md` and `PROJECT_MEMORY.md` line 10. Its use in dated PR #90 history (including `PROJECT_MEMORY.md` PR #90 evidence and `docs/governance/LOCAL-BRANCH-CLEANUP.md`) is correct and must remain historical. The stale 51-ref claim is in the README current summary; 55-ref mentions in project history are dated history and should remain historical. The architecture overview's blanket target-only disclaimer requires contextual rewrite.
+
+The current roadmap has 66 raw checkbox rows (40 checked/26 unchecked); do not calculate 40/66 because rows are compound and mix delivery/validation/operations. Split them into atomic criteria first.
+
+PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs validation [#52647548527](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647548527). The check ran Markdown-link and docs-only validation, skipped .NET and Docker. PR #93 remains Draft/open against `aead010...`; any later revision must be validated on its exact head.
