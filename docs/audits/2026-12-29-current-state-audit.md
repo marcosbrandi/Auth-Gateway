@@ -1095,3 +1095,8 @@ Draft PR [#94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) changes onl
 ## 61. Live branch inventory addendum after PR #94 — 2026-12-30
 
 Opening dependency-remediation PR #94 added one branch to the previously recorded live snapshot. The refreshed count is **36 remote refs and 26 open PRs**: 1 default `master`, 26 open-PR head refs, and the same 9 refs without an open PR. The new ref is `fix/yamldotnet-18.1.2-apphost-advisory` at `9d8caf990f93589d67fba140a8562b11cc6d6ce6`, associated with open/Draft PR #94 targeting master `aead010f0797fc9750229ea8a6c3970a0564f342`. Retain it while the PR is open. This addendum does not repeat every branch's ahead/behind/protection inspection; the prior full classification remains the 35/25 snapshot. No branch was deleted or added to a cleanup allowlist.
+
+
+## 62. Live branch inventory addendum after PR #95 — 2026-12-30
+
+Opening compiler-warning cleanup PR #95 added a second new branch after PR #94. The refreshed live count is **37 remote refs and 27 open PRs**: 1 `master`, 27 open-PR head refs, and 9 refs without an open PR. The new ref `fix/efcore-obsolete-api-and-test-nullability` is at `53c3f9344f6ea45284d698fb6a2842ca7974085c`, associated with open/Draft PR #95 targeting `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. Retain it while the PR is open. Its full validation run #52857333808 is still in progress at this snapshot. No branch was deleted or added to a cleanup allowlist.
