@@ -55,7 +55,7 @@ These are implementation statements, not production-readiness claims. The full s
 - [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) and stacked Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) are documentation/design proposals for issuer-side Back-Channel Logout delivery and recovery, not integrated implementation.
 - [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes provider URI/DNS adversarial regression tests and remains unmerged.
 - [PR #94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) is a separate Draft dependency remediation for YamlDotNet 18.1.2. Exact-head full CI run #52856701970 passed with no NU1903 warning, but the fix is not on master until the PR is reviewed and merged.
-- [PR #95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) separately removes the obsolete EF Core raw-SQL API and nullable test warning; exact-head full CI validation is in progress.
+- [PR #95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) separately removes the obsolete EF Core raw-SQL API and nullable test warning. Exact-head full CI [#52857333808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52857333808) passed 120/120 tests and Docker; both targeted compiler warnings are absent. The separate YamlDotNet NU1903 warning remains until PR #94 is integrated.
 - PR #68's batch-query/N+1 rule remains proposed and is not part of the audited master baseline.
 
 ## Branch lifecycle
