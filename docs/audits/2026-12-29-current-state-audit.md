@@ -670,3 +670,14 @@ A parser over the exact `master` roadmap at `aead010f0797fc9750229ea8a6c3970a056
 | **Total** | **66** | **40** | **26** | Raw checkbox totals must not be converted to percentages. |
 
 The equal-weight method requires one objectively verifiable, comparable active acceptance unit per criterion. Before calculating progress, split compound rows, remove repeated historical PR milestones from active criteria, define acceptance tests/evidence and dependencies, and reclassify each unit against the exact master SHA. Do not simply calculate `40/66`; that would overweight broad rows and conflate implementation, validation, publication and operational readiness.
+
+
+## 26. Final source-search sweep and latest verified audit revision — 2026-12-29 21:46 BRT
+
+A repository code-search sweep for the old current-master SHA `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` found four references: `docs/project-roadmap.md` and `docs/project-status.md` use it as the current baseline (stale); `PROJECT_MEMORY.md` line 10 uses it as current HEAD (stale); `PROJECT_MEMORY.md` line 12 records PR #90's historical merge SHA (correct historical evidence). `docs/governance/LOCAL-BRANCH-CLEANUP.md` also records the PR #90 merge SHA as a dated historical event (correct). No change should rewrite the historical PR #90 merge evidence.
+
+A search for the old 51-ref count found only the root README current summary; its branch inventory statement is stale. The 55-branch count appears in dated project-history records and is historical. The architecture overview's blanket “No production implementation is implied” is the sole occurrence found by the corresponding search and needs correction in context, not deletion of the production-readiness caveat.
+
+The roadmap contains 66 checkbox rows (40 checked/26 unchecked); these are not atomic/comparable and must not be used to calculate 40/66 progress. The ADR inventory and canonical index gap are recorded in Section 24.
+
+At the time of this record, PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs validation in [#52647548527](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647548527). It ran relative Markdown-link verification and docs-only validation successfully; .NET and Docker steps were skipped. PR #93 remains open/Draft against master `aead010...`. This evidence validates the prior audit/plan revision only; later changes require their own exact-head check.
