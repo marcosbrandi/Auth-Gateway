@@ -50,7 +50,7 @@ These are implementation statements, not production-readiness claims. A test met
 
 ## Current audit and documentation alignment
 
-- Draft [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) is the current audit/alignment candidate at head `7edbb3ecd6de04c5dd319a1db31bf66fbd36ac1f`. It contains the consolidated current-state audit, a 108-criterion roadmap inventory, architecture overview correction, canonical ADR index and synchronized project documents. Exact-head documentation validation [#52767361242](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52767361242) passed. It remains unmerged and Draft pending final evidence review.
+- Draft [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) is the current audit/alignment candidate. It contains the consolidated current-state audit, a 108-criterion roadmap inventory, architecture overview correction, canonical ADR index and synchronized project documents. Its exact-head documentation validation and current PR revision are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57). It remains unmerged and Draft pending final evidence review.
 - Draft [PR #92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) remains a duplicate proposal with overlapping audit paths. It has not been closed.
 - [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) and stacked Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) are documentation/design proposals for issuer-side Back-Channel Logout delivery and recovery, not integrated implementation.
 - [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes provider URI/DNS adversarial regression tests and remains unmerged.
