@@ -2,7 +2,9 @@
 
 **Central identity and authentication service for the Rockpedia ecosystem and other applications.**
 
-Auth-Gateway federates sign-in with configured upstream Identity Providers and issues OpenID Connect (OIDC) tokens to registered applications. It owns central identity and authentication; each consuming application owns its local profile, roles, permissions, business authorization and data.
+## Purpose and scope
+
+Auth-Gateway is the central identity authority for registered applications. It federates sign-in with configured upstream Identity Providers and issues OpenID Connect (OIDC) tokens to downstream clients. It owns central identity, authentication, provider federation and the reusable BFF runtime. Each consuming application owns its local profile, roles, permissions, business authorization, BFF instance configuration and data.
 
 ## Current capabilities
 
@@ -57,9 +59,9 @@ The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md)
 | 6. Other Providers platform | Scope direction recorded; generic platform not implemented |
 | 7. Release and ecosystem adoption | Planned |
 
-## Development
+## Getting started
 
-See [Development Environment](docs/operations/development-environment.md) for the repository's current DEV setup and commands. The project uses .NET 11, Clean Architecture, Vertical Slices, PostgreSQL, Docker and .NET Aspire according to its accepted development decision.
+See [Development Environment](docs/operations/development-environment.md) for prerequisites, local DEV setup and commands. The project uses .NET 11, Clean Architecture, Vertical Slices, PostgreSQL, Docker and .NET Aspire according to its accepted development decision.
 
 ## Project status and governance
 
@@ -82,3 +84,5 @@ Progress percentages are intentionally omitted until the 108 criteria have compl
 Repository documentation and code artifacts are maintained in English. Changes follow the adopted Repo-Governance pull-request and validation process. Do not report a feature as complete based solely on a design document, open PR, test-file presence or a check against a different commit.
 
 For security concerns, use the repository's GitHub security reporting facilities and avoid publishing credentials, tokens or exploitable details in public issues.
+
+The project is distributed under the [MIT License](LICENSE).
