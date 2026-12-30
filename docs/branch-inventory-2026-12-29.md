@@ -212,3 +212,14 @@ A fresh GitHub API query returned 64 closed pull requests: 61 merged and 3 close
 | [#58](https://github.com/marcosbrandi/Auth-Gateway/pull/58) | `docs/roadmap-2026-12-19` | Present in the live listing | Preserve; closed-unmerged documentation work remains available for reference. |
 
 The other 61 closed PRs report a merge commit. Their source refs are either absent after the adopted automated cleanup or are separately classified as POC/retained refs in the inventory above. A closed PR alone is not a deletion instruction.
+
+
+## 8. Live inventory addendum — 2026-12-30 after PR #94
+
+A subsequent GitHub API snapshot after opening dependency-remediation PR #94 returned **36 remote refs and 26 open PRs**. The previous complete classification remains the 35-ref/25-open-PR snapshot recorded above; this addendum records the only newly introduced ref in this work session:
+
+| Branch | Exact HEAD | PR state/base | Disposition |
+|---|---|---|---|
+| `fix/yamldotnet-18.1.2-apphost-advisory` | `9d8caf990f93589d67fba140a8562b11cc6d6ce6` | PR #94 open/Draft, targeting `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` | Retain while PR is open; no cleanup or deletion is authorized. |
+
+The nine refs without an open PR are unchanged from the preceding snapshot. This is a time-bound count, not a fresh ahead/behind or protection audit of every ref. No branch was deleted or allowlisted by this addendum.
