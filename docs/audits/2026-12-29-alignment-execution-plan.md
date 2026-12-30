@@ -651,3 +651,12 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 - Phase C can record the live ref/PR/ancestry snapshot as refreshed; ownership/retention disposition for unmatched refs and any lifecycle eligibility remain open. No deletion is authorized or performed.
 - P0-05/P0-06 remain provisional candidate statuses based on existing exact-SHA validation/cleanup evidence and PR #91's merged local policy reconciliation; no independent workflow implementation/security review is claimed here.
 - The 108 criteria remain provisional (53 Completed, 5 Partial, 50 Pending); no percentages are published. P0-07 remains Pending until integration and post-merge recheck.
+
+
+## Exact-head validation refresh — 2026-12-30
+
+- Current PR #93 head: `ce9becdf6a83d5df76b5be634493c7a7eb279089`; base: current `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. PR remains open and Draft.
+- Pull-request validation [run #52836601103](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52836601103) completed successfully against the PR revision. Relative Markdown-link verification and docs-only validation passed.
+- The run skipped requested-commit-SHA validation, .NET setup, product build/tests and issuer Docker image build. Therefore it validates documentation/link integrity only; it does not close P1-17 or provide product-code validation.
+- The latest change to the roadmap clarifies P0-01 as an architectural-structure criterion, separating that property from current-SHA build/test validation, which remains tracked independently. This avoids treating the same unexecuted full-suite gate as a failure of the architecture criterion or double-counting it as validated.
+- The criterion inventory remains provisional (53 Completed, 5 Partial, 50 Pending); no phase or overall percentages are published. Criterion-level evidence review remains in progress.
