@@ -833,3 +833,16 @@ The roadmap's P6-11 acceptance condition is explicitly conditional on the introd
 - Revised candidate inventory: **53 Completed, 5 Partial, 50 Pending (108 total)**. This is a status-count correction, not a progress percentage or approval of the full inventory.
 - The change is documentation-only on PR #93. The authoritative implementation baseline remains `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`; no product implementation or validation claim changes.
 
+
+## 33. Current master advancement after the audited source baseline — 2026-12-30
+
+The current default branch advanced from the source-audit baseline `aead010f0797fc9750229ea8a6c3970a0564f342` to `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` through PR #90, titled `fix(cleanup): remove scheduled historical branch backfill`. The exact commit diff lists only `.github/workflows/cleanup-merged-branches.yml` as changed. This is a workflow-only advancement; it does not change the product source files mapped in Section 28.
+
+- Exact-current-master push validation [#52620650350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620650350) completed successfully against `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`.
+- The job passed relative Markdown-link verification and docs-only validation. .NET setup, solution build/tests and Docker image build were skipped by changed-file scope. This is not full-suite evidence.
+- The complete .NET/PostgreSQL suite remains unverified against current master `7f502ac...`; P1-17 remains Pending.
+- The changed cleanup workflow requires a focused recheck of Phase 0 criteria P0-05/P0-06 before their provisional Completed classifications are approved. No workflow/security assurance is claimed here.
+- The 2026-12-30 branch inventory was collected against `aead010...` and has not been refreshed against `7f502ac...`. Its 35-ref count and nine branch comparisons remain a dated prior snapshot, not current lifecycle evidence. Do not make branch cleanup decisions from it without a fresh inventory and comparison.
+- The PR #93 working branch contains current master `7f502ac...` as its merge base; its exact-head docs-only validation must still be checked after these documentation updates.
+
+This section supersedes earlier statements that `aead010...` remains the current master SHA. Earlier source/test mappings remain historical evidence for the source tree at that SHA; only the cleanup workflow changed in the intervening master commit.
