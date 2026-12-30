@@ -1033,3 +1033,8 @@ No product code, workflow, branch, PR state, ruleset or production configuration
 The master version of `docs/architecture/credentials-account-administration.md` stated “No implementation exists,” which no longer matched the integrated source tree. The document now accurately identifies itself as an accepted target design with partial implementation: the issuer contains bootstrap, OIDC client-administration and provider-administration flows, while the full account/recovery/operational contract is not complete. The architecture overview now also records the P3-06/P3-07 focused evidence gaps.
 
 This is a documentation-status correction based on source presence only. It does not claim that the security behavior of the implementation has been independently reviewed. P3-11 administrator recovery/break-glass procedures and P3-12 production bootstrap/migration procedures remain Pending. No product code or workflow was changed.
+
+
+## 54. Hosted-login design status reconciled — 2026-12-30
+
+The current-master `docs/architecture/hosted-login-experience.md` stated that the hosted login experience was “Not implemented,” which contradicted the integrated issuer login page and client-specific provider policy. Its status now distinguishes the integrated core hosted login/provider-selection flow from the optional reusable Blazor RCL, which remains planned and unimplemented. Branding and auto-redirect details remain open. This is documentation/source-presence reconciliation only; it does not claim a complete UX review or production readiness.
