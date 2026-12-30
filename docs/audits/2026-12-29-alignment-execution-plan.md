@@ -695,3 +695,8 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 ## Exact-head documentation validation — 2026-12-30 (run 846)
 
 PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed [exact-head validation #52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Relative Markdown-link and docs-only checks passed. .NET setup, product build/tests and Docker were skipped; this is not product-code validation and does not close P1-17. Issue #57 and the PR description were refreshed with this exact evidence. The 108-criterion inventory remains provisional; P4-13 traceability is unresolved; percentages remain omitted.
+
+
+## Governance release recheck — 2026-12-30
+
+Phase A2 was refreshed against the live public Repo-Governance release and tag endpoints. Latest published release remains v1.5.0; annotated tag `v1.5.0` dereferences to `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, exactly matching Auth-Gateway's adopted baseline. Repo-Governance `master` is newer at `be5c3b3281e59415a7b74813dc87e1d6032b28d8` due to merged PR #32, but that content is unreleased and not adopted here. No governance upgrade is made. Phase A remains partially complete pending live Auth-Gateway PR/ref/protection refresh and final pre-sign-off checks.
