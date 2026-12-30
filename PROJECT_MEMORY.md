@@ -131,3 +131,10 @@
 - Fresh API snapshot at audit PR #93 head `0caf896c97a23271884706d788d7b1ffac852aa1`: 35 remote refs, 25 open PRs, all open PRs have matching branches; 9 refs have no open PR. Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`.
 - Branch listing reports `master` and `poc/openiddict-dotnet11` protected, 33 other refs unprotected. Repository rulesets API confirms active `master protection` (ID 29376446): PR required, zero approvals, `validate` required status check (strict=false), deletion/force-push blocked, no bypass actors; code-owner review, last-push approval and thread resolution are not required. Active `poc protection` (ID 29384330) blocks deletion/force-push and has no bypass actors. The legacy branch-protection detail endpoint returned 403, but ruleset detail was readable. Master ruleset conforms to the adopted minimum: PR required, deletion/force-push blocked, `validate` check required; zero approvals is permitted because shared PULL-REQUESTS.md sets no fixed approval threshold.
 - No branch is approved for deletion; all nine no-open-PR refs remain preserved pending ownership/retention review. Exact-head docs-only validation #52838697811 passed; product .NET/PostgreSQL tests and Docker were skipped.
+
+
+## Closed-PR snapshot — 2026-12-30
+
+- Fresh GitHub API snapshot: 64 closed PRs, 61 merged, 3 closed without merge (#31, #58, #64).
+- Source branches for #31 and #64 are absent after the reviewed automated cleanup recorded in PR #84; PR #58's `docs/roadmap-2026-12-19` remains present and preserved. No manual deletion.
+- This reconciles closed PR history with the 9 remote refs that have no open PR; current total remains 35 refs and 25 open PRs.
