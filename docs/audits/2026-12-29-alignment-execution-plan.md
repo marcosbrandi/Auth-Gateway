@@ -769,3 +769,8 @@ The current-master account-administration design document contained the stale st
 ## Hosted-login design documentation reconciliation — 2026-12-30
 
 The hosted-login architecture note's blanket “Not implemented” status was stale: the core hosted login page and client-specific provider selection are integrated. The status now distinguishes those capabilities from the optional reusable Blazor RCL, which remains planned, and preserves open branding/auto-redirect details. No product code or workflow was changed.
+
+
+## BFF refresh-coordination decision/implementation status reconciliation — 2026-12-30
+
+The accepted BFF durable-session/refresh-coordination ADR contained a stale statement that ambiguous-refresh fail-closed behavior was not yet implemented. The behavior is integrated in `TokenService.cs` and exercised by `AmbiguousRefreshResponsesRetireTheLocalSession` and `CancellationAfterRefreshDispatchRetiresTheLocalSession`. The ADR now records that PR #63 subsequently integrated the implementation; current-master full-suite validation remains Pending (P1-17), and production rollout/recovery drills remain separate gates.
