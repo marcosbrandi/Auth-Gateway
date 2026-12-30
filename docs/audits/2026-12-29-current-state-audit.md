@@ -519,3 +519,31 @@ A fresh pull-request API read confirms PR #93 remains **open and Draft**, target
 - The latest successful PR check still does **not** validate product code, the full solution test suite, PostgreSQL-backed tests or Docker image build. Current-master full-suite evidence remains a separate gap for master SHA `aead010...`.
 
 This update corrects the current-head references in the earlier test-to-workflow discussion; it does not change the audit's partial status, approve a merge, or authorize branch cleanup.
+
+
+## 19. Latest PR head validation and historical full-suite log inspection — 2026-12-29 21:27 BRT
+
+### Current PR #93 head
+
+The two audit artifacts were updated in commits `d1812747e428844eefc917dfae8498eb7e2b1f04` and `023ac942294c6ffea4ed2719844f26fc1a19cadf`. The live PR API now reports PR #93 **open / Draft**, base `aead010f0797fc9750229ea8a6c3970a0564f342`, current head `023ac942294c6ffea4ed2719844f26fc1a19cadf`.
+
+Exact-head Validate master run [#52645867571](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645867571) completed successfully against `023ac942294c6ffea4ed2719844f26fc1a19cadf`. Its `validate` job passed relative Markdown-link verification and docs-only validation. .NET setup, solution build/tests and issuer Docker build were skipped by the changed-file scope. This is the current PR-head documentation check; earlier PR-head runs #52645410825 and #52638974540 validated earlier commits only.
+
+### Historical source-affecting suite — exact scope and warnings
+
+The latest source-affecting exact-merge-SHA run inspected in this pass is [#52196594283](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52196594283), on historical master commit `6356905643825dbff99f86ee20627ac1506be0d0` (PR #63 merge). The workflow job succeeded, and its decoded log shows:
+
+- Release build succeeded with 0 errors and 3 warnings.
+- `AuthGateway.Bff.Tests`: 32 passed, 0 failed, 0 skipped.
+- `AuthGateway.Issuer.Tests`: 62 passed, 0 failed, 0 skipped.
+- `AuthGateway.Bff.PostgreSql.Tests`: 24 passed, 0 failed, 0 skipped.
+- Total evidenced in those three test assemblies: **118 passed, 0 failed, 0 skipped**.
+- Issuer Docker image build step succeeded.
+
+The three build warnings were: NU1903 for `YamlDotNet` 18.1.0 (high-severity advisory GHSA-r5w3-c3gf-w53h); obsolete `FromSqlInterpolated` use in `IssuerEndpoints.cs`; and a possible null argument in `OpenIddictPostgreSqlTokenScopeTests.cs`. These are findings from that historical SHA; verify current package/source state before treating them as still present or resolved.
+
+`AuthGateway.slnx` includes all three test projects above and the PostgreSQL worker executable used by process-level scenarios. The workflow's full-suite path restores locked dependencies, builds Release and runs `dotnet test` on the solution with PostgreSQL 17 provisioned. This confirms what a full validation run should execute, but the 118-test result is **not** current-master evidence because its SHA is `635690...`, not audited master `aead010...`.
+
+### Remaining validation boundary
+
+No connected GitHub action for dispatching a workflow was available in this pass. The current-master full-suite validation gap remains open. Do not promote the historical 118-test result or the latest docs-only PR check into evidence for `aead010...`; no product-test, production-readiness or security-audit conclusion is implied.
