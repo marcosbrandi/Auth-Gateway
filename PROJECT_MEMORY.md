@@ -129,5 +129,5 @@
 ## Live branch inventory refresh — 2026-12-30
 
 - Fresh API snapshot at audit PR #93 head `0caf896c97a23271884706d788d7b1ffac852aa1`: 35 remote refs, 25 open PRs, all open PRs have matching branches; 9 refs have no open PR. Current master remains `aead010f0797fc9750229ea8a6c3970a0564f342`.
-- Branch listing reports `master` and `poc/openiddict-dotnet11` protected, 33 other refs unprotected. Direct branch-protection detail endpoint returned 403; detailed required checks/review/bypass configuration is not independently verified.
+- Branch listing reports `master` and `poc/openiddict-dotnet11` protected, 33 other refs unprotected. Repository rulesets API confirms active `master protection` (ID 29376446): PR required, zero approvals, `validate` required status check (strict=false), deletion/force-push blocked, no bypass actors; code-owner review, last-push approval and thread resolution are not required. Active `poc protection` (ID 29384330) blocks deletion/force-push and has no bypass actors. The legacy branch-protection detail endpoint returned 403, but ruleset detail was readable.
 - No branch is approved for deletion; all nine no-open-PR refs remain preserved pending ownership/retention review. Exact-head docs-only validation #52838697811 passed; product .NET/PostgreSQL tests and Docker were skipped.
