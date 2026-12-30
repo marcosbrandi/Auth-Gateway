@@ -338,3 +338,12 @@ After that run, expand the matrix from representative methods to every roadmap/A
 At 2026-12-29 21:22 BRT, the live API returned 35 remote branches and 25 open PRs. All 25 open PR head refs existed in the branch list. The ten unmatched refs are classified in Section 16 of the consolidated audit, with exact tip SHA, protection status, PR association and disposition. The three POC-source branches are confirmed as merged to `poc/openiddict-dotnet11`, not to `master`; PR #58 is closed unmerged and its branch is explicitly retained by local owner-authored policy. The standalone .NET 10 POC and three standalone BFF test branches remain preserved pending owner/retention review.
 
 **Acceptance outcome:** branch count and PR count are current to this snapshot; each unmatched ref has an evidence-backed disposition; no branch is authorized for deletion. Refresh before any future cleanup review. Do not use manual deletion.
+
+
+## 17. Latest PR #93 exact-head validation — 2026-12-29 21:24 BRT
+
+The live PR API confirms PR #93 remains open and Draft, with base `aead010f0797fc9750229ea8a6c3970a0564f342` and current head `e795b129a5cde9c5ad905a2617daf8c86fb2ad10`. Exact-head Validate master run [#52645410825](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52645410825) completed successfully. The job ran relative Markdown-link verification and docs-only validation; .NET setup, Release build/tests and Docker image build were skipped by the documented change-scope rules.
+
+This supersedes the earlier PR-head validation reference to run #52638974540 (which covered the prior head `2bec1665b03afa03ba4acefe068656abc22472fe`). Run #52638962619 for intermediate head `90d5faddb38135cb95f5791b395fece21034c0cf` was cancelled. Do not describe either earlier run as validation of the current PR head.
+
+The current-master full-suite gap remains open: the successful PR check is documentation-only and does not establish execution of the .NET/PostgreSQL test suite against master SHA `aead010...`. PR #93 remains Draft; no merge, closure or branch deletion is authorized by this update.
