@@ -624,3 +624,30 @@ The table is a phase-level reconciliation, not yet a reproducible progress calcu
 ### Scope and evidence limits
 
 The current branch inventory has no branch approved for deletion. Keep the ten non-open-PR refs individually classified as preserved/retained pending their relevant policies; do not manually delete or invoke cleanup as part of this documentation audit. The full current-master .NET/PostgreSQL suite remains unverified; the historical 118-test run must not be promoted to current-master evidence. No production readiness, independent security audit, deployment, package publication or consumer adoption is claimed.
+
+
+## 24. ADR inventory and latest exact-head verification — 2026-12-29 21:42 BRT
+
+### Decision-record inventory
+
+The exact master directory listing contains nine ADR files across eight numeric identifiers. Current metadata from each file:
+
+| Identifier / file | Title | Status/date | Index/reconciliation note |
+|---|---|---|---|
+| ADR-001 `ADR-001-responsibility-boundary.md` | Auth-Gateway Responsibility Boundary | Accepted, 2026-12-04 | Include in canonical index. |
+| ADR-002 `ADR-002-external-identity-linking.md` | Stable External Identity Linking | Accepted, 2026-12-04; updated 2026-12-04 | Include in canonical index. |
+| ADR-003 `ADR-003-oidc-protocol-and-client-flow.md` | OIDC Protocol and Client Flow | Accepted (core), owner accepted 2026-12-12 | Include core status and later decision date. |
+| ADR-004 `ADR-004-application-architecture.md` | Application architecture — Clean Architecture and Vertical Slices | Accepted, 2026-12-04 | Include in canonical index. |
+| ADR-005 `ADR-005-hosting-and-deployment.md` | Hosting and Deployment Reference | Proposed; owner explicitly keeps proposed until joint final phase | Must not be represented as approved deployment architecture. |
+| ADR-006 `ADR-006-dynamic-provider-registry.md` | Dynamic External Authentication Provider Registry | Accepted, 2026-12-12 | Duplicate numeric identifier; preserve filename pending owner decision. |
+| ADR-006 `ADR-006-token-entry-session-association.md` | Token-entry, OP-session and refresh-family association | Accepted 2026-12-20; implementation integrated/validated 2026-12-27 | Duplicate numeric identifier; preserve filename pending owner decision. |
+| ADR-007 `ADR-007-docker-first-development.md` | Aspire + Docker Development Environment | Accepted, 2026-12-04; DEV-only scope | Index scope as DEV, not production hosting. |
+| ADR-008 `ADR-008-live-ui-updates-sse.md` | Server-to-browser live updates with Server-Sent Events | Accepted, 2026-12-25 | SSE exclusive for future one-way updates; no endpoint implied; SignalR rejected. |
+
+The general `docs/README.md` links ADR-001–ADR-008 but omits the token-entry/session ADR-006, and no `docs/decisions/README.md` exists. The decision-index work must link both ADR-006 files and clearly flag the duplicate number without renumbering or changing historical links absent owner direction.
+
+### Latest PR #93 exact-head check
+
+After the roadmap and document reconciliation update, PR #93 remains open/Draft and targets master `aead010f0797fc9750229ea8a6c3970a0564f342`. Its latest head is `b329c35c404d3cbd12378d1ccb647bf36859d68c`. Exact-head Validate master run [#52647397945](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52647397945) completed successfully. The job passed relative Markdown-link verification and docs-only validation; .NET setup, solution build/tests and issuer Docker build were skipped because only audit/plan Markdown changed. This does not validate product code or the current-master .NET/PostgreSQL suite.
+
+No merge, closure of duplicate PR #92, branch deletion, production readiness approval, package publication or deployment is authorized by this audit.
