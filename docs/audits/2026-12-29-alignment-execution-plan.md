@@ -715,3 +715,8 @@ Although the legacy branch-protection detail endpoint returned 403, the GitHub r
 ## Branch ruleset conformance to adopted minimum — 2026-12-30
 
 The live `master protection` ruleset satisfies the adopted v1.5.0 minimum branch strategy: default branch protected from deletion and force-push, changes submitted through PRs, and exact validation status check required. The ruleset's zero-approval threshold is not a deviation from the shared standard; `PULL-REQUESTS.md` explicitly avoids mandating a fixed number of human approvals. No ruleset modification is proposed by this audit.
+
+
+## Closed-PR lifecycle reconciliation — 2026-12-30
+
+Phase C closed-PR refresh: the live API returned 64 closed PRs, of which 61 are merged and three are closed without merge (#31, #58 and #64). Source branches for #31 and #64 are absent following the reviewed PR #84 automation; PR #58's source branch remains present and preserved. This matches the nine-ref no-open-PR inventory. All 35 remote refs remain preserved as classified; no deletion is inferred from closure or age.
