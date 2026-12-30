@@ -586,7 +586,7 @@ A fresh structural review of the exact master tree found:
 These are structure and synchronization findings, not permission to discard history. The reconciliation must preserve evidence and links while separating current state, active roadmap, history, durable decisions and handoff memory.
 
 
-## 21. Roadmap-to-codebase and canonical-document reconciliation — 2026-12-29 21:38 BRT
+## 23. Roadmap-to-codebase and canonical-document reconciliation — 2026-12-29 21:38 BRT
 
 ### Current authoritative ref and PR validation
 
