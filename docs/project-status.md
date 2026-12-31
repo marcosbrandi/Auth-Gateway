@@ -5,6 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
+**Current master documentation head:** `3d1e209bd533d4d43b24e7cdc4be6097def9569d` (PR #101; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -26,8 +27,12 @@
 - PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge `Validate master` run #914 passed Markdown-link and docs-only validation. .NET and Docker were correctly skipped for this documentation-only merge.
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
 - Issue #57 now identifies the same current master SHA, P0-07 completion, and the live 34-ref / 24-open-PR / 9-unmatched-branch inventory.
-- P0-07 is Completed. The 108-criterion inventory is 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8 Completed / 0 Partial / 0 Pending. Percentages remain omitted pending criterion-level evidence review.
+- P0-07 is Completed. Following the 2026-12-31 criterion evidence review, the provisional 108-criterion inventory is 50 Completed / 10 Partial / 48 Pending; Phase 0 is 6 Completed / 2 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
 - The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Subsequent master commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only; exact post-merge docs-only validations #914, #918, #920, #922 and #924 passed.
+
+## Latest criterion evidence review — 2026-12-31
+
+The first criterion-level review reclassified P0-01 from Completed to Partial. The .NET 11 target and coarse project boundaries are present, but current issuer endpoint handlers directly perform application validation/authorization and EF persistence operations, while ADR-004 assigns those use cases to the Application layer. P0-02 remains Completed based on the current EF Core/Npgsql/OpenIddict registration, migration chain and model snapshot. P0-03 through P0-06b were also checked against the current validation/cleanup workflows and exact governance adoption record. P0-07 is now Partial because the live branch inventory is 36 refs / 25 open PRs / 10 unmatched refs, while the canonical records still report 34 / 24 / 9. The new unmatched `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch is preserved pending classification. The review is anchored to current master documentation head `3d1e209bd533d4d43b24e7cdc4be6097def9569d`; the six commits after canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` changed documentation only.
 
 ## Current implementation
 
@@ -68,7 +73,7 @@ These are implementation statements, not production-readiness claims. The full p
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
-- The provisional roadmap inventory classifies P2-04 as Partial because connect-time DNS pinning is implemented but direct deterministic connect-callback tests are not integrated (P2-08 / PR #50 remains Pending). P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 52 Completed, 8 Partial and 48 Pending (108 total); Phase 0 is 8/0/0, Phase 1 is 18/1/1 and Phase 2 is 6/1/3. Percentages remain omitted pending criterion-level evidence review.
+- The provisional roadmap inventory classifies P2-04 as Partial because connect-time DNS pinning is implemented but direct deterministic connect-callback tests are not integrated (P2-08 / PR #50 remains Pending). P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 50 Completed, 10 Partial and 48 Pending (108 total); Phase 0 is 6/2/0, Phase 1 is 18/1/1 and Phase 2 is 6/1/3. Percentages remain omitted pending criterion-level evidence review.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 

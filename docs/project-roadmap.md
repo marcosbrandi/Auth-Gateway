@@ -3,6 +3,7 @@
 **Last reconciled:** 2026-12-31  
 **Authoritative implementation branch:** `master` (protected)  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
+**Current master documentation head:** `3d1e209bd533d4d43b24e7cdc4be6097def9569d` (PR #101; six commits after the canonical baseline are documentation-only; no source/configuration paths changed).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912)  
 Subsequent master changes after the canonical implementation baseline are documentation/status-only; each passed exact post-merge documentation validation. The full product suite remains validated on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
@@ -21,13 +22,13 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 - **Pending — 0 points:** no demonstrable integrated result.
 - Parked/deferred/cancelled work is excluded from active progress and must be recorded separately if introduced.
 
-**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97, #98 and #99 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922/#924 passed on their respective merge SHAs. These commits do not change the product implementation. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
+**Phase and overall percentages remain omitted.** The 108 criteria are enumerated; the current provisional classification is 50 Completed / 10 Partial / 48 Pending. Criterion-level evidence review remains in progress. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97, #98 and #99 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922/#924 passed on their respective merge SHAs. These commits do not change the product implementation. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
 ## Current delivery overview
 
 | Phase | Current state | Main remaining work |
 |---|---|---|
-| 0. Governance and architecture foundation | Integrated; canonical documents synchronized | Continue criterion-level evidence review and remaining governance follow-ups |
+| 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance and P0-07 inventory synchronization are partial | Reconcile application-use-case boundaries with ADR-004 and refresh the live branch inventory |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; review gate remains | Independent protocol/security review and disposition of findings |
 | 2. Upstream Identity Providers | OIDC federation integrated; adversarial regression and operational review remain | DNS regression tests, provider review and production provider selection |
 | 3. Client credentialing and administration | Core management flows integrated | Administrator recovery and production bootstrap/migration procedure review |
@@ -42,14 +43,14 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
 |---|---|---|---|
-| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree establishes the structure. Full product validation #912 passed Release restore/build and the 120-test suite on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; this criterion remains specifically about architectural structure. |
-| P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | Current master persistence, migration chain and issuer projects; PR #62 exact-merge validation #52335286160. |
+| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Partial | .NET 11 is confirmed by `global.json` (SDK 11.0.101) and `Directory.Build.props` (`net11.0`). Coarse Domain/Infrastructure/Issuer/BFF boundaries exist. However, ADR-004 assigns use cases, validation, authorization and security policies to the Application layer; no separate Application project or equivalent boundary is present in the current source tree. `AdminEndpoints.cs` handlers such as `RequestClientAsync` and `ApproveClientAsync` receive `AuthGatewayDbContext` and perform request validation, administrator authorization, EF queries/updates and audit writes directly in the host endpoint layer. The current grouping is by large endpoint files, not demonstrated operation-level vertical slices. The ADR does not require a separate project per conceptual layer; the gap is the placement/coupling of application responsibilities in the host. Reconcile the logical boundary before marking this criterion Completed. |
+| P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | `AuthGateway.Infrastructure/AuthGatewayDbContext.cs` defines the EF model and OpenIddict model integration; issuer `Program.cs` configures PostgreSQL via Npgsql and `AddOpenIddict().AddCore().AddServer()`; the Infrastructure project references EF Core, Npgsql and OpenIddict.EntityFrameworkCore; migrations and `AuthGatewayDbContextModelSnapshot.cs` are present. |
 | P0-03 | CI selects documentation checks versus source build/test/Docker validation according to changed-file scope. | Completed | Current master `.github/workflows/validate-master.yml`; docs-only exact-head validation evidence is recorded in audit Section 25. |
 | P0-04 | Auth-Gateway explicitly adopts the exact Repo-Governance v1.5.0 commit. | Completed | `docs/governance/SHARED-GOVERNANCE.md`; merge `507883e...`; exact-merge run #51717012444. |
 | P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
 | P0-06a | The merged-branch cleanup workflow preserves source branches associated with open pull requests. | Completed | PR #89, exact-SHA validations and cleanup evidence in roadmap/history. |
 | P0-06b | The separate abandoned-branch process requires reviewed classification before any deletion. | Completed | PR #84 and its review/cleanup evidence in roadmap/history; no manual deletion. |
-| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Completed | README, roadmap, status and Issue #57 identify implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` and the 2026-12-31 inventory (34 refs, 24 open PRs, 9 unmatched refs). PR #96 synchronized the baseline/inventory; PR #97 recorded completion at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs validation #920 passed and cleanup #212 removed its source branch. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Partial | The canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` remains consistently identified. However, the documented live inventory (34 refs / 24 open PRs / 9 unmatched refs) is stale: the live query at the current snapshot returns 36 refs / 25 open PRs / 10 unmatched refs. The new unmatched ref `docs/close-out-pr100-and-execution-plan-state-2026-12-31` has not yet been incorporated into the dated branch inventory; refresh the inventory and synchronize README/status/tracker before completion. |
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
@@ -187,6 +188,10 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P7-09a | Consumer integration contracts are agreed and validated through consumer-owned PRs. | Pending | No consumer contract validation evidence. |
 | P7-09b | At least one consumer completes staged adoption through its own validated PR. | Pending | No consumer cutover/adoption evidence. |
 | P7-10 | Production-readiness review is completed and explicit owner authorization is recorded. | Pending | No production-readiness approval is claimed. |
+
+## Latest criterion evidence review — 2026-12-31
+
+The review is anchored to current `master` documentation head `3d1e209bd533d4d43b24e7cdc4be6097def9569d`. Comparing canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` with this head shows six documentation-only commits and no source/configuration changes; therefore the product-source baseline remains unchanged. P0-01 was reclassified from Completed to Partial after checking the accepted ADR against project references and endpoint implementation. P0-02 was mapped to the current EF Core/Npgsql/OpenIddict registration, migration chain and model snapshot. Phase 0 is now 6 Completed / 2 Partial / 0 Pending; overall provisional counts are 50 Completed / 10 Partial / 48 Pending. No progress percentage is published.
 
 ## Current execution queue
 
