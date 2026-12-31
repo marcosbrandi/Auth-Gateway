@@ -1,13 +1,13 @@
 # Auth-Gateway — Persistent Project Memory
 
-**Last updated:** 2026-12-30  
+**Last updated:** 2026-12-31  
 **Purpose:** Concise, branch-aware engineering handoff. Detailed history belongs in `docs/project-history.md`; current status belongs in `docs/project-status.md`; planned work belongs in `docs/project-roadmap.md`.
 
 ## Authoritative repository baseline
 
 - Repository: `github.com/marcosbrandi/Auth-Gateway`.
 - Implementation branch: `master`.
-- Current master SHA verified 2026-12-30: `aead010f0797fc9750229ea8a6c3970a0564f342` (PR #91 merge). PR #90's merge `7f502ac...` is its parent/intermediate commit; PR #91 subsequently changed the cleanup workflow and project documentation.
+- Current master SHA verified 2026-12-31: `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (PR #95 merge). PR #94 is its parent maintenance commit at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`.
 - Shared governance adopted: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 - Local adoption evidence: `docs/governance/SHARED-GOVERNANCE.md`, adoption merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, exact-merge validation #51717012444.
 - Governance PR #32 is newer content merged in Repo-Governance master but is not part of the published v1.5.0 baseline adopted here. Do not apply it without a published release and explicit project adoption PR.
@@ -487,3 +487,14 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - P2-04 is Partial pending direct deterministic connect-callback tests for mixed DNS, rebinding and localhost; implementation exists, but current tests cover only URI preflight. PR #50/P2-08 remains Pending.
 - P1-17 completed on master run #52853103779. PR #94 full CI #52856701970 and PR #95 full CI #52857333808 passed; both remain Draft/unmerged. PR #94 fixes YamlDotNet 18.1.2/NU1903; PR #95 removes CS0618/CS8604 warnings but still inherits NU1903 from master.
 - PR #93 remains Draft; PR #92 remains open/Draft. P0-07 awaits PR #93 merge and post-merge reconciliation. P1-18/P7-08a independent qualified review, remaining criterion evidence and operational gates remain open. No merge, closure, branch deletion or production action.
+
+
+## Latest verified maintenance handoff — 2026-12-31
+
+- PR #94 merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact `Validate master` run #911 (`52877647304`) passed. Automated cleanup run #203 (`52877891976`) succeeded and its source branch is absent.
+- PR #95 merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact `Validate master` run #912 (`52877995301`) passed: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Issuer Docker build; 120 passed, zero failed/skipped. Automated cleanup run #204 (`52878243929`) succeeded and its source branch is absent.
+- The integrated fixes remove the prior YamlDotNet `NU1903`, EF Core `CS0618` and test nullability `CS8604` warnings. No suppressions were introduced.
+- Current live inventory: 35 refs, 25 open PRs, 9 refs without an open PR; all nine compared against master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and preserved. Protected refs: `master`, `poc/openiddict-dotnet11`.
+- PR #93 remains open/Ready for review at the previously validated head `73f05ca36245c13dad197e59f24af78054337f9a`; its docs branch is being updated with this evidence and requires fresh exact-head docs-only validation. PR #92 remains open/Draft as a duplicate. No merge of #93 yet; P0-07 remains Pending.
+- Roadmap structure/status unchanged: 108 criteria, 51 Completed / 8 Partial / 49 Pending. Criterion-level evidence review, P1-18/P7-08a independent qualified protocol/security review, operational and release gates remain open.
+- No deployment, production migration, package publication, image push, ruleset change or production operation occurred.
