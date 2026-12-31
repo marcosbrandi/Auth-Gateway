@@ -22,18 +22,18 @@ The following capabilities are integrated in the audited `master` baseline:
 | Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
 | Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The issuer-owned authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. The separate consumer BFF one-time linking flow is integrated but delegates local identity persistence to the consumer. |
 | Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 are Completed from source evidence: client secrets are disclosed only in the creation/rotation response and OpenIddict 7.10.1 hashes/validates client secrets before persistence. Missing dedicated tests are coverage notes, not criterion blockers; administrator recovery and production bootstrap/migration procedures remain. |
-| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Separate 180-day refresh-history and 365-day security-audit retention purge jobs are not implemented. |
+| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Separate 180-day refresh-history, two-year security/administration audit, and one-year access-log retention/purge processes are not implemented. |
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
 | PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Full solution validation passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912; consumer/production operational migration and restore drills remain distinct gates. |
 
-A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. The latest full source-affecting test evidence and the current-master validation gap are recorded in the audit.
+A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. The full .NET/PostgreSQL suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912; subsequent master changes were documentation-only and passed exact-SHA documentation validation. Any source-changing master commit requires fresh source/build/test validation. See the audit for exact evidence.
 
 ## 3. Planned capabilities and explicit non-claims
 
 The following are not represented as completed implementation:
 
 - Issuer-side Back-Channel Logout delivery: durable pending intents exist, but the issuer dispatcher/sender, protected Logout Token materialization with recoverable `sid`, attempt persistence, acknowledgement, retries and dead-letter handling are not complete. Sign-out-everywhere fan-out also requires correction.
-- Separate refresh-history and security-audit retention purge workers and their database-backed boundary/idempotency tests.
+- Separate 180-day refresh-history, two-year security/administration audit and one-year access-log retention/purge processes, with database-backed boundary/idempotency validation.
 - A frozen and published public BFF package API, reusable Blazor login components and the `AuthGateway.Templates` project.
 - A generic non-identity **Other Providers** platform, including its lifecycle, adapter contracts, credentials and delegated-token custody.
 - Complete telemetry exporters, actionable alerts, consumer operational runbooks and production drills.
@@ -132,7 +132,7 @@ The following are still required before any production-readiness claim:
 - independent OIDC/security review and disposition of findings;
 - deterministic adversarial provider URI/DNS regression tests;
 - issuer-side Back-Channel Logout delivery and complete sign-out-everywhere fan-out;
-- 180-day refresh-history and 365-day security-audit retention purge jobs;
+- 180-day refresh-history, two-year security/administration audit and one-year access-log retention/purge processes;
 - production endpoint/network exposure, secret/certificate and Data Protection key lifecycle validation;
 - complete telemetry, alerting, backup/restore and incident-response operational drills;
 - appropriate runtime/consumer validation; the full .NET/PostgreSQL suite is recorded as passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912, and must be rerun for any subsequent source-changing master commit.
