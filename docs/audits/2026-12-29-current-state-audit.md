@@ -1589,3 +1589,29 @@ Updated provisional roadmap: 120 criteria — 54 Completed / 11 Partial / 55 Pen
 - P3-11 and P3-12 remain Pending: bootstrap unit coverage and PostgreSQL migration tests do not substitute for recovery drills or production procedure review.
 - P3-13a–P3-13c are newly explicit decision-derived roadmap criteria. Existing account-status and administrator-role checks are only partial evidence; no complete lifecycle/revocation tests exist.
 - No account-administration feature or production operation was implemented or executed during this audit.
+
+
+## Phase B source/test traceability — architecture, governance and DEV environment — 2026-12-31
+
+**Evidence baseline:** current source/documentation at master 25793ff1381c7bad9dd8188593ccb90bf133a77a; code-bearing validation SHA 61ea5f14af2a70511f75a8a32e5eeb463b6b862e and run #912. Governance adoption is pinned to Repo-Governance v1.5.0 SHA 40defd73fb4fbb11e5aa0f53969fd5989dab745b.
+
+| Roadmap ID | Source/document mapping | Validation/test/workflow evidence | Reconciliation |
+|---|---|---|---|
+| P0-01 | global.json and Directory.Build.props establish .NET 11; Domain/Infrastructure/Issuer/BFF boundaries exist. AdminEndpoints and IssuerEndpoints still contain use-case validation/authorization and EF persistence directly in endpoint handlers, with no logical Application boundary. | Full solution build/test run #912 proves current solution builds/tests, not that ADR-004 boundaries are satisfied. | Partial. Architectural placement/coupling remains a source-level discrepancy. |
+| P0-02 | AuthGatewayDbContext, Npgsql/OpenIddict registration, migrations and model snapshot. | PostgreSqlMigrationTests.FreshDatabase_AppliesCompleteMigrationChain_AndCreatesExpectedIndex; UpgradeFromInitialMigration_PreservesIdentityRows_AndAppliesProviderScopedUniqueness; IssuerTests.Migrations_InitialCreateExistsAndModelHasNoPendingChanges; run #912. | Completed. |
+| P0-03 | .github/workflows/validate-master.yml detects changed-file scope; docs-only changes run Markdown/docs checks, source/config changes select .NET restore/build/tests, and Docker image build runs when image-affecting files change. | Exact docs-only post-merge runs #914/#918/#920/#922/#924/#926/#928/#931/#933/#935/#937/#939/#941/#943/#946; full code-bearing run #912. | Completed. The current workflow selects checks based on changed-file scope; docs-only validation does not claim product build/test/Docker execution. |
+| P0-04 | docs/governance/SHARED-GOVERNANCE.md pins Repo-Governance v1.5.0 exact SHA 40defd73fb4fbb11e5aa0f53969fd5989dab745b and adoption merge 507883e1094d5251f457bf1b6db11d5fa3c5c657. | Exact-merge validation #51717012444 and cleanup #51717244327. | Completed. The adopted baseline is exact-version/exact-SHA; later unpublished governance master content is not implicitly adopted. |
+| P0-05 | .github/workflows/cleanup-merged-branches.yml triggers from successful post-merge Validate master push runs, resolves exact merge SHA, checks merged PR identity, open PR head/base references, protected status and eligibility before deleting. | PR #82 merge be9626e...; exact-merge validation #52529624869; cleanup run #52529760029. | Completed. The workflow, not manual operator deletion, is the authorized merged-source cleanup mechanism. |
+| P0-06a | cleanup-merged-branches.yml loads all open PRs and preserves source branches referenced as any open PR head or base. | PR #89 exact-SHA validation and cleanup evidence recorded in roadmap/history. | Completed. |
+| P0-06b | cleanup-reviewed-branches.yml requires a reviewed abandoned-branch registry entry/replacement relationship, exact successful validation, no open PR references and unprotected source branch before deletion; manual dispatch requires owner and confirmation. | PR #84 review/cleanup evidence recorded in roadmap/history. | Completed. The separate reviewed-abandoned process is not a manual deletion workaround. |
+| P0-07 | README, roadmap, status, branch inventory and Issue #57 now carry 41 refs / 28 open PR heads / 12 unmatched refs against master 25793ff1381c7bad9dd8188593ccb90bf133a77a. | Live GitHub snapshot and PR #115/Issue #57 documentation update; no exact post-merge docs validation because PR #115 remains stacked/open. | Partial until integration on master and exact-master validation. All 12 unmatched refs remain preserved. |
+| P0-08 | src/AuthGateway.AppHost/Program.cs configures Dockerfile-backed issuer and PostgreSQL with persistent volume; docs/operations/development-environment.md defines the DEV-only Aspire/Docker requirement and says actual container execution must be verified. | Run #912 built the Issuer Docker image but did not launch/verify the AppHost and both resources as containers. | Partial. AppHost configuration exists; actual container execution evidence remains absent. |
+
+## Phase B result
+
+- P0-01 through P0-08 now have explicit source/document and exact validation evidence mappings.
+- P0-01 remains Partial due the ADR-004 application-boundary discrepancy.
+- P0-07 remains Partial until the refreshed inventory/document set is integrated into master and exact-master docs validation passes.
+- P0-08 remains Partial because AppHost configuration and an Issuer image build are not evidence that Aspire launched the issuer and PostgreSQL resources inside Docker containers.
+- P0-02 through P0-06b are supported by source/workflow/adoption records and the cited exact validation/cleanup runs.
+- No product code, workflow, governance configuration or production environment was changed in this audit.
