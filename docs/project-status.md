@@ -1,9 +1,17 @@
 # Auth-Gateway — Project Status
 
-**Last reconciled:** 2026-12-30  
-**Authoritative implementation branch:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`  
+**Last reconciled:** 2026-12-31  
+**Authoritative implementation branch:** `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`  
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
+
+## Latest verified master maintenance — 2026-12-31
+
+- [PR #94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) was squash-merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`. Exact post-merge `Validate master` [run #911](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877647304) succeeded on that SHA. Automated merged-branch cleanup [run #203](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877891976) succeeded and the source branch `fix/yamldotnet-18.1.2-apphost-advisory` was confirmed absent.
+- [PR #95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) was squash-merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`. Exact post-merge `Validate master` [run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) succeeded: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24 (120 passed, zero failed/skipped) and Issuer Docker build. Automated cleanup [run #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded; `fix/efcore-obsolete-api-and-test-nullability` was confirmed absent.
+- The successful combined master build no longer reports the YamlDotNet `NU1903`, EF Core `CS0618` or test nullability `CS8604` warnings. No warning suppression was introduced.
+- Live inventory after both cleanups: 35 refs, 25 open PRs and 9 refs without an open PR. All nine unmatched refs were compared against `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and remain preserved. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
+- PR #93 remains open and Ready for review at head `73f05ca36245c13dad197e59f24af78054337f9a`; its docs-only run #910 passed on that earlier head. This PR branch is being updated with the new maintenance evidence and requires a fresh exact-head docs-only run before merge. PR #92 remains open/Draft as a duplicate proposal.
 
 ## Current implementation
 
