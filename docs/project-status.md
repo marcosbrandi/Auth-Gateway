@@ -1,10 +1,11 @@
 # Auth-Gateway — Project Status
 
-**Last reconciled:** 2026-12-31  
-**Single current-state entry point** for implementation, progress, inventory and gates.  
-**Authoritative branch:** `master` (protected), synchronized baseline `282fb6c39a2b6779a69c8cdc054e2efc1ca3df8d` (PR #119; exact post-merge validation [run 53049674882](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53049674882) succeeded).  
-**Code-bearing validation:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, run #912, PostgreSQL 17, 120/120 tests and Issuer Docker build. Later merges through PR #119 were documentation/status only.  
-**Governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.  
+**Last reconciled:** 2026-12-31
+**Single current-state entry point** for implementation, progress, inventory and gates.
+**Authoritative branch:** `master` (protected).
+**Dated synchronization snapshot (2026-12-31):** baseline `5954ac301ca8dc626bce34f3f0b9f161d98a1249` (PR #120); inventory: 41 remote branches, 28 open PRs, 12 branches without an open PR. This is a dated snapshot, not a claim that the baseline is the current `master` head; verify live refs before relying on it. Exact post-merge validation for PR #120, [run 53050795297](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53050795297), succeeded on the snapshot baseline.
+**Code-bearing validation:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, run #912, PostgreSQL 17, 120/120 tests and Issuer Docker build. Later merges through the dated snapshot were documentation/status only.
+**Governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 **Tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57).
 
 ## Progress
@@ -29,9 +30,9 @@ Definitions: [atomic denominator](audits/2026-12-31-atomic-denominator-proposal.
 
 .NET 11/OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token/UserInfo, generic upstream OIDC provider federation, central accounts/sessions/refresh families, client/provider administration, PostgreSQL persistence, and `AuthGateway.Bff` with EF Core durable session adapter, refresh coordination, CSRF and consumer-side Back-Channel Logout reception. Implementation does not imply production readiness.
 
-## Live inventory
+## Dated inventory snapshot
 
-Checked 2026-12-31 after PR #119 merge: **42 remote branches, 28 open PRs (22 ready, 6 Draft), 2 open issues (#57, #43)**. Twenty-eight branches are open-PR heads; `master` is protected; 13 branches have no open PR and remain preserved pending individual disposition. Open PRs: #29, #30, #34–#42, #44, #45, #49–#56, #59, #68, #92, #110, #112, #114 and #115. The superseded audit stack #110/#114/#115 and duplicate #92 are not integrated delivery and await owner disposition; no closure/deletion is authorized here. See [branch inventory](branch-inventory-2026-12-29.md).
+Dated snapshot checked 2026-12-31 after PR #120 merge: **41 remote branches, 28 open PRs (22 ready, 6 Draft), 2 open issues (#57, #43)**. Twenty-eight branches are open-PR heads; `master` is protected; 12 branches have no open PR and remain preserved pending individual disposition. Open PRs: #29, #30, #34–#42, #44, #45, #49–#56, #59, #68, #92, #110, #112, #114 and #115. The superseded audit stack #110/#114/#115 and duplicate #92 are not integrated delivery and await owner disposition; no closure/deletion is authorized here. See [branch inventory](branch-inventory-2026-12-29.md).
 
 ## Open gates and reserved contradictions
 
@@ -42,3 +43,7 @@ Checked 2026-12-31 after PR #119 merge: **42 remote branches, 28 open PRs (22 re
 ## Historical snapshots
 
 Pre-Step-E 108/120-criterion counts, dated inventories and percentage-omission statements are sealed superseded snapshots in labelled audit/history documents and Git history. This file, the roadmap and README agree on the 190-criterion current state above.
+
+## Consistency guard
+
+`python3 scripts/check-current-state-consistency.py` validates that this file, the README and the roadmap agree on the dated snapshot, inventory, 190-criterion denominator, 53/69/68 statuses and percentages. CI runs the same dependency-free check on every validation.
