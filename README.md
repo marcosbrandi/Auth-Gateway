@@ -41,16 +41,16 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 ## Audited implementation baseline and branch inventory
 
 - Implementation branch: `master` (protected). Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93 audit merge). Code-bearing full product validation: run #912 on SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current master documentation head is `25793ff1381c7bad9dd8188593ccb90bf133a77a` (PR #111); this documentation-only merge does not change the canonical implementation baseline.
-- Live branch membership/count snapshot after PR #108 cleanup: 36 refs (1 `master`, 24 branches associated with open PRs and 11 without an open PR). All eleven unmatched refs remain preserved; their detailed ahead/behind comparison is anchored to exact master snapshot `c0741cba0ba3d4180a8f35db19d2124607a21bc9`. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
+- Live branch membership/count snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`: 40 refs (1 `master`, 27 branches associated with open PRs and 12 without an open PR). All twelve unmatched refs were compared against this exact master SHA and remain preserved. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
 - See the [remote branch inventory](docs/branch-inventory-2026-12-29.md) for the 2026-12-31 live classification and historical snapshots; exact heads, ahead/behind counts and dispositions must be refreshed before any cleanup decision. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
 ## Project progress overview
 
-The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 is Partial pending Issue #57 synchronization to the newly refreshed 36 refs / 24 open PRs / 11 unmatched refs. A new unmatched parallel P4 audit branch is preserved, not deleted. See the audit and roadmap.
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 is Completed in this reconciliation: README, roadmap, project status, branch inventory and Issue #57 share the 40 refs / 27 open PRs / 12 unmatched snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`. All twelve unmatched refs are compared and preserved. See the audit and roadmap.
 
 | Phase | Current status |
 |---|---|
-| 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance and P0-07 inventory synchronization remain partial |
+| 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance remains partial; P0-07 inventory synchronization is complete |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | Generic OIDC federation and connect-time DNS pinning are implemented; deterministic DNS regression coverage and provider operational review remain |
 | 3. Client credentialing and administration | Client management, one-time secret display and verifier-based secret storage are implemented; recovery and production procedure review remain |
