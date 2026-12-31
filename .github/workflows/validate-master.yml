@@ -108,6 +108,9 @@ jobs:
           print(f"Checked {checked} relative Markdown links in {len(markdown_files)} files.")
           PY
 
+      - name: Verify current-state consistency
+        shell: bash
+        run: python3 scripts/check-current-state-consistency.py
       - name: Detect changed validation scope
         id: scope
         shell: bash

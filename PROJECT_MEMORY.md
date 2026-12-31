@@ -353,3 +353,8 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - `docs/project-status.md` is the single current-state entry point and is linked first from README. Historical 108/120 counts and dated inventories are sealed superseded snapshots.
 - Live inventory after PR #119: 42 branches, 28 open PRs, 13 branches without an open PR; all preserved pending individual disposition.
 - Reserved contradictions remain undecided: MudBlazor scope, secret-rotation overlap, SEC-12 versus 365-day wording, duplicate ADR-006 numbering, and additional parked items/gates. Step E merge remains a separate owner decision.
+
+## Baseline consistency correction (2026-12-31)
+
+- PR #120 merged at `5954ac301ca8dc626bce34f3f0b9f161d98a1249`; exact post-merge validation run 53050795297 succeeded. The Step E documents still described the pre-merge `282fb6c` baseline and 42/28/13 inventory as current, so the baseline is now recorded only as a dated 2026-12-31 synchronization snapshot (41 remote branches, 28 open PRs, 12 branches without an open PR), explicitly not a permanent current-`master` claim.
+- A dependency-free consistency guard (`scripts/check-current-state-consistency.py`) checks README, roadmap and project status for the same dated snapshot/inventory, the 190-criterion denominator, 53 Completed / 69 Partial / 68 Pending and all phase/overall percentages, failing on divergence. CI integration is part of the correction PR; merge remains a separate owner decision.

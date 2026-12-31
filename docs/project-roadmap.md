@@ -1,10 +1,11 @@
 # Auth-Gateway — Detailed Project Roadmap
 
-**Last reconciled:** 2026-12-31  
-**Current-state entry point:** [Project Status](project-status.md)  
-**Authoritative branch:** `master` (protected), synchronized baseline `282fb6c39a2b6779a69c8cdc054e2efc1ca3df8d` (PR #119)  
-**Code-bearing validation:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, run #912, 120/120 tests and Issuer Docker build  
-**Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
+**Last reconciled:** 2026-12-31
+**Current-state entry point:** [Project Status](project-status.md)
+**Authoritative branch:** `master` (protected)
+**Dated synchronization snapshot (2026-12-31):** baseline `5954ac301ca8dc626bce34f3f0b9f161d98a1249` (PR #120); inventory: 41 remote branches, 28 open PRs, 12 branches without an open PR. This is a dated snapshot, not a claim that the baseline is the current `master` head; verify live refs before relying on it.
+**Code-bearing validation:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, run #912, 120/120 tests and Issuer Docker build
+**Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 **Governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
 
 ## Measurement
