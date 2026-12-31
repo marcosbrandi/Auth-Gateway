@@ -845,3 +845,8 @@ After PR #102 merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` and cleanup #
 ## Phase B progress — Phase 1 source mapping — 2026-12-31
 
 The P1-01a through P1-18 roadmap rows have now been checked against their implementation paths on current master `b274010fd6619a1d8956d5455711f7d96e9a5d87`. Evidence references were corrected from generic endpoint/test references to the actual OpenIddict configuration, endpoint handlers, central-session implementation, token-family/association pipeline, rate-limit middleware and cleanup worker. Statuses remain 18 Completed / 1 Partial / 1 Pending: P1-09 remains Partial for the incomplete Back-Channel Logout delivery/fan-out slice; P1-18 remains Pending for independent qualified review. The current source baseline is unchanged from code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; documentation-only commits after `933777a1af401d76bc7cb84f0112df279f8f9870` do not alter it. No product code changed.
+
+
+## Phase B progress — Phase 2 source mapping — 2026-12-31
+
+P2-01 through P2-10 have been checked against the provider registry, OIDC adapter, URI policy, connect callback, identity resolution and eligibility code. P2-04 was corrected from Partial to Completed because `ProviderUriPolicy.CreateHandler` implements DNS resolution/pinning, mixed/private-answer rejection, localhost loopback validation, proxy disable and redirect disable. Missing deterministic callback tests are tracked separately by P2-08, which remains Pending; open PR #50 is not integrated. Phase 2 is 7 Completed / 0 Partial / 3 Pending. P2-09 provider review and P2-10 provider-set selection/operational validation remain Pending.
