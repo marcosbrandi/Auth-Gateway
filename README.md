@@ -17,7 +17,7 @@ The authoritative implementation branch, `master`, currently contains:
 - `AuthGateway.Bff` runtime and EF Core session-store adapter, including durable sessions, refresh coordination, CSRF protection and consumer-side Back-Channel Logout reception.
 - PostgreSQL persistence, migrations and dedicated issuer/BFF/PostgreSQL test projects.
 
-Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on current master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The integrated YamlDotNet 18.1.2 and EF Core/test-nullability fixes remove the previously observed NU1903, CS0618 and CS8604 warnings. Independent protocol/security review, operational drills and production approval remain separate gates. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
+Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The subsequent documentation-only PR #93 merge is current master `933777a1af401d76bc7cb84f0112df279f8f9870` and passed exact post-merge docs validation [run #914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540). The integrated YamlDotNet 18.1.2 and EF Core/test-nullability fixes remove the previously observed NU1903, CS0618 and CS8604 warnings. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
 
 ## Planned and incomplete capabilities
 
@@ -40,8 +40,8 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Current implementation baseline: `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (2026-12-31; PR #95 merge). PR #94 is its parent maintenance commit at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`.
-- Remote branch snapshot after maintenance merges and automated cleanup: 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were re-compared against current master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
+- Current implementation baseline: `master` at `933777a1af401d76bc7cb84f0112df279f8f9870` (2026-12-31; PR #93 documentation merge). The latest full product validation is run #912 on code-bearing master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact post-merge docs validation #914 passed on the current SHA.
+- Remote branch snapshot after PR #93 and maintenance cleanups: 34 refs (1 `master`, 24 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were re-compared against current master `933777a1af401d76bc7cb84f0112df279f8f9870`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
 - See the [remote branch inventory](docs/branch-inventory-2026-12-29.md) for the prior full classification and the 2026-12-30 PR #94 addendum; exact heads, ahead/behind counts and dispositions must be refreshed before any cleanup decision. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
 ## Project progress overview
@@ -50,7 +50,7 @@ The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md)
 
 | Phase | Current status |
 |---|---|
-| 0. Governance and architecture foundation | Integrated; canonical-document synchronization remains open |
+| 0. Governance and architecture foundation | Integrated; canonical documents synchronized |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | OIDC federation integrated; regression coverage and operational review remain |
 | 3. Client credentialing and administration | Core management flows integrated; recovery and production procedure review remain |
