@@ -172,3 +172,8 @@ After PR #108 cleanup, a fresh inventory found 36 refs / 24 open PRs / 11 unmatc
 ## 2026-12-31 — Phase 5 resilience and operations evidence mapping
 
 Mapped Phase 5 criteria to the current refresh/audit entities, token-entry cleanup worker, issuer Back-Channel Logout intent model and fan-out path, BFF refresh-recovery code/tests, diagnostics and backup/restore documentation. No status changes: 0 Completed / 3 Partial / 13 Pending. Confirmed that the 90-day token-entry worker does not implement the separate 180-day refresh-history or 365-day audit purges; LogoutDeliveryAttempt has schema but no writer; issuer delivery/retry/dead-letter and complete session fan-out are not implemented. No production or operational drills were performed. See audit Section 79 and roadmap.
+
+
+## 2026-12-31 — Phase 6 Other Providers evidence mapping
+
+Mapped Phase 6 to the current OIDC provider model, adapter, login/admin paths and architecture documents. The existing provider registry is OIDC-specific; generic Other Providers categories, adapter contracts, application credentials, delegated-token custody, consumer grants and a first non-identity integration are not present in master. PRs #42/#44 remain Draft proposals. Phase 6 remains 1 Completed / 1 Partial / 13 Pending. Also corrected stale current-state claims in the architecture overview and persistent project memory. No product code changed.
