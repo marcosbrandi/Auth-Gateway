@@ -4,7 +4,7 @@
 - Repository: `marcosbrandi/Auth-Gateway`
 - Starting baseline: `aead010f0797fc9750229ea8a6c3970a0564f342`
 - Companion audit: [2026-12-29 current-state audit](2026-12-29-current-state-audit.md)
-- Status: **In progress — documentation reconciliation and branch inventory are partially complete; criterion-level evidence review and final validation gates remain open**
+- Status: **Documentation reconciliation and branch inventory complete (P0-07); criterion-level evidence review and final independent/operational gates remain open**
 
 ## 1. Objective
 
