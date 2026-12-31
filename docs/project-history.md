@@ -147,3 +147,8 @@ This document records significant completed milestones and one-off actions. Curr
 - PR [#103](https://github.com/marcosbrandi/Auth-Gateway/pull/103) merged at `da81d5fc6c077e6734d8d9bbe9f1adf3806bba8b`; exact docs-only validation [#933](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53000662621) and automated cleanup [#225](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53000715753) succeeded. The source branch was confirmed absent.
 - Issue #57 was synchronized at 2026-12-31 16:36 UTC to the canonical implementation baseline, current documentation head and 35 / 24 / 10 live inventory. README, roadmap, status, branch inventory and tracker now agree. **P0-07 is Completed**; the 108-criterion provisional totals are 51 Completed / 9 Partial / 48 Pending, with Phase 0 at 7/1/0.
 - P0-01 remains Partial because endpoint handlers still combine application validation/authorization and EF persistence responsibilities contrary to ADR-004. No product code changed in this documentation reconciliation.
+
+
+## 2026-12-31 — Phase 2 evidence correction
+
+The source-to-roadmap review corrected P2-04 from Partial to Completed: `ProviderUriPolicy.CreateHandler` implements the required connect-time DNS pinning and endpoint safeguards. The absence of deterministic connect-callback tests belongs to the separate P2-08 criterion, which remains Pending; open PR #50 is not integrated. Phase 2 is 7 Completed / 0 Partial / 3 Pending; overall provisional totals are 52 Completed / 8 Partial / 48 Pending. No product code changed.
