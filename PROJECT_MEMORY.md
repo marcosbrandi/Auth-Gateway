@@ -1,42 +1,60 @@
+# Auth-Gateway — Persistent Project Memory
 
 **Last updated:** 2026-12-31  
-**Purpose:** Concise, branch-aware engineering handoff. Detailed history belongs in `docs/project-history.md`; current status belongs in `docs/project-status.md`; planned work belongs in `docs/project-roadmap.md`.
+**Purpose:** Current, branch-aware handoff. The canonical roadmap owns planned work; ADRs and owner-approved policy documents own decisions; project status and audit records own current evidence. Dated legacy notes below are historical snapshots only.
 
-## Authoritative repository baseline
+## Repository and technical baseline
 
-- Repository: `github.com/marcosbrandi/Auth-Gateway`.
-- Implementation branch: `master`.
-- Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full product validation #912 (120/120 tests and Docker). Subsequent master commits are documentation/status-only and passed their exact post-merge documentation validations.
-- Shared governance adopted: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
-- Local adoption evidence: `docs/governance/SHARED-GOVERNANCE.md`, adoption merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, exact-merge validation #51717012444.
-- Governance PR #32 is newer content merged in Repo-Governance master but is not part of the published v1.5.0 baseline adopted here. Do not apply it without a published release and explicit project adoption PR.
+- Repository: github.com/marcosbrandi/Auth-Gateway; implementation branch: master.
+- Current master documentation head: 25793ff1381c7bad9dd8188593ccb90bf133a77a.
+- Canonical implementation/documentation baseline: 933777a1af401d76bc7cb84f0112df279f8f9870.
+- Code-bearing full-suite SHA: 61ea5f14af2a70511f75a8a32e5eeb463b6b862e; Validate master run #912 passed 120/120 tests and built the Issuer Docker image.
+- Adopted Repo-Governance baseline: v1.5.0, exact SHA 40defd73fb4fbb11e5aa0f53969fd5989dab745b. Do not silently apply later unpublished governance changes.
+- Stack: .NET 11, Clean Architecture, Vertical Slices, lightweight CQRS, OpenIddict 7.10.1, OIDC Authorization Code + PKCE, PostgreSQL and EF Core.
+- Integrated issuer, generic OIDC Identity Provider adapter, client/provider administration, central accounts/sessions/token associations and scoped refresh/revocation.
+- Integrated AuthGateway.Bff runtime and EF Core adapter. Public BFF API is not frozen; packages are unpublished. Future template namespace/project name is AuthGateway.Templates; reusable Blazor components/templates are not implemented.
+- SSE is the exclusive approved one-way server-to-browser transport; HTTP remains authoritative. SignalR is rejected and must not be used as fallback. ADR-008 does not require an endpoint without a live-update feature.
+- ADR-005 production hosting/deployment remains Proposed. ADR-007 is DEV-only.
 
 ## Working rules
 
-- Never commit directly to `master`; use a focused branch and PR.
-- Do not merge, close PRs or delete branches without explicit authorization where required.
-- Never delete branches manually. Use the adopted cleanup workflow only after successful exact merge-SHA post-merge validation and all eligibility checks.
-- A PR-head check is not a substitute for post-merge validation. An open/Draft PR is proposed work, not integrated delivery.
+- Never commit directly to master; use focused branches and PRs.
+- Do not merge/close PRs or delete branches without required authorization. Never delete branches manually; use only the adopted cleanup workflow after exact merge-SHA validation and eligibility checks.
+- Open/Draft PRs are proposals, not integrated delivery. PR-head checks are not post-merge validation.
 - Keep repository artifacts in English.
 - Distinguish Defined, Adopted, Implemented, Executable, Validated and Completed. Test-source presence is not a passing test result.
-- For source changes, avoid N+1 queries/requests: prefer batch APIs, collection loading, set-based joins/projections; inspect UI/API calls and Application/Infrastructure/repository/ORM loops. PR #68 proposing this cross-ecosystem rule remains open and is not integrated into Auth-Gateway master.
-- Do not change shared workflow standards in this repository; workflow standardization belongs to Repo-Governance.
 - Do not claim production readiness, deployment, production migration, package publication or consumer cutover without separate evidence and approval.
+- PR #68's N+1/batch-query note remains a proposed cross-ecosystem rule, not an adopted Auth-Gateway-specific requirement.
 
-## Technical baseline
+## Current implementation boundaries and open gaps
 
-- .NET 11; Clean Architecture, Vertical Slices and lightweight CQRS.
-- OpenIddict 7.10.1; OIDC Authorization Code + PKCE.
-- PostgreSQL/EF Core persistence and migrations.
-- Integrated issuer, upstream generic OIDC Identity Provider adapter, client/provider administration, central accounts/sessions/token associations and scoped refresh/revocation.
-- Integrated `AuthGateway.Bff` runtime and EF Core adapter. Required future template namespace/name is `AuthGateway.Templates`; reusable Blazor components and templates are not implemented.
-- BFF public API is not frozen and packages are unpublished.
-- SSE is the exclusive approved future one-way server-to-browser transport; HTTP remains authoritative. SignalR is rejected and must not be used as a fallback. ADR-008 does not require an endpoint where no feature needs one.
-- ADR-005 remains Proposed for production hosting/deployment. ADR-007 is DEV-only.
+- Daily OpenIddict token-entry cleanup: 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, bounded batches up to 500 orphan associations. It does not implement the separate 180-day refresh-history purge, two-year security/administration audit purge or one-year access-log purge.
+- Consumer-side BFF Back-Channel Logout receiver/replay protection is integrated. Issuer-side delivery/fan-out remains incomplete: recoverable sid, protected Logout Token materialization, durable attempts, sender, acknowledgement, retries/dead-letter and complete sign-out-everywhere fan-out.
+- Central issuer-owned identity linking/unlinking, user sign-in preferences, account recovery and allowlisted profile refresh remain incomplete; tombstone fields/denial are present. This is distinct from integrated consumer-local BFF linking.
+- Account suspension/reactivation and full session/grant revocation after suspension or Administrator-role removal remain incomplete. Current status/role checks provide partial enforcement only.
+- Provider connect-time DNS/URI protections are integrated. Deterministic mixed-answer/rebinding/localhost callback tests remain proposed in PR #50.
+- No production deployment, production migration, independent qualified protocol/security review, package publication or consumer cutover is claimed.
 
-## Important implementation boundaries
+## Current audit and roadmap reconciliation — 2026-12-31
 
-- Daily OpenIddict token-entry cleanup: default 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, max 500 orphan associations per invocation. This is not the separate 180-day refresh-history purge or two-year security/administration audit purge; both remain unimplemented. Access logs have a separate one-year retention requirement and are not handled by this worker.
+- PR #110 (Phase 5) is open on its source-mapping branch and exact-head docs validation #948 passed. PR #114 (Phase 6) is stacked on #110. PR #115 is open on audit/p7-release-adoption-source-mapping-2026-12-31, stacked on #114; it contains Phase 7 mapping, the memory/decision crosswalk, corrected inventory and Phase B source/test traceability. No merge or branch deletion is requested.
+- PR #115 exact-head workflow checks are not present while it remains stacked. Retarget/validate after #110 and #114 are integrated; no success is claimed.
+- Current roadmap inventory: **120 unique criteria — 54 Completed / 11 Partial / 55 Pending**. Phase counts: P0 6/3/0; P1 19/1/1; P2 7/1/7; P3 10/2/3; P4 11/0/4; P5 0/3/15; P6 1/1/13; P7 0/0/12. Percentages remain omitted pending complete criterion-level evidence reconciliation.
+- Live branch inventory: **41 refs / 28 open-PR heads / 12 unmatched refs** at master 25793ff1381c7bad9dd8188593ccb90bf133a77a. All 12 unmatched refs are preserved. P0-07 remains Partial until the corrected inventory/docs are integrated into master and exact-master validation passes.
+- P0-01 remains Partial because issuer endpoint handlers still combine application validation/authorization and EF persistence, contrary to ADR-004's logical Application boundary.
+- P0-08 is Partial: Aspire AppHost defines a Dockerfile-backed issuer and PostgreSQL with a persistent volume, but actual AppHost container execution is not evidenced.
+- P1-09 is Partial because issuer Back-Channel Logout delivery/fan-out/retry/acknowledgement is incomplete. P1-18/P7-08a independent qualified protocol/security review remains Pending.
+- Accepted-decision criteria added during memory reconciliation: P1-19 (five-minute JWT access-token lifetime, Completed); P2-11a–P2-11e (central identity lifecycle; P2-11b Partial); P3-13a–P3-13c (Account suspension/reactivation and Administrator-role revocation; P3-13a Pending, P3-13b/c Partial); P5-15/P5-16 (one-year access-log retention and validation). P5-03/P5-04 now use the owner-decided two-year security/administration audit retention. The 90-day token-entry, 180-day refresh-history, two-year audit and one-year access-log policies are distinct.
+- P1-17 full suite evidence is run #912 on exact code SHA 61ea5f14af2a70511f75a8a32e5eeb463b6b862e; later master commits are documentation-only. Do not represent #912 as a fresh test run on a later docs SHA.
+- Decision crosswalk: docs/audits/2026-12-31-project-memory-decision-reconciliation.md.
+- Phase B P0–P3 source/test traceability: docs/audits/2026-12-29-current-state-audit.md. P1-09 delivery, P1-11 rate-limit test coverage, P2-08 deterministic DNS callback tests, P3-06 rotation-display tests, P3-07 persisted-verifier tests, P3-11/12 operational gates and P3-13 account lifecycle tests remain explicitly identified as residuals.
+- The memory is an index, not a normative source of scope. Accepted ADRs and owner-approved policies govern decisions; roadmap criteria govern delivery; current source and exact-SHA evidence govern implementation status.
+
+
+---
+
+> Legacy dated memory and handoff snapshots follow. They are retained for historical traceability only; where they differ from the current summary above, canonical ADR/policy documents, current roadmap and project status take precedence.
+
 # Auth-Gateway — Persistent Project Memory
 
 **Last updated:** 2026-12-31  
