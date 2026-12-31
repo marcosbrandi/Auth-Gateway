@@ -850,3 +850,8 @@ The P1-01a through P1-18 roadmap rows have now been checked against their implem
 ## Phase B progress — Phase 2 source mapping — 2026-12-31
 
 P2-01 through P2-10 have been checked against the provider registry, OIDC adapter, URI policy, connect callback, identity resolution and eligibility code. P2-04 was corrected from Partial to Completed because `ProviderUriPolicy.CreateHandler` implements DNS resolution/pinning, mixed/private-answer rejection, localhost loopback validation, proxy disable and redirect disable. Missing deterministic callback tests are tracked separately by P2-08, which remains Pending; open PR #50 is not integrated. Phase 2 is 7 Completed / 0 Partial / 3 Pending. P2-09 provider review and P2-10 provider-set selection/operational validation remain Pending.
+
+
+## Phase B progress — Phase 3 source mapping — 2026-12-31
+
+P3-01 through P3-10 have been mapped to the admin endpoints, client/provider entities, redirect policy, provider assignment, one-time secret disclosure, provider secret protection and provider test-before-enable gate. P3-06/P3-07 were corrected from Partial to Completed because their source behavior is implemented; the prior classification used missing tests as a blocker even though those criteria do not define test deliverables. OpenIddict 7.10.1 source confirms hashing before persistence and verifier-based client authentication. P3-11/P3-12 remain Pending. Phase 3 is 10 Completed / 0 Partial / 2 Pending; overall provisional counts are 54 Completed / 6 Partial / 48 Pending.
