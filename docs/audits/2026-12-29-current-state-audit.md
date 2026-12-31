@@ -1271,3 +1271,31 @@ PR #99 removed the unstable wording that treated each documentation-only merge a
 - P1-11's in-memory per-instance boundary and P1-16's limited retention scope are explicitly recorded; they are not silently expanded into claims of distributed throttling or complete retention coverage.
 - P1-12 atomicity is supported by the explicit request transaction middleware in `Program.cs:240-276`; the open PR #59 is not used as integrated evidence.
 - No product code, tests, configuration, migration or workflow was changed by this review increment.
+
+
+## 76. Phase 2 source-to-roadmap evidence review — 2026-12-31
+
+**Source snapshot:** current master `557f35cc3ddc9f03489de5249974a932797e03a3`. The code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; intervening commits after canonical documentation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only.
+
+### Criterion-level source mapping
+
+| Criterion | Status | Implementation evidence | Boundary / remaining note |
+|---|---|---|---|
+| P2-01 | Completed | `ProviderAdapter.cs:24-190,372-678`; `ProviderEndpoints.cs:80-225`. | Generic OIDC adapter owns discovery, authorization, PKCE, code exchange and ID-token validation; registry persists provider configuration and protects client secrets. |
+| P2-02 | Completed | `ProviderAdapter.cs:24-190`; `Entities.cs:35-63`; `ProviderEndpoints.cs:415-459`. | Persisted provider configuration and exact global/client/user eligibility intersection are present. |
+| P2-03 | Completed | `ProviderAdapter.cs:193-304,393-455`. | Issuer and endpoint URI classes are validated before discovery results are used. |
+| P2-04 | Completed | `ProviderAdapter.cs:305-369`. | The source resolves DNS inside ConnectCallback, rejects any non-public address in the answer set, enforces localhost loopback, disables proxy/redirect and connects to the validated IP. This is implementation evidence; test coverage is not required to claim the code exists. |
+| P2-05 | Completed | `ProviderAdapter.cs:612-660`; `ProviderEndpoints.cs:28-35,80-225`. | ID-token signature, issuer, audience, lifetime and nonce are validated; state/nonce/PKCE bind the authorization transaction. |
+| P2-06 | Completed | `ProviderEndpoints.cs:318-400`; `Entities.cs:53-63`. | External identity resolution uses exact provider ID, issuer namespace and opaque subject; unlinked identity tombstones prevent silent re-link. |
+| P2-07 | Completed | `ProviderEndpoints.cs:39-46,96-110,198-215,415-459`. | Global provider enablement, client allowlist and user identity state are intersected at start and callback. |
+| P2-08 | Pending | `ProviderTests.cs:671-692`; open PR #50 head `e14b7c5a928464975ef264a2c07cfc7d2a06cc23`. | Integrated tests cover URI preflight only; they do not execute deterministic mixed-answer, rebinding or localhost DNS scenarios through ConnectCallback. PR #50 is 3 ahead / 237 behind master `557f35cc3ddc9f03489de5249974a932797e03a3`, is not integrated and is not counted. |
+| P2-09 | Pending | No completed provider lifecycle/security review disposition was found in the current project records. | Remains pending; do not infer completion from code paths or the absence of a reported issue. |
+| P2-10 | Pending | No selected and operationally validated initial provider set is recorded. | Remains pending; no production provider enablement or operational validation is claimed. |
+
+### Reclassification and result
+
+The previous P2-04 Partial classification was based on missing direct DNS callback tests. That conflated implementation evidence with test coverage even though P2-08 is a separate roadmap criterion. The source implementation satisfies P2-04, so the correct classification is **P2-04 Completed**; **P2-08 remains Pending** until deterministic connect-callback regression tests are integrated. This changes no source code.
+
+- Phase 2: **7 Completed / 0 Partial / 3 Pending**.
+- Overall provisional inventory: **52 Completed / 8 Partial / 48 Pending** (108 total).
+- P2-09 and P2-10 remain Pending; no provider review or production-provider validation is inferred.
