@@ -547,3 +547,12 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - Prior decisions preserved: English artifacts; focused branch/PR; Repo-Governance v1.5.0 exact baseline; ADR-005 Proposed until the joint final phase; two ADR-006 records unrenumbered; P4-13 intentionally unused with package publication under P7-02; PR #68 N+1 proposal not integrated; ADR-007 DEV-only; ADR-008 requires no endpoint without a live-update feature.
 - Contradictions found in the full memory read and left for the crosswalk: duplicated memory snapshots/headings, varying master/inventory/criterion totals, P0-07 recorded as Pending/Partial/Completed, superseded P1-17 validation statements, and 365-day security-audit purge wording versus decided SEC-12 retention of two years for security/administration audit and one year for access logs.
 - This is a documentation-only proposal. No criterion status, percentage, feature, merge, closure, branch deletion or production action is included.
+
+
+## Clean audit rebuild Step B — 2026-12-31
+
+- PR #116 merged at `d1dc4f100b3d354102d59f96beccf5e8179b7008`; exact post-merge validation run 53044747513 succeeded.
+- Branch `audit/decision-crosswalk-2026-12-31` proposes `docs/audits/2026-12-31-decision-crosswalk.md`, mapping items 1–12, ADRs, contracts, `AGENTS.md` and transversal decisions to Existing, Existing-composite, New, Constraint, Parked or Contradiction dispositions. PRs #110/#114/#115 were evidence only.
+- Forgotten decisions requiring new atomic criteria include account activation after quarantine, central multi-identity linking/unlinking and user provider preferences, consent/offline-access/grant cardinality and code/JWT lifetimes, Client Manager delegation, client suspension/block, registration/invites/emergency switch, provider lifecycle, recovery/bootstrap/roles, and DEV execution. Composite criteria must be decomposed in Step C.
+- Reserved owner contradictions include the MudBlazor UI standard scope versus server-side issuer UI and the framework-neutral login component, secret-rotation overlap versus immediate replacement, SEC-12 retention versus 365-day wording, and duplicate ADR-006 numbering.
+- Step B closes no denominator, publishes no percentage and changes no criterion status. Merge remains a separate owner decision.
