@@ -156,21 +156,21 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
 |---|---|---|---|
-| P6-01 | Auth-Gateway's approved future scope distinguishes identity federation from broader external-service integration. | Completed | Project direction and roadmap record. |
-| P6-02a | The product model represents Identity Providers and Other Providers as distinct categories. | Pending | Generic product model is not implemented. |
-| P6-02b | The administration UX labels and presents Identity Providers separately from Other Providers. | Pending | The current OIDC provider-management UI does not label or present separate Identity Providers and Other Providers categories; the generic administration UX is not implemented. |
-| P6-03 | Generic provider lifecycle and category/capability model are defined and accepted. | Pending | Design PRs #42/#44 are proposals. |
-| P6-04 | Generic adapter contracts are defined and accepted. | Pending | No integrated non-identity adapter contract. |
-| P6-05 | Application-level credentials and scoped retrieval are defined and implemented. | Pending | No generic credential platform. |
-| P6-06a | Other Providers credentials are stored under a defined secret-custody boundary. | Pending | No generic credential platform. |
-| P6-06b | Other Providers credentials support controlled rotation. | Pending | No generic credential platform. |
-| P6-06c | Other Providers credential access and lifecycle changes are audited. | Pending | No generic credential platform. |
-| P6-07 | User-delegated OAuth/token custody is defined and implemented. | Pending | No generic delegated-token lifecycle. |
-| P6-08 | Delegated token refresh and revocation lifecycle is implemented and tested. | Pending | Depends on P6-07. |
-| P6-09a | Other Providers consumer grants and authorization boundaries are implemented. | Pending | No generic consumer-grant platform. |
-| P6-09b | Other Providers grant activity is auditable and diagnosable. | Pending | No generic consumer-grant platform. |
-| P6-10 | A first non-identity provider is integrated end-to-end with a consumer contract. | Pending | MusicHub is an initial candidate; no end-to-end integration is claimed. |
-| P6-11 | OIDC identity federation remains a distinct protocol category when Other Providers is introduced. | Partial | The integrated OIDC adapter/model boundary demonstrates the existing identity-federation category. The generic Other Providers platform is not implemented, so coexistence with that platform is not yet demonstrated. |
+| P6-01 | Auth-Gateway's approved future scope distinguishes identity federation from broader external-service integration. | Completed | `docs/architecture/dynamic-provider-administration.md` and `docs/architecture/overview.md` explicitly distinguish upstream OIDC Identity Provider federation from the future non-identity Other Providers platform. This is scope direction, not generic-platform implementation. |
+| P6-02a | The product model represents Identity Providers and Other Providers as distinct categories. | Pending | The current `Provider` entity has OIDC-oriented issuer/client/secret fields and a `ProtocolType` string, but no separate category or generic Other Provider model. `ProviderEndpoints` offers only rows where `ProtocolType == "oidc"`. |
+| P6-02b | The administration UX labels and presents Identity Providers separately from Other Providers. | Pending | `AdminEndpoints.CreateProviderAsync` hardcodes `ProtocolType = "oidc"`; the integrated provider-management UI registers/tests/enables OIDC identity providers and does not present separate Identity Providers and Other Providers categories. |
+| P6-03 | Generic provider lifecycle and category/capability model are defined and accepted. | Pending | No generic lifecycle/category/capability model is accepted or integrated on master. Draft PRs #42 and #44 are documentation proposals only; `docs/architecture/provider-platform.md` is not present on master (it is proposed in PR #42). |
+| P6-04 | Generic adapter contracts are defined and accepted. | Pending | `src/AuthGateway.Issuer/ProviderAdapter.cs` is an OIDC Identity Provider adapter; no integrated protocol-neutral/non-identity adapter interface or contract is present. A string `ProtocolType` field is not an adapter contract. |
+| P6-05 | Application-level credentials and scoped retrieval are defined and implemented. | Pending | No generic application-level provider credential model or scoped retrieval API is present. `Provider.EncryptedSecret` and `ProviderSecretProtector` are for upstream OIDC client secrets only. |
+| P6-06a | Other Providers credentials are stored under a defined secret-custody boundary. | Pending | The existing Data Protection ciphertext boundary applies to OIDC Identity Provider client secrets; no generic Other Providers credential custody model exists. |
+| P6-06b | Other Providers credentials support controlled rotation. | Pending | OIDC provider client-secret replacement exists and forces re-test/re-enable, but that protocol-specific flow does not implement generic Other Providers credential rotation. |
+| P6-06c | Other Providers credential access and lifecycle changes are audited. | Pending | OIDC provider registration/secret-rotation audit events exist; no generic Other Providers credential access/lifecycle model or audit path exists. |
+| P6-07 | User-delegated OAuth/token custody is defined and implemented. | Pending | No user-delegated third-party connection or token-custody model exists. `RefreshTokenRecord` represents Auth-Gateway-issued refresh-token history, not delegated tokens for external services. |
+| P6-08 | Delegated token refresh and revocation lifecycle is implemented and tested. | Pending | No generic delegated-token refresh, revocation or lifecycle tests are present. The existing issuer refresh-family lifecycle belongs to Auth-Gateway's OIDC identity service. |
+| P6-09a | Other Providers consumer grants and authorization boundaries are implemented. | Pending | No generic consumer-grant model or authorization boundary for non-identity providers exists. `ClientGrant` is an OIDC grant to an Auth-Gateway client, not an Other Providers grant. |
+| P6-09b | Other Providers grant activity is auditable and diagnosable. | Pending | No generic Other Providers grant lifecycle exists to emit corresponding audit/diagnostic events. Existing issuer security audit events cover current identity/client/provider operations only. |
+| P6-10 | A first non-identity provider is integrated end-to-end with a consumer contract. | Pending | No non-identity provider adapter or consumer contract is integrated in Auth-Gateway master. MusicHub is recorded as a candidate, not as delivered integration evidence. |
+| P6-11 | OIDC identity federation remains a distinct protocol category when Other Providers is introduced. | Partial | The current OIDC adapter, identity-specific provider fields and external-identity normalization establish the existing Identity Provider federation boundary. Coexistence with a distinct generic Other Providers category is not demonstrated because that platform/model is not implemented. |
 
 ### Phase 7 — Release and ecosystem adoption
 
