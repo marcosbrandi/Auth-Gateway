@@ -182,3 +182,7 @@ Mapped Phase 6 to the current OIDC provider model, adapter, login/admin paths an
 ## 2026-12-31 — Phase 7 release and adoption evidence mapping
 
 Mapped P7-01 through P7-10 to project/package properties, repository workflows/releases, ADR-005, operations docs, backup/restore test fixtures, the BFF public API contract and consumer-adoption records. Phase 7 remains 0 Completed / 0 Partial / 12 Pending. No approved release policy, package publication, production topology/rehearsal/drills, independent security review, consumer-owned contract/adoption PR or production-readiness authorization is evidenced. Corrected the current execution queue's full-suite reference to code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` / run #912. No product code changed.
+
+## 2026-12-31 — Live inventory correction
+
+A fresh GitHub API read corrected the previous stale 40/27/12 snapshot to 41 refs / 28 open-PR head refs / 12 unmatched refs at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`. All 12 unmatched refs remain preserved; protected refs are `master` and `poc/openiddict-dotnet11`. Updated the branch-inventory document, README, roadmap, project status and Issue #57 in the Phase 7 audit branch. Restored the correct provisional criterion totals to 53 Completed / 7 Partial / 48 Pending (Phase 0 6/2/0). No branch was deleted.
