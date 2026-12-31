@@ -222,7 +222,7 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 
 ## Scope and evidence boundaries
 
-- The 90-day OpenIddict token-entry cleanup is a distinct worker with its own token-entry creation-age cutoff and bounded orphan-association deletion. It does not implement the separate 180-day refresh-history or 365-day audit purge.
+- The 90-day OpenIddict token-entry cleanup is a distinct worker with its own token-entry creation-age cutoff and bounded orphan-association deletion. It does not implement the separate 180-day refresh-history purge, two-year security/administration audit purge or one-year access-log purge.
 - Consumer-side BFF Back-Channel Logout reception/replay protection is implemented; issuer-side notification delivery is not complete.
 - Consumer-local BFF identity linking is distinct from issuer-owned Account/ExternalIdentity link, unlink, preference and recovery lifecycle (P2-11a–P2-11e).
 - Memory is an index only; accepted ADRs/policies govern decisions. Historical memory snapshots do not override current roadmap status.
