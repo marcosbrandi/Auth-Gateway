@@ -27,7 +27,7 @@
 - PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge `Validate master` run #914 passed Markdown-link and docs-only validation. .NET and Docker were correctly skipped for this documentation-only merge.
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
 - Issue #57 was last updated at 2026-12-31 16:36 UTC with the prior 35-ref / 24-open-PR / 10-unmatched-branch snapshot. The live inventory is now 36 / 24 / 11; P0-07 is Partial until Issue #57 is synchronized.
-- P0-07 is Completed after the README, roadmap, status, branch inventory and Issue #57 were synchronized to the exact 40 / 27 / 12 snapshot. The provisional 108-criterion inventory is 54 Completed / 6 Partial / 48 Pending; Phase 0 is 7 Completed / 1 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
+- P0-07 is Completed after the README, roadmap, status, branch inventory and Issue #57 were synchronized to the exact 40 / 27 / 12 snapshot. The provisional 108-criterion inventory is 53 Completed / 7 Partial / 48 Pending; Phase 0 is 7 Completed / 1 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
 - The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Subsequent master commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only; exact post-merge docs-only validations #914, #918, #920, #922 and #924 passed.
 
 ## Latest criterion evidence review — 2026-12-31
