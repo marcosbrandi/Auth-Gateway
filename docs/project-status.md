@@ -32,14 +32,14 @@ The audited `master` branch contains an integrated .NET 11/OpenIddict OIDC issue
 
 The BFF runtime includes Authorization Code + PKCE, consumer-owned identity provisioning, an explicit authenticated one-time consumer-local identity-linking transaction (through `IAccountLinkingService`), durable protected sessions, database-backed refresh coordination, CSRF protection, local logout and consumer-side Back-Channel Logout reception/replay protection. This is distinct from the central Auth-Gateway Account/ExternalIdentity link/unlink and recovery lifecycle, which remains unimplemented.
 
-These are implementation statements, not production-readiness claims. The full solution suite was executed successfully against the exact current master SHA in run #52853103779, as recorded below; this validates the workflow's 120 tests, not independent protocol/security assurance or production operations.
+These are implementation statements, not production-readiness claims. The full product suite was executed successfully on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912 (120/120 tests and Issuer Docker build). The current master HEAD `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` contains only subsequent documentation/status commits; exact post-merge docs-only validation #920 passed. This is not independent protocol/security assurance or production approval.
 
 ## Validation evidence and limits
 
-- Full current-master validation [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) passed on exact `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`. Job `validate` succeeded; PostgreSQL 17 was healthy; 266 Markdown links across 63 files passed; .NET SDK was selected from `global.json`; Release restore/build/tests and Issuer Docker image build passed.
-- Test results: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, 0 failed, 0 skipped. Migration tests are included in the PostgreSQL-backed Issuer suite; the workflow has no separate migration step. The Docker image was built locally without push/publication.
-- Non-blocking warnings from the successful master run: obsolete `FromSqlInterpolated` in `IssuerEndpoints.cs:934`, possible nullable test reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). Draft remediation PR [#94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) pins patched YamlDotNet 18.1.2; exact-head run [#52856701970](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52856701970) passed locked restore, Release build, 120/120 tests and Docker build with no `NU1903`/YamlDotNet warning. The advisory remains present on `master` until PR #94 is reviewed and merged; obsolete `FromSqlInterpolated` and possible nullable-test warnings remain open.
-- Documentation-only exact-head checks on the audit/alignment PR validate Markdown links and documentation scope only; .NET build/tests and Docker are skipped by the changed-file policy. The workflow also supports `workflow_dispatch` with optional `validation_sha` and provisions PostgreSQL 17 for the full solution test path.
+- Full product validation [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) passed on exact code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`: PostgreSQL 17, Release restore/build, and Issuer Docker image build succeeded.
+- Test results: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — **120 passed, 0 failed, 0 skipped**. Migration tests are included in the PostgreSQL-backed Issuer suite; the workflow has no separate migration step. The Docker image was built locally without push/publication.
+- The prior YamlDotNet `NU1903`, EF Core `CS0618` and test nullability `CS8604` warnings were resolved by PRs #94 and #95. The successful combined master build #912 contains none of those targeted warnings; no warning suppression was introduced.
+- Documentation-only post-merge validations #914, #918 and #920 passed on their exact master merge SHAs. .NET build/tests and Docker were correctly skipped by the changed-file policy for those documentation-only merges. The workflow also supports `workflow_dispatch` with optional `validation_sha` and provisions PostgreSQL 17 for the full solution test path.
 
 ## Current limitations and open gates
 
@@ -98,16 +98,16 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 ## Historical audit/alignment candidate refresh — 2026-12-30 (superseded by PRs #93, #96 and #97)
 
-- Draft PR #93 is the current documentation/audit candidate. Its current branch head and exact-head documentation validation are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57); the PR remains unmerged and Draft pending completion of the evidence review.
+- At this 2026-12-30 historical snapshot, PR #93 was the Draft documentation/audit candidate. It was subsequently merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; post-merge docs validation #914 passed and cleanup #206 removed its source branch. PR #96/#97 then synchronized current status and closed P0-07.
 - Historical snapshot superseded by the current roadmap: the initial 108-criterion classification was 53 Completed / 5 Partial / 50 Pending. After P1-17 passed run #52853103779 and P2-04 was conservatively reclassified to Partial for missing direct DNS connect-callback tests, the current provisional counts are 51 Completed / 8 Partial / 49 Pending. Criterion-level evidence review remains incomplete and percentages remain omitted.
 - The roadmap documents `P4-13` as intentionally unused: the former Phase 4 package-publication item is tracked as `P7-02` after the public API freeze gate. P4-14 through P4-16 retain their original identifiers; no active criterion is missing.
 - Current-master full .NET/PostgreSQL validation, criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
 
 
-## Latest audit candidate evidence — 2026-12-30
+## Historical audit candidate evidence — 2026-12-30 (superseded by PR #93 and post-merge runs #914/#918/#920)
 
 - PR #93 head `07c10b8d9ca3b5622e7b6fcc00b6347ea1c33b3f` passed exact-head documentation validation [#52837947893](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52837947893). Markdown-link and docs-only checks passed; .NET build/tests and Docker were skipped.
-- This validates only the proposed documentation revision. Current-master full .NET/PostgreSQL validation remains Pending (P1-17).
+- This validated only the proposed documentation revision at that historical point. P1-17 was subsequently completed by full product validation #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; later documentation-only master commits passed #914, #918 and #920.
 - Issue #57 and PR #93 description contain the current evidence boundary. The 108 candidate criteria remain provisional; P4-13 is documented as intentionally unused with package publication tracked under P7-02. No progress percentages are published.
 
 
