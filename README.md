@@ -76,7 +76,8 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 | [Alignment execution plan](docs/audits/2026-12-29-alignment-execution-plan.md) | Reconciliation tasks and acceptance gates |
 | [Denominator and synchronization rules](docs/audits/2026-12-31-denominator-and-synchronization-rules.md) | Atomic-criterion, parked/deferred, freeze and percentage rules for the clean audit rebuild |
 | [Decision crosswalk](docs/audits/2026-12-31-decision-crosswalk.md) | Every owner decision mapped to an existing, new, constraint, parked or contradiction disposition |
-| [Atomic denominator proposal](docs/audits/2026-12-31-atomic-denominator-proposal.md) | Step C proposed 190-criterion denominator across P0–P7; no final status or percentage |
+| [Atomic denominator](docs/audits/2026-12-31-atomic-denominator-proposal.md) | Owner-approved 190-criterion denominator across P0–P7 |
+| [Status and evidence review](docs/audits/2026-12-31-status-and-evidence-review.md) | Step D evidenced statuses for all 190 criteria; no percentage until Step E synchronization |
 | [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Current execution queue and blockers |
 | [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) | Exact adopted shared governance baseline |
 

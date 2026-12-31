@@ -563,3 +563,9 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - Branch `audit/atomic-denominator-2026-12-31` proposes `docs/audits/2026-12-31-atomic-denominator-proposal.md`: 190 atomic criteria across all phases (P0 13, P1 37, P2 29, P3 47, P4 20, P5 20, P6 13, P7 11), composites decomposed, forgotten decisions added once, duplicates merged (`P7-08a` into `P1-18`, `P4-16` into `P7-09b`, `P6-11` into `P6-02a`), `P6-01` reduced to a constraint, and the parked/deferred register completed with gates.
 - No final criterion status and no percentage are published in Step C. Reserved contradictions remain MudBlazor scope, secret-rotation overlap, SEC-12 versus 365-day wording, duplicate ADR-006 numbering, and approval of additional parked items.
 - Owner approval of the denominator opens Step D evidence review. Merge remains a separate owner decision.
+
+## Clean audit rebuild Step D — 2026-12-31
+
+- Owner approved the 190-criterion denominator and authorized PR #118 merge. PR #118 merged at `18cfca6495ddb44a72e09153eec043f3e6b232bb`; exact post-merge `validate` run 53048148062 succeeded.
+- Branch `audit/status-evidence-2026-12-31` proposes `docs/audits/2026-12-31-status-and-evidence-review.md`: every criterion classified Completed/Partial/Pending against integrated code, named tests and exact validation, with divergent Completed claims downgraded. Counts: 53 Completed / 69 Partial / 68 Pending. No percentage is published in Step D.
+- Reserved contradictions remain MudBlazor scope, secret-rotation overlap, SEC-12 versus 365-day wording, duplicate ADR-006 numbering, and additional parked items/gates. Step E synchronization remains before percentage publication. Merge remains a separate owner decision.
