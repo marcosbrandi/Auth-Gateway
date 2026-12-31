@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
-**Last reconciled:** 2026-12-30  
-**Authoritative implementation ref:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`  
+**Last reconciled:** 2026-12-31  
+**Authoritative implementation ref:** `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -244,3 +244,10 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 - Non-blocking warnings: obsolete `FromSqlInterpolated` usage in `IssuerEndpoints.cs:934`; possible null reference in a test at line 739; and `NU1903` for YamlDotNet 18.1.0 referenced by AppHost, reporting `GHSA-r5w3-c3gf-w53h`. The workflow succeeded, but the dependency advisory remains a separate triage item; this record does not claim it is fixed.
 - The provisional inventory now totals 51 Completed, 8 Partial and 49 Pending (108 total); Phase 1 is 18 Completed, 1 Partial and 1 Pending; Phase 2 is 6 Completed, 1 Partial and 3 Pending after P2-04 was conservatively reclassified pending direct DNS connect-callback tests. Percentages remain omitted pending criterion-level evidence review.
 - This closes the current-master full-suite gate only. It does not complete the independent protocol/security review (P1-18/P7-08a), production operational gates, criterion-by-criterion evidence review, or overall audit/alignment work.
+
+
+## Maintenance integrations — 2026-12-31
+
+- PR #94 integrated the AppHost YamlDotNet 18.1.2 pin at master SHA `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact post-merge validation run #911 succeeded, and automated cleanup run #203 removed its source branch.
+- PR #95 integrated the EF Core `FromSql` API update and explicit nullable token-status assertion at master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact post-merge validation run #912 succeeded with 120/120 tests and Docker build, and automated cleanup run #204 removed its source branch.
+- These maintenance changes clear the previously recorded NU1903, CS0618 and CS8604 warnings. They do not change the 108 roadmap criterion statuses: **51 Completed / 8 Partial / 49 Pending**. P0-07 remains Pending until the canonical audit/alignment documents are merged and exact post-merge docs validation succeeds. Percentages remain omitted pending criterion-level evidence review.
