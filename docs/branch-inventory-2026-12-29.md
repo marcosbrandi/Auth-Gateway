@@ -3,8 +3,9 @@
 **Master HEAD at inventory refresh:** `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` (PR #102 merge).  
 **Canonical implementation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`; intervening master commits are documentation-only.  
 **PR #102:** merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`; exact post-merge `Validate master` run [#931](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999336031) succeeded; automated cleanup [#223](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999384117) succeeded and the source branch `audit/criterion-evidence-review-2026-12-31` was confirmed absent.  
+**PR #103:** merged at `da81d5fc6c077e6734d8d9bbe9f1adf3806bba8b`; exact post-merge docs-only validation [#933](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53000662621) and automated cleanup [#225](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53000715753) succeeded; source branch confirmed absent. Membership remained 35 refs / 24 open PRs / 10 unmatched refs.  
 **Remote branch count:** **35** (1 default + 34 work branches).  
-**Open PRs:** **24**; all 24 have matching remote head refs.  
+**Open PRs:** **24**; all 24 have matching remote head refs. Membership was rechecked after PR #103 cleanup at master `da81d5fc6c077e6734d8d9bbe9f1adf3806bba8b` and remained unchanged.  
 **Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
 
 | Current classification | Count | Treatment |
