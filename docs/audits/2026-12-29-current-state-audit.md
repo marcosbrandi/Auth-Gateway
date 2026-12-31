@@ -1234,3 +1234,40 @@ PR #99 removed the unstable wording that treated each documentation-only merge a
 - Live membership was rechecked after cleanup: **35 refs**, **24 open PRs**, **10 unmatched refs**. All ten unmatched refs remain preserved; the detailed ancestry table is anchored to the post-PR #102 snapshot master `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`, and PR #103's documentation-only merge did not change membership.
 - Issue #57 was updated at 2026-12-31 16:36 UTC with the same canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870`, current documentation head `da81d5fc6c077e6734d8d9bbe9f1adf3806bba8b`, 35 / 24 / 10 inventory and 108-criterion totals.
 - README, roadmap, project status, branch inventory and Issue #57 now agree. **P0-07 is Completed.** Updated provisional totals are **51 Completed / 9 Partial / 48 Pending**; Phase 0 is **7 Completed / 1 Partial / 0 Pending**. P0-01 remains Partial; criterion-level evidence review and independent review remain open.
+
+
+## 75. Phase 1 code-to-roadmap evidence review — 2026-12-31
+
+**Source snapshot:** current master `b274010fd6619a1d8956d5455711f7d96e9a5d87`. Comparison from canonical documentation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` shows nine commits ahead, zero behind; all changed paths are documentation/project records. No source, project, configuration, migration or workflow path changed, so the code-bearing validation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`.
+
+### Criterion-level source mapping
+
+| Criterion | Status | Implementation evidence | Boundary / remaining note |
+|---|---|---|---|
+| P1-01a | Completed | `Program.cs:96-159` configures issuer URI, authorization/token/UserInfo/logout endpoints, flows and scopes through OpenIddict. | Discovery metadata is OpenIddict middleware output; there is no custom discovery handler in `IssuerEndpoints.cs`. Roadmap evidence reference corrected accordingly. |
+| P1-01b | Completed | `Program.cs:137-159` configures issuer signing credentials and OpenIddict server. | JWKS is published by OpenIddict from signing credentials; no custom JWKS handler in `IssuerEndpoints.cs`. Roadmap evidence reference corrected accordingly. |
+| P1-02 | Completed | `Program.cs:101-120` enables Authorization Code/Refresh and requires proof key for code exchange; `IssuerEndpoints.cs:193-310` handles authorization. | The PKCE requirement is explicit in server configuration. |
+| P1-03 | Completed | `IssuerEndpoints.cs:193-407`; `AdminEndpoints.cs:352-475`. | Registered-client state, allowed scopes/provider access, account/session and consent/grant decisions are enforced in the issuer/admin paths. |
+| P1-04a / P1-04b | Completed | `IssuerEndpoints.cs:1088-1112`. | Principal construction assigns `sub`, `sid`, `auth_time`, optional `name`, scopes, client resource and access/ID-token destinations. |
+| P1-05 | Completed | `IssuerEndpoints.cs:603-636`. | UserInfo authenticates the OpenIddict access-token principal, resolves the account and limits claims by granted scope. |
+| P1-06 | Completed | `CentralSession.cs:13-30,32-80,108-195,209-221`. | Session IDs are hashed in persistence; 8-hour idle and 7-day absolute limits are enforced; refresh liveness and account-wide termination are explicit. |
+| P1-07 | Completed | `Program.cs:240-276`; `IssuerEndpoints.cs:414-600,892-1073`. | Authorization/token/POST logout requests use an EF relational transaction; refresh families rotate and replay revocation targets the exact family; reuse leeway is zero. |
+| P1-08 | Completed | `IssuerEndpoints.cs:724-768`. | App-only logout revokes only the target client grant/current OP session association and leaves the central session active. |
+| P1-09 | Partial | `IssuerEndpoints.cs:693-722,784-802`. | Durable enqueue exists, but there is no dispatcher/worker, sender, retry, acknowledgement or dead-letter implementation. Sign-out-everywhere currently passes only the initiating session to each grant's delivery record, not every terminated session/client pair. This remains the specific partial boundary. |
+| P1-10 | Completed | `SecurityAudit.cs:6-30` and issuer call sites. | Minimized security events are written through the DbContext; retention/purge is a separate P5 requirement. |
+| P1-11 | Completed | `Program.cs:160-172,221`; `SecurityAudit.cs:33-69`; issuer/provider/admin call sites. | Global 120/min per-IP limit plus endpoint attempt limits: login 10/min, token 60/min, provider login/callback 20/min, bootstrap 5/min. The attempt limiter is per-instance; shared/distributed storage is explicitly an operations-phase concern, not a claim made by this criterion. |
+| P1-12 | Completed | `Program.cs:240-276`; `TokenEntryAssociationHandler.cs:33-159`; migration `20261220230000_AddTokenEntryAssociations.cs`. | The request transaction wraps authorize/token/POST logout, commits normal protocol responses and rolls back exceptions; the association handler persists against the same request-scoped DbContext. The atomicity boundary is present in source, not inferred from the unmerged test-only PR #59. |
+| P1-13 | Completed | `TokenEntryAssociationHandler.cs:12-30,106-130`; `IssuerEndpoints.cs:892-1073`. | Canonical resource context is persisted with the refresh family and used for exact-family rotation/replay revocation. |
+| P1-14 | Completed | `IssuerEndpoints.cs:563-574`; `CentralSession.cs:167-195`. | Refresh is rejected when the persisted OP session is not Active or is past idle/absolute expiry. |
+| P1-15 | Completed | `TokenEntryAssociationHandler.cs:65-103`; `IssuerEndpoints.cs:478-534,1320-1338`. | Missing/mismatched association context fails closed; diagnostics use fixed reason codes and internal identifiers, not bearer tokens or raw `sid`. |
+| P1-16 | Completed | `IssuerOptions.cs:155-187`; `TokenEntryAssociationCleanupWorker.cs:13-127`; `TokenEntryAssociationCleanupService.cs:22-60`. | Daily 02:00 UTC, 90-day token-creation cutoff, batch up to 500, PostgreSQL advisory lock. Scope is token entries/associations; refresh-history and audit retention remain separate P5 work. |
+| P1-17 | Completed | Code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, full `Validate master` run #912. | Nine documentation-only descendants through current master did not change product code. This criterion is limited to the full-suite evidence on the code-bearing baseline. |
+| P1-18 | Pending | No independent qualified protocol/security review artifact or disposition record is present. | Remains an external review gate; source mapping and CI do not substitute for independent review. |
+
+### Phase 1 reconciliation result
+
+- Existing classifications remain unchanged: **18 Completed / 1 Partial / 1 Pending**.
+- P1-09 remains Partial for the precise BCL delivery/fan-out gap; P1-18 remains Pending for independent qualified review.
+- P1-11's in-memory per-instance boundary and P1-16's limited retention scope are explicitly recorded; they are not silently expanded into claims of distributed throttling or complete retention coverage.
+- P1-12 atomicity is supported by the explicit request transaction middleware in `Program.cs:240-276`; the open PR #59 is not used as integrated evidence.
+- No product code, tests, configuration, migration or workflow was changed by this review increment.
