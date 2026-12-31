@@ -70,6 +70,16 @@ The prior roadmap P5-03/P5-04 and docs/operations/issuer-token-entry-retention.m
 - The memory's N+1 note explicitly identifies PR #68 as proposed/not integrated; it is not promoted to an accepted Auth-Gateway requirement by this audit.
 - No decision was inferred solely from memory where the corresponding ADR/policy was absent.
 
+## Adjacent or historical notes not promoted to Auth-Gateway scope
+
+The broader conversation memory also contains items that must not be silently imported into this repository's roadmap:
+
+- A 2026-12-15 Blazor/MudBlazor/no-JavaScript baseline was recorded as a cross-project context note, not as an Auth-Gateway-specific owner decision in the current ADR set. It is not promoted to a new Auth-Gateway acceptance criterion by this audit. If the repository has an explicit project-specific decision, that source should be added to its ADR/policy record.
+- Spotify application-level and user-delegated authorization, plus dynamic provider addition through MusicHub administration, were recorded as MusicHub/consumer integration context and prior assistant proposals. They may inform Phase 6's generic Other Providers design, but they do not establish an approved Spotify adapter or a Spotify-specific Auth-Gateway delivery commitment.
+- A 2026-12-25 90-day refresh-history/audit retention proposal was explicitly not approved at that time. It must not override the later approved policy: 90-day OpenIddict token-entry cleanup is a separate implemented process; refresh history is 180 days; security/administration events are two years; access logs are one year.
+
+The repository boundary remains Auth-Gateway only. No Rockpedia or other-project roadmap work has been imported.
+
 ## Resulting provisional inventory
 
 - 120 criteria: 54 Completed / 11 Partial / 55 Pending.
