@@ -17,7 +17,7 @@ The authoritative implementation branch, `master`, currently contains:
 - `AuthGateway.Bff` runtime and EF Core session-store adapter, including durable sessions, refresh coordination, CSRF protection and consumer-side Back-Channel Logout reception.
 - PostgreSQL persistence, migrations and dedicated issuer/BFF/PostgreSQL test projects.
 
-Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The canonical implementation/documentation baseline is `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93). Subsequent documentation-only changes passed exact post-merge validation, most recently PR #105 in [run #937](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53002168584). The integrated YamlDotNet 18.1.2 and EF Core/test-nullability fixes remove the previously observed NU1903, CS0618 and CS8604 warnings. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
+Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The canonical implementation/documentation baseline is `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93). Subsequent documentation-only changes passed exact post-merge validation, most recently PR #106 in [run #939](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53003773110). The integrated YamlDotNet 18.1.2 and EF Core/test-nullability fixes remove the previously observed NU1903, CS0618 and CS8604 warnings. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
 
 ## Planned and incomplete capabilities
 
@@ -40,7 +40,7 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Implementation branch: `master` (protected). Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93 audit merge). Code-bearing full product validation: run #912 on SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current master documentation head is `557f35cc3ddc9f03489de5249974a932797e03a3` (PR #105); this documentation-only merge does not change the canonical implementation baseline.
+- Implementation branch: `master` (protected). Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93 audit merge). Code-bearing full product validation: run #912 on SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current master documentation head is `d380460885a1e0d5d0550e5af2704e23574bac9b` (PR #106); this documentation-only merge does not change the canonical implementation baseline.
 - Live branch membership/count snapshot after PR #103 cleanup: 35 refs (1 `master`, 24 branches associated with open PRs and 10 without an open PR). All ten unmatched refs remain preserved; their detailed ahead/behind comparison is anchored to exact master snapshot `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
 - See the [remote branch inventory](docs/branch-inventory-2026-12-29.md) for the 2026-12-31 live classification and historical snapshots; exact heads, ahead/behind counts and dispositions must be refreshed before any cleanup decision. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
@@ -53,7 +53,7 @@ The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md)
 | 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance remains partial; P0-07 inventory synchronization is complete |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | Generic OIDC federation and connect-time DNS pinning are implemented; deterministic DNS regression coverage and provider operational review remain |
-| 3. Client credentialing and administration | Core management flows integrated; recovery and production procedure review remain |
+| 3. Client credentialing and administration | Client management, one-time secret display and verifier-based secret storage are implemented; recovery and production procedure review remain |
 | 4. Consumer BFF implementation | Runtime and persistence integrated; distribution and consumer adoption remain |
 | 5. Security, resilience and operations | Partially integrated; retention, issuer logout delivery, telemetry and drills remain |
 | 6. Other Providers platform | Scope direction recorded; generic platform not implemented |
