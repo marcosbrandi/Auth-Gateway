@@ -42,7 +42,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
 |---|---|---|---|
-| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree establishes the structure. Exact current-master run #52853103779 also passed Release restore/build and the full 120-test suite under P1-17; this criterion remains specifically about architectural structure. |
+| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree establishes the structure. Full product validation #912 passed Release restore/build and the 120-test suite on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; this criterion remains specifically about architectural structure. |
 | P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | Current master persistence, migration chain and issuer projects; PR #62 exact-merge validation #52335286160. |
 | P0-03 | CI selects documentation checks versus source build/test/Docker validation according to changed-file scope. | Completed | Current master `.github/workflows/validate-master.yml`; docs-only exact-head validation evidence is recorded in audit Section 25. |
 | P0-04 | Auth-Gateway explicitly adopts the exact Repo-Governance v1.5.0 commit. | Completed | `docs/governance/SHARED-GOVERNANCE.md`; merge `507883e...`; exact-merge run #51717012444. |
@@ -73,7 +73,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
 | P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
 | P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
-| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master code state. | Completed | Code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. Subsequent master commits #93/#96/#97 were documentation-only and passed exact post-merge docs validation #914/#918/#920. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master code state. | Completed | Code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. Subsequent master commits #93/#96/#97/#98/#99 were documentation-only and passed exact post-merge docs validation #914/#918/#920/#922/#924. |
 | P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
 
 ### Phase 2 — Upstream Identity Providers
