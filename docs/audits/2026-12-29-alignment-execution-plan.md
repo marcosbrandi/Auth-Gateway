@@ -855,3 +855,8 @@ P2-01 through P2-10 have been checked against the provider registry, OIDC adapte
 ## Phase B progress — Phase 3 source mapping — 2026-12-31
 
 P3-01 through P3-10 have been mapped to the admin endpoints, client/provider entities, redirect policy, provider assignment, one-time secret disclosure, provider secret protection and provider test-before-enable gate. P3-06/P3-07 were corrected from Partial to Completed because their source behavior is implemented; the prior classification used missing tests as a blocker even though those criteria do not define test deliverables. OpenIddict 7.10.1 source confirms hashing before persistence and verifier-based client authentication. P3-11/P3-12 remain Pending. Phase 3 is 10 Completed / 0 Partial / 2 Pending; overall provisional counts are 54 Completed / 6 Partial / 48 Pending.
+
+
+## Phase B progress — Phase 4 BFF source mapping — 2026-12-31
+
+P4-01 through P4-12 and P4-14 through P4-16 were checked against BFF OIDC configuration, identity hooks, explicit local account linking, protected ticket storage, EF session persistence, refresh leases/fencing, logout, antiforgery and Back-Channel Logout receiver/replay paths. No status changes: 11 Completed / 0 Partial / 4 Pending. Durable EF persistence and database-backed refresh coordination require the consumer to register `AddAuthGatewayBffEntityFrameworkCore`; the default BFF registration is in-memory. P4-12 public API freeze, P4-14 Blazor components, P4-15 templates and P4-16 consumer adoption remain Pending. The roadmap contains no P4-13 row.
