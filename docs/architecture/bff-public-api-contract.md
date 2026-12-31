@@ -1,6 +1,6 @@
 # AuthGateway.Bff — Public API Contract Proposal
 
-**Status:** Principles decided by the owner on 2026-12-12 (item 10, 10A–10F); the compiled consumer sample was then built as an isolated POC and the owner froze **only the hook signatures** on 2026-12-12 (section 12.4). Options, DTO, registration and routes remain unfrozen until the browser linking-callback proof and the durable session store. Not implemented as a package; no package publication is authorized by this record.
+**Status:** Principles decided by the owner on 2026-12-12 (item 10, 10A–10F); the compiled consumer sample was then built as an isolated POC and the owner froze **only the hook signatures** on 2026-12-12 (section 12.4). The BFF runtime/EF adapter are integrated and hook signatures are frozen; remaining options, DTO, registration and routes are unfrozen. No supported package is published and no publication is authorized by this record.
 **Related:** [Reusable Consumer Integration](reusable-consumer-integration.md) and [BFF POC Technical Review](bff-poc-extraction-review.md).
 **Target:** .NET 11 / ASP.NET Core.
 

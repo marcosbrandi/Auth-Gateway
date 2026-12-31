@@ -1,7 +1,7 @@
 # Shared Governance Adoption
 
 **Status:** Adopted and validated (v1.5.0).  
-**Adoption date:** 2026-12-23  
+**Initial adoption date:** 2026-12-23 (v1.5.0 evidence below)  
 **Governance repository:** https://github.com/marcosbrandi/Repo-Governance  
 **Published release alias:** `v1.5.0`  
 **Authoritative governance commit:** `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
@@ -42,10 +42,10 @@ All references below are pinned to the exact adopted governance commit:
 ## Project-owned artifact mapping
 
 - **README summary:** `README.md`
-- **Detailed roadmap:** `docs/project-roadmap.md (proposed by open PR #58)`
-- **Tracking issue:** the tracking issue defined by the roadmap PR
+- **Detailed roadmap:** `docs/project-roadmap.md` (integrated; synchronized to 190 criteria, 53/69/68, 46.1%)
+- **Tracking issue:** #57
 
-PR #58 is open against master. This adoption reference does not retarget, modify, or supersede it.
+Historical PR #58 references are superseded by the integrated roadmap and Step E synchronization; current state is `docs/project-status.md`.
 
 ## Adoption boundaries
 

@@ -1,5 +1,7 @@
 # Auth-Gateway codebase, roadmap and documentation alignment plan
 
+> **Sealed historical snapshot — superseded.** Current state is [Project Status](../project-status.md): 190 criteria, 53 Completed / 69 Partial / 68 Pending, 46.1%. Do not use counts below as current.
+
 - Plan date: 2026-12-29
 - Repository: `marcosbrandi/Auth-Gateway`
 - Starting baseline: `aead010f0797fc9750229ea8a6c3970a0564f342`

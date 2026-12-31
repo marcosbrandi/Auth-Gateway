@@ -1,5 +1,7 @@
 # Atomic Denominator Proposal — Clean Audit Rebuild Step C
 
+> **Step E synchronization (2026-12-31):** statuses are 53 Completed / 69 Partial / 68 Pending. Progress method: Completed = 1 point, Partial = 0.5 point, Pending = 0; parked/deferred items with explicit gates are outside the denominator. Overall progress is 87.5/190 = **46.1%**. Percentages measure evidenced criterion completion only, not security assurance or production readiness. See [Project Status](../project-status.md).
+
 **Date:** 2026-12-31  
 **Base:** `master` `9cdda04c13fbd282e332176dde56083a2195e73a` (PR #117 merged).  
 **Inputs:** [Denominator rules](2026-12-31-denominator-and-synchronization-rules.md), [Decision crosswalk](2026-12-31-decision-crosswalk.md), the full `PROJECT_MEMORY.md`, and the provisional 108-criterion roadmap.
