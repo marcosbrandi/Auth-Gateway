@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-The audited master snapshot has a substantial integrated OIDC issuer and reusable BFF foundation, including PostgreSQL-backed persistence, session/token lifecycle controls, provider administration/federation, bounded cleanup operations and automated validation. The PR #91 merge is validated. At the time of the source audit, several canonical documents retained older baselines, branch counts or architectural status; those discrepancies are being reconciled in the proposed documentation branch PR #93. The latest proposed README, roadmap and status now identify the same audited master SHA and dated branch inventory. These changes are not integrated into master until PR #93 is reviewed and merged. The current open pull requests also contain proposals and tests that must not be represented as integrated capabilities.
+The audited master snapshot has a substantial integrated OIDC issuer and reusable BFF foundation, including PostgreSQL-backed persistence, session/token lifecycle controls, provider administration/federation, bounded cleanup operations and automated validation. At the time of the source audit, several canonical documents retained older baselines, branch counts or architectural status. The consolidated audit/alignment documentation was integrated through PR #93 at `933777a1af401d76bc7cb84f0112df279f8f9870`; follow-up PRs #96/#97 synchronized the current inventory and recorded P0-07 completion. Current master HEAD is `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; full product validation remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, while docs-only descendants passed exact validations #914/#918/#920. The current open PRs still contain proposals and tests that must not be represented as integrated capabilities.
 
 This audit deliberately distinguishes:
 - **Implemented**: behavior exists in the audited default-branch code.
@@ -17,7 +17,7 @@ This audit deliberately distinguishes:
 - **Planned / Open**: not integrated in the audited baseline.
 - **Partially reviewed**: evidence is incomplete or review is not an independent security assessment.
 
-The audit is not complete. It does not claim exhaustive line-by-line review of every source file, test, migration, workflow, dependency or deployment configuration. P1-17's full current-master suite gate is now closed by run #52853103779; criterion-level evidence mapping, independent protocol/security review and operational gates remain.
+The audit is not complete. It does not claim exhaustive line-by-line review of every source file, test, migration, workflow, dependency or deployment configuration. P1-17's full product suite gate is closed by run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; criterion-level evidence mapping, independent qualified protocol/security review and operational gates remain.
 
 ## 2. Baseline and evidence
 
