@@ -17,7 +17,7 @@ The authoritative implementation branch, `master`, currently contains:
 - `AuthGateway.Bff` runtime and EF Core session-store adapter, including durable sessions, refresh coordination, CSRF protection and consumer-side Back-Channel Logout reception.
 - PostgreSQL persistence, migrations and dedicated issuer/BFF/PostgreSQL test projects.
 
-Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on current master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` in [Validate master run #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779): 120/120 tests, PostgreSQL 17 and Issuer Docker build. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
+Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on current master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The integrated YamlDotNet 18.1.2 and EF Core/test-nullability fixes remove the previously observed NU1903, CS0618 and CS8604 warnings. Independent protocol/security review, operational drills and production approval remain separate gates. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
 
 ## Planned and incomplete capabilities
 
@@ -40,8 +40,8 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Current implementation baseline: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` (2026-12-30; PR #91 merge). PR #90's `7f502ac...` merge is the immediately preceding historical commit, not current master.
-- Remote branch snapshot after opening PR #94: 37 refs (1 `master`, 27 branches associated with open PRs and 9 without an open PR). The live list and all nine no-open-PR branch comparisons were rechecked against current master `aead010...`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
+- Current implementation baseline: `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (2026-12-31; PR #95 merge). PR #94 is its parent maintenance commit at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`.
+- Remote branch snapshot after maintenance merges and automated cleanup: 35 refs (1 `master`, 25 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were re-compared against current master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
 - See the [remote branch inventory](docs/branch-inventory-2026-12-29.md) for the prior full classification and the 2026-12-30 PR #94 addendum; exact heads, ahead/behind counts and dispositions must be refreshed before any cleanup decision. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
 ## Project progress overview
