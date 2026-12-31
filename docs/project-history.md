@@ -162,3 +162,8 @@ P3-06 and P3-07 were reclassified from Partial to Completed after source inspect
 ## 2026-12-31 — Phase 4 BFF source mapping
 
 Mapped the BFF OIDC, local identity hooks, explicit local linking, protected ticket store, EF persistence, refresh leases/fencing, logout, CSRF, Back-Channel Logout receiver and replay paths to P4 criteria. No status changes: 11 Completed / 0 Partial / 4 Pending. Recorded that EF durability is opt-in and consumer-owned migrations are required; the default registration is in-memory. No P4-13 criterion exists in the 108-row roadmap.
+
+
+## 2026-12-31 — Phase 5 resilience and operations evidence mapping
+
+Mapped Phase 5 criteria to the current refresh/audit entities, token-entry cleanup worker, issuer Back-Channel Logout intent model and fan-out path, BFF refresh-recovery code/tests, diagnostics and backup/restore documentation. No status changes: 0 Completed / 3 Partial / 13 Pending. Confirmed that the 90-day token-entry worker does not implement the separate 180-day refresh-history or 365-day audit purges; LogoutDeliveryAttempt has schema but no writer; issuer delivery/retry/dead-letter and complete session fan-out are not implemented. No production or operational drills were performed. See audit Section 79 and roadmap.
