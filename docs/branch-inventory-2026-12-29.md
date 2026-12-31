@@ -11,7 +11,7 @@
 | Default branch | 1 | Retain; never a cleanup target. |
 | Branches associated with open PRs | 24 | Active; retain, including Draft and stacked PRs. |
 | Branches without an open PR | 9 | Individually compared with master below; none is approved for deletion. |
-| **Total** | **35** | |
+| **Total** | **34** | |
 
 ### Nine branches without an open PR — comparison and disposition
 
