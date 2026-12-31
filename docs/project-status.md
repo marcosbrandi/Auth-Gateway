@@ -1,7 +1,7 @@
 # Auth-Gateway — Project Status
 
 **Last reconciled:** 2026-12-31  
-**Authoritative implementation branch:** `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`  
+**Authoritative implementation branch:** `master` at `933777a1af401d76bc7cb84f0112df279f8f9870`  
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -10,8 +10,16 @@
 - [PR #94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) was squash-merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`. Exact post-merge `Validate master` [run #911](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877647304) succeeded on that SHA. Automated merged-branch cleanup [run #203](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877891976) succeeded and the source branch `fix/yamldotnet-18.1.2-apphost-advisory` was confirmed absent.
 - [PR #95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) was squash-merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`. Exact post-merge `Validate master` [run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) succeeded: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24 (120 passed, zero failed/skipped) and Issuer Docker build. Automated cleanup [run #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded; `fix/efcore-obsolete-api-and-test-nullability` was confirmed absent.
 - The successful combined master build no longer reports the YamlDotNet `NU1903`, EF Core `CS0618` or test nullability `CS8604` warnings. No warning suppression was introduced.
-- Live inventory after both cleanups: 35 refs, 25 open PRs and 9 refs without an open PR. All nine unmatched refs were compared against `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and remain preserved. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
-- PR #93 remains open and Ready for review at head `73f05ca36245c13dad197e59f24af78054337f9a`; its docs-only run #910 passed on that earlier head. This PR branch is being updated with the new maintenance evidence and requires a fresh exact-head docs-only run before merge. PR #92 remains open/Draft as a duplicate proposal.
+- Live inventory after PR #93 cleanup: 34 refs, 24 open PRs and 9 refs without an open PR. All nine unmatched refs were compared against `933777a1af401d76bc7cb84f0112df279f8f9870` and remain preserved. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
+- PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validation [#914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540) passed, and automated cleanup [#206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) removed its source branch. Issue #57 was reconciled to the same master SHA and live inventory. **P0-07 is Completed.** PR #92 remains open/Draft as a duplicate proposal; no closure was performed.
+
+## Canonical audit/alignment integration — 2026-12-31
+
+- PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge `Validate master` run #914 passed Markdown-link and docs-only validation. .NET and Docker were correctly skipped for this documentation-only merge.
+- Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
+- Issue #57 now identifies the same current master SHA, P0-07 completion, and the live 34-ref / 24-open-PR / 9-unmatched-branch inventory.
+- P0-07 is Completed. The 108-criterion inventory is now 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8 Completed / 0 Partial / 0 Pending. Percentages remain omitted pending criterion-level evidence review.
+- The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker); current SHA `933777a1af401d76bc7cb84f0112df279f8f9870` adds documentation only and passed docs-only validation #914.
 
 ## Current implementation
 
