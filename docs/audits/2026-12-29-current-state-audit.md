@@ -1465,3 +1465,10 @@ The current `docs/architecture/overview.md` still contains stale statements that
 - The current execution queue's full-suite reference is updated to code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and run #912; the older `aead010...` / #52853103779 statement is historical and must not be presented as the latest full-suite evidence.
 - Overall provisional inventory remains **53 Completed / 7 Partial / 48 Pending** (108 total); no percentages are calculated. P0-07 remains Partial until Issue #57 and canonical docs are synchronized to the latest live branch inventory.
 - No product code, tests, configuration, migrations or workflows changed in this review increment.
+
+
+## 83. Live branch inventory correction — 2026-12-31
+
+A fresh GitHub API read at master `25793ff1381c7bad9dd8188593ccb90bf133a77a` returned **41 refs**, comprising 1 default branch, **28 open-PR head refs**, and **12 refs without an open PR**. All 28 open PRs have distinct matching remote head refs. Protected refs reported: `master` and `poc/openiddict-dotnet11`. The 12 unmatched refs are the same twelve individually compared against this exact master SHA in Section 81 and remain preserved. No branch deletion was performed. The earlier 40/27/12 count was stale and is superseded. The branch inventory, README, roadmap, project status and Issue #57 have been synchronized to 41/28/12 in the Phase 7 audit branch; exact-head docs validation remains pending until the stacked PRs are retargeted to master.
+
+The provisional roadmap classification is **53 Completed / 7 Partial / 48 Pending** (108 unique criteria), with Phase 0 **6/2/0**. The earlier 54/6/48 and 7/1/0 totals were stale because P0-07 was returned to Partial while the live inventory was being refreshed.
