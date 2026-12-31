@@ -50,7 +50,7 @@
 - PR #109 was closed as a duplicate of #108; its source branch remains preserved. No branch was manually deleted.
 - Phase 6 source mapping is in stacked PR #113 on branch `audit/p6-other-providers-source-mapping-2026-12-31-v2`, based on PR #110; generic Other Providers categories, contracts, credentials, delegated-token custody and consumer grants are not integrated. Draft PRs #42/#44 remain proposals.
 - `docs/architecture/overview.md` was synchronized in the Phase 6 audit branch to P0-01, P1-17 and P3-06/P3-07 evidence. Older dated handoff entries below are historical snapshots, not current status.
-- The latest recorded inventory snapshot is 36 refs / 24 open PRs / 11 unmatched refs, anchored to master `c0741cba0ba3d4180a8f35db19d2124607a21bc9` after PR #108 cleanup. PR #111 merged after that snapshot and further audit branches have since been opened; refresh the live inventory before any lifecycle decision or final closeout. Preserve all refs; use only the adopted automated cleanup process.
+- A fresh live inventory at master `25793ff1381c7bad9dd8188593ccb90bf133a77a` returned 40 refs / 27 open PR heads / 12 unmatched refs. All 12 unmatched refs were compared against that exact master SHA and preserved; `master` and `poc/openiddict-dotnet11` are the only protected refs reported. Issue #57 and the branch-inventory document still need synchronization to this latest snapshot before P0-07 can return to Completed. Preserve all refs; use only the adopted automated cleanup process.
 
 ## Canonical documents
 
