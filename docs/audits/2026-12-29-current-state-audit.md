@@ -1472,3 +1472,18 @@ The current `docs/architecture/overview.md` still contains stale statements that
 A fresh GitHub API read at master `25793ff1381c7bad9dd8188593ccb90bf133a77a` returned **41 refs**, comprising 1 default branch, **28 open-PR head refs**, and **12 refs without an open PR**. All 28 open PRs have distinct matching remote head refs. Protected refs reported: `master` and `poc/openiddict-dotnet11`. The 12 unmatched refs are the same twelve individually compared against this exact master SHA in Section 81 and remain preserved. No branch deletion was performed. The earlier 40/27/12 count was stale and is superseded. The branch inventory, README, roadmap, project status and Issue #57 have been synchronized to 41/28/12 in the Phase 7 audit branch; exact-head docs validation remains pending until the stacked PRs are retargeted to master.
 
 The provisional roadmap classification is **53 Completed / 7 Partial / 48 Pending** (108 unique criteria), with Phase 0 **6/2/0**. The earlier 54/6/48 and 7/1/0 totals were stale because P0-07 was returned to Partial while the live inventory was being refreshed.
+
+
+## Project-memory and accepted-decision reconciliation — 2026-12-31
+
+The persistent project memory was reconciled against all eight ADR records (including both distinct ADR-006 files), the Account Security Lifecycle Policy SEC-01–SEC-14, account-linking/provider-preference documents, the detailed roadmap and the source tree. The full decision crosswalk and evidence references are maintained in [the 2026-12-31 project-memory decision reconciliation](2026-12-31-project-memory-decision-reconciliation.md).
+
+Findings and corrections:
+- The existing roadmap criterion P2-06 covered exact external identity resolution but did not represent the accepted issuer-owned multi-identity lifecycle. Added P2-11a–P2-11e for authenticated link, unlink/re-link/tombstone safeguards, user enable/disable preferences, account recovery and allowlisted profile refresh. P2-11b is Partial: tombstone fields and sign-in denial exist, but the full unlink/re-link flow does not.
+- ADR-007's accepted Auth-Gateway DEV environment now has explicit P0-08. AppHost source defines a Dockerfile-backed issuer and PostgreSQL with persistent volume; actual AppHost container execution remains unverified, so P0-08 is Partial.
+- SEC-12 specifies two years for security/administration events and one year for access logs. The former 365-day wording in P5-03/P5-04 and the issuer token-entry retention guide was inconsistent; active documentation now uses two years for security/administration audit events and tracks one-year access logs separately as P5-15/P5-16. The 180-day refresh-history and 90-day OpenIddict token-entry policies remain distinct.
+- ADR-008 is trigger-based: SSE is the exclusive approved one-way transport, but no endpoint is required until a live-update feature exists. SignalR remains rejected.
+- The N+1 memory note is explicitly tied to open, unintegrated PR #68 and remains a proposal, not an adopted Auth-Gateway requirement.
+- Memory's dated historical snapshots contain stale counts and statuses; only the current top-level handoff plus canonical ADR/policy/roadmap sources define current state.
+
+Updated provisional roadmap: 116 criteria — 53 Completed / 9 Partial / 54 Pending. Phase 0: 6/3/0; Phase 1: 18/1/1; Phase 2: 7/1/7; Phase 3: 10/0/2; Phase 4: 11/0/4; Phase 5: 0/3/15; Phase 6: 1/1/13; Phase 7: 0/0/12. Percentages remain omitted. This is documentary reconciliation only; no product code, production operation, merge or branch deletion was performed.
