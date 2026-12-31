@@ -3,7 +3,7 @@
 **Last reconciled:** 2026-12-31  
 **Authoritative implementation branch:** `master` (protected)  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
-**Current master documentation head:** `3d1e209bd533d4d43b24e7cdc4be6097def9569d` (PR #101; six commits after the canonical baseline are documentation-only; no source/configuration paths changed).  
+**Current master documentation head:** `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` (PR #102; documentation-only; source/configuration baseline unchanged).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912)  
 Subsequent master changes after the canonical implementation baseline are documentation/status-only; each passed exact post-merge documentation validation. The full product suite remains validated on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
@@ -50,7 +50,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
 | P0-06a | The merged-branch cleanup workflow preserves source branches associated with open pull requests. | Completed | PR #89, exact-SHA validations and cleanup evidence in roadmap/history. |
 | P0-06b | The separate abandoned-branch process requires reviewed classification before any deletion. | Completed | PR #84 and its review/cleanup evidence in roadmap/history; no manual deletion. |
-| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Partial | The canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` remains consistently identified. However, the documented live inventory (34 refs / 24 open PRs / 9 unmatched refs) is stale: the live query at the current snapshot returns 36 refs / 25 open PRs / 10 unmatched refs. The new unmatched ref `docs/close-out-pr100-and-execution-plan-state-2026-12-31` has not yet been incorporated into the dated branch inventory; refresh the inventory and synchronize README/status/tracker before completion. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Partial | The canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` remains consistently identified. However, the documented live inventory (34 refs / 24 open PRs / 9 unmatched refs) is stale: the live query at the current snapshot returns 35 refs / 24 open PRs / 10 unmatched refs. The branch inventory and README/status records have been refreshed to 35 refs / 24 open PRs / 10 unmatched refs after PR #102 cleanup. Issue #57 still contains the previous 34 / 24 / 9 snapshot; synchronize the tracker before completion. |
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
