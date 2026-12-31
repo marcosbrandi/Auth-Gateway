@@ -38,7 +38,47 @@
 ## Important implementation boundaries
 
 - Daily OpenIddict token-entry cleanup: default 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, max 500 orphan associations per invocation. This is not the separate 180-day refresh-history purge or two-year security/administration audit purge; both remain unimplemented. Access logs have a separate one-year retention requirement and are not handled by this worker.
-- Provider connect-time DNS/URI protections are integrated. Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50.
+# Auth-Gateway — Persistent Project Memory
+
+**Last updated:** 2026-12-31  
+**Purpose:** Concise, branch-aware engineering handoff. Detailed history belongs in `docs/project-history.md`; current status belongs in `docs/project-status.md`; planned work belongs in `docs/project-roadmap.md`.
+
+## Authoritative repository baseline
+
+- Repository: `github.com/marcosbrandi/Auth-Gateway`.
+- Implementation branch: `master`.
+- Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full product validation #912 (120/120 tests and Docker). Subsequent master commits are documentation/status-only and passed their exact post-merge documentation validations.
+- Shared governance adopted: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
+- Local adoption evidence: `docs/governance/SHARED-GOVERNANCE.md`, adoption merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, exact-merge validation #51717012444.
+- Governance PR #32 is newer content merged in Repo-Governance master but is not part of the published v1.5.0 baseline adopted here. Do not apply it without a published release and explicit project adoption PR.
+
+## Working rules
+
+- Never commit directly to `master`; use a focused branch and PR.
+- Do not merge, close PRs or delete branches without explicit authorization where required.
+- Never delete branches manually. Use the adopted cleanup workflow only after successful exact merge-SHA post-merge validation and all eligibility checks.
+- A PR-head check is not a substitute for post-merge validation. An open/Draft PR is proposed work, not integrated delivery.
+- Keep repository artifacts in English.
+- Distinguish Defined, Adopted, Implemented, Executable, Validated and Completed. Test-source presence is not a passing test result.
+- For source changes, avoid N+1 queries/requests: prefer batch APIs, collection loading, set-based joins/projections; inspect UI/API calls and Application/Infrastructure/repository/ORM loops. PR #68 proposing this cross-ecosystem rule remains open and is not integrated into Auth-Gateway master.
+- Do not change shared workflow standards in this repository; workflow standardization belongs to Repo-Governance.
+- Do not claim production readiness, deployment, production migration, package publication or consumer cutover without separate evidence and approval.
+
+## Technical baseline
+
+- .NET 11; Clean Architecture, Vertical Slices and lightweight CQRS.
+- OpenIddict 7.10.1; OIDC Authorization Code + PKCE.
+- PostgreSQL/EF Core persistence and migrations.
+- Integrated issuer, upstream generic OIDC Identity Provider adapter, client/provider administration, central accounts/sessions/token associations and scoped refresh/revocation.
+- Integrated `AuthGateway.Bff` runtime and EF Core adapter. Required future template namespace/name is `AuthGateway.Templates`; reusable Blazor components and templates are not implemented.
+- BFF public API is not frozen and packages are unpublished.
+- SSE is the exclusive approved future one-way server-to-browser transport; HTTP remains authoritative. SignalR is rejected and must not be used as a fallback. ADR-008 does not require an endpoint where no feature needs one.
+- ADR-005 remains Proposed for production hosting/deployment. ADR-007 is DEV-only.
+
+## Important implementation boundaries
+
+- Daily OpenIddict token-entry cleanup: default 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, max 500 orphan associations per invocation. This is not the separate 180-day refresh-history purge or two-year security/administration audit purge; both remain unimplemented. Access logs have a separate one-year retention requirement and are not handled by this worker.
+
 # Auth-Gateway — Persistent Project Memory
 
 **Last updated:** 2026-12-31  
