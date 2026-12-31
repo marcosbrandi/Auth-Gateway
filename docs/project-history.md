@@ -118,3 +118,10 @@ This document records significant completed milestones and one-off actions. Curr
 - Current master HEAD is `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; the canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`, and the full product suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912. Subsequent PRs #93/#96/#97 were docs-only and passed exact post-merge validations #914/#918/#920.
 - Current live inventory after PR #97 cleanup: 34 refs, 24 open PR heads and 9 unmatched refs. The nine unmatched refs were compared against exact master `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` and preserved. `master` and `poc/openiddict-dotnet11` are protected.
 - PR #45, #50, #56, #68 and #92 remain open; they are not integrated capabilities. Their validation/base limitations are recorded in current project status.
+
+
+## 2026-12-31 — current status baseline stabilized after PR #98
+
+- PR #98 reconciled current-status claims and refreshed the live branch inventory; it merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`. Exact post-merge docs-only validation [#922](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52881556751) passed. Automated cleanup [#214](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52881618892) succeeded and removed the source branch.
+- The canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`; the full product suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912. PR #93/#96/#97/#98 were documentation-only after the product-code validation.
+- The post-cleanup branch inventory remains 34 refs, 24 open PR heads and 9 unmatched refs; all nine unmatched refs were compared against master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1` and preserved. P0-07 remains Completed.
