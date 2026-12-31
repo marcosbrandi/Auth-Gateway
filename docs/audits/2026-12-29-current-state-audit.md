@@ -55,7 +55,7 @@ The audit now contains criterion-to-source/test traceability for all 120 roadmap
 |---|---|---|---|
 | [#110](https://github.com/marcosbrandi/Auth-Gateway/pull/110) | Phase 5 source mapping | Open; targets `master`; head `3ff82147ab96cd3a33c912da2f050d9a2959fe20` | Exact-head docs validation #948 passed |
 | [#114](https://github.com/marcosbrandi/Auth-Gateway/pull/114) | Phase 6 source mapping and architecture/memory reconciliation | Open; stacked on #110; head `8c57fcc9947b6887e2f7d3d143883e8a9a4e18c4` | No PR workflow run/status |
-| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | Phase 7, memory/decision crosswalk, 120 criteria, Phase B traceability and inventory correction | Open; stacked on #114; current head `a5234350cfb7d0a7f5177b7b020cb2bc283fce22` | Manual scan checked 52 relative Markdown links with zero broken; no PR workflow run/status |
+| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | Phase 7, memory/decision crosswalk, 120 criteria, Phase B traceability and inventory correction | Open; stacked on #114; exact head is tracked in live PR metadata | Manual scan checked 52 relative Markdown links with zero broken; no PR workflow run/status |
 
 The audit stack is documentation-only and has not been merged. PR #114 and #115 remain stacked; no merge is requested or implied. PR #110's #948 validation was a documentation-only check. The current PR #115 head has no official workflow run/status; its manual link scan is not official CI.
 
