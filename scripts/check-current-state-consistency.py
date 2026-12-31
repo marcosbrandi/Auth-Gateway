@@ -111,6 +111,16 @@ def main() -> int:
         if rows != expected_rows:
             errors.append(f"{name}: progress table diverges: {rows!r} != {expected_rows!r}")
 
+    workflow = ROOT / ".github/workflows/validate-master.yml"
+    workflow_text = workflow.read_text(encoding="utf-8") if workflow.exists() else ""
+    required_step = (
+        "      - name: Verify current-state consistency\n"
+        "        shell: bash\n"
+        "        run: python3 scripts/check-current-state-consistency.py\n"
+    )
+    if workflow_text.count(required_step) != 1:
+        errors.append("validate-master.yml: consistency guard step missing or duplicated")
+
     document_names = list(parsed)
     for name in document_names[1:]:
         if parsed[name] != parsed[document_names[0]]:
