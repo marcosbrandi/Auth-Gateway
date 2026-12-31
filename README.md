@@ -74,6 +74,7 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 | [Architecture overview](docs/architecture/overview.md) | Current implementation versus planned capabilities |
 | [Consolidated audit](docs/audits/2026-12-29-current-state-audit.md) | Current-state evidence and identified discrepancies |
 | [Alignment execution plan](docs/audits/2026-12-29-alignment-execution-plan.md) | Reconciliation tasks and acceptance gates |
+| [Denominator and synchronization rules](docs/audits/2026-12-31-denominator-and-synchronization-rules.md) | Atomic-criterion, parked/deferred, freeze and percentage rules for the clean audit rebuild |
 | [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Current execution queue and blockers |
 | [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) | Exact adopted shared governance baseline |
 

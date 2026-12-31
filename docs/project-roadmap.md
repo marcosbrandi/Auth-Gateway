@@ -24,6 +24,8 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 **Phase and overall percentages remain omitted.** The 108 criteria are enumerated; the current provisional classification is 53 Completed / 7 Partial / 48 Pending. Current phase counts: Phase 0 6/2/0; Phase 1 18/1/1; Phase 2 7/0/3; Phase 3 10/0/2; Phase 4 11/0/4; Phase 5 0/3/13; Phase 6 1/1/13; Phase 7 0/0/12. P0-07 remains Partial until Issue #57 reflects the live 36/24/11 branch inventory. Criterion-level evidence review remains in progress. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97, #98, #99, #100, #101, #102, #103, #104, #105, #106, #107 and #108 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922/#924/#926/#928/#931/#933/#935/#937/#939/#941/#943 passed on their respective merge SHAs. These commits do not change the product implementation. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
+The clean-rebuild measurement rule is recorded in [Denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md). Until its crosswalk closes the denominator, the counts below remain provisional and no percentage is published.
+
 ## Current delivery overview
 
 | Phase | Current state | Main remaining work |
