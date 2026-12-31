@@ -1299,3 +1299,33 @@ The previous P2-04 Partial classification was based on missing direct DNS callba
 - Phase 2: **7 Completed / 0 Partial / 3 Pending**.
 - Overall provisional inventory: **52 Completed / 8 Partial / 48 Pending** (108 total).
 - P2-09 and P2-10 remain Pending; no provider review or production-provider validation is inferred.
+
+
+## 77. Phase 3 credential criteria source review — 2026-12-31
+
+**Source snapshot:** current master `d380460885a1e0d5d0550e5af2704e23574bac9b`. Code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; PR #106 and prior descendants are documentation-only.
+
+### P3-01 through P3-10 source mapping
+
+| Criterion | Status | Implementation evidence | Boundary / remaining note |
+|---|---|---|---|
+| P3-01 | Completed | `AdminEndpoints.cs:352-434`. | Client registration request persists the OIDC client and exact redirect entries. |
+| P3-02 | Completed | `AdminEndpoints.cs:435-467`. | Approval requires PendingApproval, transitions to Active, records an audit event and syncs the OpenIddict application. |
+| P3-03 | Completed | `AdminEndpoints.cs:259-263,957-963`. | Supported client categories map to public/confidential OpenIddict client types. |
+| P3-04 | Completed | `AdminEndpoints.cs:352-434,1024-1038,983-990`. | Exact redirect allowlist entries are validated, persisted and registered with OpenIddict. |
+| P3-05 | Completed | `AdminEndpoints.cs:629-674`; `ProviderEndpoints.cs:415-459`. | Per-client provider assignment is persisted and enforced with global/user eligibility. |
+| P3-06 | Completed | `AdminEndpoints.cs:452-466,559-588`; `PortalAsync:243-249`. | Approval and rotation pass the generated secret only to the immediate response; no plaintext retrieval path exists. Rotation replaces the current OpenIddict secret immediately. The previous-verifier fields are written with a 10-minute expiry but have no read/validation call site, so they do not implement a grace period. This does not block the one-time-display criterion. |
+| P3-07 | Completed | `AdminEndpoints.cs:991-1005,1013-1022`; OpenIddict 7.10.1 manager and server handlers. | The domain stores a salted PBKDF2 verifier; the actual confidential-client authentication path calls OpenIddict's `ValidateClientSecretAsync`. OpenIddict 7.10.1 hashes secrets before persistence and validates against the stored hash (version-pinned upstream links are in the roadmap row). No recoverable plaintext is persisted. The domain `OidcClient.SecretVerifier` is an additional verifier with no authentication read call site; it is redundant and should be considered separately. |
+| P3-08 | Completed | `AdminEndpoints.cs:719-770`; `Entities.cs:35-50`. | Provider instances and their configuration are persisted through the management flow. |
+| P3-09 | Completed | `AdminEndpoints.cs:837-862`; `Entities.cs:35-50`. | Provider secret replacement stores Data Protection ciphertext only; the management read path does not reveal it. |
+| P3-10 | Completed | `AdminEndpoints.cs:771-836`; `ProviderAdapter.cs:393-455`. | A successful discovery test after the last configuration change is required before enabling a provider. |
+| P3-11 | Pending | No complete, operationally validated administrator recovery procedure was found. | Remains Pending. |
+| P3-12 | Pending | No completed review record for production bootstrap/database migration procedures was found. | Remains Pending; no production migration execution is inferred. |
+
+### Reclassification
+
+The prior Partial classifications for P3-06 and P3-07 were based on missing dedicated tests, although the roadmap criteria describe implementation properties rather than test deliverables. Source inspection confirms the one-time disclosure flow and the OpenIddict 7.10.1 verifier-based storage/validation path. Therefore **P3-06 and P3-07 change from Partial to Completed**. Test coverage gaps remain visible as evidence notes but are not used to misclassify implemented code. The unused `PreviousSecretVerifier` and custom `SecretVerifier` fields are recorded as code observations, not silently treated as missing criterion behavior.
+
+- Phase 3: **10 Completed / 0 Partial / 2 Pending**.
+- Overall provisional inventory: **54 Completed / 6 Partial / 48 Pending** (108 total).
+- No product code or tests changed in this review increment.
