@@ -2,6 +2,14 @@
 
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
+## 2026-12-31 — final audit documentation consistency corrections (proposed in PR #115)
+
+- Removed a duplicated project-history block while preserving the latest decision-reconciliation record.
+- Replaced the project-status chronology with a current implementation/validation snapshot and moved dated closeout material out of the active roadmap.
+- Refreshed the consolidated audit's opening summary to the current master documentation head, code-bearing validation SHA, 41/28/12 inventory and 120-criterion classification; explicitly marked the original 2026-12-29 sections as historical.
+- Reconciled Phase 5 audit mapping with SEC-12: two years for security/administration events and one year for access logs; added P5-15/P5-16 traceability.
+- Updated the architecture overview's retention and validation statements. These changes are documentation-only and remain proposed until PR #115 is integrated and exact post-merge validation passes.
+
 ## 2026-12-30 — current baseline and branch inventory synchronized in proposed docs
 
 - The proposed root README now states the audited `master` baseline `aead010f0797fc9750229ea8a6c3970a0564f342` and links the 2026-12-30 branch inventory.
