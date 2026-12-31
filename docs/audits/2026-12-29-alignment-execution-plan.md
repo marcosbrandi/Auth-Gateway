@@ -855,3 +855,8 @@ P2-01 through P2-10 have been checked against the provider registry, OIDC adapte
 ## Phase B progress — Phase 3 source mapping — 2026-12-31
 
 P3-01 through P3-10 have been mapped to the admin endpoints, client/provider entities, redirect policy, provider assignment, one-time secret disclosure, provider secret protection and provider test-before-enable gate. P3-06/P3-07 were corrected from Partial to Completed because their source behavior is implemented; the prior classification used missing tests as a blocker even though those criteria do not define test deliverables. OpenIddict 7.10.1 source confirms hashing before persistence and verifier-based client authentication. P3-11/P3-12 remain Pending. Phase 3 is 10 Completed / 0 Partial / 2 Pending; overall provisional counts are 54 Completed / 6 Partial / 48 Pending.
+
+
+## Phase B progress — Phase 4 BFF source mapping — 2026-12-31
+
+P4-01 through P4-11 were checked against the BFF OIDC handler, identity hooks, link transaction flow, ticket/session storage, EF Core conditional-update lease/fencing implementation, logout/antiforgery endpoints, Back-Channel Logout receiver, consumer sample and PostgreSQL test project. The detailed criterion map is recorded in audit Section 78 and reflected in the roadmap. Existing classifications remain 11 Completed / 0 Partial / 4 Pending. P4-12 remains Pending because only hook signatures—not the wider options/DTO/registration/routes API—are frozen; P4-14 Blazor components, P4-15 `AuthGateway.Templates` and P4-16 consumer adoption are absent. The 13 commits from code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` through master `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33` are documentation-only. No product code changed.
