@@ -31,6 +31,7 @@
 
 - Daily OpenIddict token-entry cleanup: 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, bounded batches up to 500 orphan associations. It does not implement the separate 180-day refresh-history purge, two-year security/administration audit purge or one-year access-log purge.
 - Consumer-side BFF Back-Channel Logout receiver/replay protection is integrated. Issuer-side delivery/fan-out remains incomplete: recoverable sid, protected Logout Token materialization, durable attempts, sender, acknowledgement, retries/dead-letter and complete sign-out-everywhere fan-out.
+- A complete issuer/BFF Back-Channel Logout POC with multi-instance and crash-recovery evidence exists on the unmatched `poc/openiddict-dotnet11` branch (workflow #204). It is not integrated into `master`; preserve it as POC evidence and do not count it as completed Phase 5 delivery.
 - Central issuer-owned identity linking/unlinking, user sign-in preferences, account recovery and allowlisted profile refresh remain incomplete; tombstone fields/denial are present. This is distinct from integrated consumer-local BFF linking.
 - Account suspension/reactivation and full session/grant revocation after suspension or Administrator-role removal remain incomplete. Current status/role checks provide partial enforcement only.
 - Provider connect-time DNS/URI protections are integrated. Deterministic mixed-answer/rebinding/localhost callback tests remain proposed in PR #50.
