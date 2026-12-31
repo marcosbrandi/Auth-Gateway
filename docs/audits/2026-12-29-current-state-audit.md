@@ -1133,3 +1133,10 @@ The two focused maintenance PRs proposed after the audit baseline are now integr
 - The combined master build log no longer contains the YamlDotNet `NU1903`, EF Core `CS0618` or test nullability `CS8604` warnings. No warning suppression was introduced.
 
 The audit's source baseline remains `aead010...`; this addendum records the subsequent narrow maintenance changes and exact evidence, not a re-audit of the full codebase. The roadmap inventory remains **51 Completed / 8 Partial / 49 Pending** (108 criteria); criterion-level evidence review and independent qualified protocol/security review remain incomplete. No deployment, production migration, package publication or production operation occurred.
+
+
+## 67. Canonical audit/alignment integration and P0-07 closure — 2026-12-31
+
+PR #93 merged the canonical audit/alignment documentation into `master` at `933777a1af401d76bc7cb84f0112df279f8f9870`. Exact post-merge `Validate master` [run #914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540) succeeded on that exact SHA: Markdown-link verification and docs-only validation passed; .NET and Docker were correctly skipped for the documentation-only change. Automated cleanup [run #206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) succeeded and the PR #93 source branch was confirmed absent. Issue #57 was reconciled to the same SHA and current live inventory.
+
+**P0-07 is Completed.** The live inventory is 34 refs (1 default, 24 open-PR heads and 9 unmatched refs); all nine unmatched refs were compared against exact master `933777a1af401d76bc7cb84f0112df279f8f9870` and preserved. Protected refs are `master` and `poc/openiddict-dotnet11`. Updated provisional roadmap totals: **52 Completed / 8 Partial / 48 Pending**; Phase 0 is **8/0/0**. Percentages remain omitted pending criterion-level evidence review. This closes canonical-document synchronization only; independent protocol/security review, operational readiness and remaining product criteria are not closed.
