@@ -885,3 +885,8 @@ P7-01 through P7-10 were checked against package project properties, repository 
 ## Final inventory synchronization — 2026-12-31
 
 The live GitHub inventory was refreshed at exact master `25793ff1381c7bad9dd8188593ccb90bf133a77a`: 41 refs = 1 default + 28 open-PR heads + 12 unmatched refs. The 12 unmatched refs were compared against that exact master and preserved. Protected refs: `master` and `poc/openiddict-dotnet11`. README, roadmap, project status, branch-inventory document and Issue #57 were synchronized in the Phase 7 audit branch. P0-07 remains Partial until this branch is integrated and exact-master documentation validation passes. Provisional totals are 53 Completed / 7 Partial / 48 Pending; percentages remain omitted.
+
+
+## Correction to prior inventory notes — 2026-12-31
+
+The latest live GitHub snapshot is **41 refs / 28 open-PR head refs / 12 unmatched refs** at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`, superseding prior 40/27/12 and 36/24/11 snapshots. All 12 unmatched refs were compared against the exact master SHA and preserved. P0-07 remains Partial until canonical inventory synchronization is merged and exact-master documentation validation passes. Current provisional counts are 53 Completed / 7 Partial / 48 Pending (Phase 0 6/2/0); earlier 54/6/48 and 7/1/0 notes are historical and superseded.
