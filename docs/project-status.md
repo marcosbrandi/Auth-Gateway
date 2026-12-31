@@ -5,7 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
-**Current master documentation head:** `d380460885a1e0d5d0550e5af2704e23574bac9b` (PR #106; documentation-only relative to the canonical implementation baseline).  
+**Current master documentation head:** `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33` (PR #107; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -134,3 +134,8 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 
 - PR #106 merged at `d380460885a1e0d5d0550e5af2704e23574bac9b`; exact post-merge docs-only validation #939 and automated cleanup #231 succeeded. The source branch was confirmed absent.
+
+
+## Latest criterion evidence review — Phase 4
+
+P4-01 through P4-11 have been mapped to the BFF runtime, EF Core store, consumer sample and named BFF/PostgreSQL test methods. Phase 4 remains 11 Completed / 0 Partial / 4 Pending. P4-12 is Pending because only hook signatures are frozen; P4-14 Blazor components, P4-15 `AuthGateway.Templates` and P4-16 consumer adoption are not integrated. See audit Section 78 and the detailed roadmap.
