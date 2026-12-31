@@ -1436,3 +1436,32 @@ The current `docs/architecture/overview.md` still contains stale statements that
 - No non-identity provider, generic adapter contract, delegated-token lifecycle or generic consumer-grant platform was found in the integrated source tree.
 - Overall provisional inventory remains **54 Completed / 6 Partial / 48 Pending** (108 total). No percentages are calculated.
 - No product code, tests, configuration, migrations or workflows changed in this review increment.
+
+
+## 82. Phase 7 release and ecosystem adoption source-to-roadmap evidence review — 2026-12-31
+
+**Source snapshot:** current master documentation head `25793ff1381c7bad9dd8188593ccb90bf133a77a`. The code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; master changes after the canonical implementation baseline are documentation/status-only. This review inventories repository release/configuration/docs artifacts; it does not perform deployment, production operations, publication or consumer cutover.
+
+### Criterion-level source mapping
+
+| P7-01 | Project release/versioning policy is finalized and approved. | Pending | `Directory.Build.props` defines framework/compiler settings but no release/version policy or central package version. The checked workflow set contains validation and branch-cleanup workflows, not a release workflow; the repository has no GitHub Releases. No approved release policy was found. |
+| P7-02 | Supported BFF NuGet packages are published after public API freeze and explicit owner authorization. | Pending | The BFF and EF Core adapter project files declare `PackageId`, but the public API gate P4-12 is Pending, no package-publish workflow or GitHub Release is present, and no publication authorization is recorded. |
+| P7-03 | Deployment topology and public issuer/network boundaries are approved. | Pending | ADR-005 (`docs/decisions/ADR-005-hosting-and-deployment.md`) remains Proposed. `docs/operations/hosting-and-deployment.md` does not constitute production topology approval. |
+| P7-04 | Production secrets and Data Protection key management are implemented and validated. | Pending | Data Protection and certificate/key-ring configuration exist in the BFF, but production provisioning, rotation, rollover, recovery and operational validation are not recorded; P5-14b remains Pending. |
+| P7-05 | A production-like migration/bootstrap rehearsal validates the reviewed procedure and recovery path. | Pending | No production-like migration/bootstrap rehearsal record was found. Consumer-owned EF migrations and repository procedures are not evidence that a rehearsal occurred; P3-12 remains Pending. |
+| P7-06 | Coordinated backup/restore and disaster-recovery drills demonstrate explicit RPO/RTO. | Pending | `docs/operations/bff-backup-restore.md` and `PostgreSqlCoordinatedBackupTests` provide procedure/test evidence, but no recorded operational drill or explicit RPO/RTO result exists. P5-13b remains Pending. |
+| P7-07 | Monitoring and alerting are operationally validated. | Pending | BFF diagnostics primitives and `bff-health-observability.md`/`bff-readiness-observability.md` exist, but exporters, actionable alerts, retention settings and operational validation are not integrated; P5-12 remains Pending. |
+| P7-08a | An independent security review is completed and findings are dispositioned. | Pending | No independent qualified protocol/security review report or finding-disposition record is present. CI and source inspection are not independent review. |
+| P7-08b | Production operations and incident-response runbooks are completed and reviewed. | Pending | Operations docs cover health/readiness, retention, backup/restore and hosting/development, but no complete production incident-response runbook and review record was found; P5-13a remains Partial. |
+| P7-09a | Consumer integration contracts are agreed and validated through consumer-owned PRs. | Pending | The BFF public API contract is not frozen (P4-12 Pending); no consumer-owned PR validating the integration contract is recorded. |
+| P7-09b | At least one consumer completes staged adoption through its own validated PR. | Pending | No consumer-repository adoption/cutover PR is recorded. The in-repository sample is not a consumer adoption. |
+| P7-10 | Production-readiness review is completed and explicit owner authorization is recorded. | Pending | No formal production-readiness review or explicit production authorization is recorded. |
+
+### Reconciliation result
+
+- Phase 7 remains **0 Completed / 0 Partial / 12 Pending**. No release, package publication, production topology approval, production rehearsal/drill, independent security review, consumer adoption or production-readiness approval is evidenced.
+- The two BFF project files declare package IDs, but that alone is not a versioning/release policy or publication. The public API freeze prerequisite P4-12 remains Pending.
+- Existing backup/restore and health/readiness documentation, and automated PostgreSQL backup/restore test fixtures, are recorded as supporting artifacts only; they do not satisfy operational drills, incident-response runbooks or RPO/RTO evidence.
+- The current execution queue's full-suite reference is updated to code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and run #912; the older `aead010...` / #52853103779 statement is historical and must not be presented as the latest full-suite evidence.
+- Overall provisional inventory remains **53 Completed / 7 Partial / 48 Pending** (108 total); no percentages are calculated. P0-07 remains Partial until Issue #57 and canonical docs are synchronized to the latest live branch inventory.
+- No product code, tests, configuration, migrations or workflows changed in this review increment.
