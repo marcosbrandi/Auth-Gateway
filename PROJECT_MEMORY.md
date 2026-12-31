@@ -556,3 +556,10 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - Forgotten decisions requiring new atomic criteria include account activation after quarantine, central multi-identity linking/unlinking and user provider preferences, consent/offline-access/grant cardinality and code/JWT lifetimes, Client Manager delegation, client suspension/block, registration/invites/emergency switch, provider lifecycle, recovery/bootstrap/roles, and DEV execution. Composite criteria must be decomposed in Step C.
 - Reserved owner contradictions include the MudBlazor UI standard scope versus server-side issuer UI and the framework-neutral login component, secret-rotation overlap versus immediate replacement, SEC-12 retention versus 365-day wording, and duplicate ADR-006 numbering.
 - Step B closes no denominator, publishes no percentage and changes no criterion status. Merge remains a separate owner decision.
+
+## Clean audit rebuild Step C — 2026-12-31
+
+- PR #117 merged at `9cdda04c13fbd282e332176dde56083a2195e73a` after exact-head CI success on `dc8fc41d156b760e71ce1a34c18cc70c0cdfadd6`.
+- Branch `audit/atomic-denominator-2026-12-31` proposes `docs/audits/2026-12-31-atomic-denominator-proposal.md`: 190 atomic criteria across all phases (P0 13, P1 37, P2 29, P3 47, P4 20, P5 20, P6 13, P7 11), composites decomposed, forgotten decisions added once, duplicates merged (`P7-08a` into `P1-18`, `P4-16` into `P7-09b`, `P6-11` into `P6-02a`), `P6-01` reduced to a constraint, and the parked/deferred register completed with gates.
+- No final criterion status and no percentage are published in Step C. Reserved contradictions remain MudBlazor scope, secret-rotation overlap, SEC-12 versus 365-day wording, duplicate ADR-006 numbering, and approval of additional parked items.
+- Owner approval of the denominator opens Step D evidence review. Merge remains a separate owner decision.

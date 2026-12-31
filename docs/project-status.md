@@ -8,7 +8,7 @@
 **Current master documentation head:** `c0741cba0ba3d4180a8f35db19d2124607a21bc9` (PR #108; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
-**Synchronization rule:** [Denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md) — clean rebuild in progress; Step B [decision crosswalk](audits/2026-12-31-decision-crosswalk.md) maps every owner decision without closing the denominator or changing statuses; no new feature activity and no percentage until the atomic denominator is closed and evidenced.
+**Synchronization rule:** [Denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md) — clean rebuild in progress; Step B [decision crosswalk](audits/2026-12-31-decision-crosswalk.md) maps every owner decision, and Step C [atomic denominator proposal](audits/2026-12-31-atomic-denominator-proposal.md) proposes 190 criteria across P0–P7 without final statuses; no new feature activity and no percentage until the atomic denominator is closed and evidenced.
 
 ## Latest verified master maintenance — 2026-12-31
 
