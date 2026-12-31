@@ -7,7 +7,8 @@
 | [Alignment execution plan](audits/2026-12-29-alignment-execution-plan.md) | Ordered reconciliation activities, acceptance gates and remaining work |
 | [Denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md) | Atomic-criterion, parked/deferred, freeze and percentage rules for the clean audit rebuild |
 | [Decision crosswalk](audits/2026-12-31-decision-crosswalk.md) | Every owner decision mapped to an existing, new, constraint, parked or contradiction disposition |
-| [Atomic denominator proposal](audits/2026-12-31-atomic-denominator-proposal.md) | Step C proposed 190-criterion denominator across P0–P7; no final status or percentage |
+| [Atomic denominator](audits/2026-12-31-atomic-denominator-proposal.md) | Owner-approved 190-criterion denominator across P0–P7 |
+| [Status and evidence review](audits/2026-12-31-status-and-evidence-review.md) | Step D evidenced statuses for all 190 criteria; no percentage until Step E synchronization |
 | [Detailed project roadmap](project-roadmap.md) | Provisional candidate acceptance criteria, status, dependencies and progress calculation |
 | [Project status](project-status.md) | Current implementation, validation evidence and open gates |
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
