@@ -24,7 +24,7 @@
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
 - Issue #57 now identifies the same current master SHA, P0-07 completion, and the live 34-ref / 24-open-PR / 9-unmatched-branch inventory.
 - P0-07 is Completed. The 108-criterion inventory is 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8 Completed / 0 Partial / 0 Pending. Percentages remain omitted pending criterion-level evidence review.
-- The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker); current SHA `933777a1af401d76bc7cb84f0112df279f8f9870` adds documentation only and passed docs-only validation #914.
+- The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current master HEAD `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` consists of documentation-only commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validations #914, #918 and #920 passed.
 
 ## Current implementation
 
@@ -101,7 +101,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 - At this 2026-12-30 historical snapshot, PR #93 was the Draft documentation/audit candidate. It was subsequently merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; post-merge docs validation #914 passed and cleanup #206 removed its source branch. PR #96/#97 then synchronized current status and closed P0-07.
 - Historical snapshot superseded by the current roadmap: the initial 108-criterion classification was 53 Completed / 5 Partial / 50 Pending. After P1-17 passed run #52853103779 and P2-04 was conservatively reclassified to Partial for missing direct DNS connect-callback tests, the current provisional counts are 51 Completed / 8 Partial / 49 Pending. Criterion-level evidence review remains incomplete and percentages remain omitted.
 - The roadmap documents `P4-13` as intentionally unused: the former Phase 4 package-publication item is tracked as `P7-02` after the public API freeze gate. P4-14 through P4-16 retain their original identifiers; no active criterion is missing.
-- Current-master full .NET/PostgreSQL validation, criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
+- At that historical point, the current-master full .NET/PostgreSQL validation was still open; it was subsequently completed by run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`. Criterion-by-criterion evidence review, independent protocol/security review and operational readiness remain separate open gates. Documentation-only CI does not close them.
 
 
 ## Historical audit candidate evidence — 2026-12-30 (superseded by PR #93 and post-merge runs #914/#918/#920)
