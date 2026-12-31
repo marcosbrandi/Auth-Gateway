@@ -1175,9 +1175,46 @@ PR #99 removed the unstable wording that treated each documentation-only merge a
 - Infrastructure references EF Core 11.0.1, Npgsql EF Core 11.0.0 and OpenIddict.EntityFrameworkCore 7.10.1. The migration directory contains the initial schema, subsequent provider/credentialing/token-association migrations and the current EF model snapshot.
 - **Classification:** Completed for the stated integration criterion. This classification records the presence and wiring of the persistence/issuer foundation; it does not assert a production migration or operational database deployment.
 
+### P0-03 — Validation workflow scope selection
+
+- `.github/workflows/validate-master.yml` detects the changed-file set from the PR base/head or push before/current SHA. It sets the .NET build/test flag for source, tests, solution/project/build props, SDK, NuGet configuration and lock-file changes; it sets the Docker-build flag for source and image/build-affecting paths.
+- Documentation-only changes retain Markdown-link verification and execute the docs-only validation step while product build/test and Docker steps are skipped.
+- **Classification:** Completed for the stated changed-file-scope selection criterion. This is a workflow implementation mapping, not a separate review of product behavior.
+
+### P0-04 — Exact shared governance adoption
+
+- `docs/governance/SHARED-GOVERNANCE.md` records adopted Repo-Governance v1.5.0 at exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`, adoption PR #74 and the exact merge validation record.
+- The project record pins the normative document set to that immutable SHA; the currently merged but unreleased governance-master changes are not silently treated as adopted.
+- **Classification:** Completed.
+
+### P0-05 and P0-06a — Validated merged-branch cleanup and open-PR protection
+
+- `.github/workflows/cleanup-merged-branches.yml` accepts automatic execution only after a successful `Validate master` push event; it checks the repository default branch, exact workflow identity, successful completed run, full tested SHA, unique merged same-repository PR whose merge SHA equals that tested SHA, retained-branch patterns, open-PR references, protected status and unchanged source-branch head SHA.
+- It retrieves the complete open-PR set before considering deletion and fails closed if that lookup fails. It preserves branches referenced as either an open PR head or base.
+- `docs/governance/LOCAL-BRANCH-CLEANUP.md` documents the same boundaries and exact validation/cleanup evidence for the integrated workflow.
+- **Classification:** P0-05 Completed; P0-06a Completed. This records the workflow's implementation and documented safeguards, not an instruction to delete any branch.
+
+### P0-06b — Reviewed abandoned-branch process
+
+- `.github/workflows/cleanup-reviewed-branches.yml` reads the owner-reviewed `.github/branch-cleanup-candidates.json` exact-ref allowlist from master. It verifies source-PR state/head when applicable, replacement PR merge into master, exact successful `Validate master` run on the replacement merge SHA, no open-PR references, branch protection and unchanged branch tip. Manual execution is owner-only and requires the exact confirmation phrase.
+- The current registry contains three explicitly described historical candidates; it is not a broad age/name-based branch scanner.
+- **Classification:** Completed. No new branch is authorized for deletion by this review.
+
+### P0-07 — Canonical records and live branch inventory
+
+- The canonical implementation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870` across the README, roadmap, project status and tracking issue. Current master documentation head is `3d1e209bd533d4d43b24e7cdc4be6097def9569d`; six commits after the canonical implementation baseline changed documentation only.
+- The live GitHub snapshot now returns **36 refs**, **25 open PRs** (all 25 have matching head refs) and **10 refs without an open PR**. This differs from the currently documented 34 / 24 / 9 snapshot. The unmatched refs are: `docs/close-out-pr100-and-execution-plan-state-2026-12-31`, `docs/roadmap-2026-12-19`, `fix/consumer-sample-ci`, `fix/poc-security-hardening`, `poc/consumer-sample`, `poc/openiddict-dotnet10`, `poc/openiddict-dotnet11`, `test/bff-container-certificate-rollover`, `test/bff-container-crash-recovery`, and `test/bff-container-refresh-concurrency`. Each was compared against exact current master SHA `3d1e209bd533d4d43b24e7cdc4be6097def9569d`; all remain preserved. The new unmatched documentation branch is 12 commits ahead / 1 behind and is not associated with an open PR; no deletion is inferred or authorized.
+- **Classification:** Partial until the canonical branch inventory, README, status and Issue #57 are synchronized to a post-merge snapshot. The live snapshot above includes the current PR #102 head and must be refreshed after its disposition.
+
 ### Result of this review increment
 
 - P0-01: Completed → **Partial**.
-- P0-02: remains **Completed**, with concrete implementation paths now recorded.
-- Provisional totals: **51 Completed / 9 Partial / 48 Pending** (108 total); Phase 0: **7 Completed / 1 Partial / 0 Pending**.
-- No product code, configuration, migration or workflow was changed. The remaining 106 criteria have not been reviewed by this increment; no progress percentage is asserted.
+- P0-02: remains **Completed**, with concrete implementation paths recorded.
+- P0-03: **Completed**.
+- P0-04: **Completed**.
+- P0-05: **Completed**.
+- P0-06a: **Completed**.
+- P0-06b: **Completed**.
+- P0-07: Completed → **Partial** pending branch-inventory synchronization.
+- Provisional totals: **50 Completed / 10 Partial / 48 Pending** (108 total); Phase 0: **6 Completed / 2 Partial / 0 Pending**.
+- No product code, configuration, migration or workflow was changed. The remaining 101 criteria have not been reviewed by this increment; no progress percentage is asserted.
