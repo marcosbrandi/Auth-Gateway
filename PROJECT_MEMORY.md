@@ -6,6 +6,7 @@
 ## Repository and technical baseline
 
 - Repository: github.com/marcosbrandi/Auth-Gateway; implementation branch: master.
+- Scope boundary: Auth-Gateway only. Do not import Rockpedia, MusicHub or other-project feature scope into this repository without an explicit Auth-Gateway decision.
 - Current master documentation head: 25793ff1381c7bad9dd8188593ccb90bf133a77a.
 - Canonical implementation/documentation baseline: 933777a1af401d76bc7cb84f0112df279f8f9870.
 - Code-bearing full-suite SHA: 61ea5f14af2a70511f75a8a32e5eeb463b6b862e; Validate master run #912 passed 120/120 tests and built the Issuer Docker image.
