@@ -7,7 +7,7 @@
 
 - Repository: `github.com/marcosbrandi/Auth-Gateway`.
 - Implementation branch: `master`.
-- Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full product validation #912 (120/120 tests and Docker). Latest recorded docs-only master merge: `c03aac153f558a8de2b2642012f46985ea5eacd1` (PR #98), exact post-merge docs validation #922 passed.
+- Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full product validation #912 (120/120 tests and Docker). Subsequent master commits are documentation/status-only and passed their exact post-merge documentation validations.
 - Shared governance adopted: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 - Local adoption evidence: `docs/governance/SHARED-GOVERNANCE.md`, adoption merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, exact-merge validation #51717012444.
 - Governance PR #32 is newer content merged in Repo-Governance master but is not part of the published v1.5.0 baseline adopted here. Do not apply it without a published release and explicit project adoption PR.
@@ -513,7 +513,7 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 
 ## Latest verified handoff — 2026-12-31 after PR #97
 
-- Current master HEAD: `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`. Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; latest full product validation remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Docker; 120/120 passed). PRs #93/#96/#97 are docs-only commits after the code-bearing validation; exact post-merge docs-only validation #920 passed on current HEAD.
+- At the time of this historical handoff, master was at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`. Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; full product validation remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 passed). Subsequent PRs #98/#99 were documentation-only and passed exact post-merge docs validations #922/#924.
 - PRs #93/#96/#97 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`, `17cb3a613f61d9e7cc5586f3b93b02498faab776` and `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs-only validations #914/#918/#920 passed and automated cleanup runs #206/#210/#212 removed their source branches.
 - PRs #94/#95 remain integrated; exact master validations #911/#912 passed and cleanups #203/#204 removed their branches. Targeted NU1903, CS0618 and CS8604 warnings are absent; no suppressions were introduced.
 - P0-07 is Completed. Roadmap: 108 unique criteria, 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8/0/0. Percentages remain omitted pending criterion-level evidence review.
@@ -522,7 +522,7 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - Independent qualified protocol/security review P1-18/P7-08a, criterion-level evidence review, remaining product/operational gates and release/adoption remain open. No deployment, production migration, package publication, image push or production operation occurred.
 
 
-## Latest stable handoff — 2026-12-31 after PR #98
+## Historical handoff snapshot — 2026-12-31 after PR #98 (superseded by PR #99)
 
 - Implementation branch: `master` (protected). Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing full-suite validation SHA: `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912, 120/120 tests and Docker). Subsequent master commits after the canonical implementation baseline are documentation/status-only and were individually validated; see project history and current project status. Do not describe docs-only merge SHAs as product-code changes.
 - PR #98 merged and cleanup #214 succeeded. PR #99 then merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; exact docs-only validation #924 passed and cleanup #216 removed its source branch. Current live inventory membership/counts after PR #99 cleanup: 34 refs, 24 open PRs, 9 unmatched refs; all nine remain preserved. Detailed ahead/behind values are anchored to the dated master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`. Protected refs: `master`, `poc/openiddict-dotnet11`.
