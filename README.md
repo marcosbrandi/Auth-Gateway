@@ -46,14 +46,14 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Project progress overview
 
-The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 116 criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 remains Partial until the corrected 41 refs / 28 open PRs / 12 unmatched snapshot is integrated into master and exact-master validation passes. P0-08 is Partial because the Aspire/Docker AppHost definition exists but actual container execution is not evidenced. The memory/decision crosswalk added five central identity lifecycle criteria and corrected audit retention to two years for security/administration events and one year for access logs. See the decision reconciliation and roadmap.
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 120 criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 remains Partial until the corrected 41 refs / 28 open PRs / 12 unmatched snapshot is integrated into master and exact-master validation passes. P0-08 is Partial because the Aspire/Docker AppHost definition exists but actual container execution is not evidenced. The memory/decision crosswalk added five central identity lifecycle criteria, three account/administrator lifecycle criteria and the five-minute access-token lifetime criterion; it also corrected audit retention to two years for security/administration events and one year for access logs. See the decision reconciliation and roadmap.
 
 | Phase | Current status |
 |---|---|
 | 0. Governance and architecture foundation | Partially integrated; P0-01, P0-07 and P0-08 remain partial |
-| 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
+| 1. OIDC issuer and central session lifecycle | Core behavior and five-minute access-token lifetime integrated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | Generic OIDC federation is implemented; central identity linking, preferences, recovery and profile refresh remain pending/partial |
-| 3. Client credentialing and administration | Client management, one-time secret display and verifier-based secret storage are implemented; recovery and production procedure review remain |
+| 3. Client credentialing and administration | Client management and one-time secret controls are integrated; account suspension/reactivation and administrator-role revocation remain partial/pending |
 | 4. Consumer BFF implementation | BFF OIDC/session/CSRF/linking and Back-Channel Logout core implemented; public API freeze, Blazor components, templates and consumer adoption remain |
 | 5. Security, resilience and operations | Partially integrated; 180-day refresh, two-year security/admin audit and one-year access-log retention, issuer logout delivery, telemetry and drills remain |
 | 6. Other Providers platform | Scope direction recorded; generic platform not implemented |
@@ -67,7 +67,7 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 
 | Record | Purpose |
 |---|---|
-| [Detailed roadmap](docs/project-roadmap.md) | 116 provisional candidate acceptance criteria, phase status, dependencies and next work |
+| [Detailed roadmap](docs/project-roadmap.md) | 120 provisional candidate acceptance criteria, phase status, dependencies and next work |
 | [Project status](docs/project-status.md) | Current implementation, validation boundaries and open gates |
 | [Project history](docs/project-history.md) | Significant completed milestones and evidence |
 | [Decision index](docs/decisions/README.md) | Accepted, proposed and scoped architecture decisions |
@@ -78,7 +78,7 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 | [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Current execution queue and blockers |
 | [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) | Exact adopted shared governance baseline |
 
-Progress percentages are intentionally omitted until the 116 criteria have completed evidence review and the equal-weight calculation can be reproduced. They must not be interpreted as security assurance or production-readiness metrics.
+Progress percentages are intentionally omitted until the 120 criteria have completed evidence review and the equal-weight calculation can be reproduced. They must not be interpreted as security assurance or production-readiness metrics.
 
 ## Contribution and security
 
