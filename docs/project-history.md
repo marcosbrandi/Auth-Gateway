@@ -103,3 +103,11 @@ This document records significant completed milestones and one-off actions. Curr
 - PR [#95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) was squash-merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, replacing obsolete EF Core `FromSqlInterpolated` with `FromSql` and adding a non-null assertion in the PostgreSQL token-scope test. Exact post-merge validation [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) succeeded: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Issuer Docker build; 120 tests passed, zero failed/skipped. Automated cleanup [#204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded and the source branch was confirmed absent.
 - The combined build no longer reports `NU1903` for YamlDotNet, `CS0618` for `FromSqlInterpolated` or `CS8604` for the nullable token status. No warning suppression was added.
 - No deployment, production migration, package publication, image push or production operation occurred.
+
+
+## 2026-12-31 — canonical audit/alignment documentation integrated; P0-07 completed
+
+- PR [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) was squash-merged at `933777a1af401d76bc7cb84f0112df279f8f9870`. Exact post-merge `Validate master` [run #914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540) succeeded: Markdown links and docs-only validation passed; .NET and Docker were correctly skipped for the documentation-only change.
+- Automated merged-source cleanup [run #206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) succeeded and deleted `docs/consolidated-audit-alignment-plan`; a subsequent live branch lookup confirmed it absent.
+- Issue #57 and canonical README, status and roadmap now identify the same current master SHA and live inventory: 34 refs, 24 open PRs, 9 unmatched refs. The nine unmatched branches were compared against exact master and preserved.
+- Roadmap criterion P0-07 is Completed. Provisional totals are 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8/0/0. No percentages are published while criterion-level evidence review remains incomplete.
