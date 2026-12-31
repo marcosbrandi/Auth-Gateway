@@ -111,3 +111,10 @@ This document records significant completed milestones and one-off actions. Curr
 - Automated merged-source cleanup [run #206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) succeeded and deleted `docs/consolidated-audit-alignment-plan`; a subsequent live branch lookup confirmed it absent.
 - Issue #57 and canonical README, status and roadmap now identify the same current master SHA and live inventory: 34 refs, 24 open PRs, 9 unmatched refs. The nine unmatched branches were compared against exact master and preserved.
 - PR #96 merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`; exact post-merge docs validation #918 passed and cleanup #210 removed its source branch. The canonical README/status/roadmap now share the implementation baseline and 34-ref inventory with Issue #57. P0-07 is Completed; roadmap totals are 52 Completed / 8 Partial / 48 Pending, with Phase 0 at 8/0/0.
+
+
+## 2026-12-31 — current status and branch inventory refreshed after PR #97
+
+- Current master HEAD is `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; the canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`, and the full product suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912. Subsequent PRs #93/#96/#97 were docs-only and passed exact post-merge validations #914/#918/#920.
+- Current live inventory after PR #97 cleanup: 34 refs, 24 open PR heads and 9 unmatched refs. The nine unmatched refs were compared against exact master `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` and preserved. `master` and `poc/openiddict-dotnet11` are protected.
+- PR #45, #50, #56, #68 and #92 remain open; they are not integrated capabilities. Their validation/base limitations are recorded in current project status.
