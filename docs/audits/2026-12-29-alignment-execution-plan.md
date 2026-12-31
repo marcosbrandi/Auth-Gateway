@@ -68,7 +68,7 @@ Workstreams:
 - B5. Sessions and token lifecycle: OP sessions, client grants, refresh families, rotation, replay, revocation, app-only logout and sign-out everywhere.
 - B6. BFF: OIDC handler, token custody, cookies, antiforgery, refresh leases/fencing, logout, Back-Channel Logout, Data Protection and consumer extension points.
 - B7. Persistence: EF mappings, constraints, indexes, transactions, PostgreSQL-specific behavior and migration compatibility.
-- B8. Cleanup/retention: issuer token-entry cleanup, association cleanup, BFF session/auxiliary cleanup, and missing 180-day refresh-history / 365-day audit purges.
+- B8. Cleanup/retention: issuer token-entry cleanup, association cleanup, BFF session/auxiliary cleanup, and missing 180-day refresh-history / two-year security/administration audit purges.
 - B9. Readiness/diagnostics/telemetry: health semantics, failure disclosure, metrics cardinality, exporters, alerts and operational ownership.
 - B10. UI and architecture constraints: hosted login/admin surfaces, Blazor integration, SSE adoption and no SignalR fallback.
 - B11. Build/release/security automation: workflows, dependency scanning, container build, artifact provenance and validation gates. This is an audit of existing checks only; do not redesign workflows in this project.
@@ -218,7 +218,8 @@ Acceptance:
 | SEC-01 | Partial BFF static review only | Preserve limitation; identify next independent review requirements | P1 |
 | SEC-02 | Provider SSRF/connect-time checks under open PR #50 | Verify current implementation and PR coverage | P0 |
 | OPS-01 | 180-day refresh-history purge not automated | Track implementation and tests | P1 |
-| OPS-02 | 365-day security-audit purge not automated | Track implementation and tests | P1 |
+| OPS-02 | two-year security/administration audit purge not automated | Track implementation and tests | P1 |
+| OPS-03 | One-year access-log retention/purge not evidenced | Identify operational owner and implement purge/anonymization plus boundary validation | P1 |
 | ARCH-01 | Durable issuer Back-Channel Logout delivery remains open | Track design, implementation, delivery semantics and tests | P1 |
 | PERF-01 | N+1/batch query policy tracked by open PR #68 | Verify code paths and query-count tests; do not mark implemented based on docs PR | P1 |
 
@@ -382,7 +383,7 @@ This historical full-suite result is not evidence for current master `aead010...
 ### Phase D additions — architecture/security reconciliation
 
 - Split current implemented issuer/provider/BFF/EF components from adopted contracts, consumer-owned operational responsibilities and target/planned components. The architecture overview's global “No production implementation is implied” disclaimer is inaccurate for the whole repository; do not replace it with an unqualified production-ready claim.
-- Preserve the 180-day refresh-history and 365-day security-audit purge gap; the daily 90-day OpenIddict token-entry cleanup worker does not implement either purge.
+- Preserve the 180-day refresh-history and two-year security/administration audit purge gap; the daily 90-day OpenIddict token-entry cleanup worker does not implement either purge.
 - Keep ADR-008's SSE-only future transport decision distinct from implementation: no SSE endpoint is implied, and SignalR is not a fallback.
 
 ### Phase F additions — canonical-document restructuring
@@ -412,7 +413,7 @@ Phase B remains in progress, Phase D/E remain pending, and no completion percent
 1. Update roadmap baseline to exact `aead010...` and identify the PR #91 merge evidence.
 2. Preserve the seven project-owned phases, but split compound checkboxes into atomic, comparable acceptance criteria. Each criterion must have a unique ID, one phase, explicit acceptance evidence, dependencies and status.
 3. Correct Phase 5 BCL status to “pending delivery engine; durable pending intent partially implemented”; explicitly track the incomplete sign-out-everywhere fan-out and recoverable OIDC `sid` prerequisite.
-4. Keep the 180-day refresh-history and 365-day security-audit purges distinct from the daily OpenIddict token-entry cleanup worker.
+4. Keep the 180-day refresh-history and two-year security/administration audit purges distinct from the daily OpenIddict token-entry cleanup worker.
 5. Refresh current queue and open-PR links/head SHAs only after rechecking each referenced PR. Keep open/Draft work Proposed/In progress; never label it integrated.
 6. Preserve historical reconciliation records by moving dated one-off narratives to project history and retaining concise evidence links in the roadmap.
 7. Do not publish phase/overall percentages until all active criteria are atomic, statuses are evidence-backed, and numerator/denominator are reproducible under the equal-weight standard.
@@ -460,7 +461,7 @@ Next decomposition requirements:
 - Separate implementation from tests/validation, package publication, consumer adoption, operational drills and production approval.
 - In Phase 2 separate SSRF source implementation (already present) from deterministic connect-time regression tests (PR #50 open, not integrated) and provider operational selection.
 - In Phase 4 separate BFF runtime, EF adapter, PostgreSQL/process resilience tests, API contract freeze, package publication, template and consumer adoption.
-- In Phase 5 separate token-entry cleanup, 180-day refresh-history purge, 365-day audit purge, BCL pending queue intent, BCL sender/retry/ack/dead-letter, sign-out-everywhere fan-out and recoverable `sid`, BFF recovery, telemetry and drills.
+- In Phase 5 separate token-entry cleanup, 180-day refresh-history purge, two-year security/administration audit purge, BCL pending queue intent, BCL sender/retry/ack/dead-letter, sign-out-everywhere fan-out and recoverable `sid`, BFF recovery, telemetry and drills.
 - In Phase 6 keep generic Other Providers contract/model/credentials/adapter requirements Pending until integrated.
 - Assign Completed only to criteria integrated on master and validated to their acceptance level; Partial only where a measurable part is demonstrated. Open PRs alone do not count.
 - Recalculate numerator/denominator only after the full criterion inventory and evidence map are reviewed; until then omit all percentages in README and roadmap.
@@ -581,7 +582,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 | P5-01 | The separate 180-day refresh-history retention purge is implemented with bounded, FK-safe deletion. | Pending | Approved policy exists; purge job and tests do not. |
 | P5-02 | The 180-day refresh-history purge has PostgreSQL-backed boundary/idempotency tests. | Pending | Depends on P5-01. |
 | P5-03 | The separate 365-day security-audit retention purge is implemented with bounded, FK-safe deletion. | Pending | Approved policy exists; purge job and tests do not. |
-| P5-04 | The 365-day audit purge has PostgreSQL-backed boundary/idempotency tests. | Pending | Depends on P5-03. |
+| P5-04 | The two-year security/administration audit purge has PostgreSQL-backed boundary/idempotency tests. | Pending | Depends on P5-03. |
 | P5-05 | Issuer Back-Channel Logout persists durable pending delivery intents for affected sessions/clients. | Partial | Pending-intent persistence exists; this is not a delivery engine. |
 | P5-06 | Issuer can materialize a stable Logout Token with recoverable OIDC `sid` and protected token material. | Pending | Current stored hash does not recover original OIDC sid; design prerequisite remains. |
 | P5-07 | Issuer records delivery attempts and outcomes durably. | Pending | Attempt persistence is absent. |
@@ -636,7 +637,7 @@ PR #93 head `76e57581590e3f8fa20ca4b02a14b8ab65742bc4` passed exact-head docs va
 
 1. The inventory now separates implementation from validation, package publication, consumer adoption and operational drills. During the atomicity review, ten compound criteria were split into independently verifiable model, endpoint, procedure, control and adoption outcomes; suffixes `a`/`b`/`c` preserve traceability to the original criterion family. It also prevents duplicate counting: provider SSRF implementation belongs to Phase 2; BFF Back-Channel Logout reception belongs to Phase 4; issuer-side delivery belongs to Phase 5; current-master full-suite validation is P1-17.
 2. The original Phase 0 checklist contained historical one-off PR/cleanup events. P0-05/P0-06 retain only the enduring automated lifecycle capabilities; dated PR outcomes remain historical evidence. P0-07 captures the still-open canonical-document synchronization defect.
-3. Phase 1's original global logout checkbox is Partial because issuer-side fan-out/delivery is incomplete; the issuer-side delivery subcriteria are separately represented in Phase 5. The 90-day OpenIddict token-entry cleanup is not conflated with the separate 180-day refresh-history or 365-day audit purges.
+3. Phase 1's original global logout checkbox is Partial because issuer-side fan-out/delivery is incomplete; the issuer-side delivery subcriteria are separately represented in Phase 5. The 90-day OpenIddict token-entry cleanup is not conflated with the separate 180-day refresh-history or two-year security/administration audit purges.
 4. P5-05 is Partial only for durable pending intent. It does not imply a sender, retry, acknowledgement, attempt persistence or dead-letter behavior.
 5. The criterion count is intentionally not converted into percentages in this pass. Before calculation, verify each Completed criterion against current master source plus criterion-appropriate exact-SHA tests; split or combine only where the criterion fails the governance atomicity/equal-comparability test; document any scope exclusions and dependencies; then compute phase and overall values directly from criterion scores.
 6. Representative source/test mapping is recorded in audit Section 28. The architecture overview has now been rewritten to distinguish integrated implementation, planned capabilities and operational gates; `docs/decisions/README.md` has been created with the two existing ADR-006 records retained and the duplicate identifier explicitly flagged; `docs/README.md` now links the decision index and no longer states that no implementation is implied. Next execution: complete criterion-by-criterion source/test mapping, resolve coverage gaps, update the detailed roadmap from the reviewed 108-criterion inventory, then reconcile project-status, project-history, PROJECT_MEMORY and root README. Refresh issue #57 after material updates.
@@ -869,7 +870,7 @@ After PR #108 post-merge validation #943 and automated cleanup #235, a new live 
 
 ## Phase B progress — Phase 5 resilience/operations source mapping — 2026-12-31
 
-P5-01 through P5-14b were checked against refresh-history/audit persistence, the token-entry cleanup worker, issuer logout intent/schema/fan-out code, BFF refresh recovery, diagnostics, backup/restore documentation and the corresponding test definitions. The detailed criterion map is recorded in audit Section 79 and reflected in the roadmap. No statuses changed: Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The 90-day token-entry cleanup is not the separate 180-day refresh-history or 365-day audit purge. Logout attempt schema exists without a writer; no issuer sender/retry/dead-letter path exists; sign-out-everywhere currently enqueues only the initiating session for each grant. No production or operational drill was performed. No product code changed.
+P5-01 through P5-14b were checked against refresh-history/audit persistence, the token-entry cleanup worker, issuer logout intent/schema/fan-out code, BFF refresh recovery, diagnostics, backup/restore documentation and the corresponding test definitions. The detailed criterion map is recorded in audit Section 79 and reflected in the roadmap. No statuses changed: Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The 90-day token-entry cleanup is not the separate 180-day refresh-history or two-year security/administration audit purge. Logout attempt schema exists without a writer; no issuer sender/retry/dead-letter path exists; sign-out-everywhere currently enqueues only the initiating session for each grant. No production or operational drill was performed. No product code changed.
 
 
 ## Phase B progress — Phase 6 Other Providers source mapping — 2026-12-31
