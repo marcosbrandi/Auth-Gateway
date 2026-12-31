@@ -1,15 +1,15 @@
 ## Live branch snapshot — rechecked 2026-12-31 against current master
 
 **Master HEAD at inventory refresh:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
-**Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan` (see live PR #93 head)  
+**Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; source branch removed by cleanup run #206.  
 **Remote branch count:** **34** (1 default + 33 work branches).  
 **Open PRs:** **24**; all 24 have a matching remote head branch in the live branch listing.  
-**Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
+**Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 32 refs were reported unprotected.
 
 | Current classification | Count | Treatment |
 |---|---:|---|
 | Default branch | 1 | Retain; never a cleanup target. |
-| Branches associated with open PRs | 25 | Active; retain, including Draft and stacked PRs. |
+| Branches associated with open PRs | 24 | Active; retain, including Draft and stacked PRs. |
 | Branches without an open PR | 9 | Individually compared with master below; none is approved for deletion. |
 | **Total** | **35** | |
 
