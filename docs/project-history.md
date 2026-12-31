@@ -186,3 +186,15 @@ Mapped P7-01 through P7-10 to project/package properties, repository workflows/r
 ## 2026-12-31 — Live inventory correction
 
 A fresh GitHub API read corrected the previous stale 40/27/12 snapshot to 41 refs / 28 open-PR head refs / 12 unmatched refs at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`. All 12 unmatched refs remain preserved; protected refs are `master` and `poc/openiddict-dotnet11`. Updated the branch-inventory document, README, roadmap, project status and Issue #57 in the Phase 7 audit branch. Restored the correct provisional criterion totals to 53 Completed / 7 Partial / 48 Pending (Phase 0 6/2/0). No branch was deleted.
+
+
+## Project-memory and accepted-decision reconciliation — 2026-12-31
+
+- Reconciled PROJECT_MEMORY.md with ADR-001 through ADR-008, the Account Security Lifecycle Policy SEC-01–SEC-14, account-linking/provider-preference decisions and current source.
+- Added P0-08 for the accepted Aspire/Docker DEV environment; marked Partial because AppHost container execution is not evidenced.
+- Added P1-19 for the five-minute JWT access-token lifetime configured in Program.cs.
+- Added P2-11a–P2-11e for central identity linking, unlink/re-link, user sign-in preferences, account recovery and allowlisted profile refresh.
+- Added P3-13a–P3-13c for Account suspension/reactivation and Administrator-role revocation; existing status/role checks are partial evidence, not complete session/grant revocation.
+- Corrected the active security/administration audit retention requirement to two years and added separate one-year access-log criteria P5-15/P5-16, following SEC-12. The 180-day refresh-history and 90-day token-entry policies remain separate.
+- Updated the provisional roadmap inventory to 120 unique criteria: 54 Completed / 11 Partial / 55 Pending. No progress percentages are published.
+- Recorded the decision crosswalk in docs/audits/2026-12-31-project-memory-decision-reconciliation.md. The work is documentation-only in stacked PR #115; no product code or production operation changed.
