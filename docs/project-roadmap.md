@@ -1,7 +1,9 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-31  
-**Authoritative implementation ref:** `master` at `933777a1af401d76bc7cb84f0112df279f8f9870`  
+**Authoritative implementation ref:** `master` at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`  
+**Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
+**Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912)
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -18,13 +20,13 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 - **Pending — 0 points:** no demonstrable integrated result.
 - Parked/deferred/cancelled work is excluded from active progress and must be recorded separately if introduced.
 
-**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. The current-master full-suite gate P1-17 is now validated on exact SHA `aead010f0797fc9750229ea8a6c3970a0564f342` by run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779). Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
+**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96 and #97 changed documentation/status only; exact post-merge docs-only validation [#920](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52880118780) passed on current master HEAD `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
 ## Current delivery overview
 
 | Phase | Current state | Main remaining work |
 |---|---|---|
-| 0. Governance and architecture foundation | Integrated; canonical-document synchronization remains open | Align README, roadmap, status, history, decision index and tracking issue |
+| 0. Governance and architecture foundation | Integrated; canonical documents synchronized | Continue criterion-level evidence review and remaining governance follow-ups |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; review gate remains | Independent protocol/security review and disposition of findings |
 | 2. Upstream Identity Providers | OIDC federation integrated; adversarial regression and operational review remain | DNS regression tests, provider review and production provider selection |
 | 3. Client credentialing and administration | Core management flows integrated | Administrator recovery and production bootstrap/migration procedure review |
@@ -46,7 +48,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
 | P0-06a | The merged-branch cleanup workflow preserves source branches associated with open pull requests. | Completed | PR #89, exact-SHA validations and cleanup evidence in roadmap/history. |
 | P0-06b | The separate abandoned-branch process requires reviewed classification before any deletion. | Completed | PR #84 and its review/cleanup evidence in roadmap/history; no manual deletion. |
-| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Completed | README, roadmap, status and Issue #57 identify implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` and the 2026-12-31 inventory (34 refs, 24 open PRs, 9 unmatched refs). PR #96 merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`; exact post-merge docs validation #918 passed; cleanup #210 removed its source branch. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Completed | README, roadmap, status and Issue #57 identify implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` and the 2026-12-31 inventory (34 refs, 24 open PRs, 9 unmatched refs). PR #96 synchronized the baseline/inventory; PR #97 recorded completion at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs validation #920 passed and cleanup #212 removed its source branch. |
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
