@@ -1,7 +1,7 @@
 ## Live branch snapshot — rechecked 2026-12-31 against current master
 
-**Master HEAD at inventory refresh:** `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`  
-**Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; P0-07 status PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; source branches removed by cleanup runs #206 and #212.  
+**Master HEAD at inventory refresh:** `c03aac153f558a8de2b2642012f46985ea5eacd1`  
+**Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; P0-07 status PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; final status PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; source branches removed by cleanup runs #206/#212/#214.  
 **Remote branch count:** **34** (1 default + 33 work branches).  
 **Open PRs:** **24**; all 24 have a matching remote head branch in the live branch listing.  
 **Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 32 refs were reported unprotected.
@@ -15,19 +15,19 @@
 
 ### Nine branches without an open PR — comparison and disposition
 
-The live branch list and open-PR metadata were re-fetched on 2026-12-31 after exact-SHA cleanup runs for PRs #93, #94, #95, #96 and #97. All nine branches without an open PR were compared against exact current master SHA `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; the ahead/behind values below were reproduced. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
+The live branch list and open-PR metadata were re-fetched on 2026-12-31 after exact-SHA cleanup runs for PRs #93, #94, #95, #96, #97 and #98. All nine branches without an open PR were compared against exact master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`; the ahead/behind values below were reproduced. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
 
 | Branch | Ahead | Behind | PR/history evidence | Current disposition |
 |---|---:|---:|---|---|
-| `docs/roadmap-2026-12-19` | 74 | 229 | PR #58 closed without merge, target `master` | Preserve; closed-unmerged work requires separate owner review. |
-| `fix/consumer-sample-ci` | 355 | 430 | PR #17 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `fix/poc-security-hardening` | 348 | 430 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `poc/consumer-sample` | 353 | 430 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `poc/openiddict-dotnet10` | 1 | 430 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
-| `poc/openiddict-dotnet11` | 356 | 430 | Long-lived POC integration target; current branch API reports it protected | Preserve; protected POC integration base; owner retention review remains. |
-| `test/bff-container-certificate-rollover` | 59 | 235 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
-| `test/bff-container-crash-recovery` | 50 | 235 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
-| `test/bff-container-refresh-concurrency` | 36 | 235 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `docs/roadmap-2026-12-19` | 74 | 230 | PR #58 closed without merge, target `master` | Preserve; closed-unmerged work requires separate owner review. |
+| `fix/consumer-sample-ci` | 355 | 431 | PR #17 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `fix/poc-security-hardening` | 348 | 431 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `poc/consumer-sample` | 353 | 431 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `poc/openiddict-dotnet10` | 1 | 431 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
+| `poc/openiddict-dotnet11` | 356 | 431 | Long-lived POC integration target; current branch API reports it protected | Preserve; protected POC integration base; owner retention review remains. |
+| `test/bff-container-certificate-rollover` | 59 | 236 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `test/bff-container-crash-recovery` | 50 | 236 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `test/bff-container-refresh-concurrency` | 36 | 236 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
 
 ### Branches associated with open PRs
 
@@ -236,7 +236,7 @@ The current GitHub snapshot is **34 refs**: 1 default `master`, 24 branches asso
 
 ## 10. Live inventory after PR #93 integration and automated cleanup — 2026-12-31
 
-The current GitHub snapshot is **34 refs**: 1 default `master`, 24 branches associated with open PRs, and 9 refs without an open PR. All 24 open PRs have matching remote head branches. The nine unmatched refs and their ahead/behind counts above were re-compared against exact master SHA `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; all remain preserved. `master` and `poc/openiddict-dotnet11` are protected; the other 32 refs are reported unprotected.
+The current GitHub snapshot is **34 refs**: 1 default `master`, 24 branches associated with open PRs, and 9 refs without an open PR. All 24 open PRs have matching remote head branches. The nine unmatched refs and their ahead/behind counts above were re-compared against exact master SHA `c03aac153f558a8de2b2642012f46985ea5eacd1`; all remain preserved. `master` and `poc/openiddict-dotnet11` are protected; the other 32 refs are reported unprotected.
 
 - PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge validation [#914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540) passed; automated cleanup [#206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) succeeded and `docs/consolidated-audit-alignment-plan` was confirmed absent.
 - PR #94 merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact validation #911 and cleanup #203 succeeded; its source branch is absent.
