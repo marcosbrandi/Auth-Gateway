@@ -50,7 +50,7 @@ The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md)
 
 | Phase | Current status |
 |---|---|
-| 0. Governance and architecture foundation | Integrated; canonical documents synchronized |
+| 0. Governance and architecture foundation | Integrated; final canonical-document synchronization pending post-merge validation |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | OIDC federation integrated; regression coverage and operational review remain |
 | 3. Client credentialing and administration | Core management flows integrated; recovery and production procedure review remain |
