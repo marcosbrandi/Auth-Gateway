@@ -46,7 +46,7 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Project progress overview
 
-The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 is Completed in this reconciliation: README, roadmap, project status, branch inventory and Issue #57 share the 40 refs / 27 open PRs / 12 unmatched snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`. All twelve unmatched refs are compared and preserved. See the audit and roadmap.
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 is Completed in this reconciliation: README, roadmap, project status, branch inventory and Issue #57 share the 41 refs / 28 open PRs / 12 unmatched snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`. All twelve unmatched refs are compared and preserved. See the audit and roadmap.
 
 | Phase | Current status |
 |---|---|
