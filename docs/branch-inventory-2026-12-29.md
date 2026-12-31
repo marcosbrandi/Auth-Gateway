@@ -1,4 +1,4 @@
-## Live branch snapshot — rechecked 2026-12-31 against current master
+## Live branch snapshot — rechecked 2026-12-31 against dated master snapshot
 
 **Master HEAD at inventory refresh:** `c03aac153f558a8de2b2642012f46985ea5eacd1`  
 **Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; P0-07 status PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; status PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; baseline-stabilization PR #99 merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; source branches removed by cleanup runs #206/#212/#214/#216.  
