@@ -197,4 +197,4 @@ A fresh GitHub API read corrected the previous stale 40/27/12 snapshot to 41 ref
 - Added P3-13a–P3-13c for Account suspension/reactivation and Administrator-role revocation; existing status/role checks are partial evidence, not complete session/grant revocation.
 - Corrected the active security/administration audit retention requirement to two years and added separate one-year access-log criteria P5-15/P5-16, following SEC-12. The 180-day refresh-history and 90-day token-entry policies remain separate.
 - Updated the provisional roadmap inventory to 120 unique criteria: 54 Completed / 11 Partial / 55 Pending. No progress percentages are published.
-- Recorded the decision crosswalk in docs/audits/2026-12-31-project-memory-decision-reconciliation.md. The work is documentation-only in stacked PR #115; no product code or production operation changed.
+- Recorded the decision crosswalk in docs/audits/2026-12-31-project-memory-decision-reconciliation.md and Phase B P1/P2 source/test traceability in docs/audits/2026-12-29-current-state-audit.md. The work is documentation-only in stacked PR #115; no product code or production operation changed.
