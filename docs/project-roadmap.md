@@ -29,9 +29,9 @@ The roadmap's 120 acceptance criteria are project-owned, assigned to exactly one
 | Phase | Current state | Main remaining work |
 |---|---|---|
 | 0. Governance and architecture foundation | Partially integrated; P0-01, P0-07 and P0-08 remain partial | Reconcile ADR-004 application boundaries, integrate the current inventory snapshot and validate the Aspire/Docker DEV path |
-| 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; review gate remains | Independent protocol/security review and disposition of findings |
+| 1. OIDC issuer and central session lifecycle | Core behavior and five-minute JWT access-token lifetime integrated; review gate remains | Independent protocol/security review and disposition of findings |
 | 2. Upstream Identity Providers | OIDC federation integrated; central account identity lifecycle remains planned/partial | DNS regression tests, explicit account link/unlink, user sign-in preferences, recovery and profile-claim lifecycle |
-| 3. Client credentialing and administration | Core management flows integrated | Administrator recovery and production bootstrap/migration procedure review |
+| 3. Client credentialing and administration | Client management integrated; central Account suspension/reactivation and Administrator-role revocation remain partial/pending | Complete account status lifecycle and role-revocation propagation; review administrator recovery and production bootstrap/migration procedures |
 | 4. Consumer BFF implementation | Runtime and persistence integrated; distribution/adoption remain | Public API freeze, Blazor components, templates, packages and consumer adoption |
 | 5. Security, resilience and operations | Partially integrated | 180-day refresh-history purge, two-year security/admin audit purge, one-year access-log retention, issuer Back-Channel Logout delivery, telemetry and operational drills |
 | 6. Other Providers platform | Scope direction recorded; generic platform not implemented | Generic model/contracts, credentials, adapters and first non-identity provider |
