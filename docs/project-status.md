@@ -165,7 +165,7 @@ The 120-criterion provisional classification is **54 Completed / 11 Partial / 55
 
 The audit compared PROJECT_MEMORY.md with ADR-001 through ADR-008, the Account Security Lifecycle Policy (SEC-01–SEC-14), account-linking/provider-preference policy documents, roadmap criteria and current source. The resulting crosswalk is in [the decision reconciliation](audits/2026-12-31-project-memory-decision-reconciliation.md).
 
-Phase B source/test traceability for P1-01a–P1-19, P2-01–P2-11e and P3-01–P3-13c is recorded in the [current-state audit](audits/2026-12-29-current-state-audit.md). The mapping distinguishes source presence from focused test coverage and ties the executed suite evidence to exact code SHA 61ea5f14af2a70511f75a8a32e5eeb463b6b862e / run #912.
+Phase B source/test traceability for P0-01–P0-08, P1-01a–P1-19, P2-01–P2-11e and P3-01–P3-13c is recorded in the [current-state audit](audits/2026-12-29-current-state-audit.md). The mapping distinguishes source presence from focused test coverage and ties the executed suite evidence to exact code SHA 61ea5f14af2a70511f75a8a32e5eeb463b6b862e / run #912.
 
 - Added P0-08 (Partial) for the accepted Aspire/Docker DEV environment; AppHost configuration exists, but actual AppHost container execution is not evidenced by run #912.
 - Added P1-19 (Completed) for the five-minute JWT access-token lifetime configured in Program.cs. Added P2-11a–P2-11e for central issuer-owned identity linking, unlink/re-link, user sign-in preferences, recovery and profile-claim refresh. P2-11b is Partial because tombstone persistence/denial exists but the full user-facing lifecycle does not. The BFF consumer-local link flow remains a separate P4 capability.
