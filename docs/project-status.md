@@ -5,7 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
-**Current master documentation head:** `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33` (PR #107; documentation-only relative to the canonical implementation baseline).  
+**Current master documentation head:** `c0741cba0ba3d4180a8f35db19d2124607a21bc9` (PR #108; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -26,8 +26,8 @@
 
 - PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge `Validate master` run #914 passed Markdown-link and docs-only validation. .NET and Docker were correctly skipped for this documentation-only merge.
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
-- Issue #57 was updated at 2026-12-31 16:36 UTC with the refreshed 35-ref / 24-open-PR / 10-unmatched-branch snapshot; P0-07 is Completed.
-- P0-07 is Completed after Issue #57 synchronization. The provisional 108-criterion inventory is 54 Completed / 6 Partial / 48 Pending; Phase 0 is 7 Completed / 1 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
+- Issue #57 was updated at 2026-12-31 16:36 UTC with the refreshed 36-ref / 24-open-PR / 11-unmatched-branch snapshot; P0-07 is Completed.
+- P0-07 is Partial pending synchronization of the newly refreshed live branch inventory to Issue #57. The provisional 108-criterion inventory is 53 Completed / 7 Partial / 48 Pending; Phase 0 is 6 Completed / 2 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
 - The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Subsequent master commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only; exact post-merge docs-only validations #914, #918, #920, #922 and #924 passed.
 
 ## Latest criterion evidence review — 2026-12-31
@@ -73,7 +73,7 @@ These are implementation statements, not production-readiness claims. The full p
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
-- P2-04 is now Completed based on the actual source implementation in `ProviderUriPolicy.CreateHandler`; P2-08 remains Pending because deterministic mixed-answer/rebinding/localhost connect-callback tests are not integrated (open PR #50 is not counted). P3-06 and P3-07 are Completed from source evidence: creation/rotation display the secret only in the one-time response, and OpenIddict 7.10.1 hashes and validates client secrets before persistence. Missing dedicated tests are recorded as coverage gaps, not implementation-status blockers. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 54 Completed, 6 Partial and 48 Pending (108 total); Phase 0 is 7/1/0, Phase 1 is 18/1/1 and Phase 2 is 7/0/3, Phase 3 is 10/0/2. Percentages remain omitted pending criterion-level evidence review.
+- P2-04 is now Completed based on the actual source implementation in `ProviderUriPolicy.CreateHandler`; P2-08 remains Pending because deterministic mixed-answer/rebinding/localhost connect-callback tests are not integrated (open PR #50 is not counted). P3-06 and P3-07 are Completed from source evidence: creation/rotation display the secret only in the one-time response, and OpenIddict 7.10.1 hashes and validates client secrets before persistence. Missing dedicated tests are recorded as coverage gaps, not implementation-status blockers. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 53 Completed, 7 Partial and 48 Pending (108 total); Phase 0 is 7/1/0, Phase 1 is 18/1/1 and Phase 2 is 7/0/3, Phase 3 is 10/0/2. Percentages remain omitted pending criterion-level evidence review.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 
@@ -137,3 +137,6 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 
 - PR #107 merged at `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33`; exact post-merge docs-only validation #941 and automated cleanup #233 succeeded. The source branch was confirmed absent.
+
+
+- PR #108 merged at `c0741cba0ba3d4180a8f35db19d2124607a21bc9`; exact post-merge docs-only validation #943 and automated cleanup #235 succeeded. The source branch was confirmed absent.
