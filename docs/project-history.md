@@ -162,3 +162,8 @@ P3-06 and P3-07 were reclassified from Partial to Completed after source inspect
 ## 2026-12-31 — Phase 4 BFF source mapping
 
 Mapped the BFF OIDC, local identity hooks, explicit local linking, protected ticket store, EF persistence, refresh leases/fencing, logout, CSRF, Back-Channel Logout receiver and replay paths to P4 criteria. No status changes: 11 Completed / 0 Partial / 4 Pending. Recorded that EF durability is opt-in and consumer-owned migrations are required; the default registration is in-memory. No P4-13 criterion exists in the 108-row roadmap.
+
+
+## 2026-12-31 — Live branch inventory refresh
+
+After PR #108 cleanup, a fresh inventory found 36 refs / 24 open PRs / 11 unmatched refs. All 11 were compared against exact master `c0741cba0ba3d4180a8f35db19d2124607a21bc9` and preserved. The new unmatched `audit/p4-bff-source-mapping-2026-12-31` branch is parallel P4 audit work with superseded P2/P3 notes and no open PR; owner disposition is required. P0-07 is temporarily Partial until Issue #57 is updated to 36/24/11. No branch was deleted manually.
