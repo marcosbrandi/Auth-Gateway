@@ -40,7 +40,7 @@ All branches below are active and must be retained while their PRs remain open. 
 
 | PR | Branch | Target | Head SHA | State |
 |---:|---|---|---|---|
-| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | `audit/p7-release-adoption-source-mapping-2026-12-31` | `audit/p6-other-providers-source-mapping-2026-12-31-v2` | `c497fe33a1ec0d451d356623422efee435a654fe` | Open |
+| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | `audit/p7-release-adoption-source-mapping-2026-12-31` | `audit/p6-other-providers-source-mapping-2026-12-31-v2` | See live [PR #115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) (self-updating inventory branch) | Open |
 | [#114](https://github.com/marcosbrandi/Auth-Gateway/pull/114) | `audit/p6-other-providers-source-mapping-2026-12-31-v2` | `audit/p5-resilience-ops-source-mapping-2026-12-31` | `8c57fcc9947b6887e2f7d3d143883e8a9a4e18c4` | Open |
 | [#112](https://github.com/marcosbrandi/Auth-Gateway/pull/112) | `docs/maanfee-template-2026-12-31` | `master` | `7e9d17d1e49cf4f1b6cec9d6391bca04b0607892` | Open |
 | [#110](https://github.com/marcosbrandi/Auth-Gateway/pull/110) | `audit/p5-resilience-ops-source-mapping-2026-12-31` | `master` | `3ff82147ab96cd3a33c912da2f050d9a2959fe20` | Open |
