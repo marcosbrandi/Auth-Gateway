@@ -1,5 +1,7 @@
 ## Live branch snapshot — rechecked 2026-12-31 against exact master SHA
 
+> **Sealed historical snapshot — superseded.** Current state is [Project Status](project-status.md): 42 branches, 28 open PRs, 13 branches without an open PR after PR #119. Do not use counts below as current.
+
 **Master HEAD at inventory refresh:** `c0741cba0ba3d4180a8f35db19d2124607a21bc9` (PR #108 merge).  
 **Canonical implementation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`; intervening master commits are documentation-only.  
 **PR #108:** merged at `c0741cba0ba3d4180a8f35db19d2124607a21bc9`; exact post-merge docs-only validation [#943](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53004711637) succeeded; automated cleanup [#235](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53004825863) succeeded and source branch `audit/p4-bff-code-roadmap-evidence-2026-12-31` was confirmed absent.  
@@ -248,3 +250,8 @@ The current GitHub snapshot is **34 refs**: 1 default `master`, 24 branches asso
 - PR #94 merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact validation #911 and cleanup #203 succeeded; its source branch is absent.
 - PR #95 merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact validation #912 and cleanup #204 succeeded; its source branch is absent.
 - No manual branch deletion occurred. No unmatched branch was added to a cleanup allowlist.
+
+
+## Current inventory after PR #119 — 2026-12-31
+
+Live check after master `282fb6c39a2b6779a69c8cdc054e2efc1ca3df8d`: 42 remote branches, 28 open PRs (22 ready, 6 Draft), 28 open-PR head branches, protected `master`, and 13 branches without an open PR. Every unmatched branch is preserved pending individual disposition; this synchronization authorizes no closure or deletion. Earlier sections are sealed historical snapshots.

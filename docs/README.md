@@ -1,15 +1,18 @@
 # Documentation
 
+**Current state:** [Project Status](project-status.md) is the single current-state entry point; historical snapshots are sealed and superseded where labelled.
+
 | Document | Purpose |
 |---|---|
+| [Project status](project-status.md) | Single current-state entry: 190 criteria, 53/69/68, 46.1%, inventory and gates |
 | [Remote branch inventory (2026-12-31 snapshot)](branch-inventory-2026-12-29.md) | Live remote refs, open-PR ownership and branches pending ancestry/retention reconciliation |
 | [Consolidated current-state audit](audits/2026-12-29-current-state-audit.md) | Evidence-based audit baseline, implementation limits and unresolved verification scope |
 | [Alignment execution plan](audits/2026-12-29-alignment-execution-plan.md) | Ordered reconciliation activities, acceptance gates and remaining work |
 | [Denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md) | Atomic-criterion, parked/deferred, freeze and percentage rules for the clean audit rebuild |
 | [Decision crosswalk](audits/2026-12-31-decision-crosswalk.md) | Every owner decision mapped to an existing, new, constraint, parked or contradiction disposition |
 | [Atomic denominator](audits/2026-12-31-atomic-denominator-proposal.md) | Owner-approved 190-criterion denominator across P0–P7 |
-| [Status and evidence review](audits/2026-12-31-status-and-evidence-review.md) | Step D evidenced statuses for all 190 criteria; no percentage until Step E synchronization |
-| [Detailed project roadmap](project-roadmap.md) | Provisional candidate acceptance criteria, status, dependencies and progress calculation |
+| [Status and evidence review](audits/2026-12-31-status-and-evidence-review.md) | Step D evidenced statuses for all 190 criteria; Step E synchronized percentages |
+| [Detailed project roadmap](project-roadmap.md) | 190 owner-approved atomic criteria, synchronized phase progress and dependencies |
 | [Project status](project-status.md) | Current implementation, validation evidence and open gates |
 | [Architecture overview](architecture/overview.md) | System responsibilities, trust boundaries and target runtime flow |
 | [Aspire + Docker development environment](operations/development-environment.md) | Accepted DEV policy: Aspire orchestration, Docker execution, independent project workflows and shared PostgreSQL with isolated databases/users |
@@ -54,6 +57,5 @@
 | [OIDC token/session/logout contract](architecture/oidc-token-session-contract.md) | See document (status header inside) |
 | [Registration and consumer client access policy](architecture/registration-and-client-access-policy.md) | See document (status header inside) |
 | [Reusable consumer integration (BFF libraries/templates)](architecture/reusable-consumer-integration.md) | See document (status header inside) |
-| [Project status](project-status.md) | Current implementation and validation status |
 
 The root [README](../README.md) is the project entry point. This index links to both current implementation guidance and explicitly labelled proposals. See [Architecture Overview](architecture/overview.md) for the distinction between integrated capabilities, planned work and production-readiness gates.

@@ -1,8 +1,8 @@
 # Architecture Overview
 
-**Document status:** Current implementation and approved target architecture. This document distinguishes capabilities integrated in the authoritative implementation branch from planned capabilities and operational gates.
+**Document status:** Current implementation and approved target architecture, synchronized 2026-12-31 to [Project Status](../project-status.md) (190 criteria, 53/69/68, 46.1%). This document distinguishes capabilities integrated in the authoritative implementation branch from planned capabilities and operational gates.
 
-**Implementation baseline inspected:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. This is a source/documentation reconciliation reference, not a claim of production readiness or a fresh full-suite test run. See the [detailed roadmap](../project-roadmap.md), [current project status](../project-status.md) and [consolidated current-state audit](../audits/2026-12-29-current-state-audit.md) for validation boundaries and remaining work.
+**Implementation baseline inspected:** integrated `master` at `282fb6c39a2b6779a69c8cdc054e2efc1ca3df8d`. This is not a production-readiness claim. See the [detailed roadmap](../project-roadmap.md), [current project status](../project-status.md) and [consolidated current-state audit](../audits/2026-12-29-current-state-audit.md) for validation boundaries and remaining work.
 
 ## 1. Purpose and responsibility
 
@@ -18,15 +18,15 @@ The following capabilities are integrated in the audited `master` baseline:
 
 | Capability | Current implementation state | Boundary / remaining work |
 |---|---|---|
-| OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Current-master full .NET/PostgreSQL suite and independent protocol/security review remain open gates. |
+| OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Full suite passed on code-bearing SHA `61ea5f1` (run #912); independent protocol/security review remains open. |
 | Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
 | Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The issuer-owned authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. The separate consumer BFF one-time linking flow is integrated but delegates local identity persistence to the consumer. |
-| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused rotation-disclosure and verifier-persistence tests; administrator recovery and production bootstrap/migration procedures remain. |
-| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Separate 180-day refresh-history and 365-day security-audit retention purge jobs are not implemented. |
+| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused tests; P3-20 remains Partial because rotation replaces the secret immediately without the decided short overlap; administrator recovery and production bootstrap/migration procedures remain. |
+| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Retention purge jobs are not implemented; SEC-12 periods (two years/one year) conflict with older 365-day wording and are reserved for owner decision. |
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
-| PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Current-master full-suite execution and consumer/production operational migration/restore drills remain distinct validation gates. |
+| PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Consumer/production operational migration/restore drills remain distinct validation gates. |
 
-A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. The latest full source-affecting test evidence and the current-master validation gap are recorded in the audit.
+A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. Full source-affecting evidence is run #912 on code-bearing `61ea5f1`; later merges through `282fb6c` are documentation-only.
 
 ## 3. Planned capabilities and explicit non-claims
 
@@ -132,10 +132,10 @@ The following are still required before any production-readiness claim:
 - independent OIDC/security review and disposition of findings;
 - deterministic adversarial provider URI/DNS regression tests;
 - issuer-side Back-Channel Logout delivery and complete sign-out-everywhere fan-out;
-- 180-day refresh-history and 365-day security-audit retention purge jobs;
+- retention purge jobs after the reserved SEC-12 versus 365-day contradiction is decided;
 - production endpoint/network exposure, secret/certificate and Data Protection key lifecycle validation;
 - complete telemetry, alerting, backup/restore and incident-response operational drills;
-- current-master full .NET/PostgreSQL suite execution and appropriate runtime/consumer validation.
+- independent protocol/security review and appropriate runtime/consumer validation (full suite already passed on code-bearing `61ea5f1`, run #912).
 
 Consumer-owned operations include its BFF database/schema migrations, cleanup scheduling, retention, rate limiting, network exposure, secrets/certificates, telemetry, reverse proxy/TLS and backup/restore. Auth-Gateway code presence does not transfer those duties to the central issuer.
 

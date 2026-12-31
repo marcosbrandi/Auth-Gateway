@@ -1,6 +1,6 @@
 # Reusable Consumer Integration — BFF Libraries and Templates
 
-**Status:** Package-boundary and integration principles decided by the owner on 2026-12-12 (item 10, 10A–10F); after the compiled consumer sample (CI #239 green on POC SHA `3210693a`) the owner froze **only the hook signatures** (see the [public API contract](bff-public-api-contract.md), section 12.4). Options, DTO, registration and routes remain unfrozen until the browser linking-callback proof and the durable session store; implementation not approved. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
+**Status:** Package-boundary and integration principles decided by the owner on 2026-12-12 (item 10, 10A–10F); after the compiled consumer sample (CI #239 green on POC SHA `3210693a`) the owner froze **only the hook signatures** (see the [public API contract](bff-public-api-contract.md), section 12.4). The BFF runtime and EF durable store are integrated; options, DTO, registration and routes remain unfrozen, and package publication/templates/components remain unapproved gates. Browser pattern decided by the owner on 2026-12-12: confidential BFF standard; SPA only if credentialed via the Auth-Gateway UI, with admin block (see below).
 **Applies to:** Auth-Gateway and independent consuming applications.
 **Runtime baseline:** .NET 11, ASP.NET Core, Docker + .NET Aspire for DEV.
 
