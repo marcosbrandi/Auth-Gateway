@@ -157,3 +157,8 @@ The source-to-roadmap review corrected P2-04 from Partial to Completed: `Provide
 ## 2026-12-31 — Phase 3 credential evidence correction
 
 P3-06 and P3-07 were reclassified from Partial to Completed after source inspection. Admin endpoints generate and display client secrets only in the creation/rotation response; OpenIddict 7.10.1 hashes client secrets before persistence and validates against the stored verifier. Missing dedicated tests are recorded as a coverage gap, not an implementation-status blocker. Unused previous/custom verifier fields remain documented for future cleanup. Phase 3 is 10 Completed / 0 Partial / 2 Pending; overall totals are 54 Completed / 6 Partial / 48 Pending.
+
+
+## 2026-12-31 — Phase 4 BFF evidence mapping
+
+The Phase 4 roadmap criteria P4-01 through P4-11 were mapped to the current BFF runtime, EF Core session store, consumer sample and named BFF/PostgreSQL tests. The existing classification remains 11 Completed / 0 Partial / 4 Pending. The public API is not fully frozen (only hook signatures are frozen); reusable Blazor components, `AuthGateway.Templates` and validated consumer adoption remain pending. This was a documentation-only audit increment; no product code changed. See audit Section 78 and the detailed roadmap.
