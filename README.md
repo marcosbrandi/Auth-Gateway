@@ -46,11 +46,11 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Project progress overview
 
-The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review reclassified P0-01 as Partial; see the audit and roadmap.
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review reclassified P0-01 and P0-07 as Partial; the live branch inventory must be refreshed before P0-07 can be completed. See the audit and roadmap.
 
 | Phase | Current status |
 |---|---|
-| 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance is under reconciliation |
+| 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance and P0-07 inventory synchronization need reconciliation |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
 | 2. Upstream Identity Providers | OIDC federation integrated; regression coverage and operational review remain |
 | 3. Client credentialing and administration | Core management flows integrated; recovery and production procedure review remain |
