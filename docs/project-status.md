@@ -61,7 +61,7 @@ These are implementation statements, not production-readiness claims. The full p
 ### Retention and operations
 
 - The daily OpenIddict token-entry cleanup worker is integrated: 02:00 UTC default schedule, PostgreSQL advisory lock, 90-day token-creation-age cutoff and maximum 500 orphan associations per invocation.
-- The separate 180-day refresh-history and 365-day security-audit purge jobs and their PostgreSQL boundary/idempotency tests are absent.
+- The separate 180-day refresh-history purge, two-year security/administration audit purge and one-year access-log retention/purge are not implemented; their criterion-specific boundary/operational validation remains absent.
 - Telemetry exporters, actionable alerts, production endpoint/network validation, secret/certificate/Data Protection key lifecycle validation and consumer/production operational drills remain open.
 
 ### Consumer BFF distribution
@@ -73,7 +73,7 @@ These are implementation statements, not production-readiness claims. The full p
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
-- P2-04 is now Completed based on the actual source implementation in `ProviderUriPolicy.CreateHandler`; P2-08 remains Pending because deterministic mixed-answer/rebinding/localhost connect-callback tests are not integrated (open PR #50 is not counted). P3-06 and P3-07 are Completed from source evidence: creation/rotation display the secret only in the one-time response, and OpenIddict 7.10.1 hashes and validates client secrets before persistence. Missing dedicated tests are recorded as coverage gaps, not implementation-status blockers. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 53 Completed, 7 Partial and 48 Pending (108 total); Phase 0 is 6/2/0, Phase 1 is 18/1/1, Phase 2 is 7/0/3, Phase 3 is 10/0/2, Phase 4 is 11/0/4, Phase 5 is 0/3/13, Phase 6 is 1/1/13 and Phase 7 is 0/0/12. Percentages remain omitted pending criterion-level evidence review.
+- P2-04 is now Completed based on the actual source implementation in `ProviderUriPolicy.CreateHandler`; P2-08 remains Pending because deterministic mixed-answer/rebinding/localhost connect-callback tests are not integrated (open PR #50 is not counted). P3-06 and P3-07 are Completed from source evidence: creation/rotation display the secret only in the one-time response, and OpenIddict 7.10.1 hashes and validates client secrets before persistence. Missing dedicated tests are recorded as coverage gaps, not implementation-status blockers. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 53 Completed, 9 Partial and 54 Pending (116 total); Phase 0 is 6/3/0, Phase 1 is 18/1/1, Phase 2 is 7/1/7, Phase 3 is 10/0/2, Phase 4 is 11/0/4, Phase 5 is 0/3/15, Phase 6 is 1/1/13 and Phase 7 is 0/0/12. Percentages remain omitted pending criterion-level evidence review.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 
@@ -144,7 +144,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 ## Latest criterion evidence review — Phase 5
 
-P5-01 through P5-14b have been mapped to current source, persistence/schema, operational documentation and named tests. Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The existing 90-day token-entry cleanup does not implement the separate 180-day refresh-history or 365-day audit purges. Logout attempt schema exists without a writer; issuer delivery/retry/dead-letter and complete sign-out-everywhere fan-out remain incomplete. BFF recovery and backup/restore evidence is not treated as an operational drill. See audit Section 79 and the roadmap.
+P5-01 through P5-14b have been mapped to current source, persistence/schema, operational documentation and named tests. Phase 5 remains 0 Completed / 3 Partial / 15 Pending. The existing 90-day token-entry cleanup does not implement the separate 180-day refresh-history or 365-day audit purges. Logout attempt schema exists without a writer; issuer delivery/retry/dead-letter and complete sign-out-everywhere fan-out remain incomplete. BFF recovery and backup/restore evidence is not treated as an operational drill. See audit Section 79 and the roadmap.
 
 ## Latest criterion evidence review — Phase 6
 
@@ -159,3 +159,16 @@ P7-01 through P7-10 have been mapped to package properties, repository workflows
 The latest GitHub API snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a` is **41 refs / 28 open-PR head refs / 12 unmatched refs**. All 28 open PRs have matching remote head refs. The 12 unmatched refs were individually compared against that exact master SHA and remain preserved. Protected refs: `master` and `poc/openiddict-dotnet11`. The previous 40/27/12 snapshot is superseded. README, roadmap, status, branch inventory and Issue #57 are synchronized in stacked PR #115; P0-07 remains Partial until the changes reach master and exact-master docs validation passes.
 
 The 108-criterion provisional classification is **53 Completed / 7 Partial / 48 Pending**; Phase 0 is **6/2/0**. No percentages are published. The earlier 54/6/48 and Phase 0 7/1/0 counts are superseded; P0-07's inventory synchronization is not yet integrated on master.
+
+
+## Project-memory and accepted-decision reconciliation — 2026-12-31
+
+The audit compared PROJECT_MEMORY.md with ADR-001 through ADR-008, the Account Security Lifecycle Policy (SEC-01–SEC-14), account-linking/provider-preference policy documents, roadmap criteria and current source. The resulting crosswalk is in [the decision reconciliation](audits/2026-12-31-project-memory-decision-reconciliation.md).
+
+- Added P0-08 (Partial) for the accepted Aspire/Docker DEV environment; AppHost configuration exists, but actual AppHost container execution is not evidenced by run #912.
+- Added P2-11a–P2-11e for central issuer-owned identity linking, unlink/re-link, user sign-in preferences, recovery and profile-claim refresh. P2-11b is Partial because tombstone persistence/denial exists but the full user-facing lifecycle does not. The BFF consumer-local link flow remains a separate P4 capability.
+- Corrected P5-03/P5-04 to the owner-decided two-year security/administration audit retention. Added P5-15/P5-16 for one-year access-log retention and its validation. The 180-day refresh-history and 90-day token-entry cleanup policies remain distinct.
+- The memory's N+1 note remains a proposal associated with open PR #68, not an adopted Auth-Gateway-specific requirement.
+- New provisional totals: 116 criteria — 53 Completed / 9 Partial / 54 Pending. Phase 0 6/3/0; Phase 2 7/1/7; Phase 5 0/3/15. No percentages.
+
+P0-07 remains Partial until the corrected 41/28/12 inventory snapshot is integrated into master and validated on the exact post-merge SHA. No product implementation or production operation is part of this documentation reconciliation.
