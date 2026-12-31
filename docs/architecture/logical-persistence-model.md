@@ -1,10 +1,10 @@
 # Auth-Gateway Logical Persistence Model and Transaction Invariants
 
-**Status:** Logical model decided by the owner on 2026-12-12 (item 11, decisions 11A–11F below). Physical schema, table/column names, ORM mappings and migrations are **not** approved and require a separate owner decision.
+**Status:** Logical model decided by the owner on 2026-12-12 (item 11, decisions 11A–11F below). Physical schema, EF mappings and migrations for the implemented slices now exist in master; the full logical inventory is not fully implemented. This document remains the logical model and does not authorize additional schema changes or production migration. See the roadmap and current-state audit for the implementation boundary.
 **Date:** 2026-12-05; owner decisions registered 2026-12-12
 **Scope:** Auth-Gateway identity, OIDC authorization, OP sessions, grants, refresh rotation, consent and revocation persistence.
 
-This document defines logical records, relationships, uniqueness expectations and transaction boundaries. It is independent of ORM, database provider, table naming, migrations and the selected OIDC server library. It does not authorize implementation.
+This document defines logical records, relationships, uniqueness expectations and transaction boundaries independently of ORM/provider choices. Subsequent implementation PRs introduced physical schema, mappings and migrations for selected slices; the complete logical inventory is not implied to be implemented. This document does not authorize additional schema changes or production rollout.
 
 ## Owner decisions (item 11, 2026-12-12)
 

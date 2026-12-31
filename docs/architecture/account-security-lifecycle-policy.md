@@ -1,6 +1,6 @@
 # Account Security Lifecycle Policy
 
-**Status:** Owner-decided policy (2026-12-12, item 8 of the Proposed-contracts review queue, decided one by one); this is the single account/linking security policy — the account-linking documents are historical/invariant references pointing here. Implementation details listed as Proposed/Open remain unapproved; no implementation is authorized.
+**Status:** Owner-decided policy (2026-12-12, item 8 of the Proposed-contracts review queue, decided one by one); this is the single account/linking security policy — the account-linking documents are historical/invariant references pointing here. Supporting slices such as bootstrap, core account/identity persistence and security-audit event recording are present in master, but the complete linking/unlinking/recovery/retention lifecycle is not implemented. Proposed/Open implementation details remain unapproved; this policy does not itself authorize further schema changes, production migration or rollout.
 **Scope:** Central Auth-Gateway Accounts, ExternalIdentity links, browser/native sessions, refresh grants and security audit.
 **Date:** 2026-12-04
 

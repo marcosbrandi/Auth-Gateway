@@ -1,6 +1,6 @@
 # Auth-Gateway Account Registration and Administration
 
-**Status:** Bootstrap administrator and central administration responsibility accepted; open registration via upstream providers decided by the owner on 2026-12-12 (which providers are enabled is a usage decision, not a construction decision); registration/access policy (REG-01..09) decided by the owner on 2026-12-12 (item 6); account/linking security policy (item 8, including bootstrap proof, recovery ladder and audit retention) decided by the owner on 2026-12-12; remaining operational details remain Proposed/open. No implementation exists.
+**Status:** Accepted target design with partial implementation integrated. The current issuer includes bootstrap, OIDC client administration and provider administration flows; the full account/recovery/operational contract described here is not complete. The accepted policy decisions remain applicable, while administrator recovery/break-glass details and production bootstrap/migration procedures remain open. See the detailed roadmap and current-state audit for implementation and validation evidence.
 
 ## 1. Purpose and boundary
 

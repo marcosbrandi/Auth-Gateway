@@ -1,143 +1,159 @@
 # Architecture Overview
 
-**Status:** target architecture foundation. No production implementation is implied.
+**Document status:** Current implementation and approved target architecture. This document distinguishes capabilities integrated in the authoritative implementation branch from planned capabilities and operational gates.
 
-## 1. Purpose
+**Implementation baseline inspected:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. This is a source/documentation reconciliation reference, not a claim of production readiness or a fresh full-suite test run. See the [detailed roadmap](../project-roadmap.md), [current project status](../project-status.md) and [consolidated current-state audit](../audits/2026-12-29-current-state-audit.md) for validation boundaries and remaining work.
 
-Auth-Gateway is a central identity and authentication service. It federates authentication with external identity providers and acts as an OpenID Connect provider for independent applications.
+## 1. Purpose and responsibility
 
-Initial consumers:
-- Rockpedia
-- AI-Gateway
+Auth-Gateway is the central identity and authentication service for independent applications. It federates sign-in with configured upstream identity providers and issues OpenID Connect tokens to registered downstream applications.
 
-The architecture must allow additional applications and external identity providers without coupling their business domains. Authorized Auth-Gateway administrators should be able to add and configure instances of already-supported authentication protocols dynamically, without a code deployment for each provider configuration.
+Auth-Gateway owns central accounts, external identity federation/linking, OIDC issuance, central authentication sessions and issuer-side security policy. Each consumer owns its local user/profile, roles, permissions, business authorization and application data.
 
-## 2. Trust boundaries
+Initial ecosystem consumers include Rockpedia and AI-Gateway. Consumer integration and adoption remain independently owned; no consumer production cutover is implied by the presence of Auth-Gateway code.
+
+## 2. Current implementation
+
+The following capabilities are integrated in the audited `master` baseline:
+
+| Capability | Current implementation state | Boundary / remaining work |
+|---|---|---|
+| OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Current-master full .NET/PostgreSQL suite and independent protocol/security review remain open gates. |
+| Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
+| Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The issuer-owned authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. The separate consumer BFF one-time linking flow is integrated but delegates local identity persistence to the consumer. |
+| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused rotation-disclosure and verifier-persistence tests; administrator recovery and production bootstrap/migration procedures remain. |
+| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Separate 180-day refresh-history and 365-day security-audit retention purge jobs are not implemented. |
+| Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
+| PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Current-master full-suite execution and consumer/production operational migration/restore drills remain distinct validation gates. |
+
+A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. The latest full source-affecting test evidence and the current-master validation gap are recorded in the audit.
+
+## 3. Planned capabilities and explicit non-claims
+
+The following are not represented as completed implementation:
+
+- Issuer-side Back-Channel Logout delivery: durable pending intents exist, but the issuer dispatcher/sender, protected Logout Token materialization with recoverable `sid`, attempt persistence, acknowledgement, retries and dead-letter handling are not complete. Sign-out-everywhere fan-out also requires correction.
+- Separate refresh-history and security-audit retention purge workers and their database-backed boundary/idempotency tests.
+- A frozen and published public BFF package API, reusable Blazor login components and the `AuthGateway.Templates` project.
+- A generic non-identity **Other Providers** platform, including its lifecycle, adapter contracts, credentials and delegated-token custody.
+- Complete telemetry exporters, actionable alerts, consumer operational runbooks and production drills.
+- Production release/deployment approval, staged consumer adoption and production-readiness authorization.
+
+These items remain planned or partially implemented as specified in the [roadmap](../project-roadmap.md). A design document, open PR or passing documentation check does not make a planned capability operational.
+
+## 4. Trust boundaries
 
 There are two distinct identity relationships:
 
-1. **Upstream federation:** Auth-Gateway authenticates a person through Google, GitHub or another configured external identity provider.
-2. **Downstream federation:** Auth-Gateway issues an identity/token to Rockpedia, AI-Gateway or another registered OIDC client.
+1. **Upstream federation:** Auth-Gateway authenticates a person through a configured external Identity Provider.
+2. **Downstream federation:** Auth-Gateway issues identity and tokens to a registered OIDC client such as Rockpedia or AI-Gateway.
 
 A successful upstream sign-in does not automatically authorize access to a consuming application's business resources. The consumer validates the Auth-Gateway token and applies its own local authorization.
 
-## 3. Logical components
+The stable consumer identity is the exact `(iss, sub)` pair. The subject is opaque: consumers must not parse it or assume it is an email address, provider subject or database implementation detail.
 
-| Component | Responsibility |
-|---|---|
-| External provider registry and administration | Manages provider instances, protocol adapter selection, configuration, global availability and claim mapping |
-| Hosted login experience | Presents the central sign-in page for a validated OIDC authorization request |
-| Reusable Blazor component | Provides an optional NuGet Razor Class Library for consumers that want provider buttons embedded in their own Blazor page |
-| Reusable consumer integration | Provides optional server-side BFF libraries and consumer-oriented .NET templates; each consumer owns its own BFF instance and session boundary |
-| Client provider policy | Restricts which globally available upstream providers each registered OIDC client may use |
-| External authentication handlers | Executes provider-specific OAuth/OIDC challenges and callbacks |
-| External identity normalizer | Converts provider claims into a canonical external identity without changing the opaque subject |
-| Account service | Creates and manages central Auth-Gateway accounts |
-| External identity link service | Associates one or more external identities with one central account under explicit rules |
-| OIDC server | Publishes discovery/JWKS metadata and handles authorization/token endpoints |
-| Client registry | Stores trusted client identifiers, redirect URIs, allowed flows and scopes |
-| Session/token lifecycle | Owns authentication sessions, refresh and revocation policy |
-| Persistence | Stores central accounts, external identities, client registrations and security events |
+## 5. Logical components and implementation status
 
-The component list is conceptual. It does not prescribe a project-per-component structure or generic abstraction for every row.
+| Component | Responsibility | Status |
+|---|---|---|
+| External Identity Provider registry and administration | Stores provider instances, protocol adapter selection, configuration, global availability and client eligibility | Integrated for OIDC provider instances and management flows |
+| Hosted login and OIDC endpoints | Handles validated OIDC authorization requests, hosted sign-in, discovery/JWKS, token and UserInfo endpoints | Integrated |
+| Client/provider policy | Restricts which globally enabled upstream providers each registered OIDC client may use | Integrated |
+| OIDC provider adapter | Executes upstream OIDC discovery, challenge and callback validation | Integrated; adversarial DNS regression suite remains proposed |
+| External identity normalization and account resolution | Maps validated provider identity to the central account using trusted issuer/provider namespace and opaque subject | Integrated |
+| Central session/token lifecycle | Manages OP sessions, grants, refresh families, revocation and token-entry associations | Integrated with the issuer-side Back-Channel Logout and retention gaps listed above |
+| Consumer BFF runtime | Owns the consumer-side browser session boundary, token handling, CSRF, consumer-local one-time account linking and Back-Channel Logout reception | Runtime and EF Core store integrated; consumer-local link flow is implemented through a consumer hook; public package contract/publication and templates remain planned |
+| Reusable Blazor login component | Optional consumer UI component that initiates the OIDC flow | Planned; not implemented as a supported package |
+| Generic Other Providers adapters | Integrates non-identity external services | Planned; distinct from OIDC Identity Provider federation |
+| Persistence | Stores central accounts, external identities, client registrations, sessions, token associations and security events | Integrated; operational retention/backup responsibilities remain |
 
-## 4. Target authentication flow
+This table describes logical responsibilities; it does not require a project or assembly for every row.
+
+## 6. OIDC authentication flow
+
+The integrated issuer flow follows this high-level sequence:
 
 1. A user opens a consuming application.
 2. The application redirects the browser to Auth-Gateway using OIDC Authorization Code + PKCE.
-3. Auth-Gateway resolves the requesting OIDC client's provider allowlist and displays the centrally hosted login page with only providers both globally available and enabled for that client.
-4. The user selects an allowed provider; Auth-Gateway starts authentication with that upstream provider.
+3. Auth-Gateway resolves the requesting OIDC client's provider allowlist and offers only providers that are globally enabled and permitted for that client.
+4. The user selects an allowed Identity Provider; Auth-Gateway starts the upstream OIDC challenge.
 5. The provider authenticates the user and returns a provider-bound callback.
-6. Auth-Gateway validates the callback and provider response, including issuer/provider binding and required claims.
-7. Auth-Gateway resolves the external identity by its stable provider namespace and subject.
-8. A new account may be created under the registration policy; an existing account is loaded. Account linking is an explicit authenticated operation, never an email-based automatic merge.
+6. Auth-Gateway validates the callback and provider response, including issuer/provider binding and required token/claim checks.
+7. Auth-Gateway resolves the external identity by its trusted provider namespace and exact opaque subject.
+8. The account/registration policy resolves or creates the central account. A separate explicit authenticated multi-identity linking operation is required but is not part of the integrated sign-in flow; email equality must never trigger an automatic merge.
 9. Auth-Gateway completes the OIDC authorization transaction and returns an authorization code to the exact registered redirect URI.
 10. The client redeems the code using the PKCE verifier.
-11. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps (iss, sub) to its local user.
+11. The consuming application validates the token's issuer, audience, signature, expiry and required claims, then maps `(iss, sub)` to its local user.
 
-Auth-Gateway owns the hosted login page and provider selection. A reusable Blazor component may alternatively render provider buttons inside a consumer's own page and initiate the same OIDC flow. Exact consent, registration and account-selection screens remain open. See [Hosted Login Experience and Client Provider Policy](hosted-login-experience.md).
+The precise consent, registration and account-selection UX has additional project-specific constraints documented in the linked topic guides and ADRs.
 
-## 5. Dynamic external provider administration
+## 7. Upstream Identity Provider administration
 
-Provider instances are managed through a proposed Auth-Gateway administration UI. The initial generic adapter target is OpenID Connect. Administrators configure display name, stable internal key, issuer/authority, client ID, client secret, scopes and provider-specific options such as a Microsoft tenant. Auth-Gateway validates discovery metadata, generates the upstream callback URI, protects secrets and audits changes. See [Dynamic External Provider Administration](dynamic-provider-administration.md).
+The integrated provider registry is configuration-driven for the supported OIDC protocol. Administrators manage provider instances through Auth-Gateway's management flows. Configuration includes a trusted issuer/authority, client ID, write-only client secret, scopes and provider-specific options such as tenant.
 
-This is configuration-driven extensibility, not arbitrary endpoint execution. A new tenant or OIDC-compatible provider configuration can be added without code changes when the generic adapter supports its requirements. A new protocol or non-standard provider behavior still requires a reviewed adapter implementation. For standard OIDC federation, the credential is an OAuth client secret, not a generic API key. Arbitrary metadata endpoints must be protected against SSRF, DNS rebinding and credential exfiltration.
+Auth-Gateway validates discovery metadata and outbound destinations before connecting. The outbound URI policy performs connect-time DNS validation/pinning, rejects unsafe private/mixed resolution, and avoids proxy and redirect behavior. The deterministic adversarial regression matrix remains proposed in PR #50 and is not part of the integrated baseline.
 
-## 6. Consumer integration contract
+A new tenant or OIDC-compatible provider configuration can be added without a code change when the existing adapter supports its requirements. A new protocol or non-standard provider behavior requires a reviewed adapter implementation and tests.
+
+This is Identity Provider federation. It does not imply that the broader **Other Providers** platform for arbitrary external services exists.
+
+## 8. Consumer integration and BFF
 
 Each consumer must:
+
 - register as an OIDC client;
-- configure the upstream providers permitted for that client in Auth-Gateway;
-- redirect users to Auth-Gateway' hosted login through the standard OIDC authorization endpoint, or use the optional Auth-Gateway Blazor component to initiate the same flow;
-- never implement upstream provider authentication or treat component parameters as server-side provider authorization;
-- use exact registered redirect URIs;
-- use Authorization Code + PKCE for browser-based clients;
-- validate issuer, audience, signature, expiry, state/nonce and relevant scopes/claims;
-- identify the central user by (iss, sub), not email;
-- create or resolve its own local profile;
-- apply its own roles and permissions;
+- configure the upstream Identity Providers permitted for that client in Auth-Gateway;
+- use the hosted OIDC authorization flow and Authorization Code + PKCE;
+- validate issuer, audience, signature, expiry, state/nonce and required scopes/claims as applicable;
+- identify the central user by `(iss, sub), not email;
+- create or resolve its own local profile and apply its own roles and permissions;
 - avoid trusting client-side role flags or arbitrary user identifiers.
 
-The Auth-Gateway subject is an opaque stable identifier. Consumers must not parse it or assume it is an email, provider subject or database implementation detail.
+The `AuthGateway.Bff` runtime and its EF Core persistence adapter are integrated in the repository. The consumer owns its BFF instance, local session boundary, database/schema and cryptographic key lifecycle. The current public API is not frozen or published; `AuthGateway.Templates` and reusable Blazor components are not implemented. Consumer adoption requires separate consumer-owned, validated changes.
 
-For browser applications, the proposed reusable integration is described in [Reusable Consumer Integration — BFF Libraries and Templates](reusable-consumer-integration.md). The shared packages provide implementation; each consumer runs and owns its own BFF, session store, cryptographic keys and local authorization. This is a proposed direction, not an approved package API or production implementation.
-The current disposable BFF spike has been reviewed for extraction readiness; see [BFF POC Technical Review](bff-poc-extraction-review.md) for concrete findings and the staged extraction plan. The POC remains a separate, non-production branch.
-A proposed package API/configuration contract is documented in [AuthGateway.Bff Public API Contract](bff-public-api-contract.md); its names, signatures and security defaults remain subject to implementation and review.
-A candidate consumer-owned persistence model for opaque sessions, protected tickets and refresh coordination is documented in [BFF Durable Session Store](bff-durable-session-store.md); no schema or migration is approved. A proposed persistence/refresh decision, including a dedicated BFF EF context and database-backed lease/fencing strategy, is recorded in [ADR: Durable BFF Session Persistence and Refresh Coordination](adr-bff-durable-session-and-refresh-coordination.md); it remains Proposed and unapproved. The consumer-side behavior for distributed single-flight, ambiguous outcomes and fail-closed reauthentication is specified in [BFF Refresh Protocol Integration](bff-refresh-protocol-integration.md). The separate [BFF Logout Protocol Integration](bff-logout-protocol-integration.md) defines the proposed RP-Initiated Logout and Back-Channel Logout contracts, including client isolation, replay protection and local-first revocation; it remains a proposal and neither flow is implemented in the POC. The [Blazor WebAssembly BFF Integration](bff-blazor-wasm-integration.md) contract documents the .NET 11 cookie-credential API, in-memory antiforgery handling and full browser navigation without custom JavaScript; real-browser validation is still required.
+Consumer-side Back-Channel Logout reception and replay protection are implemented. They do not prove that the issuer currently delivers Back-Channel Logout notifications; issuer-side delivery remains incomplete.
 
-## 7. Data ownership and deployment
+See [Reusable Consumer Integration](reusable-consumer-integration.md), [BFF Public API Contract](bff-public-api-contract.md), [BFF Durable Session Store](bff-durable-session-store.md), [BFF Refresh Protocol Integration](bff-refresh-protocol-integration.md) and [BFF Logout Protocol Integration](bff-logout-protocol-integration.md) for the applicable current/proposed boundaries.
 
-Auth-Gateway owns its own PostgreSQL database and database user. It may share a PostgreSQL server with other applications, but must not share application tables or rely on cross-database joins.
+## 9. Data ownership and deployment
+
+Auth-Gateway owns its PostgreSQL database and database user. It may share a PostgreSQL server with other applications, but must not share application tables or rely on cross-database joins.
 
 Each consumer owns its local user profile, role/permission model and business data. There is no direct database dependency between Auth-Gateway and consumers.
 
-HML and PRD hosting provider, public issuer URL, network topology, backup policy and deployment pipeline remain open and will be decided jointly across all three projects. The issuer URL must be stable because it becomes part of the identity trust contract.
+The development environment and HML/PRD deployment decisions are separate. ADR-007 accepts Aspire + Docker for DEV only. ADR-005 remains Proposed; production hosting, public issuer/network boundaries, backup targets, key management and deployment pipeline have not been approved by that ADR. No production deployment or operational readiness is implied.
 
-A VPS-based Docker Compose topology remains a future deployment proposal only. It does not define DEV and is not an approved HML/PRD decision. See [Hosting and Deployment](../operations/hosting-and-deployment.md) for the proposal and its open questions.
+## 10. Security and operational boundaries
 
-This is a proposed, portable reference. The VPS vendor, issuer hostname, same-host versus external PostgreSQL, TLS automation, key-management implementation and operational targets remain open. No production deployment is implied.
+Integrated code includes issuer/client/provider policy enforcement, external-provider URI protections, token/session association rules, refresh-family scoping, audit-event writes, consumer BFF CSRF/session protections and fail-closed configuration checks.
 
-## 8. Security requirements
+The following are still required before any production-readiness claim:
 
-- External identity key is issuer/provider namespace plus opaque subject.
-- Email is an attribute, not an account key.
-- Require verified email where the registration or recovery policy depends on email ownership; do not assume every external provider supplies equivalent claims.
-- Bind each OAuth callback to the provider that initiated it.
-- Validate state, nonce, PKCE, redirect URI and token signature/issuer/audience as applicable.
-- Do not accept arbitrary client IDs, redirect URIs, scopes or post-logout redirect URIs.
-- Keep access/refresh tokens and client secrets out of logs.
-- Use secure cookies and an explicit CSRF defense for browser sessions.
-- Define rate limits, abuse controls, account recovery and security-event auditing before public launch.
-- Fail closed for inactive, blocked or unresolved identities.
+- independent OIDC/security review and disposition of findings;
+- deterministic adversarial provider URI/DNS regression tests;
+- issuer-side Back-Channel Logout delivery and complete sign-out-everywhere fan-out;
+- 180-day refresh-history and 365-day security-audit retention purge jobs;
+- production endpoint/network exposure, secret/certificate and Data Protection key lifecycle validation;
+- complete telemetry, alerting, backup/restore and incident-response operational drills;
+- current-master full .NET/PostgreSQL suite execution and appropriate runtime/consumer validation.
 
-## 9. Application architecture
+Consumer-owned operations include its BFF database/schema migrations, cleanup scheduling, retention, rate limiting, network exposure, secrets/certificates, telemetry, reverse proxy/TLS and backup/restore. Auth-Gateway code presence does not transfer those duties to the central issuer.
 
-Auth-Gateway follows the same engineering architecture adopted by Rockpedia: **Clean Architecture for dependency direction, Vertical Slices for use-case organization, and lightweight CQRS where read and write responsibilities differ**. This is a shared engineering convention, not a shared domain model or shared runtime.
+## 11. Architecture and durable decisions
 
-- **Domain:** account and external-identity concepts, invariants and security-relevant domain policies; independent of ASP.NET Core, EF Core, provider SDKs and OIDC libraries.
-- **Application:** use cases, commands, queries, validation, authorization requirements and ports.
-- **Infrastructure:** persistence and external-provider adapters; implements Application ports. OIDC protocol-library integration stays behind an explicit boundary.
-- **Host/API:** ASP.NET Core composition, protocol endpoints, callbacks, middleware and transport mapping.
-- **Contracts:** explicit management/integration API models where useful. Standard OIDC protocol messages remain owned by the selected standards-compliant implementation.
-- **Presentation:** any account-management UI is a separate presentation concern and cannot own security invariants.
+Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Application, Infrastructure and Host/API boundaries. OIDC protocol-library integration remains behind the issuer/host boundary.
 
-Organize use cases by capability and operation (for example, external sign-in, account creation, identity linking/unlinking, client registration and session revocation). Do not create one project per conceptual component or provider.
+Durable decisions are indexed in [Decision Records](../decisions/README.md). In particular:
 
-Use lightweight CQRS: distinguish queries from commands when useful, allow purpose-built read projections, and enforce state-changing identity rules through Application and Domain. Direct handler invocation is the default; no mandatory mediator, message bus, Event Sourcing or distributed CQRS is planned.
+- ADR-001 defines Auth-Gateway versus consumer responsibility.
+- ADR-002 defines stable external identity linking.
+- ADR-003 accepts the OIDC issuer/client-flow core.
+- ADR-004 accepts Clean Architecture and Vertical Slices.
+- ADR-005 remains Proposed for HML/PRD hosting and deployment.
+- The two existing ADR-006 records are both retained as named; the duplicate identifier is flagged in the index and is not silently renumbered.
+- ADR-007 accepts Aspire + Docker for DEV only.
+- ADR-008 accepts SSE as the exclusive one-way server-to-browser live-update transport. It does not require an SSE endpoint where no live-update feature exists; SignalR is not an approved fallback.
 
-The precise project split remains open until the first implementation scaffold demonstrates which boundaries merit separate assemblies.
+## 12. Remaining project decisions
 
-## 10. Decisions still open
-
-- OIDC server library: OpenIddict (7.x, minimum 7.10.1) selected by the owner on 2026-12-12; OP session/BCL/lifecycle are Auth-Gateway responsibilities.
-- Provider administration and generic OIDC adapter capability set; see the dynamic provider administration proposal.
-- Public registration and account recovery policy.
-- Whether Auth-Gateway exposes a first-party account-management UI in the first release.
-- BFF versus SPA client integration and browser token handling.
-- Access-token format and lifetime.
-- Refresh-token rotation, reuse detection and revocation.
-- Central session inventory and logout semantics.
-- Account linking, unlinking and provider disconnection lifecycle.
-- MFA/passkeys and step-up authentication.
-- Client consent, scopes and claims contract.
-- Final hosting choices: VPS vendor, public issuer domain, same-host versus external PostgreSQL, TLS automation, secret/key management, backup targets and deployment pipeline details.
+Consult the roadmap and decision index for the active queue. Material remaining decisions include the public BFF API freeze/release, generic Other Providers scope and contracts, production hosting/deployment approval, consumer adoption sequence, operational retention/telemetry requirements and production-readiness acceptance.

@@ -2,6 +2,26 @@
 
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
+## 2026-12-30 — current baseline and branch inventory synchronized in proposed docs
+
+- The proposed root README now states the audited `master` baseline `aead010f0797fc9750229ea8a6c3970a0564f342` and links the 2026-12-30 branch inventory.
+- Project status and the roadmap's P0-07 evidence note now use the same dated snapshot: 35 remote refs (1 default, 25 associated with open PRs, 9 without open PRs); all nine no-open-PR branches were compared with master and none is approved for deletion.
+- The consolidated audit executive summary now distinguishes the historical discrepancies found at the audit baseline from the proposed reconciliation on PR #93. P0-07 remains Pending until the changes are integrated into master and rechecked post-merge.
+- This is documentation-only work; PR #93 remains Draft/unmerged and no branch lifecycle action is authorized.
+
+## 2026-12-30 — exact-head documentation validation and index correction
+
+- The branch inventory refresh, project-memory synchronization and issue #57 update are present on PR #93 head `e5a0579a285b319cc6f7302b875b010948a48db1`.
+- Exact-head validation [#52809312162](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52809312162) completed successfully. The job passed relative Markdown-link verification and docs-only validation; .NET setup/build/tests and issuer Docker image build were skipped because the changed scope was documentation-only.
+- The full current-master .NET/PostgreSQL suite on `aead010f0797fc9750229ea8a6c3970a0564f342` remains a separate, unverified gate. PR #93 remains Draft/open/unmerged.
+- The documentation index was corrected so its Markdown table has a valid header separator and directly exposes the consolidated audit and execution plan. No product code, workflow, PR state or branch lifecycle changed.
+
+## 2026-12-30 — P6-11 roadmap evidence classification corrected
+
+- The consolidated audit found that P6-11's Completed status overstated the evidence: the integrated OIDC adapter/model boundary exists, but the generic Other Providers platform is not implemented, so coexistence cannot yet be demonstrated.
+- The proposed roadmap and alignment plan reclassified P6-11 as Partial and now record 53 Completed, 5 Partial and 50 Pending criteria (108 total). Progress percentages remain omitted pending the full criterion-by-criterion evidence review.
+- Documentation correction is included in [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93), head `7edbb3ecd6de04c5dd319a1db31bf66fbd36ac1f`; exact-head docs-only validation [#52767361242](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52767361242) passed. No product code or workflow definition changed, and the PR remains Draft/unmerged.
+
 ## 2026-12-29 — PR #82 integrated, validated and automatically cleaned up
 
 - PR [#82](https://github.com/marcosbrandi/Auth-Gateway/pull/82) merged into `master` using a merge commit. Final PR head: `e97f2dab32d420b1070e2cff48944fcb444079d7`; merge commit/current master HEAD: [`be9626e67257ea0f0e05c5e67c3816e836c5f590`](https://github.com/marcosbrandi/Auth-Gateway/commit/be9626e67257ea0f0e05c5e67c3816e836c5f590).
@@ -56,3 +76,30 @@ This document records significant completed milestones and one-off actions. Curr
 - Live GitHub API branch lookup confirms **51 remote branches** and confirms all four deleted branch names are absent. Current classification: 1 default; 23 open-PR; 18 master-merged refs without exact-SHA validation; 3 POC-target merged refs; 1 closed-unmerged PR #58 branch; 5 unmatched POC/standalone-test refs.
 - PR #58's roadmap branch, the 18 unvalidated merged refs, and all POC/standalone-test references remain preserved. No manual deletion occurred. See [current branch inventory](branch-inventory-2026-12-29.md).
 - This was a governance/documentation lifecycle change only; no product runtime behavior, production migration, deployment or package publication changed.
+
+
+## 2026-12-29 — PRs #89 and #90 integrated; cleanup lifecycle reconciled by PR #91
+
+- PR [#89](https://github.com/marcosbrandi/Auth-Gateway/pull/89) merged at `6095e0015ebc879fe1900a9f8b29835b3ed26e1b`. Exact post-merge validation [#52619985183](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52619985183) and automated cleanup [#52620059222](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620059222) succeeded; its source branch was confirmed absent.
+- PR [#90](https://github.com/marcosbrandi/Auth-Gateway/pull/90) merged at `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1`. Exact PR validation [#52620139200](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620139200), post-merge validation [#52620650350](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620650350), and automated cleanup [#52620764402](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52620764402) succeeded; its source branch was confirmed absent.
+- PR [#91](https://github.com/marcosbrandi/Auth-Gateway/pull/91) merged at `aead010f0797fc9750229ea8a6c3970a0564f342`, which is the current implementation baseline at the time of this reconciliation. It corrected local cleanup governance, restricted manual merged-branch cleanup dispatch to the repository owner, removed stale 51-ref current-state wording, and reconciled branch lifecycle evidence. It did not change product runtime behavior.
+- The 51-ref inventory in earlier records is historical. A later audit snapshot recorded 35 remote refs and 25 open PRs; refresh live refs before using any inventory for current decisions.
+- These changes implement the adopted Repo-Governance v1.5.0 branch lifecycle locally. No manual branch deletion occurred; cleanup outcomes above were produced by the automated workflows.
+
+
+
+## 2026-12-30 — Current-master full .NET/PostgreSQL validation passed
+
+- `Validate master` [run #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) succeeded on exact `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342` with blank `validation_sha` (current master).
+- PostgreSQL 17 initialized successfully; Markdown validation checked 266 links in 63 files; .NET SDK was selected from `global.json`; Release restore/build/tests and Issuer Docker image build passed.
+- Test suites: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, zero failed or skipped. Migration coverage ran within the PostgreSQL-backed Issuer test suite; there was no separate workflow migration step. Docker image was built locally without push/publication.
+- Non-blocking warnings: obsolete `FromSqlInterpolated` use in `IssuerEndpoints.cs:934`, a possible null reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). Dependency triage remains open.
+- P1-17 is now validated; independent protocol/security review and production/operational gates remain open. No deployment, migration against production data, package publication or image push occurred.
+
+
+## 2026-12-31 — dependency and compiler-warning maintenance integrated
+
+- PR [#94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) was squash-merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`, updating AppHost to YamlDotNet 18.1.2 and its lock file. Exact post-merge validation [#911](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877647304) succeeded. Automated cleanup [#203](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877891976) succeeded and the source branch was confirmed absent.
+- PR [#95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) was squash-merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, replacing obsolete EF Core `FromSqlInterpolated` with `FromSql` and adding a non-null assertion in the PostgreSQL token-scope test. Exact post-merge validation [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) succeeded: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Issuer Docker build; 120 tests passed, zero failed/skipped. Automated cleanup [#204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded and the source branch was confirmed absent.
+- The combined build no longer reports `NU1903` for YamlDotNet, `CS0618` for `FromSqlInterpolated` or `CS8604` for the nullable token status. No warning suppression was added.
+- No deployment, production migration, package publication, image push or production operation occurred.
