@@ -1,7 +1,9 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-31  
-**Authoritative implementation ref:** `master` at `933777a1af401d76bc7cb84f0112df279f8f9870`  
+**Authoritative implementation ref:** `master` at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`  
+**Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
+**Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912)
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -18,13 +20,13 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 - **Pending — 0 points:** no demonstrable integrated result.
 - Parked/deferred/cancelled work is excluded from active progress and must be recorded separately if introduced.
 
-**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. The current-master full-suite gate P1-17 is now validated on exact SHA `aead010f0797fc9750229ea8a6c3970a0564f342` by run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779). Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
+**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96 and #97 changed documentation/status only; exact post-merge docs-only validation [#920](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52880118780) passed on current master HEAD `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
 ## Current delivery overview
 
 | Phase | Current state | Main remaining work |
 |---|---|---|
-| 0. Governance and architecture foundation | Integrated; canonical-document synchronization remains open | Align README, roadmap, status, history, decision index and tracking issue |
+| 0. Governance and architecture foundation | Integrated; canonical documents synchronized | Continue criterion-level evidence review and remaining governance follow-ups |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; review gate remains | Independent protocol/security review and disposition of findings |
 | 2. Upstream Identity Providers | OIDC federation integrated; adversarial regression and operational review remain | DNS regression tests, provider review and production provider selection |
 | 3. Client credentialing and administration | Core management flows integrated | Administrator recovery and production bootstrap/migration procedure review |
@@ -46,7 +48,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
 | P0-06a | The merged-branch cleanup workflow preserves source branches associated with open pull requests. | Completed | PR #89, exact-SHA validations and cleanup evidence in roadmap/history. |
 | P0-06b | The separate abandoned-branch process requires reviewed classification before any deletion. | Completed | PR #84 and its review/cleanup evidence in roadmap/history; no manual deletion. |
-| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Completed | README, roadmap, status and Issue #57 identify implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` and the 2026-12-31 inventory (34 refs, 24 open PRs, 9 unmatched refs). PR #96 merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`; exact post-merge docs validation #918 passed; cleanup #210 removed its source branch. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Completed | README, roadmap, status and Issue #57 identify implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` and the 2026-12-31 inventory (34 refs, 24 open PRs, 9 unmatched refs). PR #96 synchronized the baseline/inventory; PR #97 recorded completion at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs validation #920 passed and cleanup #212 removed its source branch. |
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
@@ -70,7 +72,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
 | P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
 | P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
-| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master SHA. | Completed | Exact current-master SHA `aead010f0797fc9750229ea8a6c3970a0564f342` passed `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779): Release restore/build, PostgreSQL-backed tests 120/120, and Issuer Docker build. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master code state. | Completed | Code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. Subsequent master commits #93/#96/#97 were documentation-only and passed exact post-merge docs validation #914/#918/#920. |
 | P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
 
 ### Phase 2 — Upstream Identity Providers
@@ -224,7 +226,7 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 - PR #93 is the current Draft documentation/alignment candidate. Exact-head docs-only validation passed for head `d09012d37298e5c95bc8725b3d277d6d856aca23` in [workflow #52811501328](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52811501328). This validates documentation/link integrity only; it does not validate product code or close the current-master full-suite gate.
 - Current-master full .NET/PostgreSQL test execution, criterion-by-criterion evidence review, live branch refresh and final README/status synchronization remain open. No progress percentages are published.
 
-## Current baseline refresh — 2026-12-30
+## Historical baseline refresh — 2026-12-30 (superseded by PRs #93/#96/#97)
 
 - The live `master` ref is `aead010f0797fc9750229ea8a6c3970a0564f342`, the PR #91 merge commit. PR #90's merge `7f502ac030016a69d1bc0a2f6c3d2f60d4974fb1` is its parent, not the current baseline. The compare `7f502ac...` → `aead010...` is one commit ahead and changes the cleanup workflow plus four project documentation/memory files.
 - Exact-current-master push validation [#52625586895](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52625586895) was documentation-only and skipped product validation. This gap was subsequently closed by full `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779), which passed Release restore/build, 120/120 tests including PostgreSQL-backed suites, and the Issuer Docker image build on the same SHA.
@@ -234,7 +236,7 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 - The 108 criteria remain provisional (51 Completed, 8 Partial, 49 Pending); P1 has 18 Completed, 1 Partial and 1 Pending; P2 has 6 Completed, 1 Partial and 3 Pending. No progress percentages are published. P0-07 remains Pending until the proposed canonical documents are integrated and rechecked after merge.
 
 
-## Current-master full-suite validation — 2026-12-30
+## Historical current-master full-suite validation — 2026-12-30 (superseded by PRs #94/#95 and run #912)
 
 - P1-17 is **Completed** for authoritative `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`.
 - `Validate master` workflow run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) completed successfully on 2026-12-30. The exact checkout was the current master SHA above; `validation_sha` was left blank so the workflow resolved the live `master` ref.

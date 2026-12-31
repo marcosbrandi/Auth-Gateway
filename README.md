@@ -40,8 +40,8 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Current implementation baseline: `master` at `933777a1af401d76bc7cb84f0112df279f8f9870` (2026-12-31; PR #93 documentation merge). The latest full product validation is run #912 on code-bearing master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact post-merge docs validation #914 passed on the current SHA.
-- Remote branch snapshot after PR #93 and maintenance cleanups: 34 refs (1 `master`, 24 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were re-compared against current master `933777a1af401d76bc7cb84f0112df279f8f9870`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
+- Current `master` HEAD: `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` (PR #97 documentation/status merge). Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93 audit merge). Latest full product validation is run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; docs-only post-merge validations #914, #918 and #920 passed on subsequent documentation commits.
+- Live branch snapshot after PR #97 cleanup: 34 refs (1 `master`, 24 branches associated with open PRs and 9 without an open PR). All nine no-open-PR branches were re-compared against current master `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
 - See the [remote branch inventory](docs/branch-inventory-2026-12-29.md) for the 2026-12-31 live classification and historical snapshots; exact heads, ahead/behind counts and dispositions must be refreshed before any cleanup decision. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
 ## Project progress overview
