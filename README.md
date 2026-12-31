@@ -41,21 +41,21 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 ## Audited implementation baseline and branch inventory
 
 - Implementation branch: `master` (protected). Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93 audit merge). Code-bearing full product validation: run #912 on SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current master documentation head is `25793ff1381c7bad9dd8188593ccb90bf133a77a` (PR #111); this documentation-only merge does not change the canonical implementation baseline.
-- Live branch membership/count snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`: 40 refs (1 `master`, 27 branches associated with open PRs and 12 without an open PR). All twelve unmatched refs were compared against this exact master SHA and remain preserved. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
+- Live branch membership/count snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`: 41 refs (1 `master`, 28 branches associated with open PRs and 12 without an open PR). All twelve unmatched refs were compared against this exact master SHA and remain preserved. The branch API reports `master` and `poc/openiddict-dotnet11` as protected.
 - See the [remote branch inventory](docs/branch-inventory-2026-12-29.md) for the 2026-12-31 live classification and historical snapshots; exact heads, ahead/behind counts and dispositions must be refreshed before any cleanup decision. Preserve every ref; any future lifecycle decision requires fresh PR/ref/protection checks and the adopted automated process.
 
 ## Project progress overview
 
-The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 108 candidate criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 is Completed in this reconciliation: README, roadmap, project status, branch inventory and Issue #57 share the 41 refs / 28 open PRs / 12 unmatched snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a`. All twelve unmatched refs are compared and preserved. See the audit and roadmap.
+The phase summary below reflects the detailed [roadmap](docs/project-roadmap.md). Percentages remain omitted until the 116 criteria and their evidence have completed review. The latest review keeps P0-01 Partial for the ADR-004 application-boundary discrepancy; P0-07 remains Partial until the corrected 41 refs / 28 open PRs / 12 unmatched snapshot is integrated into master and exact-master validation passes. P0-08 is Partial because the Aspire/Docker AppHost definition exists but actual container execution is not evidenced. The memory/decision crosswalk added five central identity lifecycle criteria and corrected audit retention to two years for security/administration events and one year for access logs. See the decision reconciliation and roadmap.
 
 | Phase | Current status |
 |---|---|
-| 0. Governance and architecture foundation | Partially integrated; P0-01 architecture conformance remains partial; P0-07 inventory synchronization is complete |
+| 0. Governance and architecture foundation | Partially integrated; P0-01, P0-07 and P0-08 remain partial |
 | 1. OIDC issuer and central session lifecycle | Core behavior integrated and full suite validated; independent protocol/security review remains |
-| 2. Upstream Identity Providers | Generic OIDC federation and connect-time DNS pinning are implemented; deterministic DNS regression coverage and provider operational review remain |
+| 2. Upstream Identity Providers | Generic OIDC federation is implemented; central identity linking, preferences, recovery and profile refresh remain pending/partial |
 | 3. Client credentialing and administration | Client management, one-time secret display and verifier-based secret storage are implemented; recovery and production procedure review remain |
 | 4. Consumer BFF implementation | BFF OIDC/session/CSRF/linking and Back-Channel Logout core implemented; public API freeze, Blazor components, templates and consumer adoption remain |
-| 5. Security, resilience and operations | Partially integrated; retention, issuer logout delivery, telemetry and drills remain |
+| 5. Security, resilience and operations | Partially integrated; 180-day refresh, two-year security/admin audit and one-year access-log retention, issuer logout delivery, telemetry and drills remain |
 | 6. Other Providers platform | Scope direction recorded; generic platform not implemented |
 | 7. Release and ecosystem adoption | Planned |
 
@@ -67,17 +67,18 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 
 | Record | Purpose |
 |---|---|
-| [Detailed roadmap](docs/project-roadmap.md) | 108 provisional candidate acceptance criteria, phase status, dependencies and next work |
+| [Detailed roadmap](docs/project-roadmap.md) | 116 provisional candidate acceptance criteria, phase status, dependencies and next work |
 | [Project status](docs/project-status.md) | Current implementation, validation boundaries and open gates |
 | [Project history](docs/project-history.md) | Significant completed milestones and evidence |
 | [Decision index](docs/decisions/README.md) | Accepted, proposed and scoped architecture decisions |
 | [Architecture overview](docs/architecture/overview.md) | Current implementation versus planned capabilities |
 | [Consolidated audit](docs/audits/2026-12-29-current-state-audit.md) | Current-state evidence and identified discrepancies |
 | [Alignment execution plan](docs/audits/2026-12-29-alignment-execution-plan.md) | Reconciliation tasks and acceptance gates |
+| [Project-memory decision reconciliation](docs/audits/2026-12-31-project-memory-decision-reconciliation.md) | Accepted decisions, memory crosswalk, newly explicit criteria and retention correction |
 | [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Current execution queue and blockers |
 | [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) | Exact adopted shared governance baseline |
 
-Progress percentages are intentionally omitted until the 108 criteria have completed evidence review and the equal-weight calculation can be reproduced. They must not be interpreted as security assurance or production-readiness metrics.
+Progress percentages are intentionally omitted until the 116 criteria have completed evidence review and the equal-weight calculation can be reproduced. They must not be interpreted as security assurance or production-readiness metrics.
 
 ## Contribution and security
 
