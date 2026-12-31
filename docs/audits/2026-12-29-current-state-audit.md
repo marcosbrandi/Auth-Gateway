@@ -1,25 +1,77 @@
 # Auth-Gateway consolidated current-state audit
 
-- Audit date: 2026-12-29
+- Latest audit/reconciliation: **2026-12-31**
 - Repository: `marcosbrandi/Auth-Gateway`
-- Audited baseline: `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`
-- Governance baseline: Repo-Governance v1.5.0, commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
-- Status: **In progress — evidence-based partial audit; not a production-readiness assessment**
+- Authoritative implementation branch: `master` (protected)
+- Current master documentation head: `25793ff1381c7bad9dd8188593ccb90bf133a77a` (PR #111; documentation-only)
+- Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`
+- Code-bearing implementation SHA: `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; full `Validate master` run #912 passed 120/120 tests and built the Issuer Docker image
+- Adopted governance: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
+- Current live inventory at master SHA above: **41 refs / 28 open-PR heads / 12 unmatched refs**; all 12 unmatched refs are preserved
+- Current roadmap proposal: **120 unique criteria — 54 Completed / 11 Partial / 55 Pending**; percentages remain omitted
+- Status: **In progress — complete criterion-to-source/test mapping is recorded, but final documentation integration and exact-master validation remain pending. This is not a production-readiness assessment.**
 
-## 1. Executive summary
+## 1. Executive summary — current snapshot (2026-12-31)
 
-The audited master snapshot has a substantial integrated OIDC issuer and reusable BFF foundation, including PostgreSQL-backed persistence, session/token lifecycle controls, provider administration/federation, bounded cleanup operations and automated validation. At the time of the source audit, several canonical documents retained older baselines, branch counts or architectural status. The consolidated audit/alignment documentation was integrated through PR #93 at `933777a1af401d76bc7cb84f0112df279f8f9870`; follow-up PRs #96/#97 synchronized the current inventory and recorded P0-07 completion. Current master HEAD is `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; full product validation remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, while docs-only descendants passed exact validations #914/#918/#920. The current open PRs still contain proposals and tests that must not be represented as integrated capabilities.
+The audited `master` branch contains the integrated .NET 11/OpenIddict OIDC issuer, upstream OIDC Identity Provider federation, provider/client administration, central account/session/token lifecycle, PostgreSQL persistence and the `AuthGateway.Bff` runtime with its EF Core session-store adapter. The product suite passed on the code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912 (BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64; 120 passed, zero failed/skipped; Issuer Docker image build succeeded). This result is not represented as a fresh product run on later documentation-only master commits.
 
-This audit deliberately distinguishes:
-- **Implemented**: behavior exists in the audited default-branch code.
-- **Validated**: relevant automated tests or CI evidence exist for the stated scope.
-- **Adopted / Defined**: a decision or contract exists, but implementation may be feature-driven or consumer-owned.
-- **Planned / Open**: not integrated in the audited baseline.
-- **Partially reviewed**: evidence is incomplete or review is not an independent security assessment.
+The latest master documentation head is `25793ff1381c7bad9dd8188593ccb90bf133a77a`. PR #111 merged at that SHA and exact post-merge documentation validation #946 passed. The corrected 41/28/12 branch inventory, 120-criterion roadmap, project-memory/decision crosswalk and current documentation synchronization are proposed in the open stacked audit PRs; they are not yet integrated into master.
 
-The audit is not complete. It does not claim exhaustive line-by-line review of every source file, test, migration, workflow, dependency or deployment configuration. P1-17's full product suite gate is closed by run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; criterion-level evidence mapping, independent qualified protocol/security review and operational gates remain.
+### Current criterion status
 
-## 2. Baseline and evidence
+The roadmap contains **120 unique IDs**, classified provisionally as **54 Completed / 11 Partial / 55 Pending**:
+
+| Phase | Completed | Partial | Pending |
+|---|---:|---:|---:|
+| P0 — Governance and architecture foundation | 6 | 3 | 0 |
+| P1 — OIDC issuer and central session lifecycle | 19 | 1 | 1 |
+| P2 — Upstream Identity Providers | 7 | 1 | 7 |
+| P3 — Client credentialing and administration | 10 | 2 | 3 |
+| P4 — Consumer BFF implementation | 11 | 0 | 4 |
+| P5 — Security, resilience and operations | 0 | 3 | 15 |
+| P6 — Other Providers platform | 1 | 1 | 13 |
+| P7 — Release and ecosystem adoption | 0 | 0 | 12 |
+| **Total** | **54** | **11** | **55** |
+
+The audit now contains criterion-to-source/test traceability for all 120 roadmap IDs: P0 (9), P1 (21), P2 (15), P3 (15), P4 (15), P5 (18), P6 (15) and P7 (12). This confirms mapping coverage, not that every criterion is completed or independently security-reviewed. Status classifications remain provisional pending final consistency review; percentages remain omitted.
+
+### Material residuals
+
+- **P0-01 — Partial:** issuer endpoint handlers still combine application validation/authorization and EF persistence operations, contrary to ADR-004's logical Application boundary.
+- **P0-07 — Partial:** the 41/28/12 inventory and synchronized README, roadmap, status and tracker are present in the open PR #115 stack; they are not yet integrated into master or validated on the resulting exact master SHA.
+- **P0-08 — Partial:** the accepted Aspire/Docker DEV AppHost configuration exists, but actual AppHost container execution is not evidenced.
+- **P1-09 — Partial:** durable issuer logout intents exist, but protected Logout Token materialization, sender, acknowledgement, retry/dead-letter and complete sign-out-everywhere fan-out remain incomplete.
+- **P1-18/P7-08a — Pending:** independent qualified OIDC protocol/security review and finding disposition.
+- **P2-08 — Pending:** deterministic mixed-answer, DNS-rebinding and localhost/private callback regression tests are not integrated; open PR #50 is not counted.
+- **P2-11a–P2-11e:** accepted central identity lifecycle requirements are tracked; P2-11b is Partial because tombstone persistence/denial exists but the full unlink/re-link lifecycle is absent.
+- **P3-13a — Pending; P3-13b/P3-13c — Partial:** account suspension/reactivation and complete session/grant revocation after suspension or Administrator-role removal are incomplete.
+- **P5 — 0/3/15:** the 180-day refresh-history purge, two-year security/administration audit purge and one-year access-log retention/purge are separate missing processes. The 90-day OpenIddict token-entry cleanup does not implement them. Issuer Back-Channel Logout delivery and operational validation remain incomplete.
+- **P6 — 1/1/13:** the generic non-identity Other Providers platform is not implemented; OIDC Identity Provider federation remains distinct. Draft PRs #42/#44 are proposals.
+- **P7 — 0/0/12:** no approved release policy, package publication, production topology/rehearsal, independent security review, consumer-owned adoption or production-readiness authorization is evidenced.
+
+### Current audit PR stack and validation
+
+| PR | Scope | State | Evidence |
+|---|---|---|---|
+| [#110](https://github.com/marcosbrandi/Auth-Gateway/pull/110) | Phase 5 source mapping | Open; targets `master`; head `3ff82147ab96cd3a33c912da2f050d9a2959fe20` | Exact-head docs validation #948 passed |
+| [#114](https://github.com/marcosbrandi/Auth-Gateway/pull/114) | Phase 6 source mapping and architecture/memory reconciliation | Open; stacked on #110; head `8c57fcc9947b6887e2f7d3d143883e8a9a4e18c4` | No PR workflow run/status |
+| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | Phase 7, memory/decision crosswalk, 120 criteria, Phase B traceability and inventory correction | Open; stacked on #114; current head `a5234350cfb7d0a7f5177b7b020cb2bc283fce22` | Manual scan checked 52 relative Markdown links with zero broken; no PR workflow run/status |
+
+The audit stack is documentation-only and has not been merged. PR #114 and #115 remain stacked; no merge is requested or implied. PR #110's #948 validation was a documentation-only check. The current PR #115 head has no official workflow run/status; its manual link scan is not official CI.
+
+### Current branch inventory
+
+At master SHA `25793ff1381c7bad9dd8188593ccb90bf133a77a`, GitHub reports **41 refs**: 1 default branch, 28 branches associated with open PRs and 12 refs without an open PR. All 28 open-PR heads have matching remote refs. All 12 unmatched refs were individually compared with that exact master SHA and remain preserved. Protected refs reported by GitHub: `master` and `poc/openiddict-dotnet11`.
+
+No unmatched branch is approved for deletion. No branch was deleted as part of this audit. Merged working branches may be removed only by the adopted cleanup workflow after successful post-merge validation on the exact merge SHA and all branch-lifecycle eligibility checks. Closed-unmerged and unmatched refs require separate reviewed disposition.
+
+### Scope and limitations
+
+This audit is limited to Auth-Gateway. It does not import Rockpedia/MusicHub feature scope, execute product or production operations, authorize a merge, authorize branch deletion, or claim deployment, production migration, package publication, consumer cutover, independent security review or production readiness. A source file or test definition is not a passing test result; a PR-head documentation check is not post-merge validation.
+
+The following Sections 2–7 preserve the original 2026-12-29 audit snapshot for traceability. Their baseline-specific branch counts, PR states, document discrepancies and conclusions are historical and superseded by this current snapshot and the later dated evidence sections. Use the current roadmap, project status, Issue #57 and Sections 79–83/Phase B mappings for current state.
+
+## 2. Initial audit baseline and evidence — 2026-12-29 (historical)
 
 ### 2.1 Git baseline
 
@@ -61,7 +113,7 @@ The GitHub API snapshot returned 23 open PRs. They include documentation, archit
 
 These are **open work**, not evidence of merged implementation. Each PR must be checked for its current head, base, draft state, CI and dependency relationships before execution planning.
 
-## 3. Findings by subsystem
+## 3. Initial findings by subsystem — historical
 
 ### 3.1 OIDC issuer and client registry
 
@@ -140,7 +192,7 @@ Verified behavior documented in the ADR and implementation includes:
 
 **Required correction:** Split the architecture description into current implemented components, adopted contracts, consumer-owned responsibilities and future target components. Preserve genuinely planned elements as planned.
 
-## 4. Documentation consistency findings
+## 4. Initial documentation consistency findings — historical
 
 | Document | Confirmed issue | Required action |
 |---|---|---|
@@ -156,7 +208,7 @@ Verified behavior documented in the ADR and implementation includes:
 
 No document should be updated by copying another document's claims without checking the underlying code and CI.
 
-## 5. Branch and PR inventory status
+## 5. Initial branch and PR inventory — historical
 
 - The live branch API returned 33 branches at the snapshot time.
 - The live open-PR API returned 23 open pull requests.
@@ -166,7 +218,7 @@ No document should be updated by copying another document's claims without check
 
 The remaining inventory must identify for each branch: current head SHA, protection state, associated PR(s), PR state/draft status, base branch, merge status, whether its commits are ancestors of current master, whether it is a POC or active work, and the allowed cleanup path. A branch must not be called eligible for deletion merely because it is old or has a similarly named merged PR. No manual branch deletion is authorized by this audit.
 
-## 6. Security and operational residuals
+## 6. Initial security and operational residuals — historical
 
 The following remain open or consumer-owned and must not be obscured by a successful build:
 1. Connect-time SSRF/DNS validation and provider-specific outbound transport behavior require final code/test verification; PR #50 is open in the observed snapshot.
@@ -178,7 +230,7 @@ The following remain open or consumer-owned and must not be obscured by a succes
 7. Refresh-history and security-audit retention purge jobs are not implemented.
 8. Production rollout, migration execution and production readiness are not established by this audit.
 
-## 7. Audit coverage and limitations
+## 7. Initial audit coverage and limitations — historical
 
 ### Verified in this pass
 - Exact default-branch baseline and PR #91 merge commit.
