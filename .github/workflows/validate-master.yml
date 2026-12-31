@@ -109,8 +109,8 @@ jobs:
           PY
 
       - name: Verify current-state consistency
-          shell: bash
-        run: python3 scripts/check-current-state-consistency.py
+        shell: bash
+      run: python3 scripts/check-current-state-consistency.py
       - name: Detect changed validation scope
         id: scope
         shell: bash
