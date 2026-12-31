@@ -5,5 +5,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <!-- Temporary direct pin for the patched transitive YAML dependency. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
