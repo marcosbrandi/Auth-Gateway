@@ -19,7 +19,7 @@
 - PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs-only validation #920 passed and cleanup #212 removed its source branch. P0-07 is Completed.
 - PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; exact post-merge docs-only validation #922 passed and cleanup #214 removed its source branch.
 - PR #99 merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; exact post-merge docs-only validation #924 passed and cleanup #216 removed its source branch.
-- Live inventory membership/counts were rechecked after PR #102 cleanup: 35 refs, 24 open PRs and 10 refs without an open PR. All ten unmatched refs remain preserved. Their ahead/behind values are anchored to master `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
+- Live inventory membership/counts were rechecked after PR #103 cleanup: 35 refs, 24 open PRs and 10 refs without an open PR. All ten unmatched refs remain preserved. Their ahead/behind values are anchored to master `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
 - PR #92 remains open/Draft as a duplicate proposal; no closure was performed.
 
 ## Canonical audit/alignment integration — 2026-12-31
