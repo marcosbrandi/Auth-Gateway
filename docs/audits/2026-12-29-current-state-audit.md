@@ -1367,14 +1367,14 @@ The new unmatched ref is `audit/p4-bff-source-mapping-2026-12-31` at `1b4047784c
 
 ## 80. Phase 5 resilience and operations source-to-roadmap evidence review — 2026-12-31
 
-**Source snapshot:** current master documentation head `c0741cba0ba3d4180a8f35db19d2124607a21bc9`. The current code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; the intervening master commits are documentation-only. This review maps existing repository artifacts to roadmap criteria. It does not execute deployment, production, network, backup/restore or incident-response operations.
+**Source snapshot:** current master documentation head `25793ff1381c7bad9dd8188593ccb90bf133a77a`. The current code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; the intervening master commits are documentation-only. This review maps existing repository artifacts to roadmap criteria. It does not execute deployment, production, network, backup/restore or incident-response operations.
 
 ### Criterion-level source mapping
 
 | P5-01 | The separate 180-day refresh-history retention purge is implemented with bounded, FK-safe deletion. | Pending | `RefreshTokenRecord` and `RefreshTokenFamily` persistence exist, but no separate 180-day purge worker/service or bounded FK-safe deletion path is present. `TokenEntryAssociationCleanupWorker` only prunes eligible OpenIddict token entries and orphan associations; the retention guide explicitly says refresh-history cleanup is not automated. |
 | P5-02 | The 180-day refresh-history purge has PostgreSQL-backed boundary/idempotency tests. | Pending | No PostgreSQL boundary, foreign-key ordering or idempotency tests for a 180-day refresh-history purge are present; the purge implementation itself is absent. |
-| P5-03 | The separate 365-day security-audit retention purge is implemented with bounded, FK-safe deletion. | Pending | `SecurityAuditEvent` persistence and the approved 365-day retention policy are documented, but no separate audit purge worker/service or bounded FK-safe deletion path is present. The existing token-entry worker does not purge audit events. |
-| P5-04 | The 365-day audit purge has PostgreSQL-backed boundary/idempotency tests. | Pending | No PostgreSQL boundary/idempotency tests for a 365-day audit purge are present; the purge implementation itself is absent. |
+| P5-03 | The separate two-year security/administration event retention purge is implemented with bounded, FK-safe deletion and purge/anonymization. | Pending | `SecurityAuditEvent` persistence exists; the owner-approved Account Security Lifecycle Policy (SEC-12) sets two years for security/administration events. No separate purge worker/service or bounded FK-safe deletion path is present. The 90-day token-entry worker does not purge audit events. |
+| P5-04 | The two-year security/administration event purge has PostgreSQL-backed boundary/idempotency tests. | Pending | No PostgreSQL boundary/idempotency tests for the two-year security/administration event purge are present; the purge implementation itself is absent. |
 | P5-05 | Issuer Back-Channel Logout persists durable pending delivery intents for affected sessions/clients. | Partial | `IssuerEndpoints.LogoutAsync` records a `RevocationEvent` and `AddLogoutDelivery` persists deduplicated Pending rows for active client grants; the entity, EF mapping, FK and migration exist. The intent is not dispatched, and the sign-out-everywhere path currently associates each grant with only the initiating session; full affected-session fan-out is separately P5-10. |
 | P5-06 | Issuer can materialize a stable Logout Token with recoverable OIDC `sid` and protected token material. | Pending | `LogoutDelivery.EncryptedLogoutToken` exists in the model/schema but `AddLogoutDelivery` does not populate it. `OpSession` persists only `SessionIdHash`; the original OIDC `sid` cannot be reconstructed for asynchronous delivery. No token materialization/protection path is integrated. |
 | P5-07 | Issuer records delivery attempts and outcomes durably. | Pending | `LogoutDeliveryAttempt`, its DbSet, FK and schema exist, but source search found no product write path/attempt writer. Model/schema presence is not delivery-attempt behavior. |
@@ -1387,22 +1387,24 @@ The new unmatched ref is `audit/p4-bff-source-mapping-2026-12-31` at `1b4047784c
 | P5-13b | Consumer backup/restore and incident-response drills are executed and recorded. | Pending | `PostgreSqlCoordinatedBackupTests.Coordinated_database_and_key_ring_backup_restores_existing_bff_ticket` and related PostgreSQL tests are automated test fixtures, not recorded consumer/production operational drills. |
 | P5-14a | Production endpoint exposure and network policy are validated through operational checks. | Pending | Endpoint mapping and exposure policy are consumer-owned; no operational validation record for deployed network boundaries was found. Source configuration/tests do not establish that an environment's exposure policy was checked. |
 | P5-14b | Production secret, certificate and Data Protection key lifecycle is validated through operational checks. | Pending | Source/options and fail-closed tests cover required key-ring/certificate configuration, but no operational provisioning, rotation, rollover or recovery check record is present. |
+| P5-15 | Access logs are retained for one year and then purged or anonymized under the approved operational ownership and privacy controls. | Pending | SEC-12 sets one year for access logs; no integrated access-log retention configuration or purge/anonymization path is present. |
+| P5-16 | One-year access-log retention and purge/anonymization behavior is validated at the retention boundary. | Pending | No exact-boundary automated or operational validation evidence is recorded. |
 
 ### Reconciliation findings
 
-- The 90-day OpenIddict token-entry cleanup is a separate implemented worker with a PostgreSQL advisory lock and bounded orphan-association deletion. It does **not** implement the 180-day refresh-history or 365-day security-audit purges.
+- The 90-day OpenIddict token-entry cleanup is a separate implemented worker with a PostgreSQL advisory lock and bounded orphan-association deletion. It does **not** implement the 180-day refresh-history purge, two-year security/administration audit purge or one-year access-log purge.
 - The issuer logout model is ahead of the executable lifecycle: pending intent and attempt schemas exist, but only pending intent writes are integrated. The attempt model has no writer; encrypted Logout Token material is not generated; there is no issuer sender, acknowledgement, retry or dead-letter processor.
 - The current sign-out-everywhere enqueue loop is concretely incomplete: it terminates all OP sessions but passes only the initiating session to each grant's delivery record. P5-10 remains Pending; P5-05 remains Partial for the persisted intent slice.
 - BFF refresh recovery code and selected crash/ambiguous-outcome tests exist, but they do not complete the broader operational recovery acceptance criterion. P5-11 remains Partial.
 - BFF diagnostics primitives and a backup/restore procedure exist. Consumer exporter/alert configuration and incident-response procedures/drills are separate and remain incomplete.
 - No production operational checks were performed or inferred from source/tests. P5-13b, P5-14a and P5-14b remain Pending.
-- Phase 5 classifications remain **0 Completed / 3 Partial / 13 Pending**. Overall provisional inventory remains **54 Completed / 6 Partial / 48 Pending** (108 total). No percentages are calculated.
+- Phase 5 classifications remain **0 Completed / 3 Partial / 15 Pending**. Overall provisional inventory remains **54 Completed / 11 Partial / 55 Pending** (120 total). No percentages are calculated.
 - No product code, tests, configuration, migrations or workflows changed in this review increment.
 
 
 ## 81. Phase 6 Other Providers source-to-roadmap evidence review — 2026-12-31
 
-**Source snapshot:** current master documentation head `c0741cba0ba3d4180a8f35db19d2124607a21bc9`. The code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; the master descendants are documentation-only. This review is limited to the current Auth-Gateway repository and does not modify or audit consumer repositories.
+**Source snapshot:** current master documentation head `25793ff1381c7bad9dd8188593ccb90bf133a77a`. The code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; the master descendants are documentation-only. This review is limited to the current Auth-Gateway repository and does not modify or audit consumer repositories.
 
 ### Criterion-level source mapping
 
@@ -1424,9 +1426,9 @@ The new unmatched ref is `audit/p4-bff-source-mapping-2026-12-31` at `1b4047784c
 
 ### Cross-document reconciliation finding
 
-The current `docs/architecture/overview.md` still contains stale statements that conflict with the current roadmap and source review: it identifies `aead010...` as its implementation baseline, says P3-06/P3-07 remain Partial, says the full current-master suite is still an open gate, and describes an explicit implemented Application project/boundary even though P0-01 is Partial because no separate Application project or equivalent boundary is present and issuer endpoint handlers retain application responsibilities. The overview must be synchronized to the code-bearing SHA/run #912 and the current P0/P3 classifications, and its architecture paragraph must describe the actual partial boundary rather than assert a complete Application layer.
+At the audited master snapshot, `docs/architecture/overview.md` still contains stale statements that conflict with the roadmap and source review: it identifies `aead010...` as its implementation baseline, says P3-06/P3-07 remain Partial, says the full current-master suite is still an open gate, and describes an explicit implemented Application project/boundary even though P0-01 is Partial because no separate Application project or equivalent boundary is present and issuer endpoint handlers retain application responsibilities. The proposed overview update carried by the stacked Phase 6/7 audit branch synchronizes it to the code-bearing SHA/run #912 and current P0/P3 classifications, and describes the actual partial boundary rather than asserting a complete Application layer.
 
-`PROJECT_MEMORY.md` also retains stale current-state text from the pre-PR #93 audit (e.g. current master `aead010...`, P1-17 Pending, PR #93 open, and outdated Phase 2/3 counts). Dated handoff sections can remain as history only if explicitly marked superseded; the top-level handoff must be replaced with current evidence.
+At the audited master snapshot, `PROJECT_MEMORY.md` also retains stale current-state text from the pre-PR #93 audit (e.g. current master `aead010...`, P1-17 Pending, PR #93 open, and outdated Phase 2/3 counts). The current top-level handoff in the Phase 7 audit branch replaces that stale summary and explicitly marks dated legacy handoffs as historical.
 
 ### Phase 6 reconciliation result
 
@@ -1434,7 +1436,7 @@ The current `docs/architecture/overview.md` still contains stale statements that
 - PRs #42 and #44 remain open/Draft documentation proposals and are not integrated implementation. The generic provider-platform design file proposed by PR #42 is not on master.
 - The current OIDC provider's encrypted client secret, secret rotation and audit event are not reclassified as generic Other Providers credential custody, rotation or grant auditing.
 - No non-identity provider, generic adapter contract, delegated-token lifecycle or generic consumer-grant platform was found in the integrated source tree.
-- Overall provisional inventory remains **54 Completed / 6 Partial / 48 Pending** (108 total). No percentages are calculated.
+- Overall provisional inventory remains **54 Completed / 11 Partial / 55 Pending** (120 total). No percentages are calculated.
 - No product code, tests, configuration, migrations or workflows changed in this review increment.
 
 
@@ -1471,7 +1473,7 @@ The current `docs/architecture/overview.md` still contains stale statements that
 
 A fresh GitHub API read at master `25793ff1381c7bad9dd8188593ccb90bf133a77a` returned **41 refs**, comprising 1 default branch, **28 open-PR head refs**, and **12 refs without an open PR**. All 28 open PRs have distinct matching remote head refs. Protected refs reported: `master` and `poc/openiddict-dotnet11`. The 12 unmatched refs are the same twelve individually compared against this exact master SHA in Section 81 and remain preserved. No branch deletion was performed. The earlier 40/27/12 count was stale and is superseded. The branch inventory, README, roadmap, project status and Issue #57 have been synchronized to 41/28/12 in the Phase 7 audit branch; exact-head docs validation remains pending until the stacked PRs are retargeted to master.
 
-The provisional roadmap classification is **53 Completed / 7 Partial / 48 Pending** (108 unique criteria), with Phase 0 **6/2/0**. The earlier 54/6/48 and 7/1/0 totals were stale because P0-07 was returned to Partial while the live inventory was being refreshed.
+The provisional roadmap classification is **54 Completed / 11 Partial / 55 Pending** (120 unique criteria), with Phase 0 **6/3/0**. Percentages remain omitted pending completion of criterion-level evidence reconciliation.
 
 
 ## Project-memory and accepted-decision reconciliation — 2026-12-31
