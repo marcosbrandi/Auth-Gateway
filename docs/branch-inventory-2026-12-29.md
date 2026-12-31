@@ -1,7 +1,7 @@
-## Live branch snapshot — rechecked 2026-12-30 against current master
+## Live branch snapshot — rechecked 2026-12-31 against current master
 
-**Master HEAD at inventory refresh:** `aead010f0797fc9750229ea8a6c3970a0564f342`  
-**Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan` at `0caf896c97a23271884706d788d7b1ffac852aa1`  
+**Master HEAD at inventory refresh:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`  
+**Audit branch at inventory refresh:** `docs/consolidated-audit-alignment-plan` (see live PR #93 head)  
 **Remote branch count:** **35** (1 default + 34 work branches).  
 **Open PRs:** **25**; all 25 have a matching remote head branch in the live branch listing.  
 **Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
@@ -15,19 +15,19 @@
 
 ### Nine branches without an open PR — comparison and disposition
 
-The live branch list and open-PR metadata were re-fetched on 2026-12-30. All nine branches without an open PR were compared against exact current master SHA `aead010f0797fc9750229ea8a6c3970a0564f342`; the ahead/behind values below were reproduced. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
+The live branch list and open-PR metadata were re-fetched on 2026-12-31 after the exact-SHA cleanup runs for PRs #94 and #95. All nine branches without an open PR were compared against exact current master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; the ahead/behind values below were reproduced. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
 
 | Branch | Ahead | Behind | PR/history evidence | Current disposition |
 |---|---:|---:|---|---|
-| `docs/roadmap-2026-12-19` | 74 | 224 | PR #58 closed without merge, target `master` | Preserve; closed-unmerged work requires separate owner review. |
-| `fix/consumer-sample-ci` | 355 | 425 | PR #17 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `fix/poc-security-hardening` | 348 | 425 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `poc/consumer-sample` | 353 | 425 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `poc/openiddict-dotnet10` | 1 | 425 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
-| `poc/openiddict-dotnet11` | 356 | 425 | Long-lived POC integration target; current branch API reports it protected | Preserve; protected POC integration base; owner retention review remains. |
-| `test/bff-container-certificate-rollover` | 59 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
-| `test/bff-container-crash-recovery` | 50 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
-| `test/bff-container-refresh-concurrency` | 36 | 230 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `docs/roadmap-2026-12-19` | 74 | 226 | PR #58 closed without merge, target `master` | Preserve; closed-unmerged work requires separate owner review. |
+| `fix/consumer-sample-ci` | 355 | 427 | PR #17 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `fix/poc-security-hardening` | 348 | 427 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `poc/consumer-sample` | 353 | 427 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
+| `poc/openiddict-dotnet10` | 1 | 427 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
+| `poc/openiddict-dotnet11` | 356 | 427 | Long-lived POC integration target; current branch API reports it protected | Preserve; protected POC integration base; owner retention review remains. |
+| `test/bff-container-certificate-rollover` | 59 | 232 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `test/bff-container-crash-recovery` | 50 | 232 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| `test/bff-container-refresh-concurrency` | 36 | 232 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
 
 ### Branches associated with open PRs
 
@@ -35,7 +35,7 @@ All branches below are active and must be retained while their PRs remain open. 
 
 | PR | Branch | Target | Head SHA | State |
 |---:|---|---|---|---|
-| [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) | `docs/consolidated-audit-alignment-plan` | `master` | See live PR head (documentation branch advances with this inventory) | Draft |
+| [#93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) | `docs/consolidated-audit-alignment-plan` | `master` | See live PR head (documentation branch advances with this inventory) | Ready for review |
 | [#92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) | `docs/consolidated-audit-alignment-plan-2026-12-29` | `master` | `3b24824d615989d5f46f7cbc8fb511ff3f590a4c` | Draft |
 | [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | `master` | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
 | [#59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) | `test/issuer-openiddict-postgres-atomicity` | `master` | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft |
@@ -224,3 +224,12 @@ A subsequent GitHub API snapshot after opening dependency-remediation PR #94 ret
 | `fix/efcore-obsolete-api-and-test-nullability` | `53c3f9344f6ea45284d698fb6a2842ca7974085c` | PR #95 open/Draft, targeting `master` at `aead010f0797fc9750229ea8a6c3970a0564f342` | Retain while PR is open; exact-head validation in progress. |
 
 The nine refs without an open PR are unchanged from the preceding snapshot. This is a time-bound count, not a fresh ahead/behind or protection audit of every ref. No branch was deleted or allowlisted by this addendum.
+
+
+## 9. Live inventory after PR #94 and #95 automated cleanup — 2026-12-31
+
+The current GitHub snapshot is **35 refs**: 1 default `master`, 25 branches associated with open PRs, and 9 refs without an open PR. All 25 open PRs have matching remote head branches. The nine unmatched refs and their ahead/behind counts are shown in the live table above, compared against exact master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`. `master` and `poc/openiddict-dotnet11` are protected; the other 33 refs are reported unprotected. All nine unmatched refs remain preserved; no deletion is proposed.
+
+- PR #94 merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact post-merge validation [#911](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877647304) passed; automated cleanup [#203](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877891976) succeeded and `fix/yamldotnet-18.1.2-apphost-advisory` was confirmed absent.
+- PR #95 merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact post-merge validation [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) passed; automated cleanup [#204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded and `fix/efcore-obsolete-api-and-test-nullability` was confirmed absent.
+- No manual branch deletion occurred. No unmatched branch was added to a cleanup allowlist.
