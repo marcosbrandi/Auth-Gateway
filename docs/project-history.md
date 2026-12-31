@@ -95,3 +95,11 @@ This document records significant completed milestones and one-off actions. Curr
 - Test suites: BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 — 120 passed, zero failed or skipped. Migration coverage ran within the PostgreSQL-backed Issuer test suite; there was no separate workflow migration step. Docker image was built locally without push/publication.
 - Non-blocking warnings: obsolete `FromSqlInterpolated` use in `IssuerEndpoints.cs:934`, a possible null reference in a test at line 739, and `NU1903` for YamlDotNet 18.1.0 (`GHSA-r5w3-c3gf-w53h`). Dependency triage remains open.
 - P1-17 is now validated; independent protocol/security review and production/operational gates remain open. No deployment, migration against production data, package publication or image push occurred.
+
+
+## 2026-12-31 — dependency and compiler-warning maintenance integrated
+
+- PR [#94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) was squash-merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`, updating AppHost to YamlDotNet 18.1.2 and its lock file. Exact post-merge validation [#911](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877647304) succeeded. Automated cleanup [#203](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877891976) succeeded and the source branch was confirmed absent.
+- PR [#95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) was squash-merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, replacing obsolete EF Core `FromSqlInterpolated` with `FromSql` and adding a non-null assertion in the PostgreSQL token-scope test. Exact post-merge validation [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) succeeded: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24, Issuer Docker build; 120 tests passed, zero failed/skipped. Automated cleanup [#204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded and the source branch was confirmed absent.
+- The combined build no longer reports `NU1903` for YamlDotNet, `CS0618` for `FromSqlInterpolated` or `CS8604` for the nullable token status. No warning suppression was added.
+- No deployment, production migration, package publication, image push or production operation occurred.
