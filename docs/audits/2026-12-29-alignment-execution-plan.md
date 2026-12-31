@@ -860,3 +860,8 @@ P3-01 through P3-10 have been mapped to the admin endpoints, client/provider ent
 ## Phase B progress — Phase 4 BFF source mapping — 2026-12-31
 
 P4-01 through P4-12 and P4-14 through P4-16 were checked against BFF OIDC configuration, identity hooks, explicit local account linking, protected ticket storage, EF session persistence, refresh leases/fencing, logout, antiforgery and Back-Channel Logout receiver/replay paths. No status changes: 11 Completed / 0 Partial / 4 Pending. Durable EF persistence and database-backed refresh coordination require the consumer to register `AddAuthGatewayBffEntityFrameworkCore`; the default BFF registration is in-memory. P4-12 public API freeze, P4-14 Blazor components, P4-15 templates and P4-16 consumer adoption remain Pending. The roadmap contains no P4-13 row.
+
+
+## Phase B progress — Phase 5 resilience/operations source mapping — 2026-12-31
+
+P5-01 through P5-14b were checked against refresh-history/audit persistence, the token-entry cleanup worker, issuer logout intent/schema/fan-out code, BFF refresh recovery, diagnostics, backup/restore documentation and the corresponding test definitions. The detailed criterion map is recorded in audit Section 79 and reflected in the roadmap. No statuses changed: Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The 90-day token-entry cleanup is not the separate 180-day refresh-history or 365-day audit purge. Logout attempt schema exists without a writer; no issuer sender/retry/dead-letter path exists; sign-out-everywhere currently enqueues only the initiating session for each grant. No production or operational drill was performed. No product code changed.
