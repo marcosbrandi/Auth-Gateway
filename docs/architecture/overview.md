@@ -2,7 +2,7 @@
 
 **Document status:** Current implementation and approved target architecture. This document distinguishes capabilities integrated in the authoritative implementation branch from planned capabilities and operational gates.
 
-**Implementation baseline inspected:** `master` at `aead010f0797fc9750229ea8a6c3970a0564f342`. This is a source/documentation reconciliation reference, not a claim of production readiness or a fresh full-suite test run. See the [detailed roadmap](../project-roadmap.md), [current project status](../project-status.md) and [consolidated current-state audit](../audits/2026-12-29-current-state-audit.md) for validation boundaries and remaining work.
+**Code-bearing implementation baseline inspected:** `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, validated by full `Validate master` run #912 (120/120 tests and Issuer Docker build). **Current master documentation head:** `c0741cba0ba3d4180a8f35db19d2124607a21bc9` (PR #108; documentation-only descendants; source baseline unchanged). This is not a claim of production readiness or independent protocol/security review. See the [detailed roadmap](../project-roadmap.md), [current project status](../project-status.md) and [consolidated current-state audit](../audits/2026-12-29-current-state-audit.md) for validation boundaries and remaining work.
 
 ## 1. Purpose and responsibility
 
@@ -18,13 +18,13 @@ The following capabilities are integrated in the audited `master` baseline:
 
 | Capability | Current implementation state | Boundary / remaining work |
 |---|---|---|
-| OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Current-master full .NET/PostgreSQL suite and independent protocol/security review remain open gates. |
+| OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Full .NET/PostgreSQL suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912; independent protocol/security review remains a separate gate. |
 | Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
 | Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The issuer-owned authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. The separate consumer BFF one-time linking flow is integrated but delegates local identity persistence to the consumer. |
-| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused rotation-disclosure and verifier-persistence tests; administrator recovery and production bootstrap/migration procedures remain. |
+| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 are Completed from source evidence: client secrets are disclosed only in the creation/rotation response and OpenIddict 7.10.1 hashes/validates client secrets before persistence. Missing dedicated tests are coverage notes, not criterion blockers; administrator recovery and production bootstrap/migration procedures remain. |
 | Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Separate 180-day refresh-history and 365-day security-audit retention purge jobs are not implemented. |
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
-| PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Current-master full-suite execution and consumer/production operational migration/restore drills remain distinct validation gates. |
+| PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Full solution validation passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912; consumer/production operational migration and restore drills remain distinct gates. |
 
 A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. The latest full source-affecting test evidence and the current-master validation gap are recorded in the audit.
 
@@ -135,13 +135,13 @@ The following are still required before any production-readiness claim:
 - 180-day refresh-history and 365-day security-audit retention purge jobs;
 - production endpoint/network exposure, secret/certificate and Data Protection key lifecycle validation;
 - complete telemetry, alerting, backup/restore and incident-response operational drills;
-- current-master full .NET/PostgreSQL suite execution and appropriate runtime/consumer validation.
+- appropriate runtime/consumer validation; the full .NET/PostgreSQL suite is recorded as passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912, and must be rerun for any subsequent source-changing master commit.
 
 Consumer-owned operations include its BFF database/schema migrations, cleanup scheduling, retention, rate limiting, network exposure, secrets/certificates, telemetry, reverse proxy/TLS and backup/restore. Auth-Gateway code presence does not transfer those duties to the central issuer.
 
 ## 11. Architecture and durable decisions
 
-Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Application, Infrastructure and Host/API boundaries. OIDC protocol-library integration remains behind the issuer/host boundary.
+ADR-004 adopts **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**. The current source has Domain, Infrastructure, Issuer/host and BFF boundaries, but no separate Application project or equivalent boundary is present. Issuer endpoint handlers still combine application validation/authorization and EF persistence responsibilities that ADR-004 assigns to the Application layer; this is the documented P0-01 Partial discrepancy. ADR-004 does not require a separate project for every conceptual layer. OIDC protocol-library integration remains behind the issuer/host boundary.
 
 Durable decisions are indexed in [Decision Records](../decisions/README.md). In particular:
 
