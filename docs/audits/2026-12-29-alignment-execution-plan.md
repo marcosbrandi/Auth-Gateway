@@ -840,3 +840,8 @@ PR #99 stabilized the distinction between the canonical implementation baseline 
 ## Phase C inventory refresh — 2026-12-31
 
 After PR #102 merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` and cleanup #223 succeeded, the live inventory was 35 refs: 24 open-PR heads and 10 unmatched refs. PR #103 then merged at `da81d5fc6c077e6734d8d9bbe9f1adf3806bba8b`; exact docs-only validation #933 and cleanup #225 succeeded, and membership remained 35 / 24 / 10. All ten unmatched refs remain preserved. Issue #57 was synchronized at 2026-12-31 16:36 UTC, so README, roadmap, status, branch inventory and tracker now agree and P0-07 is Completed. P0-01 remains Partial; criterion-level evidence review remains open.
+
+
+## Phase B progress — Phase 1 source mapping — 2026-12-31
+
+The P1-01a through P1-18 roadmap rows have now been checked against their implementation paths on current master `b274010fd6619a1d8956d5455711f7d96e9a5d87`. Evidence references were corrected from generic endpoint/test references to the actual OpenIddict configuration, endpoint handlers, central-session implementation, token-family/association pipeline, rate-limit middleware and cleanup worker. Statuses remain 18 Completed / 1 Partial / 1 Pending: P1-09 remains Partial for the incomplete Back-Channel Logout delivery/fan-out slice; P1-18 remains Pending for independent qualified review. The current source baseline is unchanged from code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; documentation-only commits after `933777a1af401d76bc7cb84f0112df279f8f9870` do not alter it. No product code changed.
