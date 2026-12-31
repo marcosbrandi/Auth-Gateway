@@ -803,3 +803,13 @@ P1-17 changed from Pending to Completed after exact-current-master run [#5285310
 P1-17 is **Completed**. The full `Validate master` run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) passed against exact current `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`, including PostgreSQL 17, Release restore/build, BFF 32/32, BFF PostgreSQL 24/24, Issuer 64/64 and the Issuer Docker build. Historical statements earlier in this plan that P1-17 was Pending describe the state at their dated snapshots and are superseded by this section and the current roadmap row.
 
 The 108-criterion provisional inventory is now 51 Completed / 8 Partial / 49 Pending. Phase 1 is 18 Completed / 1 Partial / 1 Pending; Phase 2 is 6 Completed / 1 Partial / 3 Pending. Percentages remain omitted until the criterion-by-criterion evidence review is complete. Independent protocol/security review (P1-18/P7-08a) remains an external qualified-review gate.
+
+
+## Maintenance PRs integrated and exact-master validation completed — 2026-12-31
+
+The two narrow maintenance changes raised by the initial current-master validation are now integrated:
+
+1. PR #94 pins AppHost YamlDotNet 18.1.2 and updates the lock file. It merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact post-merge validation run #911 succeeded; cleanup run #203 removed its source branch.
+2. PR #95 replaces obsolete EF Core `FromSqlInterpolated` with `FromSql` and fixes the nullable token-status test assertion. It merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact post-merge validation run #912 succeeded, including all 120 tests and Issuer Docker build; cleanup run #204 removed its source branch.
+
+The current master no longer reports the targeted NU1903, CS0618 or CS8604 warnings. The live branch inventory was refreshed to 35 refs, 25 open PR heads and 9 unmatched refs; the nine unmatched branches were compared against exact master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and preserved. These maintenance integrations do not close the remaining criterion-level evidence review, P1-18/P7-08a independent qualified protocol/security review, operational readiness, or the PR #93 documentation integration gate. No deployment or production operation occurred.
