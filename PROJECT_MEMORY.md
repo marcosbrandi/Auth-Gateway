@@ -1,4 +1,3 @@
-# Auth-Gateway — Persistent Project Memory
 
 **Last updated:** 2026-12-31  
 **Purpose:** Concise, branch-aware engineering handoff. Detailed history belongs in `docs/project-history.md`; current status belongs in `docs/project-status.md`; planned work belongs in `docs/project-roadmap.md`.
