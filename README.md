@@ -22,7 +22,7 @@ Implementation does not imply production readiness. The full .NET/PostgreSQL sui
 ## Planned and incomplete capabilities
 
 - Issuer-side Back-Channel Logout delivery, including sender, retry/acknowledgement and dead-letter handling.
-- Separate 180-day refresh-history and 365-day security-audit retention purge jobs.
+- Separate 180-day refresh-history, two-year security/administration audit and one-year access-log retention/purge jobs.
 - Deterministic adversarial DNS regression tests for provider URI protections.
 - Frozen and published BFF package API, reusable Blazor components and `AuthGateway.Templates`.
 - Generic non-identity **Other Providers** platform.
