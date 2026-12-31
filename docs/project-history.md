@@ -167,3 +167,8 @@ Mapped the BFF OIDC, local identity hooks, explicit local linking, protected tic
 ## 2026-12-31 — Live branch inventory refresh
 
 After PR #108 cleanup, a fresh inventory found 36 refs / 24 open PRs / 11 unmatched refs. All 11 were compared against exact master `c0741cba0ba3d4180a8f35db19d2124607a21bc9` and preserved. The new unmatched `audit/p4-bff-source-mapping-2026-12-31` branch is parallel P4 audit work with superseded P2/P3 notes and no open PR; owner disposition is required. P0-07 is temporarily Partial until Issue #57 is updated to 36/24/11. No branch was deleted manually.
+
+
+## 2026-12-31 — Phase 5 resilience and operations evidence mapping
+
+Mapped Phase 5 criteria to the current refresh/audit entities, token-entry cleanup worker, issuer Back-Channel Logout intent model and fan-out path, BFF refresh-recovery code/tests, diagnostics and backup/restore documentation. No status changes: 0 Completed / 3 Partial / 13 Pending. Confirmed that the 90-day token-entry worker does not implement the separate 180-day refresh-history or 365-day audit purges; LogoutDeliveryAttempt has schema but no writer; issuer delivery/retry/dead-letter and complete session fan-out are not implemented. No production or operational drills were performed. See audit Section 79 and roadmap.

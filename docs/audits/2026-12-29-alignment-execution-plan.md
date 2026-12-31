@@ -865,3 +865,8 @@ P4-01 through P4-12 and P4-14 through P4-16 were checked against BFF OIDC config
 ## Phase C progress — live branch inventory refresh — 2026-12-31
 
 After PR #108 post-merge validation #943 and automated cleanup #235, a new live inventory returned 36 refs / 24 open PRs / 11 unmatched refs. All 11 unmatched refs were compared against exact master SHA `c0741cba0ba3d4180a8f35db19d2124607a21bc9` and preserved. The new unmatched `audit/p4-bff-source-mapping-2026-12-31` branch is a parallel P4 mapping with superseded P2/P3 notes; no open PR exists and no deletion is authorized. P0-07 is Partial until Issue #57 is synchronized to 36/24/11. Current provisional totals are 53/7/48; Phase 0 is 6/2/0.
+
+
+## Phase B progress — Phase 5 resilience/operations source mapping — 2026-12-31
+
+P5-01 through P5-14b were checked against refresh-history/audit persistence, the token-entry cleanup worker, issuer logout intent/schema/fan-out code, BFF refresh recovery, diagnostics, backup/restore documentation and the corresponding test definitions. The detailed criterion map is recorded in audit Section 79 and reflected in the roadmap. No statuses changed: Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The 90-day token-entry cleanup is not the separate 180-day refresh-history or 365-day audit purge. Logout attempt schema exists without a writer; no issuer sender/retry/dead-letter path exists; sign-out-everywhere currently enqueues only the initiating session for each grant. No production or operational drill was performed. No product code changed.
