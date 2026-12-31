@@ -152,3 +152,8 @@ This document records significant completed milestones and one-off actions. Curr
 ## 2026-12-31 — Phase 2 evidence correction
 
 The source-to-roadmap review corrected P2-04 from Partial to Completed: `ProviderUriPolicy.CreateHandler` implements the required connect-time DNS pinning and endpoint safeguards. The absence of deterministic connect-callback tests belongs to the separate P2-08 criterion, which remains Pending; open PR #50 is not integrated. Phase 2 is 7 Completed / 0 Partial / 3 Pending; overall provisional totals are 52 Completed / 8 Partial / 48 Pending. No product code changed.
+
+
+## 2026-12-31 — Phase 3 credential evidence correction
+
+P3-06 and P3-07 were reclassified from Partial to Completed after source inspection. Admin endpoints generate and display client secrets only in the creation/rotation response; OpenIddict 7.10.1 hashes client secrets before persistence and validates against the stored verifier. Missing dedicated tests are recorded as a coverage gap, not an implementation-status blocker. Unused previous/custom verifier fields remain documented for future cleanup. Phase 3 is 10 Completed / 0 Partial / 2 Pending; overall totals are 54 Completed / 6 Partial / 48 Pending.
