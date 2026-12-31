@@ -5,7 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
-**Current master documentation head:** `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` (PR #102; documentation-only relative to the canonical implementation baseline).  
+**Current master documentation head:** `557f35cc3ddc9f03489de5249974a932797e03a3` (PR #105; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -27,7 +27,7 @@
 - PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge `Validate master` run #914 passed Markdown-link and docs-only validation. .NET and Docker were correctly skipped for this documentation-only merge.
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
 - Issue #57 was updated at 2026-12-31 16:36 UTC with the refreshed 35-ref / 24-open-PR / 10-unmatched-branch snapshot; P0-07 is Completed.
-- P0-07 is Completed after Issue #57 synchronization. The provisional 108-criterion inventory is 51 Completed / 9 Partial / 48 Pending; Phase 0 is 7 Completed / 1 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
+- P0-07 is Completed after Issue #57 synchronization. The provisional 108-criterion inventory is 52 Completed / 8 Partial / 48 Pending; Phase 0 is 7 Completed / 1 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
 - The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Subsequent master commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only; exact post-merge docs-only validations #914, #918, #920, #922 and #924 passed.
 
 ## Latest criterion evidence review — 2026-12-31
