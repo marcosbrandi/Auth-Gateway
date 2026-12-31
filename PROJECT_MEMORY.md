@@ -7,7 +7,7 @@
 
 - Repository: `github.com/marcosbrandi/Auth-Gateway`.
 - Implementation branch: `master`.
-- Current master SHA verified 2026-12-31: `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (PR #95 merge). PR #94 is its parent maintenance commit at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`.
+- Current master SHA verified 2026-12-31: `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93 canonical documentation merge). Code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full product validation #912 immediately before the docs-only merge.
 - Shared governance adopted: Repo-Governance v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 - Local adoption evidence: `docs/governance/SHARED-GOVERNANCE.md`, adoption merge `507883e1094d5251f457bf1b6db11d5fa3c5c657`, exact-merge validation #51717012444.
 - Governance PR #32 is newer content merged in Repo-Governance master but is not part of the published v1.5.0 baseline adopted here. Do not apply it without a published release and explicit project adoption PR.
@@ -497,4 +497,15 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 - Current live inventory: 35 refs, 25 open PRs, 9 refs without an open PR; all nine compared against master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` and preserved. Protected refs: `master`, `poc/openiddict-dotnet11`.
 - PR #93 remains open/Ready for review at the previously validated head `73f05ca36245c13dad197e59f24af78054337f9a`; its docs branch is being updated with this evidence and requires fresh exact-head docs-only validation. PR #92 remains open/Draft as a duplicate. No merge of #93 yet; P0-07 remains Pending.
 - Roadmap structure/status unchanged: 108 criteria, 51 Completed / 8 Partial / 49 Pending. Criterion-level evidence review, P1-18/P7-08a independent qualified protocol/security review, operational and release gates remain open.
+- No deployment, production migration, package publication, image push, ruleset change or production operation occurred.
+
+
+## Canonical audit/alignment integration and P0-07 closure — 2026-12-31
+
+- PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validation run #914 succeeded. Automated cleanup run #206 succeeded and the source branch is absent.
+- Issue #57, README, project status, roadmap, audit, execution plan, history, branch inventory and project memory identify the same current master and evidence state.
+- P0-07 is Completed. The 108-criterion inventory is now 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8/0/0. Percentages remain omitted pending criterion-level evidence review.
+- Current live inventory: 34 refs, 24 open PRs, 9 refs without an open PR. All 24 open PR heads are present; all nine unmatched refs were compared against master `933777a1af401d76bc7cb84f0112df279f8f9870` and preserved. Protected refs: `master`, `poc/openiddict-dotnet11`.
+- PR #92 remains open/Draft as a duplicate. No closure was performed. P1-18/P7-08a independent qualified protocol/security review and remaining operational/product criteria remain open.
+- Latest full product validation remains run #912 on code-bearing master `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker); current master `933777a1af401d76bc7cb84f0112df279f8f9870` adds documentation only and passed docs-only validation #914.
 - No deployment, production migration, package publication, image push, ruleset change or production operation occurred.
