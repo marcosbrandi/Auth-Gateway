@@ -1,36 +1,37 @@
 ## Live branch snapshot — rechecked 2026-12-31 against exact master SHA
 
-**Master HEAD at inventory refresh:** `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` (PR #102 merge).  
+**Master HEAD at inventory refresh:** `c0741cba0ba3d4180a8f35db19d2124607a21bc9` (PR #108 merge).  
 **Canonical implementation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`; intervening master commits are documentation-only.  
-**PR #102:** merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`; exact post-merge `Validate master` run [#931](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999336031) succeeded; automated cleanup [#223](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999384117) succeeded and the source branch `audit/criterion-evidence-review-2026-12-31` was confirmed absent.  
-**PR #103:** merged at `da81d5fc6c077e6734d8d9bbe9f1adf3806bba8b`; exact post-merge docs-only validation [#933](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53000662621) and automated cleanup [#225](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53000715753) succeeded; source branch confirmed absent. Membership remained 35 refs / 24 open PRs / 10 unmatched refs.  
-**Remote branch count:** **35** (1 default + 34 work branches).  
-**Open PRs:** **24**; all 24 have matching remote head refs. Membership was rechecked after PR #107 cleanup at master `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33` and remained unchanged.  
-**Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
+**PR #108:** merged at `c0741cba0ba3d4180a8f35db19d2124607a21bc9`; exact post-merge docs-only validation [#943](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53004711637) succeeded; automated cleanup [#235](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53004825863) succeeded and source branch `audit/p4-bff-code-roadmap-evidence-2026-12-31` was confirmed absent.  
+**Remote branch count:** **36** (1 default + 35 work branches).  
+**Open PRs:** **24**; all 24 have matching remote head refs.  
+**Unmatched refs:** **11**; all compared against exact master SHA above and preserved.  
+**Protected refs:** `master` and `poc/openiddict-dotnet11`; the other 34 refs are reported unprotected.
 
 | Current classification | Count | Treatment |
 |---|---:|---|
 | Default branch | 1 | Retain; never a cleanup target. |
 | Branches associated with open PRs | 24 | Active; retain, including Draft and stacked PRs. |
-| Branches without an open PR | 10 | Individually compared with exact master below; all preserved. |
-| **Total** | **35** | |
+| Branches without an open PR | 11 | Individually compared with exact master below; all preserved. |
+| **Total** | **36** | |
 
-### Ten branches without an open PR — exact comparison and disposition
+### Eleven branches without an open PR — exact comparison and disposition
 
-The live branch list and open-PR metadata were re-fetched after PR #102's exact-SHA post-merge validation and automated cleanup. All ten refs without an open PR were compared against exact master SHA `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. Commit-graph counts are not deletion authorization. The newly identified `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch is unassociated with an open PR; it is 12 commits ahead / 2 behind and remains preserved pending owner disposition. All other unmatched refs remain preserved as well.
+All eleven unmatched refs were compared against exact master SHA `c0741cba0ba3d4180a8f35db19d2124607a21bc9`. Commit-graph counts are not deletion authorization. The new `audit/p4-bff-source-mapping-2026-12-31` branch is a parallel P4 documentation mapping with no open PR; its content overlaps the merged PR #108 mapping and includes superseded P2/P3 status notes. Preserve it pending owner disposition; do not merge or delete automatically. All other unmatched refs remain preserved.
 
 | Branch | Exact HEAD | Ahead | Behind | Protected | Disposition |
 |---|---|---:|---:|---:|---|
-| `docs/close-out-pr100-and-execution-plan-state-2026-12-31` | `3e55cec23979026f9efe2f8d4b064aa56ea3fe5b` | 12 | 2 | No | Preserve; unassociated documentation work, no open PR or deletion authorization. |
-| `docs/roadmap-2026-12-19` | `2dd523618d8ac9097958d1fc2cdcc639fe157af3` | 74 | 234 | No | Preserve; PR #58 closed without merge; historical roadmap work. |
-| `fix/consumer-sample-ci` | `5ac700f653fb4bc1af223a29a266d39e6c7823c5` | 355 | 435 | No | Preserve; PR #17 merged into the POC branch, not master. |
-| `fix/poc-security-hardening` | `eb731880d5b31163e1dd6d582538a0946a472a14` | 348 | 435 | No | Preserve; PR #4 merged into the POC branch, not master. |
-| `poc/consumer-sample` | `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586` | 353 | 435 | No | Preserve; PR #16 merged into the POC branch, not master. |
-| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | 1 | 435 | No | Preserve; standalone POC ref. |
-| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | 356 | 435 | Yes | Preserve; protected POC integration base. |
-| `test/bff-container-certificate-rollover` | `2a1976491eb94851f2745ff1cdd050ad660593cc` | 59 | 240 | No | Preserve; unassociated test work. |
-| `test/bff-container-crash-recovery` | `49c36a095178900f29601a7bf3ae2df629875bf2` | 50 | 240 | No | Preserve; unassociated test work. |
-| `test/bff-container-refresh-concurrency` | `9680f0183767226f0da150eb6142a6d8aa2477d0` | 36 | 240 | No | Preserve; unassociated test work. |
+| `audit/p4-bff-source-mapping-2026-12-31` | `1b4047784ce1e212a9c7ce5e2a3008cb300b4d10` | 6 | 1 | No | Preserve; parallel/duplicate P4 audit branch, no open PR; content overlaps PR #108 and contains superseded status notes. Owner disposition required. |
+| `docs/close-out-pr100-and-execution-plan-state-2026-12-31` | `3e55cec23979026f9efe2f8d4b064aa56ea3fe5b` | 12 | 8 | No | Preserve; unassociated documentation work, no open PR or deletion authorization. |
+| `docs/roadmap-2026-12-19` | `2dd523618d8ac9097958d1fc2cdcc639fe157af3` | 74 | 240 | No | Preserve; PR #58 closed without merge; historical roadmap work. |
+| `fix/consumer-sample-ci` | `5ac700f653fb4bc1af223a29a266d39e6c7823c5` | 355 | 441 | No | Preserve; PR #17 merged into the POC branch, not master. |
+| `fix/poc-security-hardening` | `eb731880d5b31163e1dd6d582538a0946a472a14` | 348 | 441 | No | Preserve; PR #4 merged into the POC branch, not master. |
+| `poc/consumer-sample` | `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586` | 353 | 441 | No | Preserve; PR #16 merged into the POC branch, not master. |
+| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | 1 | 441 | No | Preserve; standalone POC ref. |
+| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | 356 | 441 | Yes | Preserve; protected POC integration base. |
+| `test/bff-container-certificate-rollover` | `2a1976491eb94851f2745ff1cdd050ad660593cc` | 59 | 246 | No | Preserve; unassociated test work. |
+| `test/bff-container-crash-recovery` | `49c36a095178900f29601a7bf3ae2df629875bf2` | 50 | 246 | No | Preserve; unassociated test work. |
+| `test/bff-container-refresh-concurrency` | `9680f0183767226f0da150eb6142a6d8aa2477d0` | 36 | 246 | No | Preserve; unassociated test work. |
 
 ### Branches associated with open PRs
 

@@ -1354,3 +1354,12 @@ The prior Partial classifications for P3-06 and P3-07 were based on missing dedi
 | P4-16 | Pending | No separately owned consumer repository adoption PR is recorded. | The sample does not count as consumer adoption. |
 
 No P4-13 row exists in the current 108-criterion roadmap; no criterion was inferred or added. No Phase 4 status changed: **11 Completed / 0 Partial / 4 Pending**. The default in-memory store and consumer opt-in for EF durability are recorded as configuration boundaries, not concealed as universal distributed persistence.
+
+
+## 79. Live branch inventory refresh — 2026-12-31
+
+After PR #108 merged at `c0741cba0ba3d4180a8f35db19d2124607a21bc9`, exact post-merge docs validation #943 and automated cleanup #235 succeeded. The PR #108 source branch was confirmed absent. A fresh GitHub snapshot then returned **36 refs: 1 master, 24 open-PR heads and 11 unmatched refs**.
+
+The new unmatched ref is `audit/p4-bff-source-mapping-2026-12-31` at `1b4047784ce1e212a9c7ce5e2a3008cb300b4d10`, 6 commits ahead / 1 behind exact master. Its content is a parallel P4 mapping that overlaps merged PR #108 and contains superseded P2/P3 status notes. It has no open PR. It is preserved pending owner disposition; no manual or automated deletion is authorized by this inventory. The other ten unmatched refs were also re-compared to exact master `c0741cba0ba3d4180a8f35db19d2124607a21bc9` and preserved. Full table is in `docs/branch-inventory-2026-12-29.md`.
+
+**P0-07 is Partial** until Issue #57 is synchronized from its prior 35 / 24 / 10 snapshot to the current 36 / 24 / 11 inventory. Current provisional totals are **53 Completed / 7 Partial / 48 Pending**; Phase 0 is **6 Completed / 2 Partial / 0 Pending**. No branch was deleted manually.

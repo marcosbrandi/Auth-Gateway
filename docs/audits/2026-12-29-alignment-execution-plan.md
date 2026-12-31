@@ -860,3 +860,8 @@ P3-01 through P3-10 have been mapped to the admin endpoints, client/provider ent
 ## Phase B progress — Phase 4 BFF source mapping — 2026-12-31
 
 P4-01 through P4-12 and P4-14 through P4-16 were checked against BFF OIDC configuration, identity hooks, explicit local account linking, protected ticket storage, EF session persistence, refresh leases/fencing, logout, antiforgery and Back-Channel Logout receiver/replay paths. No status changes: 11 Completed / 0 Partial / 4 Pending. Durable EF persistence and database-backed refresh coordination require the consumer to register `AddAuthGatewayBffEntityFrameworkCore`; the default BFF registration is in-memory. P4-12 public API freeze, P4-14 Blazor components, P4-15 templates and P4-16 consumer adoption remain Pending. The roadmap contains no P4-13 row.
+
+
+## Phase C progress — live branch inventory refresh — 2026-12-31
+
+After PR #108 post-merge validation #943 and automated cleanup #235, a new live inventory returned 36 refs / 24 open PRs / 11 unmatched refs. All 11 unmatched refs were compared against exact master SHA `c0741cba0ba3d4180a8f35db19d2124607a21bc9` and preserved. The new unmatched `audit/p4-bff-source-mapping-2026-12-31` branch is a parallel P4 mapping with superseded P2/P3 notes; no open PR exists and no deletion is authorized. P0-07 is Partial until Issue #57 is synchronized to 36/24/11. Current provisional totals are 53/7/48; Phase 0 is 6/2/0.
