@@ -34,7 +34,7 @@ The audited `master` branch contains an integrated .NET 11/OpenIddict OIDC issue
 
 The BFF runtime includes Authorization Code + PKCE, consumer-owned identity provisioning, an explicit authenticated one-time consumer-local identity-linking transaction (through `IAccountLinkingService`), durable protected sessions, database-backed refresh coordination, CSRF protection, local logout and consumer-side Back-Channel Logout reception/replay protection. This is distinct from the central Auth-Gateway Account/ExternalIdentity link/unlink and recovery lifecycle, which remains unimplemented.
 
-These are implementation statements, not production-readiness claims. The full product suite was executed successfully on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912 (120/120 tests and Issuer Docker build). The current master HEAD `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` contains only subsequent documentation/status commits; exact post-merge docs-only validation #920 passed. This is not independent protocol/security assurance or production approval.
+These are implementation statements, not production-readiness claims. The full product suite was executed successfully on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912 (120/120 tests and Issuer Docker build). Subsequent master commits after code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` were documentation/status only; the latest recorded docs-only master merge `c03aac153f558a8de2b2642012f46985ea5eacd1` passed exact post-merge validation #922. This is not independent protocol/security assurance or production approval.
 
 ## Validation evidence and limits
 
