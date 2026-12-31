@@ -1329,3 +1329,28 @@ The prior Partial classifications for P3-06 and P3-07 were based on missing dedi
 - Phase 3: **10 Completed / 0 Partial / 2 Pending**.
 - Overall provisional inventory: **54 Completed / 6 Partial / 48 Pending** (108 total).
 - No product code or tests changed in this review increment.
+
+
+## 78. Phase 4 BFF source-to-roadmap evidence review — 2026-12-31
+
+**Source snapshot:** current master `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33`. Code-bearing implementation baseline remains `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; later commits through PR #107 are documentation-only.
+
+| Criterion | Status | Implementation evidence | Boundary / remaining note |
+|---|---|---|---|
+| P4-01 | Completed | `Extensions.cs:189-225`. | OIDC Authorization Code, PKCE, authority/client validation and backchannel configuration. |
+| P4-02 | Completed | `Extensions.cs:244-332`; `Hooks.cs:15-58`. | Consumer hook provisions/resolves local identity from validated issuer subject. |
+| P4-03 | Completed | `Extensions.cs:233-332,429-470`; `Hooks.cs:62-103`. | Explicit reauthentication and one-time transaction bound to current local user/session. This is consumer-local linking, distinct from issuer account linking. |
+| P4-04 | Completed | `TicketStore.cs:18-119`; `EfBffSessionStore.cs:15-74,114-131,168-217`. | Protected ticket payload and durable EF store exist. Default registration is in-memory; consumer must opt into EF and provision its own schema/migrations. |
+| P4-05 | Completed | `TokenService.cs:95-236`; `EfBffSessionStore.cs:266-370`. | Database lease, dispatch marker and fencing-token commit are implemented. In-memory store is single-process only. |
+| P4-06 | Completed | `Extensions.cs:379-425`. | Local cookie/session termination and RP-Initiated Logout path. |
+| P4-07 | Completed | `Extensions.cs:157-162,372-425,546-554`. | Antiforgery header and validation on state-changing browser endpoints. |
+| P4-08 | Completed | `BackchannelLogout.cs:20-179`. | Consumer receiver validates issuer signature, audience, lifetime, logout event and session/subject claims. |
+| P4-09 | Completed | `BackchannelLogout.cs:134-164`; `SessionStore.cs:229-267`; `EfBffSessionStore.cs:462-504`. | Replay key persistence and matching session termination are atomic in the EF store. |
+| P4-10 | Completed | `samples/AuthGateway.Bff.Sample/`. | Consumer sample exists and was included in code-bearing full-solution validation. |
+| P4-11 | Completed | `tests/AuthGateway.Bff.PostgreSql.Tests/`. | PostgreSQL store tests exist; code-bearing run #912 passed the 24 BFF PostgreSQL tests. |
+| P4-12 | Pending | No frozen/reviewed public API contract is recorded. | Remains Pending. |
+| P4-14 | Pending | No reusable Blazor integration package exists in the source tree. | Remains Pending. |
+| P4-15 | Pending | No `AuthGateway.Templates` project/package exists on master. | Remains Pending. |
+| P4-16 | Pending | No separately owned consumer repository adoption PR is recorded. | The sample does not count as consumer adoption. |
+
+No P4-13 row exists in the current 108-criterion roadmap; no criterion was inferred or added. No Phase 4 status changed: **11 Completed / 0 Partial / 4 Pending**. The default in-memory store and consumer opt-in for EF durability are recorded as configuration boundaries, not concealed as universal distributed persistence.
