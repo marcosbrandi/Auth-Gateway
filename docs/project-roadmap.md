@@ -1,7 +1,7 @@
 # Auth-Gateway — Detailed Project Roadmap
 
 **Last reconciled:** 2026-12-31  
-**Authoritative implementation ref:** `master` at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`  
+**Authoritative implementation ref:** `master` at `933777a1af401d76bc7cb84f0112df279f8f9870`  
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -46,7 +46,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P0-05 | Merged-branch cleanup verifies exact successful validation evidence and protects unsafe/unmatched refs before deletion. | Completed | PR #82 merge `be9626e...`; exact-merge validation #52529624869; cleanup run #52529760029. |
 | P0-06a | The merged-branch cleanup workflow preserves source branches associated with open pull requests. | Completed | PR #89, exact-SHA validations and cleanup evidence in roadmap/history. |
 | P0-06b | The separate abandoned-branch process requires reviewed classification before any deletion. | Completed | PR #84 and its review/cleanup evidence in roadmap/history; no manual deletion. |
-| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Pending | The proposed README, roadmap, status and tracker now use the same audited master SHA and 2026-12-30 branch snapshot. The criterion remains Pending until this documentation is integrated into master and the post-merge state is rechecked. |
+| P0-07 | Current README, roadmap, status and tracking issue identify one current implementation baseline and consistent live inventory. | Pending | PR #96 proposes to align README, roadmap, status and Issue #57 to current master `933777a1af401d76bc7cb84f0112df279f8f9870` and the 2026-12-31 live inventory (34 refs, 24 open PRs, 9 unmatched refs). Mark Completed only after PR #96 is merged and exact post-merge docs validation succeeds. |
 
 ### Phase 1 — OIDC issuer and central session lifecycle
 
@@ -250,4 +250,11 @@ The following queue is ordered by prerequisite and risk, not by estimated comple
 
 - PR #94 integrated the AppHost YamlDotNet 18.1.2 pin at master SHA `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`; exact post-merge validation run #911 succeeded, and automated cleanup run #203 removed its source branch.
 - PR #95 integrated the EF Core `FromSql` API update and explicit nullable token-status assertion at master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; exact post-merge validation run #912 succeeded with 120/120 tests and Docker build, and automated cleanup run #204 removed its source branch.
-- These maintenance changes clear the previously recorded NU1903, CS0618 and CS8604 warnings. They do not change the 108 roadmap criterion statuses: **51 Completed / 8 Partial / 49 Pending**. P0-07 remains Pending until the canonical audit/alignment documents are merged and exact post-merge docs validation succeeds. Percentages remain omitted pending criterion-level evidence review.
+- These maintenance changes clear the previously recorded NU1903, CS0618 and CS8604 warnings. The 108-criterion inventory at that point was 51 Completed / 8 Partial / 49 Pending. P0-07 was still Pending before PR #93 integration; its subsequent closure is recorded below. Percentages remain omitted pending criterion-level evidence review.
+
+
+## P0-07 completed after canonical documentation integration — 2026-12-31
+
+PR #93 integrated the consolidated audit/alignment documentation at exact master SHA `933777a1af401d76bc7cb84f0112df279f8f9870`. Post-merge `Validate master` run [#914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540) succeeded on that exact SHA: Markdown-link verification and docs-only validation passed; product build/tests and Docker were correctly skipped because the merge changed documentation only. Automated cleanup [#206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) succeeded and the PR #93 source branch was confirmed absent. Issue #57 was updated to the same master SHA and current branch inventory.
+
+**P0-07 remains Pending on current master.** Current provisional totals are **51 Completed / 8 Partial / 49 Pending** (108 total). Phase 0 is **7 Completed / 0 Partial / 1 Pending**; all other phase counts are unchanged. PR #96 proposes the final canonical-document and tracker alignment, but the criterion must remain Pending until that PR is merged and exact post-merge docs validation succeeds. Percentages remain omitted pending criterion-by-criterion evidence review.
