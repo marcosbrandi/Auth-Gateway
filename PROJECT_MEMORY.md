@@ -37,31 +37,20 @@
 
 ## Important implementation boundaries
 
-- Daily OpenIddict token-entry cleanup: default 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, max 500 orphan associations per invocation.
-- This worker is not the separate 180-day refresh-history purge or 365-day security-audit purge; both purge jobs remain unimplemented.
+- Daily OpenIddict token-entry cleanup: default 02:00 UTC, PostgreSQL advisory lock, 90-day token-creation-age cutoff, max 500 orphan associations per invocation. This is not the separate 180-day refresh-history purge or 365-day security-audit purge; both remain unimplemented.
 - Provider connect-time DNS/URI protections are integrated. Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50.
-- Consumer-side BFF Back-Channel Logout receiver/replay protection is integrated. Issuer-side delivery is incomplete: recoverable `sid`, protected Logout Token materialization, durable attempts, sender, acknowledgement, retries/dead-letter and complete sign-out-everywhere fan-out remain open.
-- Current-master full .NET/PostgreSQL suite execution against `aead010...` remains unverified. Exact push validation #52625586895 passed Markdown-link/docs-only checks but skipped .NET setup/build/tests and Docker. Historical exact-merge run #52196594283 passed 118 tests on `635690...`; do not represent it as a current-master run.
+- Consumer-side BFF Back-Channel Logout receiver/replay protection is integrated. Issuer-side delivery remains incomplete: recoverable `sid`, protected Logout Token materialization, durable attempt writer, sender, acknowledgement, retries/dead-letter and complete sign-out-everywhere fan-out remain open.
+- Full solution validation passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912 (120/120 tests and Issuer Docker build). Subsequent master commits through `c0741cba0ba3d4180a8f35db19d2124607a21bc9` changed documentation only. This is not independent protocol/security review or production readiness.
 
 ## Current audit/alignment work
 
-- Current working branch: `docs/consolidated-audit-alignment-plan`.
-- PR #93 is the current Draft candidate and its branch includes current master `aead010...` as the merge base (current master is the merge base; the branch is not behind master). It contains the consolidated audit, alignment plan, revised 108-criterion roadmap inventory, corrected architecture overview, ADR index, README, project-status, project-history and this concise memory.
-- PR #92 remains open as a duplicate audit proposal. Do not close it without explicit owner authorization.
-- The 108 criteria are not yet approved for percentage calculation. On the proposed PR #93 branch, the root README, project status, roadmap and consolidated audit identify current master `aead010...` and the rechecked branch inventory; P0-07 remains Pending until integration into master and post-merge reconciliation. Complete criterion-by-criterion source/test/evidence review, resolve any remaining compound/overlapping units and validate statuses before calculating equal-weight progress.
-- Exact-head docs-only validation for PR #93 head `e5a0579a285b319cc6f7302b875b010948a48db1` passed in workflow #52809312162. Markdown-link verification and docs-only checks passed; .NET setup/build/tests and Docker image build were skipped as expected for documentation-only changes. This does not validate product code; the current-master full-suite gate remains separate.
-- Live branch API refresh on 2026-12-30 returned 35 remote branches (25 with open PRs and 9 without); all nine no-open-PR branches were compared with current master `aead010...` and the recorded ahead/behind values were reproduced. The API reports `master` and `poc/openiddict-dotnet11` protected. All refs remain preserved; none is approved for deletion. Refresh again before any later lifecycle decision.
-
-## Open workstreams
-
-1. Full current-master .NET/PostgreSQL suite validation on exact SHA `aead010...`.
-2. Provider URI adversarial regression coverage — open PR #50, not integrated.
-3. Issuer Back-Channel Logout delivery and recovery — PR #45 (design) and stacked Draft PR #56 (recovery design); neither is integrated implementation.
-4. Separate 180-day refresh-history and 365-day security-audit purges.
-5. Independent OIDC/security review, administrator recovery and operational validation.
-6. Generic Other Providers model/contracts and first non-identity adapter — design proposals #42/#44 remain proposals.
-7. Public BFF API freeze, package publication, templates/components and consumer adoption.
-8. Final roadmap evidence reconciliation and synchronized README/status/history/issue #57.
+- Current master documentation head: `25793ff1381c7bad9dd8188593ccb90bf133a77a`; canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing full-suite SHA: `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).
+- The 108-criterion inventory remains provisional: **53 Completed / 7 Partial / 48 Pending**; no percentages until criterion-level evidence review is complete. Current reviewed phase counts: Phase 0 6/2/0; Phase 1 18/1/1; Phase 2 7/0/3; Phase 3 10/0/2; Phase 4 11/0/4; Phase 5 0/3/13; Phase 6 1/1/13.
+- PR #108 integrated the Phase 4 BFF source map at `c0741cba0ba3d4180a8f35db19d2124607a21bc9`; exact docs validation #943 passed. PR #110 contains the Phase 5 evidence map, is open on branch `audit/p5-resilience-ops-source-mapping-2026-12-31`, and has been rebased onto master `25793ff1381c7bad9dd8188593ccb90bf133a77a`; exact-head documentation validation #948 is running. It has not been merged.
+- PR #109 was closed as a duplicate of #108; its source branch remains preserved. No branch was manually deleted.
+- Phase 6 source mapping is in stacked PR #113 on branch `audit/p6-other-providers-source-mapping-2026-12-31-v2`, based on PR #110; generic Other Providers categories, contracts, credentials, delegated-token custody and consumer grants are not integrated. Draft PRs #42/#44 remain proposals.
+- `docs/architecture/overview.md` was synchronized in the Phase 6 audit branch to P0-01, P1-17 and P3-06/P3-07 evidence. Older dated handoff entries below are historical snapshots, not current status.
+- The latest recorded inventory snapshot is 36 refs / 24 open PRs / 11 unmatched refs, anchored to master `c0741cba0ba3d4180a8f35db19d2124607a21bc9` after PR #108 cleanup. PR #111 merged after that snapshot and further audit branches have since been opened; refresh the live inventory before any lifecycle decision or final closeout. Preserve all refs; use only the adopted automated cleanup process.
 
 ## Canonical documents
 
@@ -75,6 +64,8 @@
 - `docs/audits/2026-12-29-alignment-execution-plan.md` — reconciliation phases and acceptance gates.
 - Tracking issue: https://github.com/marcosbrandi/Auth-Gateway/issues/57.
 
+
+## Historical handoff records (superseded snapshots; do not treat as current status)
 
 ## Latest handoff — 2026-12-30
 
@@ -280,14 +271,13 @@ P1-17 moved from Pending to Completed after current-master `Validate master` run
 
 ## Open workstreams
 
-1. Full current-master .NET/PostgreSQL suite validation on exact SHA `aead010...`.
-2. Provider URI adversarial regression coverage — open PR #50, not integrated.
-3. Issuer Back-Channel Logout delivery and recovery — PR #45 (design) and stacked Draft PR #56 (recovery design); neither is integrated implementation.
-4. Separate 180-day refresh-history and 365-day security-audit purges.
-5. Independent OIDC/security review, administrator recovery and operational validation.
-6. Generic Other Providers model/contracts and first non-identity adapter — design proposals #42/#44 remain proposals.
-7. Public BFF API freeze, package publication, templates/components and consumer adoption.
-8. Final roadmap evidence reconciliation and synchronized README/status/history/issue #57.
+1. Finish Phase 6 source mapping validation and reconcile the architecture overview/persistent memory.
+2. Continue criterion-level evidence review for Phase 7 and remaining cross-phase requirements; reconcile current-state documents.
+3. Complete issuer-side Back-Channel Logout delivery/fan-out and the separate 180-day refresh-history and 365-day security-audit purges.
+4. Complete independent OIDC protocol/security review, administrator recovery and documented operational/consumer gates.
+5. Define and implement the generic Other Providers model/contracts, credentials, delegated-token lifecycle and first non-identity integration only after accepted design.
+6. Freeze the public BFF API, then obtain explicit authorization for package publication, templates/components and consumer adoption.
+7. Refresh the live branch/PR inventory and synchronize README, roadmap, status, issue #57 and branch inventory before final closeout.
 
 ## Canonical documents
 
