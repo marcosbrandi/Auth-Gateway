@@ -4,7 +4,7 @@
 **Authoritative implementation branch:** `master` (protected)  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912)  
-**Latest recorded docs-only master merge:** `c03aac153f558a8de2b2642012f46985ea5eacd1` (PR #98; post-merge validation #922)
+Subsequent master changes after the canonical implementation baseline are documentation/status-only; each passed exact post-merge documentation validation. The full product suite remains validated on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -21,7 +21,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 - **Pending — 0 points:** no demonstrable integrated result.
 - Parked/deferred/cancelled work is excluded from active progress and must be recorded separately if introduced.
 
-**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97 and #98 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922 passed on their respective merge SHAs. Latest recorded docs-only master merge is `c03aac153f558a8de2b2642012f46985ea5eacd1`. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
+**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97, #98 and #99 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922/#924 passed on their respective merge SHAs. These commits do not change the product implementation. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
 ## Current delivery overview
 
