@@ -156,9 +156,6 @@ A fresh GitHub API query returned 64 closed pull requests: 61 merged and 3 close
 
 | Closed without merge | Source branch | Current ref state | Treatment |
 |---:|---|---|---|
-| [#31](https://github.com/marcosbrandi/Auth-Gateway/pull/31) | `test/bff-postgresql-provider-validation-2026-12-15` | Absent from the live 35-ref listing | Previously removed by the reviewed abandoned-branch automation in PR #84; no manual deletion. |
-| [#64](https://github.com/marcosbrandi/Auth-Gateway/pull/64) | `feat/issuer-token-session-association` | Absent from the live 35-ref listing | Previously removed by the reviewed abandoned-branch automation in PR #84; no manual deletion. |
-| [#58](https://github.com/marcosbrandi/Auth-Gateway/pull/58) | `docs/roadmap-2026-12-19` | Present in the live listing | Preserve; closed-unmerged documentation work remains available for reference. |
 
 The other 61 closed PRs report a merge commit. Their source refs are either absent after the adopted automated cleanup or are separately classified as POC/retained refs in the inventory above. A closed PR alone is not a deletion instruction.
 
