@@ -125,3 +125,10 @@ This document records significant completed milestones and one-off actions. Curr
 - PR #98 reconciled current-status claims and refreshed the live branch inventory; it merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`. Exact post-merge docs-only validation [#922](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52881556751) passed. Automated cleanup [#214](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52881618892) succeeded and removed the source branch.
 - The canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`; the full product suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912. PR #93/#96/#97/#98 were documentation-only after the product-code validation.
 - The post-cleanup branch inventory remains 34 refs, 24 open PR heads and 9 unmatched refs; all nine unmatched refs were compared against master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1` and preserved. P0-07 remains Completed.
+
+
+## 2026-12-31 — baseline stabilization and post-PR #99 validation
+
+- PR #99 removed unstable wording that treated each documentation-only merge as a new product-code baseline; it merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`. Exact post-merge docs-only validation [#924](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52882219959) passed, and automated cleanup [#216](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52882283072) removed the source branch.
+- The canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`; the full product suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912. Subsequent documentation/status commits do not alter the product implementation.
+- Live inventory membership/counts after cleanup #216 remain 34 refs, 24 open PR heads and 9 unmatched refs. The detailed ahead/behind table is anchored to the dated master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`; all nine unmatched refs remain preserved.

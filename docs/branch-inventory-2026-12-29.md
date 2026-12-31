@@ -1,7 +1,7 @@
-## Live branch snapshot — rechecked 2026-12-31 against current master
+## Live branch snapshot — rechecked 2026-12-31 against dated master snapshot
 
 **Master HEAD at inventory refresh:** `c03aac153f558a8de2b2642012f46985ea5eacd1`  
-**Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; P0-07 status PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; final status PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; source branches removed by cleanup runs #206/#212/#214.  
+**Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; P0-07 status PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; status PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; baseline-stabilization PR #99 merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; source branches removed by cleanup runs #206/#212/#214/#216.  
 **Remote branch count:** **34** (1 default + 33 work branches).  
 **Open PRs:** **24**; all 24 have a matching remote head branch in the live branch listing.  
 **Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 32 refs were reported unprotected.
@@ -15,7 +15,7 @@
 
 ### Nine branches without an open PR — comparison and disposition
 
-The live branch list and open-PR metadata were re-fetched on 2026-12-31 after exact-SHA cleanup runs for PRs #93, #94, #95, #96, #97 and #98. All nine branches without an open PR were compared against exact master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`; the ahead/behind values below were reproduced. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
+The live branch list and open-PR metadata were re-fetched on 2026-12-31 after exact-SHA cleanup runs for PRs #93, #94, #95, #96, #97 and #98. All nine branches without an open PR were compared against exact master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`; the ahead/behind values below were reproduced. After PR #99 cleanup, branch membership/counts were rechecked and remained 34/24/9; the detailed ahead/behind values remain anchored to this dated snapshot. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
 
 | Branch | Ahead | Behind | PR/history evidence | Current disposition |
 |---|---:|---:|---|---|

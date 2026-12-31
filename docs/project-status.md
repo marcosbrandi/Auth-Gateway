@@ -5,7 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
-**Latest recorded docs-only master merge:** `c03aac153f558a8de2b2642012f46985ea5eacd1` (PR #98; exact post-merge docs validation #922).  
+**Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
 ## Latest verified master maintenance — 2026-12-31
@@ -17,7 +17,8 @@
 - PR #96 merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`; exact post-merge docs-only validation #918 passed and cleanup #210 removed its source branch.
 - PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs-only validation #920 passed and cleanup #212 removed its source branch. P0-07 is Completed.
 - PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; exact post-merge docs-only validation #922 passed and cleanup #214 removed its source branch.
-- Live inventory after PR #98 cleanup: 34 refs, 24 open PRs and 9 refs without an open PR. All nine unmatched refs were re-compared against master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1` and remain preserved. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
+- PR #99 merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; exact post-merge docs-only validation #924 passed and cleanup #216 removed its source branch.
+- Live inventory membership/counts were rechecked after PR #99 cleanup: 34 refs, 24 open PRs and 9 refs without an open PR. All nine unmatched refs remain preserved. Detailed ahead/behind values are the dated snapshot anchored to master `c03aac153f558a8de2b2642012f46985ea5eacd1`. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
 - PR #92 remains open/Draft as a duplicate proposal; no closure was performed.
 
 ## Canonical audit/alignment integration — 2026-12-31
@@ -26,7 +27,7 @@
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
 - Issue #57 now identifies the same current master SHA, P0-07 completion, and the live 34-ref / 24-open-PR / 9-unmatched-branch inventory.
 - P0-07 is Completed. The 108-criterion inventory is 52 Completed / 8 Partial / 48 Pending; Phase 0 is 8 Completed / 0 Partial / 0 Pending. Percentages remain omitted pending criterion-level evidence review.
-- The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current master HEAD `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` consists of documentation-only commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validations #914, #918 and #920 passed.
+- The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Subsequent master commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only; exact post-merge docs-only validations #914, #918, #920, #922 and #924 passed.
 
 ## Current implementation
 
@@ -84,7 +85,7 @@ These are implementation statements, not production-readiness claims. The full p
 
 ## Branch lifecycle
 
-Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The live branch list was rechecked after PR #98 cleanup against master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`: **34 refs** (1 default branch, 24 associated with open PRs, 9 without an open PR). All nine unmatched branches were individually compared with current master and remain preserved; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected, with the other 32 refs reported unprotected. The active `master protection` ruleset blocks deletion and force-push, requires a PR and status check `validate` (strict mode disabled), but its approval threshold is zero; code-owner review, last-push approval and review-thread resolution are not required. No bypass actors are configured. The active POC ruleset blocks deletion and force-push with no bypass actors. See the [remote branch inventory](branch-inventory-2026-12-29.md) for the exact 2026-12-31 snapshot and per-branch comparisons. Source branches for merged PRs #93/#94/#95/#96/#97/#98 were removed only by the validated cleanup workflow. No unmatched branch is approved for deletion. Never delete branches manually; cleanup is workflow-driven and requires exact validated merge SHA.
+Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The live branch membership/counts were rechecked after PR #99 cleanup: **34 refs** (1 default branch, 24 associated with open PRs, 9 without an open PR). The detailed ahead/behind comparison remains anchored to the dated master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`. All nine unmatched branches remain preserved; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected, with the other 32 refs reported unprotected. The active `master protection` ruleset blocks deletion and force-push, requires a PR and status check `validate` (strict mode disabled), but its approval threshold is zero; code-owner review, last-push approval and review-thread resolution are not required. No bypass actors are configured. The active POC ruleset blocks deletion and force-push with no bypass actors. See the [remote branch inventory](branch-inventory-2026-12-29.md) for the exact 2026-12-31 snapshot and per-branch comparisons. Source branches for merged PRs #93/#94/#95/#96/#97/#98/#99 were removed only by the validated cleanup workflow. No unmatched branch is approved for deletion. Never delete branches manually; cleanup is workflow-driven and requires exact validated merge SHA.
 
 ## Canonical navigation
 

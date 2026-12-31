@@ -4,7 +4,7 @@
 **Authoritative implementation branch:** `master` (protected)  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912)  
-**Latest recorded docs-only master merge:** `c03aac153f558a8de2b2642012f46985ea5eacd1` (PR #98; post-merge validation #922)
+Subsequent master changes after the canonical implementation baseline are documentation/status-only; each passed exact post-merge documentation validation. The full product suite remains validated on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).
 **Tracking issue:** [#57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)  
 **Shared governance adopted:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
 
@@ -21,7 +21,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 - **Pending — 0 points:** no demonstrable integrated result.
 - Parked/deferred/cancelled work is excluded from active progress and must be recorded separately if introduced.
 
-**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97 and #98 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922 passed on their respective merge SHAs. Latest recorded docs-only master merge is `c03aac153f558a8de2b2642012f46985ea5eacd1`. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
+**Phase and overall percentages remain omitted.** The 108 criteria are enumerated, but criterion-level evidence review is not complete. P1-17 is validated on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` by full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): 120/120 tests and Issuer Docker build. Subsequent PRs #93, #96, #97, #98 and #99 changed documentation/status only; exact post-merge docs-only validations #914/#918/#920/#922/#924 passed on their respective merge SHAs. These commits do not change the product implementation. Percentages will be published only after all criterion statuses are evidence-backed and the Repo-Governance equal-weight calculation is reproducible, including numerator and denominator. They must not be interpreted as code-completion, security assurance or production-readiness metrics.
 
 ## Current delivery overview
 
@@ -42,7 +42,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
 |---|---|---|---|
-| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree establishes the structure. Exact current-master run #52853103779 also passed Release restore/build and the full 120-test suite under P1-17; this criterion remains specifically about architectural structure. |
+| P0-01 | The .NET 11 solution follows the adopted Clean Architecture and Vertical Slices structure. | Completed | Current master solution/project tree establishes the structure. Full product validation #912 passed Release restore/build and the 120-test suite on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`; this criterion remains specifically about architectural structure. |
 | P0-02 | PostgreSQL/EF Core persistence and OpenIddict issuer foundation are integrated. | Completed | Current master persistence, migration chain and issuer projects; PR #62 exact-merge validation #52335286160. |
 | P0-03 | CI selects documentation checks versus source build/test/Docker validation according to changed-file scope. | Completed | Current master `.github/workflows/validate-master.yml`; docs-only exact-head validation evidence is recorded in audit Section 25. |
 | P0-04 | Auth-Gateway explicitly adopts the exact Repo-Governance v1.5.0 commit. | Completed | `docs/governance/SHARED-GOVERNANCE.md`; merge `507883e...`; exact-merge run #51717012444. |
@@ -73,7 +73,7 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 | P1-14 | Refresh grants fail closed when the persisted OP session is no longer live. | Completed | Handler/token-flow and PostgreSQL tests at PR #63 merge SHA. |
 | P1-15 | Missing or mismatched association/session/grant/family/resource context fails closed with safe diagnostics. | Completed | Handler and issuer test coverage at PR #63 merge SHA. |
 | P1-16 | Daily token-entry cleanup uses the bounded association cleanup policy and PostgreSQL advisory lock. | Completed | Cleanup service/worker and tests; 90-day token-entry creation cutoff, max 500 orphan associations per invocation. |
-| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master code state. | Completed | Code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. Subsequent master commits #93/#96/#97 were documentation-only and passed exact post-merge docs validation #914/#918/#920. |
+| P1-17 | The complete solution test suite, including PostgreSQL-backed tests, passes against the current master code state. | Completed | Code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full `Validate master` run [#912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. Subsequent master commits #93/#96/#97/#98/#99 were documentation-only and passed exact post-merge docs validation #914/#918/#920/#922/#924. |
 | P1-18 | Independent OIDC protocol and security review is completed and findings are dispositioned. | Pending | No independent review evidence is recorded. |
 
 ### Phase 2 — Upstream Identity Providers
