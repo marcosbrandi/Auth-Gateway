@@ -1558,3 +1558,34 @@ Updated provisional roadmap: 120 criteria — 54 Completed / 11 Partial / 55 Pen
 - P2-09 is a review gate, not a proxy for the presence of selected tests. P2-10 is a production provider-selection/validation gate and remains Pending.
 - P2-11a–P2-11e represent accepted central identity lifecycle decisions that were previously absent as distinct roadmap work items. P2-11b has only partial tombstone behavior; consumer-local BFF linking is not evidence for issuer-owned linking.
 - No new provider integration was implemented and no production/external-provider operation was performed.
+
+
+## Phase B source/test traceability — client credentialing and administration — 2026-12-31
+
+**Evidence baseline:** code-bearing master SHA 61ea5f14af2a70511f75a8a32e5eeb463b6b862e; Validate master run #912 passed 120/120 tests and Issuer Docker build. Current documentation head reviewed: 25793ff1381c7bad9dd8188593ccb90bf133a77a. The table distinguishes implemented source behavior, focused test-source coverage and operational/documentation gates.
+
+| Roadmap ID | Source mapping | Focused test-source mapping | Reconciliation |
+|---|---|---|---|
+| P3-01 | AdminEndpoints client request/registration flow persists client and exact redirect URI records. | AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt; AdminTests.ClientRequest_WildcardOrHttpRedirectRejected. | Completed. Client registration and redirect validation are represented in source and focused test paths. |
+| P3-02 | AdminEndpoints approval state transition requires PendingApproval, activates client, records audit event and syncs OpenIddict application. | AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt. | Completed. |
+| P3-03 | AdminEndpoints exposes supported client categories; SyncApplicationAsync maps public/confidential protocol types. | AdminTests.Spa_ApprovedWithoutSecret_OfflineAccessRefused exercises the SPA/public-client behavior. | Completed from source/config mapping. Test coverage is narrower than the full category matrix; BFF and service category combinations are not separately enumerated in this test file. |
+| P3-04 | AdminEndpoints validates exact redirect URI allowlist and SyncApplicationAsync registers only those values with OpenIddict. | AdminTests.ClientRequest_WildcardOrHttpRedirectRejected. | Completed. |
+| P3-05 | AdminEndpoints persists per-client provider assignments; ProviderEndpoints intersects assignment with global provider and user identity state. | ProviderTests.ProviderNotInClientAllowlist_IsNotOfferedAndStartIsRejected; ProviderTests.DirectLoginSession_CannotAuthorizeClientThatRejectsProvider. | Completed. |
+| P3-06 | AdminEndpoints generates client secret during approval/rotation and renders only the transient response value. | AdminTests.Client_ApproveShowsSecretOnce_AndTokenFlowWorks_BlockStopsIt checks the creation response and successful client flow. | Completed from source and creation-path test. A dedicated secret-rotation one-time-display test was not found in AdminTests.cs; record as a focused test gap, not as a reason to infer that rotation is implemented differently. |
+| P3-07 | AdminEndpoints derives a salted PBKDF2 verifier and passes plaintext transiently to OpenIddict 7.10.1 manager, which hashes before persistence and validates stored hash. | No focused test asserting the persisted verifier/hash representation was found in AdminTests.cs. The client token-flow test proves client authentication, not the exact storage representation. | Completed from source/library-version evidence; focused persisted-verifier test coverage remains a gap. |
+| P3-08 | AdminEndpoints creates provider instances and persists issuer/client/scopes/state; domain model carries test-before-enable state. | AdminTests.Provider_EnableRequiresSuccessfulTest_SecretWriteOnly. | Completed. |
+| P3-09 | AdminEndpoints stores protected provider secret and does not return/decrypt it in management read paths. | AdminTests.Provider_EnableRequiresSuccessfulTest_SecretWriteOnly asserts the plaintext secret is not present in persisted protected value. | Completed. |
+| P3-10 | AdminEndpoints records provider discovery test result and refuses enablement unless configuration has a successful current test. | AdminTests.Provider_EnableRequiresSuccessfulTest_SecretWriteOnly. | Completed. |
+| P3-11 | Administrator recovery procedures and operational validation. | AdminTests.Bootstrap_WrongSecretDenied_RightSecretGrantsOnce covers one-time bootstrap-secret consumption, not recovery runbooks or operator recovery drills. | Pending. Documented procedures do not prove operational validation. |
+| P3-12 | Production bootstrap and database migration procedures are documented and reviewed for correctness. | PostgreSqlMigrationTests.FreshDatabase_AppliesCompleteMigrationChain_AndCreatesExpectedIndex and UpgradeFromInitialMigration_PreservesIdentityRows_AndAppliesProviderScopedUniqueness cover migration code/schema, not production procedure review or a production rehearsal. | Pending. Do not convert migration test success into production migration readiness. |
+| P3-13a | Audited administrator flow to suspend, disable and reactivate central Accounts. | AdminEndpoints.MapAdminEndpoints has no account status route; AdminTests.cs has no suspension/reactivation test. | Pending. |
+| P3-13b | Suspension/closure revokes all sessions/grants and blocks new authorization/token issuance. | CentralSession.ResolveAsync rejects Suspended/Closed account status; no focused test asserts that suspension revokes existing sessions/grants. | Partial. Existing request-time denial does not prove event-boundary revocation. |
+| P3-13c | Administrator-role removal revokes administrative sessions/grants and prevents stale privileges. | AdministratorAsync writes role changes; RequireAdministratorAsync rechecks current role each request; AdminTests.cs has no role grant/revocation or session-revocation test. | Partial. Current authorization recheck is useful but does not implement the full revocation policy. |
+
+## Phase B result and residuals
+
+- P3-01 through P3-10 have integrated source mappings and named test-source evidence; test breadth varies by criterion as stated above.
+- P3-06 has a creation-path test but no dedicated rotation-display test. P3-07 has source/library evidence but no focused persisted-verifier test. These are explicit coverage gaps and do not change the recorded implementation status.
+- P3-11 and P3-12 remain Pending: bootstrap unit coverage and PostgreSQL migration tests do not substitute for recovery drills or production procedure review.
+- P3-13a–P3-13c are newly explicit decision-derived roadmap criteria. Existing account-status and administrator-role checks are only partial evidence; no complete lifecycle/revocation tests exist.
+- No account-administration feature or production operation was implemented or executed during this audit.
