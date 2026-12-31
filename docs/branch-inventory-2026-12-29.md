@@ -3,17 +3,17 @@
 **Master HEAD at inventory refresh:** `25793ff1381c7bad9dd8188593ccb90bf133a77a` (PR #111 merge).  
 **Canonical implementation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`; code-bearing implementation SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` passed full validation #912.  
 **PR #111:** merged at `25793ff1381c7bad9dd8188593ccb90bf133a77a`; exact post-merge docs-only validation [#946](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53005504025) succeeded.  
-**Remote branch count:** **40** (1 default + 39 work branches).  
-**Open PRs:** **27**; all 27 have matching remote head refs.  
+**Remote branch count:** **41** (1 default + 40 work branches).  
+**Open PRs:** **28**; all 28 have matching remote head refs.  
 **Unmatched refs:** **12**; all compared against exact master SHA above and preserved.  
 **Protected refs:** `master` and `poc/openiddict-dotnet11`; the other 38 refs are reported unprotected.
 
 | Current classification | Count | Treatment |
 |---|---:|---|
 | Default branch | 1 | Retain; never a cleanup target. |
-| Branches associated with open PRs | 27 | Active; retain, including Draft and stacked PRs. |
+| Branches associated with open PRs | 28 | Active; retain, including Draft and stacked PRs. |
 | Branches without an open PR | 12 | Individually compared with exact master below; all preserved. |
-| **Total** | **40** | |
+| **Total** | **41** | |
 
 ### Twelve branches without an open PR — exact comparison and disposition
 
@@ -40,13 +40,7 @@ All branches below are active and must be retained while their PRs remain open. 
 
 | PR | Branch | Target | Head SHA | State |
 |---:|---|---|---|---|
-| [#92](https://github.com/marcosbrandi/A### Branches associated with open PRs
-
-All 27 branches below are active and must be retained while their PRs remain open. PR #56 is stacked on PR #45; PR #114 is stacked on PR #110; PR #115 is stacked on PR #114.
-
-| PR | Branch | Target | Head SHA | State |
-|---:|---|---|---|---|
-| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | `audit/p7-release-adoption-source-mapping-2026-12-31` | `audit/p6-other-providers-source-mapping-2026-12-31-v2` | `834115ce235c0af408379aec26defa37eda2a8e0` | Open |
+| [#115](https://github.com/marcosbrandi/Auth-Gateway/pull/115) | `audit/p7-release-adoption-source-mapping-2026-12-31` | `audit/p6-other-providers-source-mapping-2026-12-31-v2` | `0f4e4a345539f6bdfac4448ff29d4cc5756b0407` | Open |
 | [#114](https://github.com/marcosbrandi/Auth-Gateway/pull/114) | `audit/p6-other-providers-source-mapping-2026-12-31-v2` | `audit/p5-resilience-ops-source-mapping-2026-12-31` | `8c57fcc9947b6887e2f7d3d143883e8a9a4e18c4` | Open |
 | [#112](https://github.com/marcosbrandi/Auth-Gateway/pull/112) | `docs/maanfee-template-2026-12-31` | `master` | `7e9d17d1e49cf4f1b6cec9d6391bca04b0607892` | Open |
 | [#110](https://github.com/marcosbrandi/Auth-Gateway/pull/110) | `audit/p5-resilience-ops-source-mapping-2026-12-31` | `master` | `3ff82147ab96cd3a33c912da2f050d9a2959fe20` | Open |
@@ -74,61 +68,6 @@ All 27 branches below are active and must be retained while their PRs remain ope
 | [#34](https://github.com/marcosbrandi/Auth-Gateway/pull/34) | `docs/record-pr33-merge-2026-12-16` | `master` | `83ed03865481ddeccaf3aed53f42f1153df34edf` | Open |
 | [#30](https://github.com/marcosbrandi/Auth-Gateway/pull/30) | `ops/bff-postgresql-validation-plan-2026-12-15` | `master` | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open |
 | [#29](https://github.com/marcosbrandi/Auth-Gateway/pull/29) | `docs/record-pr28-merge-2026-12-15` | `master` | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open |
-
-n. Follow Repo-Governance v1.5.0 `docs/governance/BRANCH-LIFECYCLE.md`: exact target-commit post-merge validation, merged-PR/source identity, protected/retained exclusions and cleanup workflow evidence are required.
-- Branch comparisons are commit-graph metadata, not proof that any branch's work is obsolete or safe to remove.
-
----
-
-
-# Auth-Gateway — Remote Branch Inventory (2026-12-29)
-
-**Historical detail:** the sections below preserve the pre-PR #84, 55-ref inventory capture. Use the current live snapshot above for current branch counts and dispositions.
-
-## 1. Default and protected branches
-
-| Branch | Exact HEAD | Protected | Treatment |
-|---|---|---:|---|
-| `master` | `00f3dfc9de9dd9d16ff81c7915a1270b32326ce1` | Yes | Canonical integration branch; never a cleanup target. |
-| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | Yes | Retained POC integration base; outside the master-only cleanup path. |
-
-GitHub reported these two refs as protected. The other 53 current refs were reported unprotected; open PR branches and other retained refs must still be preserved regardless of their protection flag.
-
-## 2. Open pull requests — retain as active
-
-All 24 branches below belong to open PRs. They remain active and are not cleanup candidates merely because they are unprotected.
-
-| PR | Branch | Target | Head SHA at inventory capture | State |
-|---:|---|---|---|---|
-| [#84](https://github.com/marcosbrandi/Auth-Gateway/pull/84) | `chore/cleanup-reviewed-branches-2026-12-29` | master | `754dde9325b3d808181c469e4e4776e6122d5651` | Open; owner-reviewed abandoned-branch cleanup automation |
-| [#68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) | `chore/record-batch-query-rule` | master | `287ee4a18de136ce732c3137994c53c4b7de25f4` | Open |
-| [#59](https://github.com/marcosbrandi/Auth-Gateway/pull/59) | `test/issuer-openiddict-postgres-atomicity` | master | `d4e6e0a05e2ed5b453fd15acc4802d362db0103a` | Draft |
-| [#56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) | `docs/bcl-operational-recovery` | `docs/backchannel-logout-delivery-design` | `b1f127d2c6f5c9364df58430599d092cb856a896` | Draft; stacked on PR #45; no exact-head CI |
-| [#55](https://github.com/marcosbrandi/Auth-Gateway/pull/55) | `dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.25.0` | master | `ef5cc270b2843f4c9629d9589b57a2dc10cd8dd0` | Open |
-| [#54](https://github.com/marcosbrandi/Auth-Gateway/pull/54) | `dependabot/nuget/src/AuthGateway.Infrastructure/multi-2bc1b6e7e3` | master | `0fb93fcc4042b29679b55ec66de3fb768865f969` | Open |
-| [#53](https://github.com/marcosbrandi/Auth-Gateway/pull/53) | `dependabot/nuget/src/AuthGateway.Infrastructure/Microsoft.Bcl.Cryptography-11.0.1` | master | `df7b3b530533cc968faa9fc9846661deb095d4b8` | Open |
-| [#52](https://github.com/marcosbrandi/Auth-Gateway/pull/52) | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.PostgreSQL-17.0.2` | master | `f81f8f457b9f27f2f95f8fc3c74476b6fa810a92` | Open |
-| [#51](https://github.com/marcosbrandi/Auth-Gateway/pull/51) | `dependabot/nuget/src/AuthGateway.AppHost/Aspire.Hosting.AppHost-17.0.2` | master | `1cf769a4be9e1f1a237d5e2858e3f85337da3081` | Open |
-| [#50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) | `test/provider-uri-policy-connect-boundary` | master | `e14b7c5a928464975ef264a2c07cfc7d2a06cc23` | Open |
-| [#49](https://github.com/marcosbrandi/Auth-Gateway/pull/49) | `test/assert-oidc-sid-session-correlation` | master | `b381fcf10a1538107eed714c4a4bafe6f0ba7e40` | Open |
-| [#45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) | `docs/backchannel-logout-delivery-design` | master | `6d642ca9e02cfd2c59c4dc3cce35fa2aaa56d61d` | Open; latest head validation passed |
-| [#44](https://github.com/marcosbrandi/Auth-Gateway/pull/44) | `docs/other-providers-future-requirement` | master | `94be08989959c8c3141768bd87e29735592e33ff` | Draft |
-| [#42](https://github.com/marcosbrandi/Auth-Gateway/pull/42) | `docs/multi-category-provider-platform` | master | `647ea9328b5d7a448634582cfbb5cdf4732dfec3` | Draft |
-| [#41](https://github.com/marcosbrandi/Auth-Gateway/pull/41) | `test/isolate-bff-ef-store-postgres-schema` | master | `29db4215f1b100d24cdaa59aeb8663099e3647e7` | Open |
-| [#40](https://github.com/marcosbrandi/Auth-Gateway/pull/40) | `docs/bff-threat-model-code-reconciliation` | master | `c507dfd7dc67ac59a7c9c4361828b03b736ca374` | Open |
-| [#39](https://github.com/marcosbrandi/Auth-Gateway/pull/39) | `docs/bff-threat-model-and-key-requirements` | master | `1b07d9b082f72a548da4126f085940a9dd408e5f` | Open |
-| [#38](https://github.com/marcosbrandi/Auth-Gateway/pull/38) | `docs/reconcile-project-status-2026-12-16` | master | `c54cd32409b745ad442d97bf69455428a65bdd10` | Open |
-| [#37](https://github.com/marcosbrandi/Auth-Gateway/pull/37) | `docs/security-review-pr32-merged-status` | master | `c77ec487b646e9d0221a07d8e11119ae7f6ed286` | Open |
-| [#36](https://github.com/marcosbrandi/Auth-Gateway/pull/36) | `test/bff-container-coordinated-backup-restore` | master | `a0eaf89f20eec03fd868234c5d9b1ff9c739786c` | Open |
-| [#35](https://github.com/marcosbrandi/Auth-Gateway/pull/35) | `test/bff-container-validation-harness` | master | `eee93907ee0ae2423ed7df69b1c8c931910a721b` | Draft |
-| [#34](https://github.com/marcosbrandi/Auth-Gateway/pull/34) | `docs/record-pr33-merge-2026-12-16` | master | `83ed03865481ddeccaf3aed53f42f1153df34edf` | Open |
-| [#30](https://github.com/marcosbrandi/Auth-Gateway/pull/30) | `ops/bff-postgresql-validation-plan-2026-12-15` | master | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open |
-| [#29](https://github.com/marcosbrandi/Auth-Gateway/pull/29) | `docs/record-pr28-merge-2026-12-15` | master | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open |
-
-## 3. Merged PR source branch disposition
-
-A merge does not itself authorize deletion. Repo-Governance requires a successful post-merge validation on the exact resulting target-branch SHA, verified PR/source identity, and all protection/retention checks.
-
 ### 3.1 Merged into master and automatically cleaned after exact-SHA validation
 
 PRs #82 and #83 are the newly integrated master-target PRs whose source branches were removed in this inventory cycle.
@@ -294,7 +233,7 @@ All branches below are active and must be retained while their PRs remain open. 
 |---:|---|---|---|---|
 | [#92](https://github.com/marcosbrandi/A### Branches associated with open PRs
 
-All 27 branches below are active and must be retained while their PRs remain open. PR #56 is stacked on PR #45; PR #114 is stacked on PR #110; PR #115 is stacked on PR #114.
+All 28 branches below are active and must be retained while their PRs remain open. PR #56 is stacked on PR #45; PR #114 is stacked on PR #110; PR #115 is stacked on PR #114.
 
 | PR | Branch | Target | Head SHA | State |
 |---:|---|---|---|---|
