@@ -157,3 +157,8 @@ The source-to-roadmap review corrected P2-04 from Partial to Completed: `Provide
 ## 2026-12-31 — Phase 3 credential evidence correction
 
 P3-06 and P3-07 were reclassified from Partial to Completed after source inspection. Admin endpoints generate and display client secrets only in the creation/rotation response; OpenIddict 7.10.1 hashes client secrets before persistence and validates against the stored verifier. Missing dedicated tests are recorded as a coverage gap, not an implementation-status blocker. Unused previous/custom verifier fields remain documented for future cleanup. Phase 3 is 10 Completed / 0 Partial / 2 Pending; overall totals are 54 Completed / 6 Partial / 48 Pending.
+
+
+## 2026-12-31 — Phase 4 BFF source mapping
+
+Mapped the BFF OIDC, local identity hooks, explicit local linking, protected ticket store, EF persistence, refresh leases/fencing, logout, CSRF, Back-Channel Logout receiver and replay paths to P4 criteria. No status changes: 11 Completed / 0 Partial / 4 Pending. Recorded that EF durability is opt-in and consumer-owned migrations are required; the default registration is in-memory. No P4-13 criterion exists in the 108-row roadmap.
