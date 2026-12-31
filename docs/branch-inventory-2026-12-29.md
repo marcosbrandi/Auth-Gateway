@@ -1,33 +1,35 @@
-## Live branch snapshot — rechecked 2026-12-31 against dated master snapshot
+## Live branch snapshot — rechecked 2026-12-31 against exact master SHA
 
-**Master HEAD at inventory refresh:** `c03aac153f558a8de2b2642012f46985ea5eacd1`  
-**Canonical audit PR:** #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; P0-07 status PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; status PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; baseline-stabilization PR #99 merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; source branches removed by cleanup runs #206/#212/#214/#216.  
-**Remote branch count:** **34** (1 default + 33 work branches).  
-**Open PRs:** **24**; all 24 have a matching remote head branch in the live branch listing.  
-**Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 32 refs were reported unprotected.
+**Master HEAD at inventory refresh:** `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` (PR #102 merge).  
+**Canonical implementation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`; intervening master commits are documentation-only.  
+**PR #102:** merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`; exact post-merge `Validate master` run [#931](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999336031) succeeded; automated cleanup [#223](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999384117) succeeded and the source branch `audit/criterion-evidence-review-2026-12-31` was confirmed absent.  
+**Remote branch count:** **35** (1 default + 34 work branches).  
+**Open PRs:** **24**; all 24 have matching remote head refs.  
+**Protected refs reported by the branch API:** `master` and `poc/openiddict-dotnet11`; the other 33 refs were reported unprotected.
 
 | Current classification | Count | Treatment |
 |---|---:|---|
 | Default branch | 1 | Retain; never a cleanup target. |
 | Branches associated with open PRs | 24 | Active; retain, including Draft and stacked PRs. |
-| Branches without an open PR | 9 | Individually compared with master below; none is approved for deletion. |
-| **Total** | **34** | |
+| Branches without an open PR | 10 | Individually compared with exact master below; all preserved. |
+| **Total** | **35** | |
 
-### Nine branches without an open PR — comparison and disposition
+### Ten branches without an open PR — exact comparison and disposition
 
-The live branch list and open-PR metadata were re-fetched on 2026-12-31 after exact-SHA cleanup runs for PRs #93, #94, #95, #96, #97 and #98. All nine branches without an open PR were compared against exact master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`; the ahead/behind values below were reproduced. After PR #99 cleanup, branch membership/counts were rechecked and remained 34/24/9; the detailed ahead/behind values remain anchored to this dated snapshot. PR #90's `7f502ac...` merge is an ancestor of current master, not a later baseline. A branch being ahead/diverged does not establish that it is safe to delete. Closed-PR history and target-branch relationships are recorded separately. All refs remain preserved; no deletion is approved.
+The live branch list and open-PR metadata were re-fetched after PR #102's exact-SHA post-merge validation and automated cleanup. All ten refs without an open PR were compared against exact master SHA `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. Commit-graph counts are not deletion authorization. The newly identified `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch is unassociated with an open PR; it is 12 commits ahead / 2 behind and remains preserved pending owner disposition. All other unmatched refs remain preserved as well.
 
-| Branch | Ahead | Behind | PR/history evidence | Current disposition |
-|---|---:|---:|---|---|
-| `docs/roadmap-2026-12-19` | 74 | 230 | PR #58 closed without merge, target `master` | Preserve; closed-unmerged work requires separate owner review. |
-| `fix/consumer-sample-ci` | 355 | 431 | PR #17 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `fix/poc-security-hardening` | 348 | 431 | PR #4 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `poc/consumer-sample` | 353 | 431 | PR #16 merged into `poc/openiddict-dotnet11`, not master | Preserve; POC-target integration is not master integration. |
-| `poc/openiddict-dotnet10` | 1 | 431 | No open PR found in current open-PR listing | Preserve; standalone POC ref; owner/retention review remains. |
-| `poc/openiddict-dotnet11` | 356 | 431 | Long-lived POC integration target; current branch API reports it protected | Preserve; protected POC integration base; owner retention review remains. |
-| `test/bff-container-certificate-rollover` | 59 | 236 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
-| `test/bff-container-crash-recovery` | 50 | 236 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
-| `test/bff-container-refresh-concurrency` | 36 | 236 | No open PR found | Preserve; unassociated test work needs owner/retention review. |
+| Branch | Exact HEAD | Ahead | Behind | Protected | Disposition |
+|---|---|---:|---:|---:|---|
+| `docs/close-out-pr100-and-execution-plan-state-2026-12-31` | `3e55cec23979026f9efe2f8d4b064aa56ea3fe5b` | 12 | 2 | No | Preserve; unassociated documentation work, no open PR or deletion authorization. |
+| `docs/roadmap-2026-12-19` | `2dd523618d8ac9097958d1fc2cdcc639fe157af3` | 74 | 234 | No | Preserve; PR #58 closed without merge; historical roadmap work. |
+| `fix/consumer-sample-ci` | `5ac700f653fb4bc1af223a29a266d39e6c7823c5` | 355 | 435 | No | Preserve; PR #17 merged into the POC branch, not master. |
+| `fix/poc-security-hardening` | `eb731880d5b31163e1dd6d582538a0946a472a14` | 348 | 435 | No | Preserve; PR #4 merged into the POC branch, not master. |
+| `poc/consumer-sample` | `3efa8ed3ce9f47ef8a978fd4fedbb894a3fac586` | 353 | 435 | No | Preserve; PR #16 merged into the POC branch, not master. |
+| `poc/openiddict-dotnet10` | `fa1a2ddefe979c9453bdb2b7ee101b95bbb4647a` | 1 | 435 | No | Preserve; standalone POC ref. |
+| `poc/openiddict-dotnet11` | `3210693aee0ec605f98853a91955e4efb0f9eb9b` | 356 | 435 | Yes | Preserve; protected POC integration base. |
+| `test/bff-container-certificate-rollover` | `2a1976491eb94851f2745ff1cdd050ad660593cc` | 59 | 240 | No | Preserve; unassociated test work. |
+| `test/bff-container-crash-recovery` | `49c36a095178900f29601a7bf3ae2df629875bf2` | 50 | 240 | No | Preserve; unassociated test work. |
+| `test/bff-container-refresh-concurrency` | `9680f0183767226f0da150eb6142a6d8aa2477d0` | 36 | 240 | No | Preserve; unassociated test work. |
 
 ### Branches associated with open PRs
 
@@ -60,15 +62,17 @@ All branches below are active and must be retained while their PRs remain open. 
 | [#30](https://github.com/marcosbrandi/Auth-Gateway/pull/30) | `ops/bff-postgresql-validation-plan-2026-12-15` | `master` | `a3419195026e9ac03e5dc0ac5bdba7f333ee46d1` | Open |
 | [#29](https://github.com/marcosbrandi/Auth-Gateway/pull/29) | `docs/record-pr28-merge-2026-12-15` | `master` | `8a49dacb59e73b5ceb3d9aea2f5904ae153ec5ba` | Open |
 
+
 ### Cleanup conclusion
 
-- No branch is currently declared eligible for cleanup by this audit.
-- The nine branches without open PRs are not presumed abandoned. Three were merged into the POC branch; one PR was closed without merge; the remaining refs require ownership/retention decisions.
-- The 24 open-PR branches remain active and retained.
-- Do not perform manual deletion. Follow Repo-Governance v1.5.0 `docs/governance/BRANCH-LIFECYCLE.md`: exact target-commit post-merge validation, merged-PR/source identity, protected/retained exclusions, and cleanup workflow evidence are all required.
+- No unmatched branch is approved for deletion by this inventory.
+- All ten branches without open PRs remain preserved; the new documentation branch requires explicit owner disposition.
+- All 24 open-PR branches remain active and retained.
+- Do not perform manual deletion. Follow Repo-Governance v1.5.0 `docs/governance/BRANCH-LIFECYCLE.md`: exact target-commit post-merge validation, merged-PR/source identity, protected/retained exclusions and cleanup workflow evidence are required.
 - Branch comparisons are commit-graph metadata, not proof that any branch's work is obsolete or safe to remove.
 
 ---
+
 
 # Auth-Gateway — Remote Branch Inventory (2026-12-29)
 

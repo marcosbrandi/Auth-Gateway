@@ -5,7 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
-**Current master documentation head:** `3d1e209bd533d4d43b24e7cdc4be6097def9569d` (PR #101; documentation-only relative to the canonical implementation baseline).  
+**Current master documentation head:** `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` (PR #102; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -19,20 +19,20 @@
 - PR #97 merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs-only validation #920 passed and cleanup #212 removed its source branch. P0-07 is Completed.
 - PR #98 merged at `c03aac153f558a8de2b2642012f46985ea5eacd1`; exact post-merge docs-only validation #922 passed and cleanup #214 removed its source branch.
 - PR #99 merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; exact post-merge docs-only validation #924 passed and cleanup #216 removed its source branch.
-- Live inventory membership/counts were rechecked after PR #99 cleanup: 34 refs, 24 open PRs and 9 refs without an open PR. All nine unmatched refs remain preserved. Detailed ahead/behind values are the dated snapshot anchored to master `c03aac153f558a8de2b2642012f46985ea5eacd1`. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
+- Live inventory membership/counts were rechecked after PR #102 cleanup: 35 refs, 24 open PRs and 10 refs without an open PR. All ten unmatched refs remain preserved. Their ahead/behind values are anchored to master `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
 - PR #92 remains open/Draft as a duplicate proposal; no closure was performed.
 
 ## Canonical audit/alignment integration — 2026-12-31
 
 - PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge `Validate master` run #914 passed Markdown-link and docs-only validation. .NET and Docker were correctly skipped for this documentation-only merge.
 - Automated merged-branch cleanup run #206 succeeded; `docs/consolidated-audit-alignment-plan` was confirmed absent.
-- Issue #57 now identifies the same current master SHA, P0-07 completion, and the live 34-ref / 24-open-PR / 9-unmatched-branch inventory.
-- P0-07 is Completed. Following the 2026-12-31 criterion evidence review, the provisional 108-criterion inventory is 50 Completed / 10 Partial / 48 Pending; Phase 0 is 6 Completed / 2 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
+- Issue #57 still needs the refreshed 35-ref / 24-open-PR / 10-unmatched-branch snapshot; P0-07 remains Partial until that tracker update is integrated.
+- P0-07 remains Partial until Issue #57 is synchronized to the refreshed inventory. The provisional 108-criterion inventory is 50 Completed / 10 Partial / 48 Pending; Phase 0 is 6 Completed / 2 Partial / 0 Pending. Percentages remain omitted pending completion of the evidence review.
 - The latest full product suite remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Subsequent master commits after canonical baseline `933777a1af401d76bc7cb84f0112df279f8f9870` are documentation-only; exact post-merge docs-only validations #914, #918, #920, #922 and #924 passed.
 
 ## Latest criterion evidence review — 2026-12-31
 
-The first criterion-level review reclassified P0-01 from Completed to Partial. The .NET 11 target and coarse project boundaries are present, but current issuer endpoint handlers directly perform application validation/authorization and EF persistence operations, while ADR-004 assigns those use cases to the Application layer. P0-02 remains Completed based on the current EF Core/Npgsql/OpenIddict registration, migration chain and model snapshot. P0-03 through P0-06b were also checked against the current validation/cleanup workflows and exact governance adoption record. P0-07 is now Partial because the live branch inventory is 36 refs / 25 open PRs / 10 unmatched refs, while the canonical records still report 34 / 24 / 9. The new unmatched `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch is preserved pending classification. The review is anchored to current master documentation head `3d1e209bd533d4d43b24e7cdc4be6097def9569d`; the six commits after canonical implementation baseline `933777a1af401d76bc7cb84f0112df279f8f9870` changed documentation only.
+The first criterion-level review reclassified P0-01 from Completed to Partial. The .NET 11 target and coarse project boundaries are present, but current issuer endpoint handlers directly perform application validation/authorization and EF persistence operations, while ADR-004 assigns those use cases to the Application layer. P0-02 remains Completed based on the current EF Core/Npgsql/OpenIddict registration, migration chain and model snapshot. P0-03 through P0-06b were also checked against the current validation/cleanup workflows and exact governance adoption record. P0-07 remains Partial because Issue #57 still reports 34 / 24 / 9, although the branch inventory, README and project status now agree on 35 / 24 / 10 after PR #102 cleanup. The new unmatched `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch is classified and preserved. The review is anchored to current master documentation head `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`; the source baseline remains unchanged.
 
 ## Current implementation
 
@@ -128,3 +128,6 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 - Expected skips: explicit SHA-input validation (blank input), alternate .NET setup (SDK resolved from `global.json`) and docs-only validation (full source scope selected). No required step failed.
 - Non-blocking warnings: obsolete `FromSqlInterpolated` usage in `IssuerEndpoints.cs:934`; possible null reference in a test at line 739; and `NU1903` for YamlDotNet 18.1.0 referenced by AppHost, reporting `GHSA-r5w3-c3gf-w53h`. The workflow succeeded, but the dependency advisory remains a separate triage item; this record does not claim it is fixed.
 - This closes the current-master full-suite gate only. It does not complete the independent protocol/security review (P1-18/P7-08a), production operational gates, criterion-by-criterion evidence review, or overall audit/alignment work.
+
+
+- PR #102 merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`; exact post-merge validation #931 and automated cleanup #223 succeeded. The audit branch was confirmed absent.

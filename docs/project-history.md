@@ -132,3 +132,11 @@ This document records significant completed milestones and one-off actions. Curr
 - PR #99 removed unstable wording that treated each documentation-only merge as a new product-code baseline; it merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`. Exact post-merge docs-only validation [#924](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52882219959) passed, and automated cleanup [#216](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52882283072) removed the source branch.
 - The canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`; the full product suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in run #912. Subsequent documentation/status commits do not alter the product implementation.
 - Live inventory membership/counts after cleanup #216 remain 34 refs, 24 open PR heads and 9 unmatched refs. The detailed ahead/behind table is anchored to the dated master snapshot `c03aac153f558a8de2b2642012f46985ea5eacd1`; all nine unmatched refs remain preserved.
+
+
+## 2026-12-31 — criterion evidence review and live branch inventory refresh
+
+- PR [#102](https://github.com/marcosbrandi/Auth-Gateway/pull/102) merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`; exact post-merge validation [#931](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999336031) and automated cleanup [#223](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999384117) succeeded. Its source branch was confirmed absent.
+- Criterion-level review reclassified P0-01 to Partial: the current issuer endpoint layer directly owns application validation/authorization and EF persistence operations contrary to the logical Application boundary in ADR-004. P0-02 remains Completed; P0-03 through P0-06b were checked against current workflow/governance sources.
+- The live branch inventory was refreshed to 35 refs, 24 open-PR heads and 10 unmatched refs. All ten unmatched refs were compared against exact master SHA `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d` and preserved. The unmatched `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch remains pending owner disposition.
+- P0-07 remains Partial until Issue #57 is synchronized to the refreshed 35 / 24 / 10 inventory. No product code or workflow changed.

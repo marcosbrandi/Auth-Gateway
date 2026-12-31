@@ -1218,3 +1218,11 @@ PR #99 removed the unstable wording that treated each documentation-only merge a
 - P0-07: Completed → **Partial** pending branch-inventory synchronization.
 - Provisional totals: **50 Completed / 10 Partial / 48 Pending** (108 total); Phase 0: **6 Completed / 2 Partial / 0 Pending**.
 - No product code, configuration, migration or workflow was changed. The remaining 101 criteria have not been reviewed by this increment; no progress percentage is asserted.
+
+
+## 73. Branch inventory refresh after PR #102 — 2026-12-31
+
+- PR #102 merged at `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. Exact post-merge `Validate master` run [#931](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999336031) succeeded; automated merged-branch cleanup [#223](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52999384117) succeeded and the PR source branch was confirmed absent. No manual branch deletion occurred.
+- Live branch query after cleanup: **35 refs**, **24 open PRs** with matching head refs, and **10 refs without an open PR**. Protected refs are `master` and `poc/openiddict-dotnet11`.
+- All ten unmatched refs were compared against exact master SHA `9de4816cee1b26bd78d313a4ef0ddcd3dfe6077d`. Their ahead/behind values and dispositions are recorded in `docs/branch-inventory-2026-12-29.md`. All remain preserved; no deletion is approved. The newly surfaced `docs/close-out-pr100-and-execution-plan-state-2026-12-31` branch is 12 ahead / 2 behind, has no open PR and is retained pending owner disposition.
+- The branch inventory, README and project status now agree on 35 / 24 / 10. Issue #57 still contains the previous 34 / 24 / 9 snapshot, so P0-07 remains Partial until the tracker is synchronized. P0-01 remains Partial for the ADR-004 application-boundary discrepancy.
