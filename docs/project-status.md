@@ -1,8 +1,10 @@
 # Auth-Gateway — Project Status
 
 **Last reconciled:** 2026-12-31  
-**Authoritative implementation branch:** `master` at `933777a1af401d76bc7cb84f0112df279f8f9870`  
+**Authoritative implementation branch:** `master` at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`  
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
+**Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
+**Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
 ## Latest verified master maintenance — 2026-12-31
@@ -10,8 +12,11 @@
 - [PR #94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) was squash-merged at `6d3fa6cfa62e5fb0beace3256390a5c97d881b2f`. Exact post-merge `Validate master` [run #911](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877647304) succeeded on that SHA. Automated merged-branch cleanup [run #203](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877891976) succeeded and the source branch `fix/yamldotnet-18.1.2-apphost-advisory` was confirmed absent.
 - [PR #95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) was squash-merged at `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`. Exact post-merge `Validate master` [run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301) succeeded: PostgreSQL 17, Release restore/build, BFF 32/32, Issuer 64/64, BFF PostgreSQL 24/24 (120 passed, zero failed/skipped) and Issuer Docker build. Automated cleanup [run #204](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878243929) succeeded; `fix/efcore-obsolete-api-and-test-nullability` was confirmed absent.
 - The successful combined master build no longer reports the YamlDotNet `NU1903`, EF Core `CS0618` or test nullability `CS8604` warnings. No warning suppression was introduced.
-- Live inventory after PR #93 cleanup: 34 refs, 24 open PRs and 9 refs without an open PR. All nine unmatched refs were compared against `933777a1af401d76bc7cb84f0112df279f8f9870` and remain preserved. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
-- PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validation [#914](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878843540) passed, and automated cleanup [#206](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52878905139) removed its source branch. Issue #57 now records the current master SHA and live inventory. **P0-07 is Completed** after PR #96 merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`, exact post-merge docs validation #918 passed and cleanup #210 removed its source branch. PR #92 remains open/Draft as a duplicate proposal; no closure was performed.
+- PR #93 merged at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validation #914 passed and cleanup #206 removed its source branch.
+- PR #96 merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`; exact post-merge docs-only validation #918 passed and cleanup #210 removed its source branch.
+- PR #97 merged at current master `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`; exact post-merge docs-only validation #920 passed and cleanup #212 removed its source branch. P0-07 is Completed.
+- Live inventory after PR #97 cleanup: 34 refs, 24 open PRs and 9 refs without an open PR. All nine unmatched refs were re-compared against `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5` and remain preserved. `master` and `poc/openiddict-dotnet11` are the protected refs reported by GitHub.
+- PR #92 remains open/Draft as a duplicate proposal; no closure was performed.
 
 ## Canonical audit/alignment integration — 2026-12-31
 
@@ -60,23 +65,24 @@ These are implementation statements, not production-readiness claims. The full s
 ### Other Providers and release
 
 - The broader non-identity **Other Providers** platform is not implemented. It remains distinct from OIDC Identity Provider federation.
-- The provisional roadmap inventory classifies P2-04 as Partial because connect-time DNS pinning is implemented but direct deterministic connect-callback tests are not integrated (P2-08 / PR #50 remains Pending). P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Candidate counts are 51 Completed, 8 Partial and 49 Pending (108 total); Phase 1 is 18 Completed, 1 Partial and 1 Pending; Phase 2 is 6 Completed, 1 Partial and 3 Pending. Percentages remain omitted pending criterion-level evidence review.
+- The provisional roadmap inventory classifies P2-04 as Partial because connect-time DNS pinning is implemented but direct deterministic connect-callback tests are not integrated (P2-08 / PR #50 remains Pending). P3-06 and P3-07 are Partial pending criterion-specific tests for secret rotation disclosure and verifier-only persistence. P5-13a is Partial: backup/restore procedures are documented, but an incident-response procedure is not present in the checked operations documentation. P6-11 is Partial and P6-02b Pending because the integrated administration UI does not present separate Identity Providers and Other Providers categories. Current counts are 52 Completed, 8 Partial and 48 Pending (108 total); Phase 0 is 8/0/0, Phase 1 is 18/1/1 and Phase 2 is 6/1/3. Percentages remain omitted pending criterion-level evidence review.
 - ADR-005 remains Proposed; no production deployment topology or production-readiness approval is claimed.
 - No production migration execution, package publication, deployment or production consumer cutover is claimed.
 
 ## Current audit and documentation alignment
 
-- Draft [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) is the current audit/alignment candidate. It contains the consolidated current-state audit, a 108-criterion roadmap inventory, architecture overview correction, canonical ADR index and synchronized project documents. Its exact-head documentation validation and current PR revision are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57). It remains unmerged and Draft pending final evidence review.
-- Draft [PR #92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) remains a duplicate proposal with overlapping audit paths. It has not been closed.
-- [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) and stacked Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) are documentation/design proposals for issuer-side Back-Channel Logout delivery and recovery, not integrated implementation.
-- [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes provider URI/DNS adversarial regression tests and remains unmerged.
-- [PR #94](https://github.com/marcosbrandi/Auth-Gateway/pull/94) is a separate Draft dependency remediation for YamlDotNet 18.1.2. Exact-head full CI run #52856701970 passed with no NU1903 warning, but the fix is not on master until the PR is reviewed and merged.
-- [PR #95](https://github.com/marcosbrandi/Auth-Gateway/pull/95) separately removes the obsolete EF Core raw-SQL API and nullable test warning. Exact-head full CI [#52857333808](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52857333808) passed 120/120 tests and Docker; both targeted compiler warnings are absent. The separate YamlDotNet NU1903 warning remains until PR #94 is integrated.
-- PR #68's batch-query/N+1 rule remains proposed and is not part of the audited master baseline.
+- [PR #93](https://github.com/marcosbrandi/Auth-Gateway/pull/93) merged the consolidated audit/alignment package at `933777a1af401d76bc7cb84f0112df279f8f9870`; exact post-merge docs-only validation #914 passed and cleanup #206 removed its source branch.
+- [PR #96](https://github.com/marcosbrandi/Auth-Gateway/pull/96) synchronized canonical README/status/roadmap and inventory; merged at `17cb3a613f61d9e7cc5586f3b93b02498faab776`, exact docs-only validation #918 passed and cleanup #210 removed its source branch.
+- [PR #97](https://github.com/marcosbrandi/Auth-Gateway/pull/97) recorded P0-07 completion; merged at `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`, exact docs-only validation #920 passed and cleanup #212 removed its source branch.
+- [PR #92](https://github.com/marcosbrandi/Auth-Gateway/pull/92) remains open/Draft as a duplicate audit proposal; no closure action was taken.
+- [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) remains an open design proposal for issuer-side Back-Channel Logout delivery. Stacked [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) remains open/Draft for operational recovery; neither is integrated implementation.
+- [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) remains open with deterministic provider DNS/connect-boundary tests. Its prior exact-head validation #467 passed on its historical base; the branch is substantially behind current master and requires current-base reconciliation and fresh exact-head validation before integration. It is not a penetration test or independent security review.
+- [PR #68](https://github.com/marcosbrandi/Auth-Gateway/pull/68) remains open with the batch-query/N+1 documentation rule. Its prior docs-only validation #611 applies to its historical head; the branch is stale and not integrated. The repository-wide N+1 requirement remains a project rule, not a claim of completed implementation audit.
+- Independent qualified protocol/security review P1-18/P7-08a, criterion-level evidence review, operational readiness and release/adoption remain open.
 
 ## Branch lifecycle
 
-Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The live branch list was rechecked on 2026-12-30 after PR #94 opened, against current master `aead010...`: 37 refs (1 `master`, 27 associated with open PRs and 9 without an open PR). All nine no-open-PR branches were individually compared with current master and remain preserved; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected, with the other 33 refs reported unprotected. The active `master protection` ruleset blocks deletion and force-push, requires a PR and status check `validate` (strict mode disabled), but its approval threshold is zero; code-owner review, last-push approval and review-thread resolution are not required. No bypass actors are configured. The active POC ruleset blocks deletion and force-push with no bypass actors. See the [remote branch inventory](branch-inventory-2026-12-29.md) for the prior full classification and the PR #94 addendum; the newly added PR branch is retained while the PR is open. Recheck exact heads, ahead/behind values and protection before any future lifecycle decision. Recheck PR associations, protection and exact post-merge validation before any future lifecycle decision. Never delete branches manually; cleanup is workflow-driven and requires the exact validated merge SHA.
+Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup workflows are the operative implementation for that pinned baseline. The live branch list was rechecked after PR #97 cleanup against exact master SHA `5c931fb1d81aa8c4042a50618fbcad6f1635a0d5`: **34 refs** (1 default branch, 24 associated with open PRs, 9 without an open PR). All nine unmatched branches were individually compared with current master and remain preserved; none is approved for deletion. The branch API reports `master` and `poc/openiddict-dotnet11` as protected, with the other 32 refs reported unprotected. The active `master protection` ruleset blocks deletion and force-push, requires a PR and status check `validate` (strict mode disabled), but its approval threshold is zero; code-owner review, last-push approval and review-thread resolution are not required. No bypass actors are configured. The active POC ruleset blocks deletion and force-push with no bypass actors. See the [remote branch inventory](branch-inventory-2026-12-29.md) for the exact 2026-12-31 snapshot and per-branch comparisons. Source branches for merged PRs #93/#94/#95/#96/#97 were removed only by the validated cleanup workflow. No unmatched branch is approved for deletion. Never delete branches manually; cleanup is workflow-driven and requires exact validated merge SHA.
 
 ## Canonical navigation
 
@@ -90,7 +96,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 
 
-## Audit/alignment candidate refresh — 2026-12-30
+## Historical audit/alignment candidate refresh — 2026-12-30 (superseded by PRs #93, #96 and #97)
 
 - Draft PR #93 is the current documentation/audit candidate. Its current branch head and exact-head documentation validation are tracked in [issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57); the PR remains unmerged and Draft pending completion of the evidence review.
 - Historical snapshot superseded by the current roadmap: the initial 108-criterion classification was 53 Completed / 5 Partial / 50 Pending. After P1-17 passed run #52853103779 and P2-04 was conservatively reclassified to Partial for missing direct DNS connect-callback tests, the current provisional counts are 51 Completed / 8 Partial / 49 Pending. Criterion-level evidence review remains incomplete and percentages remain omitted.
@@ -105,7 +111,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 - Issue #57 and PR #93 description contain the current evidence boundary. The 108 candidate criteria remain provisional; P4-13 is documented as intentionally unused with package publication tracked under P7-02. No progress percentages are published.
 
 
-## Current-master full-suite validation — 2026-12-30
+## Historical current-master full-suite validation — 2026-12-30 (superseded by runs #911 and #912)
 
 - P1-17 is **Completed** for authoritative `master` SHA `aead010f0797fc9750229ea8a6c3970a0564f342`.
 - `Validate master` workflow run [#52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779) completed successfully on 2026-12-30. The exact checkout was the current master SHA above; `validation_sha` was left blank so the workflow resolved the live `master` ref.
