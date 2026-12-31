@@ -75,6 +75,7 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 | [Consolidated audit](docs/audits/2026-12-29-current-state-audit.md) | Current-state evidence and identified discrepancies |
 | [Alignment execution plan](docs/audits/2026-12-29-alignment-execution-plan.md) | Reconciliation tasks and acceptance gates |
 | [Project-memory decision reconciliation](docs/audits/2026-12-31-project-memory-decision-reconciliation.md) | Accepted decisions, memory crosswalk, newly explicit criteria and retention correction |
+| [Current-state audit](docs/audits/2026-12-29-current-state-audit.md) | Phase B source/test traceability for P0–P3, Phase 4 BFF mapping, branch inventory and residual gaps |
 | [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Current execution queue and blockers |
 | [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) | Exact adopted shared governance baseline |
 
