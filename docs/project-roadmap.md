@@ -176,18 +176,18 @@ The roadmap's 108 acceptance criteria are project-owned, assigned to exactly one
 
 | ID | Atomic acceptance criterion | Status | Evidence / remaining condition |
 |---|---|---|---|
-| P7-01 | Project release/versioning policy is finalized and approved. | Pending | No final project release policy is claimed. |
-| P7-02 | Supported BFF NuGet packages are published after public API freeze and explicit owner authorization. | Pending | Depends on P4-12; no package publication is claimed. |
-| P7-03 | Deployment topology and public issuer/network boundaries are approved. | Pending | No production topology approval is claimed. |
-| P7-04 | Production secrets and Data Protection key management are implemented and validated. | Pending | Operational design and validation remain. |
-| P7-05 | A production-like migration/bootstrap rehearsal validates the reviewed procedure and recovery path. | Pending | Depends on P3-12; no production migration execution is implied. |
-| P7-06 | Coordinated backup/restore and disaster-recovery drills demonstrate explicit RPO/RTO. | Pending | Test coverage is not a production drill. |
-| P7-07 | Monitoring and alerting are operationally validated. | Pending | Depends on P5-12. |
-| P7-08a | An independent security review is completed and findings are dispositioned. | Pending | No independent security review evidence is recorded. |
-| P7-08b | Production operations and incident-response runbooks are completed and reviewed. | Pending | Operational documentation remains. |
-| P7-09a | Consumer integration contracts are agreed and validated through consumer-owned PRs. | Pending | No consumer contract validation evidence. |
-| P7-09b | At least one consumer completes staged adoption through its own validated PR. | Pending | No consumer cutover/adoption evidence. |
-| P7-10 | Production-readiness review is completed and explicit owner authorization is recorded. | Pending | No production-readiness approval is claimed. |
+| P7-01 | Project release/versioning policy is finalized and approved. | Pending | `Directory.Build.props` defines framework/compiler settings but no release/version policy or central package version. The checked workflow set contains validation and branch-cleanup workflows, not a release workflow; the repository has no GitHub Releases. No approved release policy was found. |
+| P7-02 | Supported BFF NuGet packages are published after public API freeze and explicit owner authorization. | Pending | The BFF and EF Core adapter project files declare `PackageId`, but the public API gate P4-12 is Pending, no package-publish workflow or GitHub Release is present, and no publication authorization is recorded. |
+| P7-03 | Deployment topology and public issuer/network boundaries are approved. | Pending | ADR-005 (`docs/decisions/ADR-005-hosting-and-deployment.md`) remains Proposed. `docs/operations/hosting-and-deployment.md` does not constitute production topology approval. |
+| P7-04 | Production secrets and Data Protection key management are implemented and validated. | Pending | Data Protection and certificate/key-ring configuration exist in the BFF, but production provisioning, rotation, rollover, recovery and operational validation are not recorded; P5-14b remains Pending. |
+| P7-05 | A production-like migration/bootstrap rehearsal validates the reviewed procedure and recovery path. | Pending | No production-like migration/bootstrap rehearsal record was found. Consumer-owned EF migrations and repository procedures are not evidence that a rehearsal occurred; P3-12 remains Pending. |
+| P7-06 | Coordinated backup/restore and disaster-recovery drills demonstrate explicit RPO/RTO. | Pending | `docs/operations/bff-backup-restore.md` and `PostgreSqlCoordinatedBackupTests` provide procedure/test evidence, but no recorded operational drill or explicit RPO/RTO result exists. P5-13b remains Pending. |
+| P7-07 | Monitoring and alerting are operationally validated. | Pending | BFF diagnostics primitives and `bff-health-observability.md`/`bff-readiness-observability.md` exist, but exporters, actionable alerts, retention settings and operational validation are not integrated; P5-12 remains Pending. |
+| P7-08a | An independent security review is completed and findings are dispositioned. | Pending | No independent qualified protocol/security review report or finding-disposition record is present. CI and source inspection are not independent review. |
+| P7-08b | Production operations and incident-response runbooks are completed and reviewed. | Pending | Operations docs cover health/readiness, retention, backup/restore and hosting/development, but no complete production incident-response runbook and review record was found; P5-13a remains Partial. |
+| P7-09a | Consumer integration contracts are agreed and validated through consumer-owned PRs. | Pending | The BFF public API contract is not frozen (P4-12 Pending); no consumer-owned PR validating the integration contract is recorded. |
+| P7-09b | At least one consumer completes staged adoption through its own validated PR. | Pending | No consumer-repository adoption/cutover PR is recorded. The in-repository sample is not a consumer adoption. |
+| P7-10 | Production-readiness review is completed and explicit owner authorization is recorded. | Pending | No formal production-readiness review or explicit production authorization is recorded. |
 
 ## Latest criterion evidence review — 2026-12-31
 
@@ -198,7 +198,7 @@ Historical P0-01/P0-02 source review snapshot: the review was initially anchored
 The following queue is ordered by prerequisite and risk, not by estimated completion date:
 
 1. **Complete criterion-level evidence review.** Verify every Completed/Partial criterion against the current implementation tree, focused tests and exact-SHA workflow evidence. Resolve any remaining oversized or overlapping criteria before calculating progress.
-2. **Complete independent protocol/security review (P1-18/P7-08a).** The current-master full suite passed on exact SHA `aead010f0797fc9750229ea8a6c3970a0564f342` in [Validate master #52853103779](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52853103779), including 120/120 tests and the Issuer Docker build. A qualified independent reviewer must assess the OIDC/protocol/security scope and disposition findings; CI is not a substitute.
+2. **Complete independent protocol/security review (P1-18/P7-08a).** The full .NET/PostgreSQL suite passed on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301), including 120/120 tests and the Issuer Docker build; subsequent master changes were documentation-only. A qualified independent reviewer must assess the OIDC/protocol/security scope and disposition findings; CI is not a substitute.
 3. **Complete provider URI adversarial regression coverage.** Open [PR #50](https://github.com/marcosbrandi/Auth-Gateway/pull/50) proposes mixed-answer, rebinding and localhost/private-resolution tests. It is not integrated; review and validate its current head before any merge decision.
 4. **Complete issuer-side Back-Channel Logout delivery.** Open [PR #45](https://github.com/marcosbrandi/Auth-Gateway/pull/45) contains a design proposal; Draft [PR #56](https://github.com/marcosbrandi/Auth-Gateway/pull/56) adds operational-recovery design. Both remain unmerged. The implementation must cover recoverable `sid`, protected Logout Token material, durable attempts, sender, acknowledgement, retry/dead-letter and complete sign-out-everywhere fan-out.
 5. **Implement the separate retention purges.** Deliver the 180-day refresh-history and 365-day security-audit purge workers with bounded FK-safe deletion and PostgreSQL boundary/idempotency tests. Do not conflate them with the existing 90-day OpenIddict token-entry cleanup.
