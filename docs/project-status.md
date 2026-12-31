@@ -144,7 +144,7 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 ## Latest criterion evidence review — Phase 5
 
-P5-01 through P5-14b have been mapped to current source, persistence/schema, operational documentation and named tests. Phase 5 remains 0 Completed / 3 Partial / 15 Pending. The existing 90-day token-entry cleanup does not implement the separate 180-day refresh-history or 365-day audit purges. Logout attempt schema exists without a writer; issuer delivery/retry/dead-letter and complete sign-out-everywhere fan-out remain incomplete. BFF recovery and backup/restore evidence is not treated as an operational drill. See audit Section 79 and the roadmap.
+P5-01 through P5-16 have been mapped to current source, persistence/schema, operational documentation and named tests. Phase 5 remains 0 Completed / 3 Partial / 15 Pending. The existing 90-day token-entry cleanup does not implement the separate 180-day refresh-history purge, two-year security/administration audit purge or one-year access-log purge. Logout attempt schema exists without a writer; issuer delivery/retry/dead-letter and complete sign-out-everywhere fan-out remain incomplete. BFF recovery and backup/restore evidence is not treated as an operational drill. See audit Section 79 and the roadmap.
 
 ## Latest criterion evidence review — Phase 6
 
@@ -158,7 +158,7 @@ P7-01 through P7-10 have been mapped to package properties, repository workflows
 
 The latest GitHub API snapshot at master `25793ff1381c7bad9dd8188593ccb90bf133a77a` is **41 refs / 28 open-PR head refs / 12 unmatched refs**. All 28 open PRs have matching remote head refs. The 12 unmatched refs were individually compared against that exact master SHA and remain preserved. Protected refs: `master` and `poc/openiddict-dotnet11`. The previous 40/27/12 snapshot is superseded. README, roadmap, status, branch inventory and Issue #57 are synchronized in stacked PR #115; P0-07 remains Partial until the changes reach master and exact-master docs validation passes.
 
-The 108-criterion provisional classification is **53 Completed / 7 Partial / 48 Pending**; Phase 0 is **6/2/0**. No percentages are published. The earlier 54/6/48 and Phase 0 7/1/0 counts are superseded; P0-07's inventory synchronization is not yet integrated on master.
+The 116-criterion provisional classification is **53 Completed / 9 Partial / 54 Pending**; Phase 0 is **6/3/0**. No percentages are published. The earlier 54/6/48 and Phase 0 7/1/0 counts are superseded; P0-07's inventory synchronization is not yet integrated on master.
 
 
 ## Project-memory and accepted-decision reconciliation — 2026-12-31
