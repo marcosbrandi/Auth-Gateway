@@ -149,3 +149,7 @@ P5-01 through P5-14b have been mapped to current source, persistence/schema, ope
 ## Latest criterion evidence review — Phase 6
 
 P6-01 through P6-11 have been mapped to the integrated OIDC provider model, adapter, login/admin paths and architecture documents. Phase 6 remains 1 Completed / 1 Partial / 13 Pending. The current provider registry, encrypted client secret and audit flow are OIDC Identity Provider-specific; they do not satisfy generic Other Providers categories, credentials, delegated tokens or consumer grants. Draft PRs #42/#44 are proposals, not integrated delivery. See audit Section 80 and the roadmap.
+
+## Latest criterion evidence review — Phase 7
+
+P7-01 through P7-10 have been mapped to package properties, repository workflows/releases, ADR-005, operations documentation, backup/restore tests, the BFF public API contract and consumer adoption records. Phase 7 remains 0 Completed / 0 Partial / 12 Pending. No approved release policy, package publication, production topology/rehearsal/drills, independent security review, consumer-owned contract/adoption PR or production-readiness authorization is evidenced. See audit Section 82 and roadmap.
