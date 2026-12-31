@@ -5,7 +5,7 @@
 **Adopted shared governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912).  
 **Canonical implementation/documentation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`.  
-**Current master documentation head:** `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33` (PR #107; documentation-only relative to the canonical implementation baseline).  
+**Current master documentation head:** `c0741cba0ba3d4180a8f35db19d2124607a21bc9` (PR #108; documentation-only relative to the canonical implementation baseline).  
 **Code-bearing full-suite validation SHA:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912); subsequent documentation-only master changes were individually validated and are recorded in project history.  
 **Canonical tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57)
 
@@ -137,3 +137,8 @@ Repo-Governance v1.5.0 is adopted by exact SHA. Auth-Gateway's local cleanup wor
 
 
 - PR #107 merged at `d00f4ae5477b8aeda91f7e29d68e9cb04f5c5b33`; exact post-merge docs-only validation #941 and automated cleanup #233 succeeded. The source branch was confirmed absent.
+
+
+## Latest criterion evidence review — Phase 5
+
+P5-01 through P5-14b have been mapped to current source, persistence/schema, operational documentation and named tests. Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The existing 90-day token-entry cleanup does not implement the separate 180-day refresh-history or 365-day audit purges. Logout attempt schema exists without a writer; issuer delivery/retry/dead-letter and complete sign-out-everywhere fan-out remain incomplete. BFF recovery and backup/restore evidence is not treated as an operational drill. See audit Section 79 and the roadmap.
