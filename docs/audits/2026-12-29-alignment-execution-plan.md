@@ -1,10 +1,19 @@
 # Auth-Gateway codebase, roadmap and documentation alignment plan
 
-- Plan date: 2026-12-29
+- Original plan date: 2026-12-29
+- Latest reconciliation: **2026-12-31**
 - Repository: `marcosbrandi/Auth-Gateway`
-- Starting baseline: `aead010f0797fc9750229ea8a6c3970a0564f342`
+- Original starting baseline: `aead010f0797fc9750229ea8a6c3970a0564f342` (historical)
+- Current master documentation head: `25793ff1381c7bad9dd8188593ccb90bf133a77a`
+- Canonical implementation/documentation baseline: `933777a1af401d76bc7cb84f0112df279f8f9870`
+- Code-bearing full-suite SHA: `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (run #912; 120/120 tests and Issuer Docker build)
+- Adopted Repo-Governance: v1.5.0, exact SHA `40defd73fb4fbb11e5aa0f53969fd5989dab745b`
+- Current live inventory: **41 refs / 28 open-PR heads / 12 unmatched refs** at master SHA above; all 12 unmatched refs are preserved
+- Current roadmap classification: **120 criteria — 54 Completed / 11 Partial / 55 Pending**; percentages remain omitted
 - Companion audit: [2026-12-29 current-state audit](2026-12-29-current-state-audit.md)
-- Status: **Documentation reconciliation and branch inventory complete (P0-07); criterion-level evidence review and final independent/operational gates remain open**
+- Status: **Source/test mapping covers all 120 unique criteria. P0-07 remains Partial until the corrected documents are integrated into master and exact-master documentation validation passes. Independent protocol/security review and operational gates remain open.**
+
+> **Current-state precedence:** The dated progress notes below are retained as an audit trail. Later entries supersede earlier counts and classifications. For current status, use this header, the detailed roadmap, project status, Issue #57 and the latest current-state audit sections.
 
 ## 1. Objective
 
@@ -870,7 +879,7 @@ After PR #108 post-merge validation #943 and automated cleanup #235, a new live 
 
 ## Phase B progress — Phase 5 resilience/operations source mapping — 2026-12-31
 
-P5-01 through P5-14b were checked against refresh-history/audit persistence, the token-entry cleanup worker, issuer logout intent/schema/fan-out code, BFF refresh recovery, diagnostics, backup/restore documentation and the corresponding test definitions. The detailed criterion map is recorded in audit Section 79 and reflected in the roadmap. No statuses changed: Phase 5 remains 0 Completed / 3 Partial / 13 Pending. The 90-day token-entry cleanup is not the separate 180-day refresh-history or two-year security/administration audit purge. Logout attempt schema exists without a writer; no issuer sender/retry/dead-letter path exists; sign-out-everywhere currently enqueues only the initiating session for each grant. No production or operational drill was performed. No product code changed.
+At this review increment, P5-01 through P5-14b were checked against refresh-history/audit persistence, the token-entry cleanup worker, issuer logout intent/schema/fan-out code, BFF refresh recovery, diagnostics, backup/restore documentation and corresponding test definitions. The later SEC-12 reconciliation added P5-15/P5-16 for one-year access-log retention and boundary validation; the current Phase 5 inventory is 0 Completed / 3 Partial / 15 Pending. The 90-day token-entry cleanup is distinct from the 180-day refresh-history purge, two-year security/administration audit purge and one-year access-log retention/purge. Logout attempt schema exists without a writer; no issuer sender/retry/dead-letter path exists; sign-out-everywhere currently enqueues only the initiating session for each grant. No production or operational drill was performed. No product code changed.
 
 
 ## Phase B progress — Phase 6 Other Providers source mapping — 2026-12-31
