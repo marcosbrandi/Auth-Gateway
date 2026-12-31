@@ -1155,3 +1155,29 @@ PR #98 reconciled the current project status and live branch inventory; it merge
 ## 71. Baseline wording stabilized and PR #99 validated — 2026-12-31
 
 PR #99 removed the unstable wording that treated each documentation-only merge as a new product-code baseline. It merged at `6d2c5b431fe80081b144a28d75955daee7996dc4`; exact post-merge docs-only validation [#924](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52882219959) passed, and cleanup [#216](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52882283072) removed the source branch. The canonical implementation/documentation baseline remains `933777a1af401d76bc7cb84f0112df279f8f9870`; full product validation remains run #912 on code-bearing SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker). Current live inventory membership/counts after cleanup are 34 refs, 24 open-PR heads and 9 unmatched refs; all unmatched refs remain preserved. P0-07 remains Completed; remaining independent review, criterion-level evidence and operational gates remain open.
+
+
+## 72. Criterion evidence review — P0-01 and P0-02 — 2026-12-31
+
+**Authoritative ref:** `master` at `3d1e209bd533d4d43b24e7cdc4be6097def9569d`. **Canonical implementation baseline:** `933777a1af401d76bc7cb84f0112df279f8f9870`. GitHub compare reports six commits ahead, zero behind; all changed paths are documentation/project records (`PROJECT_MEMORY.md`, `README.md`, audit/plan, branch inventory, project history, roadmap and project status). No source, project, configuration or migration path changed. The product-source baseline therefore remains the canonical implementation baseline.
+
+### P0-01 — .NET 11, Clean Architecture and Vertical Slices
+
+- **Confirmed:** `global.json` pins SDK 11.0.101 with `latestFeature` roll-forward; `Directory.Build.props` sets `TargetFramework=net11.0`. `AuthGateway.slnx` contains six source projects, one sample and four test/worker projects.
+- **Confirmed coarse boundaries:** `AuthGateway.Domain.csproj` has no package/project dependencies; `AuthGateway.Infrastructure.csproj` references Domain and EF Core/Npgsql/OpenIddict.EntityFrameworkCore; `AuthGateway.Issuer.csproj` references Infrastructure; BFF and its EF Core adapter are separate projects.
+- **Discrepancy against ADR-004:** the accepted ADR assigns use cases, orchestration, validation, authorization requirements, security policies and ports to the Application layer. The current source tree has no Application project or separately identifiable equivalent application boundary. More importantly, `AdminEndpoints.cs` endpoint handlers directly receive `AuthGatewayDbContext`; `RequestClientAsync` (source line 352 at this SHA) parses and validates the request, invokes administrator authorization, and continues the use case; `ApproveClientAsync` (line 435) queries and mutates EF entities, records the security audit event, saves changes and synchronizes the OpenIddict application. This places application use-case and persistence responsibilities in the host endpoint layer. Endpoint code is grouped into large issuer/admin/provider files rather than demonstrated per-operation vertical slices.
+- **Classification:** **Partial**, not Completed. This is not a requirement to create a separate project per conceptual layer: ADR-004 explicitly leaves the precise project split flexible. The unresolved point is whether a logical Application boundary exists in the current implementation; the inspected endpoint handlers show direct host-to-persistence coupling and no such boundary for these use cases. Follow-up: inspect the remaining issuer/provider/BFF use cases and determine whether the existing design intentionally accepts this deviation or whether the roadmap/ADR implementation claim must remain Partial pending reconciliation.
+
+### P0-02 — PostgreSQL/EF Core persistence and OpenIddict issuer foundation
+
+- `AuthGateway.Infrastructure/AuthGatewayDbContext.cs` defines the domain DbSets and calls `modelBuilder.UseOpenIddict()`.
+- `AuthGateway.Issuer/Program.cs` configures `UseNpgsql(connectionString)`, registers `AddOpenIddict().AddCore(...UseEntityFrameworkCore().UseDbContext<AuthGatewayDbContext>())` and configures the server integration.
+- Infrastructure references EF Core 11.0.1, Npgsql EF Core 11.0.0 and OpenIddict.EntityFrameworkCore 7.10.1. The migration directory contains the initial schema, subsequent provider/credentialing/token-association migrations and the current EF model snapshot.
+- **Classification:** Completed for the stated integration criterion. This classification records the presence and wiring of the persistence/issuer foundation; it does not assert a production migration or operational database deployment.
+
+### Result of this review increment
+
+- P0-01: Completed → **Partial**.
+- P0-02: remains **Completed**, with concrete implementation paths now recorded.
+- Provisional totals: **51 Completed / 9 Partial / 48 Pending** (108 total); Phase 0: **7 Completed / 1 Partial / 0 Pending**.
+- No product code, configuration, migration or workflow was changed. The remaining 106 criteria have not been reviewed by this increment; no progress percentage is asserted.
