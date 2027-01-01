@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "bdd5bad61a19229ab763ca41c5685d00cb9356e6",
+    "documented_baseline_sha": "f35e3a023d722eeda5abcd7672374e6705aef2c3",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -22,7 +22,7 @@
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
   "current_priority": "Reserved owner contradictions, one at a time",
-  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-05 (approval of additional parked items and gates). No feature work is authorized by this state.",
+  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-06 (ADR-004 Application boundary versus endpoint handlers). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1823,6 +1823,15 @@
       "title": "Token-entry ADR renumbered ADR-006 to ADR-009; dynamic provider registry keeps ADR-006",
       "source": "Owner decision 2027-01-01 resolving CONFLICT-04",
       "disposition": "Identifier correction only: docs/decisions/ADR-006-token-entry-session-association.md becomes ADR-009-token-entry-session-association.md with a historical alias note; index and current references updated. CONFLICT-04 and PARK-23 are removed. Decision content, acceptance, implementation status, criteria, denominator and progress are unchanged. Sealed historical snapshots keep their dated ADR-006 token-entry citations, which refer to ADR-009.",
+      "disposition_kind": "contradiction",
+      "criteria": []
+    },
+    {
+      "id": "DEC-151",
+      "section": "ADRs and transversal decisions",
+      "title": "All 29 parked items approved as parked with their registered gates",
+      "source": "Owner decision 2027-01-01 resolving CONFLICT-05",
+      "disposition": "The owner approved the 29 registered parked items (PARK-01..PARK-22 and PARK-24..PARK-30) as parked outside the denominator, each with its registered gate. No item is promoted to a criterion, removed, or decided on content; an item enters the roadmap only when its gate triggers, becoming a criterion in the corresponding slice. CONFLICT-05 is removed. Criteria, denominator 190 and progress are unchanged.",
       "disposition_kind": "contradiction",
       "criteria": []
     }
@@ -5600,13 +5609,6 @@
     }
   ],
   "contradictions": [
-    {
-      "id": "CONFLICT-05",
-      "former_id": "CONTRA-05",
-      "title": "Approval of additional parked items and gates",
-      "state": "reserved-owner-decision",
-      "criteria": []
-    },
     {
       "id": "CONFLICT-06",
       "former_id": "CONTRA-06",
