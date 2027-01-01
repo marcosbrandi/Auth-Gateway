@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -46,10 +47,13 @@ def main() -> int:
         return positive.returncode
     print("positive OK: current repository")
 
+    current_percent = re.search(
+        r"Progress:\*\* [^*]+ = \*\*([0-9.]+%)\*\*",
+        (ROOT / "README.md").read_text(encoding="utf-8")).group(1)
     mutations = [
         ("rendered percentage divergence",
          lambda r: (r / "README.md").write_text(
-             (r / "README.md").read_text().replace("46.1%", "46.2%", 1)),
+             (r / "README.md").read_text().replace(current_percent, "99.9%", 1)),
          "rendered block"),
         ("unresolved decision",
          lambda r: mutate_json(r, lambda s: s["decisions"][0].update(
@@ -120,6 +124,41 @@ def main() -> int:
         if result.returncode == 0 or "requires evidence in Sync-Impact" not in result.stdout:
             raise AssertionError(f"impact promotion negative failed:\n{result.stdout}{result.stderr}")
         print("negative OK: Completed promotion without evidence")
+
+        # Impact: closeout promotion reconciling evidence already integrated
+        # at the exact base passes only with integrated-at:<base-sha>.
+        base_state = json.loads(json.dumps(state))
+        closeout = next(c for c in base_state["criteria"] if c["id"] == "P0-03b")
+        closeout["status"] = "Partial"
+        closeout["gap"] = "fixture gap"
+        base_file.write_text(json.dumps(base_state))
+        changed.write_text("docs/state/project-state.json\n")
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT,
+            capture_output=True, text=True, check=True).stdout.strip()
+        for name, evidence, should_pass in [
+            ("closeout promotion with wrong integrated-at SHA",
+             "integrated-at:" + "0" * 40, False),
+            ("closeout promotion integrated at exact base",
+             f"integrated-at:{head}", True),
+        ]:
+            body.write_text(
+                "Sync-Impact:\n"
+                "  criteria: [P0-03b]\n"
+                "  decisions: [DEC-144]\n"
+                "  status-change: P0-03b Partial -> Completed\n"
+                f"  evidence: [{evidence}]\n")
+            result = run(str(IMPACT), "--root", str(ROOT),
+                         "--base", head,
+                         "--pr-body-file", str(body),
+                         "--changed-files-file", str(changed),
+                         "--base-state-file", str(base_file))
+            if should_pass and result.returncode:
+                raise AssertionError(f"{name}: expected pass:\n{result.stdout}{result.stderr}")
+            if not should_pass and (result.returncode == 0
+                                    or "integrated-at:" not in result.stdout):
+                raise AssertionError(f"{name}: expected failure:\n{result.stdout}{result.stderr}")
+            print(f"{'positive' if should_pass else 'negative'} OK: {name}")
 
     print("Current-state consistency negative tests OK.")
     return 0

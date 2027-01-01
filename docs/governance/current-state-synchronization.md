@@ -96,7 +96,10 @@ the base:
   status/evidence did not change;
 - decision/contract/governance changes require affected decisions;
 - new Markdown documents must be classified and listed;
-- status promotion requires integrated code/test change and evidence;
+- status promotion requires integrated code/test change and evidence, or a
+  closeout reconciliation whose evidence was already integrated in the exact
+  base commit, declared as `integrated-at:<base-sha>` in `Sync-Impact`
+  evidence with every evidence path resolving at that base;
 - denominator changes require owner approval;
 - dependency lockfile-only changes are the sole automatic no-impact case and
   still enter full validation and drift.

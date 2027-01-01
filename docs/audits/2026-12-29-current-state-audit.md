@@ -2,7 +2,6 @@
 
 > **sealed-closed-snapshot** — historical snapshot, superseded for current state by [Project Status](../project-status.md). Do not use counts, baselines, inventories or status claims below as current state.
 
-> **Sealed historical snapshot — superseded.** Current state is [Project Status](../project-status.md): 190 criteria, 53 Completed / 69 Partial / 68 Pending, 46.1%. Do not use counts below as current.
 
 - Audit date: 2026-12-29
 - Repository: `marcosbrandi/Auth-Gateway`
