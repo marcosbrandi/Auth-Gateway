@@ -1,4 +1,6 @@
-# ADR-006: Token-entry, OP-session and refresh-family association
+# ADR-009: Token-entry, OP-session and refresh-family association
+
+**Identifier note:** Renumbered from ADR-006 to ADR-009 by owner decision DEC-150 (2027-01-01), resolving CONFLICT-04. This record was formerly cited as "ADR-006 token-entry"; the dynamic provider registry keeps ADR-006. Decision content, acceptance date and implementation status are unchanged.
 
 **Status:** Accepted by owner on 2026-12-20; implementation integrated and validated in `master` on 2026-12-27.
 **Decision scope:** Production persistence and issuance/revocation behavior for OpenIddict token entries. The original ADR approval did not itself authorize integration; PR #63 was separately authorized and merged on 2026-12-27. This ADR does not authorize deployment or production migration execution.
@@ -112,7 +114,7 @@ PR #63 remains Draft/open/unmerged. No production migration execution, merge, de
 
 ## Integration and post-merge validation — 2026-12-27
 
-The accepted ADR-006 implementation is integrated into `master`.
+The accepted ADR-009 (formerly ADR-006 token-entry) implementation is integrated into `master`.
 
 - PR [#63](https://github.com/marcosbrandi/Auth-Gateway/pull/63) merged using a merge commit. Final PR head: `79de13bef6356fe232a5e0b6397e12e994111927`. The merge preserved all 74 PR commits.
 - Merge commit and current `master` HEAD: [`6356905643825dbff99f86ee20627ac1506be0d0`](https://github.com/marcosbrandi/Auth-Gateway/commit/6356905643825dbff99f86ee20627ac1506be0d0).

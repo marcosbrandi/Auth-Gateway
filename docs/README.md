@@ -4,7 +4,7 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-05 (approval of additional parked items and gates). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
@@ -50,16 +50,16 @@
 | [Browser client integration analysis](architecture/browser-client-integration.md) | BFF, token-mediating backend and SPA trade-offs for Blazor WebAssembly consumers |
 | [Hosted login experience](architecture/hosted-login-experience.md) | Central login page, public OIDC entry point and per-client upstream provider allowlists |
 | [Reusable Blazor login component](architecture/reusable-blazor-login-component.md) | Auth-Gateway-provided MudBlazor login component consumers only use (DEC-145); distribution/API contract still Proposed |
-| [Decision index](decisions/README.md) | Canonical index of all decision records, status and duplicate ADR identifier note |
+| [Decision index](decisions/README.md) | Canonical index of all decision records and status, including the ADR-009 renumbering note |
 | [ADR-001 — Responsibility boundary](decisions/ADR-001-responsibility-boundary.md) | Auth-Gateway versus consuming application responsibilities |
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
 | [ADR-003 — OIDC protocol and client flow](decisions/ADR-003-oidc-protocol-and-client-flow.md) | Accepted core (2026-12-12): OIDC provider, hosted login, PKCE, confidential BFF standard; OpenIddict selected as issuer library (2026-12-12), remaining details still open |
 | [ADR-004 — Application architecture](decisions/ADR-004-application-architecture.md) | Shared Clean Architecture, Vertical Slices and lightweight CQRS conventions |
 | [ADR-005 — Hosting and deployment](decisions/ADR-005-hosting-and-deployment.md) | Proposed VPS, reverse proxy, containers, PostgreSQL, persistent keys and release pipeline |
 | [ADR-006 — Dynamic provider registry](decisions/ADR-006-dynamic-provider-registry.md) | Accepted (2026-12-12): data-driven provider instances over code-defined protocol adapters; enabled providers are a usage decision |
-| [ADR-006 — Token-entry/session association](decisions/ADR-006-token-entry-session-association.md) | Accepted (2026-12-20); implementation integrated/validated on 2026-12-27: durable token-entry/session/grant/family association |
 | [ADR-007 — Aspire + Docker development](decisions/ADR-007-docker-first-development.md) | Accepted DEV orchestration/runtime baseline shared by AI-Gateway, Auth-Gateway and Rockpedia |
 | [ADR-008 — Live UI updates with SSE](decisions/ADR-008-live-ui-updates-sse.md) | Accepted exclusive transport for one-way server-to-browser updates; HTTP remains authoritative |
+| [ADR-009 — Token-entry/session association](decisions/ADR-009-token-entry-session-association.md) | Accepted (2026-12-20); implementation integrated/validated on 2026-12-27: durable token-entry/session/grant/family association; renumbered from ADR-006 on 2027-01-01 (DEC-150) |
 | [Vertical slice example](architecture/vertical-slice-example.md) | Worked example for explicit external-identity linking |
 | [AI-Gateway extraction](research/ai-gateway-extraction.md) | Source evidence, reusable lessons and explicit exclusions |
 | [OIDC server library evaluation](research/oidc-server-library-evaluation.md) | OpenIddict, Duende and alternative server options; recommendation for a proof of concept |

@@ -34,6 +34,6 @@ await cleanup.PruneAndDeleteOrphanedAsync(
 
 ## Implementation references
 
-- [ADR-006](../decisions/ADR-006-token-entry-session-association.md)
+- [ADR-009](../decisions/ADR-009-token-entry-session-association.md) (formerly cited as ADR-006 token-entry; renumbered by DEC-150)
 - [OpenIddict 7.10.1 token manager contract](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.Abstractions/Managers/IOpenIddictTokenManager.cs)
 - [OpenIddict 7.10.1 EF Core token store](https://github.com/openiddict/openiddict-core/blob/7.10.1/src/OpenIddict.EntityFrameworkCore/Stores/OpenIddictEntityFrameworkCoreTokenStore.cs)
