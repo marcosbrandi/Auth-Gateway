@@ -1,15 +1,15 @@
 # Architecture Overview
 
 <!-- project-state:begin summary -->
-**Audit:** closed. **Current priority:** Current-state synchronization closeout and reserved contradictions.
-**Next step:** Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
+**Next step:** Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
-**Snapshot date:** 2026-12-31.
-**Documented baseline:** `master` at `a02ffa621668f5f80c019f1acd05e5a7b891ee43`.
+**Snapshot date:** 2027-01-01.
+**Documented baseline:** `master` at `3e0c7685d75b67582d465865c53e041b32091196`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -60,7 +60,7 @@ The following are not represented as completed implementation:
 
 - Issuer-side Back-Channel Logout delivery: durable pending intents exist, but the issuer dispatcher/sender, protected Logout Token materialization with recoverable `sid`, attempt persistence, acknowledgement, retries and dead-letter handling are not complete. Sign-out-everywhere fan-out also requires correction.
 - Separate refresh-history and security-audit retention purge workers and their database-backed boundary/idempotency tests.
-- A frozen and published public BFF package API, reusable Blazor login components and the `AuthGateway.Templates` project.
+- A frozen and published public BFF package API, the Auth-Gateway-provided MudBlazor Blazor login component (DEC-145; consumers only use it, hosted login remains the default) and the `AuthGateway.Templates` project.
 - A generic non-identity **Other Providers** platform, including its lifecycle, adapter contracts, credentials and delegated-token custody.
 - Complete telemetry exporters, actionable alerts, consumer operational runbooks and production drills.
 - Production release/deployment approval, staged consumer adoption and production-readiness authorization.

@@ -1,13 +1,13 @@
 # Reusable Blazor Login Component
 
-**Status:** Presentation direction decided (owner decision 2026-12-12, item 7): optional component that only presents and initiates the hosted flow, with no provider-specific parameters; hosted login remains the default. Package distribution/API contract remains Proposed below. Not implemented.  
+**Status:** Decided (owner decisions 2026-12-12 item 7 and 2027-01-01, DEC-145): Auth-Gateway provides the Blazor login component in the MudBlazor pattern and consumers only use it. The component only presents and initiates the hosted flow, with no provider-specific parameters; hosted login remains the default. Package distribution/API contract remains Proposed below. Not implemented.  
 **Date:** 2026-12-05  
 **Owner:** Auth-Gateway  
 **Applies to:** Blazor applications consuming Auth-Gateway
 
 ## 1. Goal
 
-Auth-Gateway should publish a reusable Blazor component so any consuming Blazor application can provide a consistent sign-in entry point without implementing provider-specific UI or authentication flows.
+Auth-Gateway provides a reusable Blazor component, built in the ecosystem MudBlazor pattern, so any consuming Blazor application only uses it for a consistent sign-in entry point without implementing its own login UI, provider-specific UI or authentication flows.
 
 Illustrative consumer markup:
 
@@ -145,7 +145,7 @@ Initial proposal:
 - Optional future `Auth-Gateway.Client` — protocol/client abstractions if a stable .NET-only integration API is justified.
 - Optional future server-side integration package for BFF consumers.
 
-Do not create multiple packages before real reuse needs justify them. The first RCL should have a narrow dependency surface and should not pull in a UI framework such as MudBlazor. Consumers should be able to style the component or adapt its presentation without inheriting a specific component library.
+Do not create multiple packages before real reuse needs justify them. The first RCL follows the ecosystem MudBlazor pattern (owner decision 2027-01-01, DEC-145), superseding the earlier framework-neutral styling direction; consumers use the component as provided instead of restyling or rebuilding login UI.
 
 ## 10. Open decisions and implementation gates
 
@@ -158,7 +158,7 @@ Do not create multiple packages before real reuse needs justify them. The first 
 | BLAZOR-05 | Hosting compatibility | Verify WASM and Server separately | Open |
 | BLAZOR-06 | OIDC implementation | Standards-compliant Authorization Code + PKCE; no JS by default | Required constraint |
 | BLAZOR-07 | BFF consumers | Separate server-side integration; do not expose confidential auth-gateway to component | Proposed |
-| BLAZOR-08 | Styling | Framework-neutral baseline, consumer-overridable | Proposed |
+| BLAZOR-08 | Styling | MudBlazor pattern, provided by Auth-Gateway; consumers only use it | Decided (2027-01-01, DEC-145) |
 | BLAZOR-09 | Package versioning | Semantic versioning and compatibility matrix | Proposed |
 
 Before implementation:

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "snapshot": {
-    "date": "2026-12-31",
-    "documented_baseline_sha": "a02ffa621668f5f80c019f1acd05e5a7b891ee43",
+    "date": "2027-01-01",
+    "documented_baseline_sha": "3e0c7685d75b67582d465865c53e041b32091196",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -21,8 +21,8 @@
     "denominator_approved": "2026-12-31",
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
-  "current_priority": "Current-state synchronization closeout and reserved contradictions",
-  "next_step": "Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.",
+  "current_priority": "Reserved owner contradictions, one at a time",
+  "next_step": "Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1102,7 +1102,7 @@
       "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
       "title": "Blazor component distribution, WASM/Server compatibility, styling and versioning",
       "source": "BLAZOR-01/05/07/08/09",
-      "disposition": "Parked/Proposed/Open. P4-14/P7-02 presuppose a package whose distribution is still Proposed; the gate must be explicit before counting.",
+      "disposition": "Styling resolved 2027-01-01 (DEC-145): MudBlazor pattern, superseding the framework-neutral styling direction. Distribution, WASM/Server compatibility and versioning remain Parked/Proposed/Open; P4-14/P7-02 presuppose a package whose distribution is still Proposed and the gate must be explicit before counting.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-14a",
@@ -1711,9 +1711,11 @@
       "section": "ADRs and transversal decisions",
       "title": "MudBlazor page/layout/form/table/dialog/dashboard standard, home as dashboard, logged-in user menu at top-right, same pages/routes/endpoints for Admin, user and Visitor with no separate admin area, English UI; premium templates are visual reference only",
       "source": "`AGENTS.md` owner standard, 2026-12-17",
-      "disposition": "Contradiction requiring an owner scope decision. No Blazor/MudBlazor project exists in the integrated tree; issuer UI is server-side HTML with a literal separate `/admin` surface, while the reusable login component contract decides the opposite for that component: framework-neutral and consumer-stylable. Step C must not silently create a dashboard criterion or discard the standard. The owner decides whether the standard governs consumer application UIs and future Auth-Gateway Blazor UI with explicit exceptions for the framework-neutral component and hosted login/admin surfaces, or applies literally to issuer login/admin as well, creating Pending UI criteria. Until then it constrains any new UI.",
-      "disposition_kind": "contradiction",
-      "criteria": []
+      "disposition": "Scope resolved by owner decision 2027-01-01 (DEC-145), closing CONTRA-01: the MudBlazor standard governs the Blazor login component Auth-Gateway provides and consumers only use; the Auth-Gateway-hosted login remains the default and the integrated server-side hosted-login and restrictive administrative surfaces remain Auth-Gateway-owned, so consumers do not build their own login UI. No dashboard criterion is added and the approved denominator is unchanged; implementation remains Pending in P4-14b.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P4-14b"
+      ]
     },
     {
       "id": "DEC-142",
@@ -1751,6 +1753,17 @@
       ],
       "section": "Current-state synchronization process",
       "disposition": "Implemented and enforced locally in Auth-Gateway through P0-03b/P0-07 at master a02ffa621668f5f80c019f1acd05e5a7b891ee43; Repo-Governance remains the future ecosystem standard and Decision 0008 is not adopted here."
+    },
+    {
+      "id": "DEC-145",
+      "section": "UI standard and login component",
+      "title": "Login comes from Auth-Gateway: Auth-Gateway provides the Blazor login component in the MudBlazor pattern and consumers only use it; hosted login remains the default",
+      "source": "Owner decision 2027-01-01",
+      "disposition": "Resolves CONTRA-01. The component only presents and starts the flow, discovers providers dynamically and receives no per-provider parameters (DEC-081 preserved); the framework-neutral styling direction is superseded by the MudBlazor pattern. Package distribution, public API and versioning remain Proposed under DEC-089. No implementation is authorized by this record; P4-14b remains Pending and the denominator is unchanged.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P4-14b"
+      ]
     }
   ],
   "criteria": [
@@ -4551,17 +4564,19 @@
     {
       "id": "P4-14b",
       "phase": "P4",
-      "title": "Optional login component only presents/starts the flow, discovers providers dynamically and receives no per-provider parameters.",
+      "title": "Auth-Gateway-provided MudBlazor Blazor login component only presents/starts the flow, discovers providers dynamically and receives no per-provider parameters; consumers only use it and hosted login remains the default.",
       "origin": "Split of P4-14",
       "status": "Pending",
-      "evidence_summary": "No optional login component.",
+      "evidence_summary": "No Auth-Gateway-provided Blazor login component is integrated.",
       "evidence_refs": [],
-      "gap": "No optional login component.",
+      "gap": "No Auth-Gateway-provided Blazor login component is integrated; distribution/API remain Proposed (DEC-089).",
       "decision_ids": [
         "DEC-081",
         "DEC-089",
         "DEC-116",
-        "DEC-143"
+        "DEC-143",
+        "DEC-141",
+        "DEC-145"
       ]
     },
     {
@@ -5518,12 +5533,6 @@
   ],
   "contradictions": [
     {
-      "id": "CONTRA-01",
-      "title": "MudBlazor scope versus server-side issuer UI and framework-neutral login component",
-      "state": "reserved-owner-decision",
-      "criteria": []
-    },
-    {
       "id": "CONTRA-02",
       "title": "Secret-rotation short overlap decided versus immediate replacement integrated",
       "state": "reserved-owner-decision",
@@ -5596,7 +5605,8 @@
       "decisions": [
         "DEC-138",
         "DEC-139",
-        "DEC-141"
+        "DEC-141",
+        "DEC-145"
       ],
       "superseded_by": null
     },
@@ -5787,8 +5797,13 @@
       "path": "docs/architecture/hosted-login-experience.md",
       "role": "architecture-contract",
       "state": "accepted-or-partially-implemented",
-      "criteria": [],
-      "decisions": [],
+      "criteria": [
+        "P4-14b"
+      ],
+      "decisions": [
+        "DEC-081",
+        "DEC-145"
+      ],
       "superseded_by": null
     },
     {
@@ -5855,8 +5870,15 @@
       "path": "docs/architecture/reusable-blazor-login-component.md",
       "role": "architecture-contract",
       "state": "proposed",
-      "criteria": [],
-      "decisions": [],
+      "criteria": [
+        "P4-14b"
+      ],
+      "decisions": [
+        "DEC-081",
+        "DEC-089",
+        "DEC-141",
+        "DEC-145"
+      ],
       "superseded_by": null
     },
     {
@@ -6794,6 +6816,9 @@
     "await owner disposition; no closure/deletion is authorized here",
     "af21c8056435ee243065ad726abe889c16529898",
     "Owner review and merge decision for the synchronization-process pull request",
-    "Process PR is not merged"
+    "Process PR is not merged",
+    "framework-neutral login component",
+    "Owner review and merge decision for the baseline-closeout pull request",
+    "should not pull in a UI framework such as MudBlazor"
   ]
 }

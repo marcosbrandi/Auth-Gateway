@@ -3,8 +3,8 @@
 **Current state:** [Project Status](project-status.md) is the single current-state entry point; historical snapshots are sealed and superseded where labelled.
 
 <!-- project-state:begin summary -->
-**Audit:** closed. **Current priority:** Current-state synchronization closeout and reserved contradictions.
-**Next step:** Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
+**Next step:** Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
@@ -49,7 +49,7 @@
 | [Account linking security policy proposal](architecture/account-linking-security-policy.md) | Proposed step-up, session revocation, retention, recovery, audit and profile-refresh policies |
 | [Browser client integration analysis](architecture/browser-client-integration.md) | BFF, token-mediating backend and SPA trade-offs for Blazor WebAssembly consumers |
 | [Hosted login experience](architecture/hosted-login-experience.md) | Central login page, public OIDC entry point and per-client upstream provider allowlists |
-| [Reusable Blazor login component](architecture/reusable-blazor-login-component.md) | Proposed NuGet Razor Class Library and component contract for Blazor consumers |
+| [Reusable Blazor login component](architecture/reusable-blazor-login-component.md) | Auth-Gateway-provided MudBlazor login component consumers only use (DEC-145); distribution/API contract still Proposed |
 | [Decision index](decisions/README.md) | Canonical index of all decision records, status and duplicate ADR identifier note |
 | [ADR-001 — Responsibility boundary](decisions/ADR-001-responsibility-boundary.md) | Auth-Gateway versus consuming application responsibilities |
 | [ADR-002 — External identity linking](decisions/ADR-002-external-identity-linking.md) | Stable identity keys and prohibition on email-only linking |
