@@ -3,15 +3,15 @@
 **Current-state entry point:** [Project Status](project-status.md)
 
 <!-- project-state:begin summary -->
-**Audit:** closed. **Current priority:** Current-state synchronization process.
-**Next step:** Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
-**Progress:** 87.5/190 = **46.1%** (53 Completed / 69 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Audit:** closed. **Current priority:** Current-state synchronization closeout and reserved contradictions.
+**Next step:** Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2026-12-31.
-**Documented baseline:** `master` at `af21c8056435ee243065ad726abe889c16529898`.
+**Documented baseline:** `master` at `a02ffa621668f5f80c019f1acd05e5a7b891ee43`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -28,7 +28,7 @@ The owner approved a 190-criterion atomic denominator across P0–P7 on 2026-12-
 <!-- project-state:begin progress -->
 | Phase | Completed | Partial | Pending | Total | Progress |
 |---|---:|---:|---:|---:|---:|
-| P0 — Governance and architecture | 7 | 5 | 1 | 13 | 73.1% |
+| P0 — Governance and architecture | 9 | 3 | 1 | 13 | 80.8% |
 | P1 — Issuer OIDC and central session | 17 | 19 | 1 | 37 | 71.6% |
 | P2 — Identity Providers and central identities | 5 | 14 | 10 | 29 | 41.4% |
 | P3 — Credentialing, registration and administration | 12 | 22 | 13 | 47 | 48.9% |
@@ -36,7 +36,7 @@ The owner approved a 190-criterion atomic denominator across P0–P7 on 2026-12-
 | P5 — Security, resilience and operations | 0 | 4 | 16 | 20 | 10.0% |
 | P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
 | P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
-| **Total** | **53** | **69** | **68** | **190** | **46.1%** |
+| **Total** | **55** | **67** | **68** | **190** | **46.6%** |
 <!-- project-state:end progress -->
 
 ## Current queue

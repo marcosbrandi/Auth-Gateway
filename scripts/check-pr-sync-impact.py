@@ -188,8 +188,24 @@ def main() -> int:
                 if cid not in impact["status_change"]:
                     errors.append(f"status change {cid} must be named in status-change")
                 if rank[new["status"]] > rank[old["status"]]:
-                    if not code:
-                        errors.append(f"status promotion {cid} requires integrated code/test change in this PR")
+                    # A closeout PR may reconcile a promotion whose evidence
+                    # was already integrated in the exact base commit. That
+                    # exception is fail-closed: Sync-Impact must name the
+                    # exact base SHA and every evidence path must resolve
+                    # there. Otherwise the promotion needs code/test change
+                    # in this PR itself.
+                    integrated_at_base = bool(args.base) and \
+                        f"integrated-at:{args.base}" in impact["evidence"]
+                    refs_at_base = integrated_at_base and bool(new.get("evidence_refs")) and all(
+                        subprocess.run(
+                            ["git", "cat-file", "-e",
+                             f"{args.base}:{(ref.get('value') if ref.get('kind') == 'path' else ref.get('path'))}"],
+                            cwd=root, capture_output=True).returncode == 0
+                        for ref in new.get("evidence_refs", []))
+                    if not code and not refs_at_base:
+                        errors.append(
+                            f"status promotion {cid} requires integrated code/test change in this PR "
+                            f"or evidence integrated-at:{args.base} with evidence paths resolving at the base")
                     if not new.get("evidence_refs"):
                         errors.append(f"status promotion {cid} requires evidence_refs")
                     if new["status"] == "Completed" and not impact["evidence"]:

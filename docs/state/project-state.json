@@ -2,10 +2,10 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2026-12-31",
-    "documented_baseline_sha": "af21c8056435ee243065ad726abe889c16529898",
+    "documented_baseline_sha": "a02ffa621668f5f80c019f1acd05e5a7b891ee43",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
-      "observed_at": "2026-12-31 after PR #121 merge and closure of PRs #115, #114, #110 and #92",
+      "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
       "remote_branches": 41,
       "open_pull_requests": 24,
       "branches_without_open_pull_request": 16,
@@ -21,8 +21,8 @@
     "denominator_approved": "2026-12-31",
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
-  "current_priority": "Current-state synchronization process",
-  "next_step": "Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.",
+  "current_priority": "Current-state synchronization closeout and reserved contradictions",
+  "next_step": "Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1750,7 +1750,7 @@
         "P0-07"
       ],
       "section": "Current-state synchronization process",
-      "disposition": "Implemented locally in Auth-Gateway through P0-03b/P0-07; Repo-Governance remains future ecosystem standard and Decision 0008 is not adopted here."
+      "disposition": "Implemented and enforced locally in Auth-Gateway through P0-03b/P0-07 at master a02ffa621668f5f80c019f1acd05e5a7b891ee43; Repo-Governance remains the future ecosystem standard and Decision 0008 is not adopted here."
     }
   ],
   "criteria": [
@@ -1863,18 +1863,20 @@
       "phase": "P0",
       "title": "CI runs source build, tests and Docker validation for source/configuration changes, without classifying them as documentation-only.",
       "origin": "Split of P0-03",
-      "status": "Partial",
-      "evidence_summary": "Fail-closed CI scope, consistency guard, negative tests and Sync-Impact are implemented in the synchronization-process PR; not integrated or exact-head proven until that PR merges.",
+      "status": "Completed",
+      "evidence_summary": "Integrated at master a02ffa621668f5f80c019f1acd05e5a7b891ee43 (PR #122): validate runs on pull requests to any base and master pushes, scope is fail-closed with only an explicit documentation allowlist skipping .NET/Docker, and samples/scripts/workflows/configuration therefore receive build, tests and Docker validation. Ruleset master protection requires validate and consistency with no bypass; exact-SHA post-merge validate run 53072214833 and consistency run 53072214822 succeeded, and drift run 53072951184 succeeded.",
       "evidence_refs": [
         {
-          "kind": "symbol",
-          "value": "Downgraded",
-          "path": "docs/audits/2026-12-31-status-and-evidence-review.md"
+          "kind": "path",
+          "value": ".github/workflows/validate-master.yml"
         },
         {
-          "kind": "symbol",
-          "value": "Docker",
-          "path": "tests/AuthGateway.Bff.PostgreSql.Tests/PostgreSqlCoordinatedBackupTests.cs"
+          "kind": "path",
+          "value": ".github/workflows/drift-report.yml"
+        },
+        {
+          "kind": "path",
+          "value": "scripts/check-current-state-consistency.py"
         },
         {
           "kind": "path",
@@ -1886,14 +1888,10 @@
         },
         {
           "kind": "path",
-          "value": ".github/workflows/validate-master.yml"
-        },
-        {
-          "kind": "path",
-          "value": ".github/workflows/drift-report.yml"
+          "value": "docs/governance/current-state-synchronization.md"
         }
       ],
-      "gap": "Process PR is not merged; required-check/ruleset enforcement and issue #57 derived body remain to verify after integration.",
+      "gap": null,
       "decision_ids": [
         "DEC-139",
         "DEC-144"
@@ -1988,32 +1986,43 @@
       "phase": "P0",
       "title": "README, roadmap, status, project memory and tracking issue identify one current baseline and consistent live inventory.",
       "origin": "Existing",
-      "status": "Partial",
-      "evidence_summary": "Canonical register, rendered README/status/roadmap/memory/overview/docs-index, historical seals and drift process are implemented in the synchronization-process PR; not integrated until merge.",
+      "status": "Completed",
+      "evidence_summary": "Canonical register and rendered README, roadmap, status, project memory, overview and docs index identify dated baseline master a02ffa621668f5f80c019f1acd05e5a7b891ee43; issue #57 body is derived from the same register digest. Live inventory was rechecked after PR #122 merge, required-check enforcement and drift run 53072951184: 41 remote branches, 24 open pull requests, 16 branches without an open pull request and open issues #57/#43, recorded only as a dated observation with live drift reporting thereafter.",
       "evidence_refs": [
-        {
-          "kind": "symbol",
-          "value": "README",
-          "path": ".github/pull_request_template.md"
-        },
         {
           "kind": "path",
           "value": "docs/state/project-state.json"
         },
         {
           "kind": "path",
-          "value": "docs/governance/current-state-synchronization.md"
+          "value": "docs/project-status.md"
         },
         {
           "kind": "path",
-          "value": "scripts/project_state.py"
+          "value": "docs/project-roadmap.md"
+        },
+        {
+          "kind": "path",
+          "value": "PROJECT_MEMORY.md"
+        },
+        {
+          "kind": "path",
+          "value": "README.md"
+        },
+        {
+          "kind": "path",
+          "value": "scripts/render-project-state.py"
         },
         {
           "kind": "path",
           "value": "scripts/drift-report.py"
+        },
+        {
+          "kind": "path",
+          "value": "docs/governance/current-state-synchronization.md"
         }
       ],
-      "gap": "Process PR is not merged; issue #57 body still needs derived replacement and live drift verification after integration.",
+      "gap": null,
       "decision_ids": [
         "DEC-139",
         "DEC-144"
@@ -6629,16 +6638,26 @@
       "path": "docs/governance/SHARED-GOVERNANCE.md",
       "role": "governance",
       "state": "current",
-      "criteria": [],
-      "decisions": [],
+      "criteria": [
+        "P0-03b",
+        "P0-07"
+      ],
+      "decisions": [
+        "DEC-144"
+      ],
       "superseded_by": null
     },
     {
       "path": "docs/governance/current-state-synchronization.md",
       "role": "current-state",
       "state": "current",
-      "criteria": [],
-      "decisions": [],
+      "criteria": [
+        "P0-03b",
+        "P0-07"
+      ],
+      "decisions": [
+        "DEC-144"
+      ],
       "superseded_by": null
     },
     {
@@ -6772,6 +6791,9 @@
     "5954ac301ca8dc626bce34f3f0b9f161d98a1249",
     "28 open PRs",
     "12 branches without an open PR",
-    "await owner disposition; no closure/deletion is authorized here"
+    "await owner disposition; no closure/deletion is authorized here",
+    "af21c8056435ee243065ad726abe889c16529898",
+    "Owner review and merge decision for the synchronization-process pull request",
+    "Process PR is not merged"
   ]
 }
