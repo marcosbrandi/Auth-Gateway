@@ -2,14 +2,14 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONTRA-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `4ebbb5a67b14cc531c52776d0793b018768a6b5c`.
+**Documented baseline:** `master` at `b1011245e4a55b6feaae6be1b75520d88b2dc617`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -47,7 +47,7 @@ The following capabilities are integrated in the audited `master` baseline:
 | OIDC issuer | Integrated OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token, UserInfo and logout flows | Full suite passed on code-bearing SHA `61ea5f1` (run #912); independent protocol/security review remains open. |
 | Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
 | Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The issuer-owned authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. The separate consumer BFF one-time linking flow is integrated but delegates local identity persistence to the consumer. |
-| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused tests; P3-20 remains Partial because rotation replaces the secret immediately without the decided short overlap; administrator recovery and production bootstrap/migration procedures remain. |
+| Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused tests; P3-20 remains Partial because rotation replaces the secret immediately without the decided short overlap (reaffirmed by the owner on 2027-01-01, DEC-147; implementation after the synchronization freeze); administrator recovery and production bootstrap/migration procedures remain. |
 | Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Retention purge jobs are not implemented; SEC-12 periods (two years/one year) conflict with older 365-day wording and are reserved for owner decision. |
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
 | PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Consumer/production operational migration/restore drills remain distinct validation gates. |
