@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AuthGateway.Domain;
 using AuthGateway.Infrastructure;
+using AuthGateway.Issuer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -162,7 +163,8 @@ public sealed class TokenFlowTests
         Assert.AreEqual(3, accessToken.Split('.').Length, "Access token must be a JWT.");
         var idClaims = DecodeJwtPayload(idToken);
         Assert.AreEqual("development:developer", idClaims.GetProperty("sub").GetString());
-        Assert.IsTrue(idClaims.TryGetProperty("sid", out _));
+        var idTokenSid = idClaims.GetProperty("sid").GetString();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(idTokenSid));
         Assert.AreEqual("nonce-123", idClaims.GetProperty("nonce").GetString());
 
         using var userInfoRequest = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo");
@@ -181,6 +183,12 @@ public sealed class TokenFlowTests
         Assert.AreEqual(1, await db.ClientGrants.CountAsync());
         Assert.AreEqual(1, await db.OpSessions.CountAsync(s => s.State == OpSessionState.Active));
         var session = await db.OpSessions.SingleAsync();
+        Assert.AreEqual(session.SessionIdHash, CentralSession.Hash(idTokenSid!));
+        var secondIdToken = secondTokens.RootElement.GetProperty("id_token").GetString()!;
+        var secondIdClaims = DecodeJwtPayload(secondIdToken);
+        var secondIdTokenSid = secondIdClaims.GetProperty("sid").GetString();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(secondIdTokenSid));
+        Assert.AreEqual(session.SessionIdHash, CentralSession.Hash(secondIdTokenSid!));
         // Idle ceiling runs from last activity (the session was touched by the
         // second authorize), absolute ceiling from authentication.
         Assert.IsTrue(session.IdleExpiresAt - session.LastActivityAt <= TimeSpan.FromHours(8));
