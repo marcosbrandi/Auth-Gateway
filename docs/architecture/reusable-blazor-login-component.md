@@ -1,6 +1,6 @@
 # Reusable Blazor Login Component
 
-**Status:** Decided (owner decisions 2026-12-12 item 7 and 2027-01-01, DEC-145): Auth-Gateway provides the Blazor login component in the MudBlazor pattern and consumers only use it. The component only presents and initiates the hosted flow, with no provider-specific parameters; hosted login remains the default. Package distribution/API contract remains Proposed below. Not implemented.  
+**Status:** Decided (owner decisions 2026-12-12 item 7 and 2027-01-01, DEC-145/DEC-146): Auth-Gateway provides the Blazor login component in the MudBlazor pattern and consumers only use it. The component is Blazor WebAssembly-compatible; Blazor Server and SignalR are not used in the ecosystem (SignalR was discarded for hosting reasons), and live UI updates use SSE (DEC-137). The component only presents and initiates the hosted flow, with no provider-specific parameters; hosted login remains the default. Package distribution/API contract remains Proposed below. Not implemented.  
 **Date:** 2026-12-05  
 **Owner:** Auth-Gateway  
 **Applies to:** Blazor applications consuming Auth-Gateway
@@ -25,7 +25,7 @@ This component is complementary to the Auth-Gateway-hosted login page. Both use 
 
 The package should:
 - contain Razor components, styles and .NET code only;
-- be usable by supported Blazor hosting models (initially Blazor WebAssembly and Blazor Server, subject to tested compatibility);
+- be Blazor WebAssembly-compatible, with no Blazor Server or SignalR dependency; any live UI update uses SSE, per DEC-137;
 - avoid references to Rockpedia, AI-Gateway or consumer domain models;
 - avoid requiring consumers to copy source files;
 - follow semantic versioning and publish release notes;
