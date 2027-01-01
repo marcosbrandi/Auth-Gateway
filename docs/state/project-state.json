@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "781db0bc1cafd09cc29b8b2a75e0f238e7f0b7bb",
+    "documented_baseline_sha": "cbb33b275d7e409022c4e8f3aedf5f15225d8439",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -2319,15 +2319,15 @@
       "title": "ID tokens carry stable iss/sub, sid and auth_time under the decided claims profile.",
       "origin": "Existing, rewritten",
       "status": "Partial",
-      "evidence_summary": "sub/sid asserted; auth_time payload/stability not asserted.",
+      "evidence_summary": "sub asserted; sid asserted and correlated with the central OP session hash across two codes; auth_time payload/stability not asserted.",
       "evidence_refs": [
         {
           "kind": "symbol",
-          "value": "auth_time",
-          "path": "tests/AuthGateway.Issuer.Tests/ProviderTests.cs"
+          "value": "CentralSession.Hash",
+          "path": "tests/AuthGateway.Issuer.Tests/TokenFlowTests.cs"
         }
       ],
-      "gap": "sub/sid asserted; auth_time payload/stability not asserted.",
+      "gap": "auth_time payload/stability not asserted.",
       "decision_ids": [
         "DEC-025",
         "DEC-043"
