@@ -2,14 +2,14 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `b96ceeec630274ca4f122969e3aeeb470d0d1330`.
+**Documented baseline:** `master` at `345104482422dec2765a8aeb14fbb8b1528b5d35`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -48,7 +48,7 @@ The following capabilities are integrated in the audited `master` baseline:
 | Upstream Identity Providers | Generic OIDC adapter, persisted provider instances, provider eligibility policy and outbound URI/DNS protections | Deterministic mixed-answer/rebinding/localhost regression tests remain proposed in PR #50; provider production selection/operations remain open. |
 | Account and external identity lifecycle | Central account provisioning, stable issuer/provider namespace + opaque subject identity, and link-event persistence | The issuer-owned authenticated multi-identity link/unlink application flow and recovery lifecycle remain unimplemented; broader lifecycle/security review remains. The separate consumer BFF one-time linking flow is integrated but delegates local identity persistence to the consumer. |
 | Client administration | OIDC client registration/approval, redirect allowlists, client categories, secret handling and provider allowlists | P3-06/P3-07 remain Partial pending focused tests; P3-20 remains Partial because rotation replaces the secret immediately without the decided short overlap (reaffirmed by the owner on 2027-01-01, DEC-147; implementation after the synchronization freeze); administrator recovery and production bootstrap/migration procedures remain. |
-| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Retention purge jobs are not implemented; SEC-12 periods (two years/one year) conflict with older 365-day wording and are reserved for owner decision. |
+| Central sessions and token associations | OP session lifecycle, refresh-family association, resource-scoped rotation/revocation and bounded daily orphan-association cleanup | Retention purge jobs are not implemented; SEC-12 as amended by DEC-149 (2027-01-01) retains security/administration audit for 365 days and access logs for one year. |
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
 | PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Consumer/production operational migration/restore drills remain distinct validation gates. |
 
@@ -158,7 +158,7 @@ The following are still required before any production-readiness claim:
 - independent OIDC/security review and disposition of findings;
 - deterministic adversarial provider URI/DNS regression tests;
 - issuer-side Back-Channel Logout delivery and complete sign-out-everywhere fan-out;
-- retention purge jobs after the reserved SEC-12 versus 365-day contradiction is decided;
+- retention purge jobs (365-day security/administration audit and one-year access logs, DEC-149) after the synchronization freeze;
 - production endpoint/network exposure, secret/certificate and Data Protection key lifecycle validation;
 - complete telemetry, alerting, backup/restore and incident-response operational drills;
 - independent protocol/security review and appropriate runtime/consumer validation (full suite already passed on code-bearing `61ea5f1`, run #912).

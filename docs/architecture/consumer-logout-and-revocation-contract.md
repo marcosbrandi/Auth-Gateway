@@ -156,7 +156,7 @@ Audit:
 - local session invalidation and duplicate/replay outcome;
 - operational override/recovery actions.
 
-Audit/access retention was decided in item 8E (2 years / 1 year); alert thresholds, exact retry schedule and incident response remain operational Proposed details.
+Audit/access retention was decided in item 8E and amended by DEC-149 (365 days / 1 year); alert thresholds, exact retry schedule and incident response remain operational Proposed details.
 
 ## 11. Decisions requiring owner approval
 
@@ -171,7 +171,7 @@ Audit/access retention was decided in item 8E (2 years / 1 year); alert threshol
 | REV-07 | Token lifetime | JWT access token 5 minutes, residual window accepted | Decided 2026-12-12 (item 4) |
 | REV-08 | Consumer outage behavior | Central revocation proceeds; notifications retry; residual token window documented | Decided 2026-12-12 (9E) |
 | REV-09 | Logout UX | Distinguish local, issuer and global sign-out; local-first, refresh token revoked on logout | Decided 2026-12-12 (items 4, 9F) |
-| REV-10 | Audit/alert retention | Security/administration audit 2 years, access logs 1 year (item 8E); alert thresholds operational | Decided 2026-12-12 (item 8); thresholds Proposed |
+| REV-10 | Audit/alert retention | Security/administration audit 365 days, access logs 1 year (item 8E as amended by DEC-149); alert thresholds operational | Decided 2026-12-12 (item 8), amended 2027-01-01; thresholds Proposed |
 
 ## 12. Implementation gates
 

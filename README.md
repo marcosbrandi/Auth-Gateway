@@ -6,14 +6,14 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `b96ceeec630274ca4f122969e3aeeb470d0d1330`.
+**Documented baseline:** `master` at `345104482422dec2765a8aeb14fbb8b1528b5d35`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -38,7 +38,7 @@ Implementation does not imply production readiness. The full .NET/PostgreSQL sui
 ## Planned and incomplete capabilities
 
 - Issuer-side Back-Channel Logout delivery, including sender, retry/acknowledgement and dead-letter handling.
-- Retention purge jobs; the owner-decided SEC-12 periods (two years for security/administration audit, one year for access logs) conflict with older 365-day wording and remain a reserved contradiction to resolve before implementation.
+- Retention purge jobs; SEC-12 as amended by the owner on 2027-01-01 (DEC-149) retains security/administration audit for 365 days and access logs for one year, then purge or anonymize. The purge jobs are not implemented yet.
 - Deterministic adversarial DNS regression tests for provider URI protections.
 - Frozen and published BFF package API, the Auth-Gateway-provided MudBlazor Blazor login component (consumers only use it; hosted login remains the default) and `AuthGateway.Templates`.
 - Generic non-identity **Other Providers** platform.
