@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "9b68b65f9b4be28e07d89f84dc8586dca9724614",
+    "documented_baseline_sha": "781db0bc1cafd09cc29b8b2a75e0f238e7f0b7bb",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
