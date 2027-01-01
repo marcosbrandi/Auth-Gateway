@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "b1011245e4a55b6feaae6be1b75520d88b2dc617",
+    "documented_baseline_sha": "b96ceeec630274ca4f122969e3aeeb470d0d1330",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -22,7 +22,7 @@
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
   "current_priority": "Reserved owner contradictions, one at a time",
-  "next_step": "Resolve reserved contradictions one at a time, next CONTRA-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.",
+  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1786,6 +1786,21 @@
       "disposition_kind": "criterion",
       "criteria": [
         "P3-20"
+      ]
+    },
+    {
+      "id": "DEC-148",
+      "section": "Governance and architecture",
+      "title": "Reserved-contradiction identifiers use English naming (CONFLICT, not CONTRA)",
+      "source": "Owner correction 2027-01-01",
+      "disposition": "Naming correction only: the remaining reserved contradictions CONTRA-03..CONTRA-06 are renamed CONFLICT-03..CONFLICT-06 because CONTRA is Portuguese and the ecosystem standard is English. Each renamed item keeps its former CONTRA identifier as a traceable historical alias (former_id). No contradiction is decided, renumbered or removed by this rename; titles, criteria links, statuses, the approved denominator and progress are unchanged.",
+      "disposition_kind": "contradiction",
+      "criteria": [
+        "P0-01b",
+        "P5-03",
+        "P5-04",
+        "P5-15",
+        "P5-16"
       ]
     }
   ],
@@ -5561,7 +5576,8 @@
   ],
   "contradictions": [
     {
-      "id": "CONTRA-03",
+      "id": "CONFLICT-03",
+      "former_id": "CONTRA-03",
       "title": "SEC-12 retention two years/one year versus older 365-day wording",
       "state": "reserved-owner-decision",
       "criteria": [
@@ -5572,19 +5588,22 @@
       ]
     },
     {
-      "id": "CONTRA-04",
+      "id": "CONFLICT-04",
+      "former_id": "CONTRA-04",
       "title": "Duplicate ADR-006 numbering",
       "state": "reserved-owner-decision",
       "criteria": []
     },
     {
-      "id": "CONTRA-05",
+      "id": "CONFLICT-05",
+      "former_id": "CONTRA-05",
       "title": "Approval of additional parked items and gates",
       "state": "reserved-owner-decision",
       "criteria": []
     },
     {
-      "id": "CONTRA-06",
+      "id": "CONFLICT-06",
+      "former_id": "CONTRA-06",
       "title": "ADR-004 Application boundary versus endpoint handlers owning validation, authorization, EF access and audit",
       "state": "reserved-owner-decision",
       "criteria": [
