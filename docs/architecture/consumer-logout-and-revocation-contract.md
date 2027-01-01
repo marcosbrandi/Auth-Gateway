@@ -1,6 +1,6 @@
 # Consumer Logout and Revocation Contract
 
-**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9E/9F); implementation not authorized. This is the issuer/delivery half of the single consolidated logout/revocation contract; the consumer half is [BFF Logout Protocol Integration](bff-logout-protocol-integration.md).
+**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9E/9F); consumer-side reception is integrated; issuer-side delivery remains Partial/Pending in the canonical register. This is the issuer/delivery half of the single consolidated logout/revocation contract; the consumer half is [BFF Logout Protocol Integration](bff-logout-protocol-integration.md).
 **Date:** 2026-12-05
 **Scope:** Auth-Gateway notification of central session/grant revocation to OIDC consumer applications, initially Rockpedia.
 

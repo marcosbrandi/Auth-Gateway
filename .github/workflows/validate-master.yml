@@ -2,8 +2,6 @@ name: Validate master
 
 on:
   pull_request:
-    branches:
-      - master
   push:
     branches:
       - master
@@ -110,7 +108,33 @@ jobs:
 
       - name: Verify current-state consistency
         shell: bash
-        run: python3 scripts/check-current-state-consistency.py
+        env:          
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            python3 scripts/check-current-state-consistency.py --base-sha "$PR_BASE"
+          else
+            python3 scripts/check-current-state-consistency.py
+          fi
+
+      - name: Run current-state guard negative tests
+        shell: bash
+        run: python3 scripts/test-current-state-consistency.py
+
+      - name: Verify PR Sync-Impact
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PR_BODY" > /tmp/pr-body.md
+          python3 scripts/check-pr-sync-impact.py --base "$PR_BASE" --head "$PR_HEAD" --pr-body-file /tmp/pr-body.md
+
       - name: Detect changed validation scope
         id: scope
         shell: bash
@@ -135,7 +159,7 @@ jobs:
             base="$(git rev-parse HEAD^1)"
           elif [[ "$EVENT_NAME" == "pull_request" ]]; then
             base="$PR_BASE"
-            head="$PR_HEAD"
+          head="$PR_HEAD"
           else
             base="$PUSH_BEFORE"
             head="$CURRENT_SHA"
@@ -148,23 +172,26 @@ jobs:
           fi
 
           changed_files="$(git diff --name-only "$base" "$head")"
-          run_dotnet=false
-          run_docker=false
-
+          # Fail-closed: only documentation paths below may skip validation;
+          # any other path keeps .NET and Docker validation enabled.          
+          # This includes samples/*, scripts/* and .github/workflows/*.
+          run_dotnet=true
+          run_docker=true
+          docs_only=true
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
             case "$file" in
-              src/*|tests/*|*.sln|*.slnx|*.csproj|*.props|*.targets|global.json|NuGet.config|nuget.config|packages.lock.json|Directory.*)
-                run_dotnet=true
+              *.md|docs/state/project-state.json|.github/pull_request_template.md|LICENSE|.gitignore)
                 ;;
-            esac
-            case "$file" in
-              src/*|Dockerfile|*/Dockerfile|.dockerignore|*.sln|*.slnx|*.csproj|*.props|*.targets|global.json|NuGet.config|nuget.config|packages.lock.json|Directory.*)
-                run_docker=true
+              *)
+                docs_only=false
                 ;;
             esac
           done <<< "$changed_files"
-
+          if [[ "$docs_only" == "true" ]]; then
+            run_dotnet=false
+            run_docker=false
+          fi
           echo "run_dotnet=$run_dotnet" >> "$GITHUB_OUTPUT"
           echo "run_docker=$run_docker" >> "$GITHUB_OUTPUT"
           echo "Changed files:"

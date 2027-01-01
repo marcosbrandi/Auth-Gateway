@@ -1,5 +1,62 @@
 # Auth-Gateway — Persistent Project Memory
 
+## Current state
+
+<!-- project-state:begin summary -->
+**Audit:** closed. **Current priority:** Current-state synchronization process.
+**Next step:** Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Progress:** 87.5/190 = **46.1%** (53 Completed / 69 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
+<!-- project-state:end summary -->
+
+<!-- project-state:begin snapshot -->
+**Snapshot date:** 2026-12-31.
+**Documented baseline:** `master` at `af21c8056435ee243065ad726abe889c16529898`.
+Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
+The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
+<!-- project-state:end snapshot -->
+
+<!-- project-state:begin inventory -->
+**Volatile inventory — dated observation (2026-12-31 after PR #121 merge and closure of PRs #115, #114, #110 and #92):** 41 remote branches, 24 open pull requests, 16 branches without an open pull request; open issues #57, #43.
+Volatile inventory semantics: dated observation, not current state; re-check live.
+<!-- project-state:end inventory -->
+
+<!-- project-state:begin progress -->
+| Phase | Completed | Partial | Pending | Total | Progress |
+|---|---:|---:|---:|---:|---:|
+| P0 — Governance and architecture | 7 | 5 | 1 | 13 | 73.1% |
+| P1 — Issuer OIDC and central session | 17 | 19 | 1 | 37 | 71.6% |
+| P2 — Identity Providers and central identities | 5 | 14 | 10 | 29 | 41.4% |
+| P3 — Credentialing, registration and administration | 12 | 22 | 13 | 47 | 48.9% |
+| P4 — Consumer BFF | 12 | 5 | 3 | 20 | 72.5% |
+| P5 — Security, resilience and operations | 0 | 4 | 16 | 20 | 10.0% |
+| P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
+| P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
+| **Total** | **53** | **69** | **68** | **190** | **46.1%** |
+<!-- project-state:end progress -->
+
+<!-- project-state:begin reserved -->
+Reserved owner contradictions — not decided by synchronization:
+- CONTRA-01: MudBlazor scope versus server-side issuer UI and framework-neutral login component.
+- CONTRA-02: Secret-rotation short overlap decided versus immediate replacement integrated.
+- CONTRA-03: SEC-12 retention two years/one year versus older 365-day wording.
+- CONTRA-04: Duplicate ADR-006 numbering.
+- CONTRA-05: Approval of additional parked items and gates.
+- CONTRA-06: ADR-004 Application boundary versus endpoint handlers owning validation, authorization, EF access and audit.
+<!-- project-state:end reserved -->
+
+<!-- project-state:begin process -->
+Synchronization process: `docs/governance/current-state-synchronization.md`.
+Every pull request declares a structured `Sync-Impact` block; code, decision, document and status changes fail closed when their synchronization impact is missing.
+Percentages and current-state tables are rendered from `docs/state/project-state.json`; do not edit rendered blocks by hand.
+<!-- project-state:end process -->
+
+Current decisions, criteria, evidence, parked items, contradictions and document classification are canonical in `docs/state/project-state.json`. Read this current section and `docs/project-status.md` first; verify live refs, PRs and exact-SHA CI separately.
+
+## Historical repository status
+
+> **sealed-closed-snapshot** — everything below is dated history, superseded for current state by [Project Status](docs/project-status.md). Preserve recorded decisions; do not treat dated baselines, counts, inventories or handoffs below as current.
+
 **Last updated:** 2026-12-30  
 **Purpose:** Concise, branch-aware engineering handoff. Detailed history belongs in `docs/project-history.md`; current status belongs in `docs/project-status.md`; planned work belongs in `docs/project-roadmap.md`.
 

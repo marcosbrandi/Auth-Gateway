@@ -4,6 +4,20 @@
 
 **Current state:** [Project Status](docs/project-status.md) is the single current-state entry point.
 
+<!-- project-state:begin summary -->
+**Audit:** closed. **Current priority:** Current-state synchronization process.
+**Next step:** Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Progress:** 87.5/190 = **46.1%** (53 Completed / 69 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
+<!-- project-state:end summary -->
+
+<!-- project-state:begin snapshot -->
+**Snapshot date:** 2026-12-31.
+**Documented baseline:** `master` at `af21c8056435ee243065ad726abe889c16529898`.
+Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
+The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
+<!-- project-state:end snapshot -->
+
 ## Purpose and scope
 
 Auth-Gateway is the central identity authority for registered applications. It federates sign-in with configured upstream Identity Providers and issues OpenID Connect (OIDC) tokens to downstream clients. It owns central identity, authentication, provider federation and the reusable BFF runtime. Each consuming application owns its local profile, roles, permissions, business authorization, BFF instance configuration and data.
@@ -19,7 +33,7 @@ The authoritative implementation branch, `master`, currently contains:
 - `AuthGateway.Bff` runtime and EF Core session-store adapter, including durable sessions, refresh coordination, CSRF protection and consumer-side Back-Channel Logout reception.
 - PostgreSQL persistence, migrations and dedicated issuer/BFF/PostgreSQL test projects.
 
-Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. The canonical implementation/documentation baseline is `933777a1af401d76bc7cb84f0112df279f8f9870` (PR #93). Subsequent documentation-only changes passed exact post-merge validation, most recently PR #120 in the dated 2026-12-31 synchronization snapshot at baseline `5954ac301ca8dc626bce34f3f0b9f161d98a1249`, with exact post-merge validation [run 53050795297](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53050795297). The integrated YamlDotNet 18.1.2 and EF Core/test-nullability fixes remove the previously observed NU1903, CS0618 and CS8604 warnings. Independent protocol/security review, operational drills and production approval remain separate gates. See [Project Status](docs/project-status.md).
+Implementation does not imply production readiness. The full .NET/PostgreSQL suite passed on code-bearing master SHA `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` in [Validate master run #912](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/52877995301): PostgreSQL 17, Release restore/build, 120/120 tests and Issuer Docker build. See [Project Status](docs/project-status.md).
 
 ## Planned and incomplete capabilities
 
@@ -42,14 +56,18 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 
 ## Audited implementation baseline and branch inventory
 
-- Implementation branch: `master` (protected). **Dated synchronization snapshot (2026-12-31):** baseline `5954ac301ca8dc626bce34f3f0b9f161d98a1249` (PR #120); inventory: 41 remote branches, 28 open PRs, 12 branches without an open PR. This is a dated snapshot, not a claim that the baseline is the current `master` head; verify live refs before relying on it. Code-bearing full product validation remains run #912 on `61ea5f14af2a70511f75a8a32e5eeb463b6b862e` (120/120 tests and Docker); later merges through the snapshot were documentation/status only.
-- Snapshot inventory detail: 28 open PRs (22 ready, 6 Draft), 28 branches are open-PR heads, `master` is protected, and 12 branches have no open PR. Open/Draft PR work is not integrated delivery. See [Project Status](docs/project-status.md) and the [branch inventory](docs/branch-inventory-2026-12-29.md).
-- Preserve every unmatched ref; cleanup requires fresh PR/ref/protection checks and the adopted validated process. No branch deletion is authorized by this synchronization.
+<!-- project-state:begin inventory -->
+**Volatile inventory — dated observation (2026-12-31 after PR #121 merge and closure of PRs #115, #114, #110 and #92):** 41 remote branches, 24 open pull requests, 16 branches without an open pull request; open issues #57, #43.
+Volatile inventory semantics: dated observation, not current state; re-check live.
+<!-- project-state:end inventory -->
+
+Open or Draft pull request work is not integrated delivery. Preserve every unmatched ref; cleanup requires fresh PR/ref/protection checks and the adopted validated process. No branch deletion is authorized by synchronization.
 
 ## Project progress overview
 
-The owner-approved atomic denominator contains 190 criteria across P0–P7, with no phase excluded. Progress method: Completed = 1 point, Partial = 0.5 point, Pending = 0; parked/deferred items with explicit gates are outside the denominator. Overall progress is 87.5/190 = **46.1%**. Percentages measure evidenced criterion completion only, not security assurance or production readiness. Criterion definitions are in the [atomic denominator](docs/audits/2026-12-31-atomic-denominator-proposal.md); evidenced statuses are in the [status and evidence review](docs/audits/2026-12-31-status-and-evidence-review.md); the [roadmap](docs/project-roadmap.md) is the synchronized summary.
+The owner-approved atomic denominator contains 190 criteria across P0–P7, with no phase excluded. Parked/deferred items with explicit gates are outside the denominator. Percentages measure evidenced criterion completion only, not security assurance or production readiness. Criterion definitions, statuses and evidence are canonical in `docs/state/project-state.json`; the 2026-12-31 audit documents are sealed historical snapshots.
 
+<!-- project-state:begin progress -->
 | Phase | Completed | Partial | Pending | Total | Progress |
 |---|---:|---:|---:|---:|---:|
 | P0 — Governance and architecture | 7 | 5 | 1 | 13 | 73.1% |
@@ -61,6 +79,7 @@ The owner-approved atomic denominator contains 190 criteria across P0–P7, with
 | P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
 | P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
 | **Total** | **53** | **69** | **68** | **190** | **46.1%** |
+<!-- project-state:end progress -->
 
 ## Getting started
 
@@ -75,16 +94,17 @@ See [Development Environment](docs/operations/development-environment.md) for pr
 | [Project history](docs/project-history.md) | Significant completed milestones and evidence |
 | [Decision index](docs/decisions/README.md) | Accepted, proposed and scoped architecture decisions |
 | [Architecture overview](docs/architecture/overview.md) | Current implementation versus planned capabilities |
-| [Consolidated audit](docs/audits/2026-12-29-current-state-audit.md) | Current-state evidence and identified discrepancies |
+| [Canonical state register](docs/state/project-state.json) | Decisions, 190 criteria, evidence, parked items, contradictions and document classification |
+| [Current-state synchronization process](docs/governance/current-state-synchronization.md) | Local process guaranteeing roadmap/memory/documentation/code synchronization |
+| [Consolidated audit](docs/audits/2026-12-29-current-state-audit.md) | Sealed historical snapshot |
 | [Alignment execution plan](docs/audits/2026-12-29-alignment-execution-plan.md) | Reconciliation tasks and acceptance gates |
 | [Denominator and synchronization rules](docs/audits/2026-12-31-denominator-and-synchronization-rules.md) | Atomic-criterion, parked/deferred, freeze and percentage rules for the clean audit rebuild |
 | [Decision crosswalk](docs/audits/2026-12-31-decision-crosswalk.md) | Every owner decision mapped to an existing, new, constraint, parked or contradiction disposition |
 | [Atomic denominator](docs/audits/2026-12-31-atomic-denominator-proposal.md) | Owner-approved 190-criterion denominator across P0–P7 |
 | [Status and evidence review](docs/audits/2026-12-31-status-and-evidence-review.md) | Step D evidenced statuses for all 190 criteria; Step E publishes synchronized percentages |
-| [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Current execution queue and blockers |
+| [Tracking issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57) | Derived tracking body and live drift comments |
 | [Repo-Governance v1.5.0](https://github.com/marcosbrandi/Repo-Governance/tree/40defd73fb4fbb11e5aa0f53969fd5989dab745b) | Exact adopted shared governance baseline |
 
-Progress method: Completed = 1 point, Partial = 0.5 point, Pending = 0; parked/deferred items with explicit gates are outside the denominator. Overall progress is 87.5/190 = **46.1%**. Percentages measure evidenced criterion completion only, not security assurance or production readiness.
 
 ## Contribution and security
 

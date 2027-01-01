@@ -1,6 +1,6 @@
 # OIDC Token, Session and Logout Contract
 
-**Status:** Item 4 decisions recorded (owner, 2026-12-12). Token-entry/session association, resource-specific refresh-family cardinality and claim profile were accepted by ADR-006 (owner, 2026-12-20); implementation is tracked in PR #63. Merge, deployment and production migration execution remain separate gates.
+**Status:** Item 4 decisions recorded (owner, 2026-12-12). Token-entry/session association, resource-specific refresh-family cardinality and claim profile were accepted by ADR-006 (owner, 2026-12-20); token-entry/session association is integrated in master; merge/deployment/production migration remain separate gates. Merge, deployment and production migration execution remain separate gates.
 **Date:** 2026-12-04
 **Scope:** Auth-Gateway as OIDC Provider and registered consumer applications, initially Rockpedia.
 

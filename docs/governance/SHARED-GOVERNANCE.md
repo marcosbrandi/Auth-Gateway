@@ -70,3 +70,11 @@ The evidence below applies to the v1.0.0 adoption, not to this proposed upgrade.
 ## Deviations
 
 No intentional deviation from the shared process is recorded by this reference. Project-specific mappings and branch ownership above are not deviations; they preserve this repository's existing structure.
+
+## Local current-state synchronization instance
+
+Auth-Gateway implements `docs/governance/current-state-synchronization.md`
+locally, independently of when the ecosystem standard becomes available in
+Repo-Governance. Decision 0008 in Repo-Governance PR #33 is a proposal, not
+an adopted baseline here. When published, reconcile this instance through an
+explicit Auth-Gateway adoption pull request.

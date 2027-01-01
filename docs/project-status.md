@@ -1,17 +1,27 @@
 # Auth-Gateway — Project Status
 
-**Last reconciled:** 2026-12-31
-**Single current-state entry point** for implementation, progress, inventory and gates.
+<!-- project-state:begin summary -->
+**Audit:** closed. **Current priority:** Current-state synchronization process.
+**Next step:** Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Progress:** 87.5/190 = **46.1%** (53 Completed / 69 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
+<!-- project-state:end summary -->
+
+<!-- project-state:begin snapshot -->
+**Snapshot date:** 2026-12-31.
+**Documented baseline:** `master` at `af21c8056435ee243065ad726abe889c16529898`.
+Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
+The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
+<!-- project-state:end snapshot -->
+
 **Authoritative branch:** `master` (protected).
-**Dated synchronization snapshot (2026-12-31):** baseline `5954ac301ca8dc626bce34f3f0b9f161d98a1249` (PR #120); inventory: 41 remote branches, 28 open PRs, 12 branches without an open PR. This is a dated snapshot, not a claim that the baseline is the current `master` head; verify live refs before relying on it. Exact post-merge validation for PR #120, [run 53050795297](https://github.com/marcosbrandi/Auth-Gateway/actions/runs/53050795297), succeeded on the snapshot baseline.
-**Code-bearing validation:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, run #912, PostgreSQL 17, 120/120 tests and Issuer Docker build. Later merges through the dated snapshot were documentation/status only.
-**Governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`.
-**Tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57).
+**Code-bearing validation:** `61ea5f14af2a70511f75a8a32e5eeb463b6b862e`, run 52877995301, PostgreSQL 17, 120/120 tests and Issuer Docker build.
+**Governance:** Repo-Governance v1.5.0, exact commit `40defd73fb4fbb11e5aa0f53969fd5989dab745b`. Decision 0008 remains a Repo-Governance proposal and is not adopted here.
+**Tracker:** [Issue #57](https://github.com/marcosbrandi/Auth-Gateway/issues/57), derived from the canonical register; live inventory is reported by drift.
 
 ## Progress
 
-Progress method: Completed = 1 point, Partial = 0.5 point, Pending = 0; parked/deferred items with explicit gates are outside the denominator. Overall progress is 87.5/190 = **46.1%**. Percentages measure evidenced criterion completion only, not security assurance or production readiness.
-
+<!-- project-state:begin progress -->
 | Phase | Completed | Partial | Pending | Total | Progress |
 |---|---:|---:|---:|---:|---:|
 | P0 — Governance and architecture | 7 | 5 | 1 | 13 | 73.1% |
@@ -23,27 +33,45 @@ Progress method: Completed = 1 point, Partial = 0.5 point, Pending = 0; parked/d
 | P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
 | P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
 | **Total** | **53** | **69** | **68** | **190** | **46.1%** |
+<!-- project-state:end progress -->
 
-Definitions: [atomic denominator](audits/2026-12-31-atomic-denominator-proposal.md). Evidence: [status and evidence review](audits/2026-12-31-status-and-evidence-review.md). Decision coverage: [decision crosswalk](audits/2026-12-31-decision-crosswalk.md). Rules: [denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md).
+Definitions, statuses, evidence, decisions, parked items, contradictions and document classification are canonical in [`docs/state/project-state.json`](state/project-state.json). The 2026-12-31 crosswalk, denominator and evidence review are sealed historical snapshots.
 
 ## Integrated implementation
 
 .NET 11/OpenIddict issuer with discovery/JWKS, Authorization Code + PKCE, token/UserInfo, generic upstream OIDC provider federation, central accounts/sessions/refresh families, client/provider administration, PostgreSQL persistence, and `AuthGateway.Bff` with EF Core durable session adapter, refresh coordination, CSRF and consumer-side Back-Channel Logout reception. Implementation does not imply production readiness.
 
-## Dated inventory snapshot
+## Volatile inventory
 
-Dated snapshot checked 2026-12-31 after PR #120 merge: **41 remote branches, 28 open PRs (22 ready, 6 Draft), 2 open issues (#57, #43)**. Twenty-eight branches are open-PR heads; `master` is protected; 12 branches have no open PR and remain preserved pending individual disposition. Open PRs: #29, #30, #34–#42, #44, #45, #49–#56, #59, #68, #92, #110, #112, #114 and #115. The superseded audit stack #110/#114/#115 and duplicate #92 are not integrated delivery and await owner disposition; no closure/deletion is authorized here. See [branch inventory](branch-inventory-2026-12-29.md).
+<!-- project-state:begin inventory -->
+**Volatile inventory — dated observation (2026-12-31 after PR #121 merge and closure of PRs #115, #114, #110 and #92):** 41 remote branches, 24 open pull requests, 16 branches without an open pull request; open issues #57, #43.
+Volatile inventory semantics: dated observation, not current state; re-check live.
+<!-- project-state:end inventory -->
 
 ## Open gates and reserved contradictions
 
-- Account activation after quarantine, central link/unlink/recovery, invites/access policy/emergency switch, Client Manager/block, provider lifecycle/wizard, issuer BCL delivery, independent security review, operations, Other Providers, BFF freeze/publication/adoption and release remain Partial/Pending as evidenced.
-- Reserved for owner decision, not decided by synchronization: MudBlazor scope versus server-side issuer UI/framework-neutral component; secret-rotation overlap versus immediate replacement; SEC-12 retention (two years/one year) versus 365-day wording; duplicate ADR-006 numbering; additional parked items/gates.
+<!-- project-state:begin reserved -->
+Reserved owner contradictions — not decided by synchronization:
+- CONTRA-01: MudBlazor scope versus server-side issuer UI and framework-neutral login component.
+- CONTRA-02: Secret-rotation short overlap decided versus immediate replacement integrated.
+- CONTRA-03: SEC-12 retention two years/one year versus older 365-day wording.
+- CONTRA-04: Duplicate ADR-006 numbering.
+- CONTRA-05: Approval of additional parked items and gates.
+- CONTRA-06: ADR-004 Application boundary versus endpoint handlers owning validation, authorization, EF access and audit.
+<!-- project-state:end reserved -->
+
+- Account activation after quarantine, central link/unlink/recovery, invites/access policy/emergency switch, Client Manager/block, provider lifecycle/wizard, issuer BCL delivery, independent security review, operations, Other Providers, BFF freeze/publication/adoption and release remain Partial/Pending as evidenced in the canonical register.
 - ADR-005 remains Proposed; no production deploy/migration/package publication/cutover is claimed.
+- No new roadmap feature starts until the owner lifts the synchronization freeze.
+
+## Synchronization process
+
+<!-- project-state:begin process -->
+Synchronization process: `docs/governance/current-state-synchronization.md`.
+Every pull request declares a structured `Sync-Impact` block; code, decision, document and status changes fail closed when their synchronization impact is missing.
+Percentages and current-state tables are rendered from `docs/state/project-state.json`; do not edit rendered blocks by hand.
+<!-- project-state:end process -->
 
 ## Historical snapshots
 
-Pre-Step-E 108/120-criterion counts, dated inventories and percentage-omission statements are sealed superseded snapshots in labelled audit/history documents and Git history. This file, the roadmap and README agree on the 190-criterion current state above.
-
-## Consistency guard
-
-`python3 scripts/check-current-state-consistency.py` validates that this file, the README and the roadmap agree on the dated snapshot, inventory, 190-criterion denominator, 53/69/68 statuses and percentages. CI runs the same dependency-free check on every validation.
+Pre-Step-E 108/120-criterion counts, dated inventories and percentage-omission statements are sealed superseded snapshots in labelled audit/history documents and Git history.

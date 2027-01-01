@@ -1,5 +1,7 @@
 # Auth-Gateway — Project History
 
+> **sealed-closed-snapshot** — historical snapshot, superseded for current state by [Project Status](project-status.md). Do not use counts, baselines, inventories or status claims below as current state.
+
 This document records significant completed milestones and one-off actions. Current state and future work belong in the [detailed roadmap](project-roadmap.md) and [project status](project-status.md).
 
 ## 2026-12-30 — current baseline and branch inventory synchronized in proposed docs

@@ -1,5 +1,7 @@
 # Denominator and synchronization rules
 
+> **sealed-closed-snapshot** — historical snapshot, superseded for current state by [Project Status](../project-status.md). Do not use counts, baselines, inventories or status claims below as current state.
+
 **Status:** Owner-authorized clean-rebuild rule for the Auth-Gateway audit/inventory synchronization (2026-12-31).  
 **Scope:** Documentation and measurement rules only. This document does not implement a feature, close or supersede any pull request, change a criterion status, or publish a percentage.
 

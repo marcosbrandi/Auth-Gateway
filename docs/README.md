@@ -2,9 +2,32 @@
 
 **Current state:** [Project Status](project-status.md) is the single current-state entry point; historical snapshots are sealed and superseded where labelled.
 
+<!-- project-state:begin summary -->
+**Audit:** closed. **Current priority:** Current-state synchronization process.
+**Next step:** Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Progress:** 87.5/190 = **46.1%** (53 Completed / 69 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
+<!-- project-state:end summary -->
+
+<!-- project-state:begin progress -->
+| Phase | Completed | Partial | Pending | Total | Progress |
+|---|---:|---:|---:|---:|---:|
+| P0 — Governance and architecture | 7 | 5 | 1 | 13 | 73.1% |
+| P1 — Issuer OIDC and central session | 17 | 19 | 1 | 37 | 71.6% |
+| P2 — Identity Providers and central identities | 5 | 14 | 10 | 29 | 41.4% |
+| P3 — Credentialing, registration and administration | 12 | 22 | 13 | 47 | 48.9% |
+| P4 — Consumer BFF | 12 | 5 | 3 | 20 | 72.5% |
+| P5 — Security, resilience and operations | 0 | 4 | 16 | 20 | 10.0% |
+| P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
+| P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
+| **Total** | **53** | **69** | **68** | **190** | **46.1%** |
+<!-- project-state:end progress -->
+
 | Document | Purpose |
 |---|---|
-| [Project status](project-status.md) | Single current-state entry: 190 criteria, 53/69/68, 46.1%, inventory and gates |
+| [Canonical state register](state/project-state.json) | Decisions, criteria, evidence, parked items, contradictions and document classification |
+| [Current-state synchronization process](governance/current-state-synchronization.md) | Local synchronization process and CI/drift gates |
+| [Project status](project-status.md) | Single current-state entry point |
 | [Remote branch inventory (2026-12-31 snapshot)](branch-inventory-2026-12-29.md) | Live remote refs, open-PR ownership and branches pending ancestry/retention reconciliation |
 | [Consolidated current-state audit](audits/2026-12-29-current-state-audit.md) | Evidence-based audit baseline, implementation limits and unresolved verification scope |
 | [Alignment execution plan](audits/2026-12-29-alignment-execution-plan.md) | Ordered reconciliation activities, acceptance gates and remaining work |

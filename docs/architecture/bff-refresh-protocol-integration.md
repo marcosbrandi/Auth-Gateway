@@ -1,6 +1,6 @@
 # BFF Refresh Protocol Integration
 
-**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9C, consistent with item 4); implementation not authorized.
+**Status:** Decided contract direction — Owner decisions (2026-12-12, item 9 of the Proposed-contracts review queue, decided one by one) (9C, consistent with item 4); refresh coordination is integrated in AuthGateway.Bff; package freeze/publication and production adoption remain separate gates.
 **Date:** 2026-12-05
 **Scope:** Consumer-side BFF refresh behavior and its integration with Auth-Gateway.
 **Related:** [OIDC Token, Session and Logout Contract](oidc-token-session-contract.md), [OIDC Authentication, Authorization and Session Lifecycle](oidc-authentication-authorization-lifecycle.md), [BFF Durable Session Store](bff-durable-session-store.md), [BFF Persistence and Refresh Coordination ADR](adr-bff-durable-session-and-refresh-coordination.md).
