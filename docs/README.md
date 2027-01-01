@@ -4,7 +4,7 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONTRA-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->

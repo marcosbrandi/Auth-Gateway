@@ -2,14 +2,14 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONTRA-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `b1011245e4a55b6feaae6be1b75520d88b2dc617`.
+**Documented baseline:** `master` at `b96ceeec630274ca4f122969e3aeeb470d0d1330`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -167,7 +167,7 @@ Consumer-owned operations include its BFF database/schema migrations, cleanup sc
 
 ## 11. Architecture and durable decisions
 
-Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Infrastructure and Host/API boundaries; the ADR-004 Application boundary is not yet demonstrated and remains Partial under P0-01b / CONTRA-06. OIDC protocol-library integration remains behind the issuer/host boundary.
+Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Infrastructure and Host/API boundaries; the ADR-004 Application boundary is not yet demonstrated and remains Partial under P0-01b / CONFLICT-06 (formerly CONTRA-06). OIDC protocol-library integration remains behind the issuer/host boundary.
 
 Durable decisions are indexed in [Decision Records](../decisions/README.md). In particular:
 

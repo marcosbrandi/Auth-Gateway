@@ -127,7 +127,11 @@ def render_block(state: dict, name: str) -> str:
         return "\n".join(lines)
     if name == "reserved":
         lines = ["Reserved owner contradictions — not decided by synchronization:"]
-        lines.extend(f"- {x['id']}: {x['title']}." for x in state["contradictions"])
+        lines.extend(
+            f"- {x['id']}" + (f" (formerly {x['former_id']})" if x.get("former_id") else "")
+            + f": {x['title']}."
+            for x in state["contradictions"]
+        )
         return "\n".join(lines)
     if name == "process":
         return "\n".join([
