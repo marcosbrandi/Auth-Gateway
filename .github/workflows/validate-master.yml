@@ -173,7 +173,8 @@ jobs:
 
           changed_files="$(git diff --name-only "$base" "$head")"
           # Fail-closed: only documentation paths below may skip validation;
-          # any other path keeps .NET and Docker validation enabled.
+          # any other path keeps .NET and Docker validation enabled.          
+          # This includes samples/*, scripts/* and .github/workflows/*.
           run_dotnet=true
           run_docker=true
           docs_only=true
