@@ -1,15 +1,15 @@
 # Architecture Overview
 
 <!-- project-state:begin summary -->
-**Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-06 (ADR-004 Application boundary versus endpoint handlers). No feature work is authorized by this state.
+**Audit:** closed. **Current priority:** Backlog disposition, one item at a time.
+**Next step:** Give individual disposition to each open pull request and branch without an open pull request, with full review and fresh CI on the exact head. No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `f35e3a023d722eeda5abcd7672374e6705aef2c3`.
+**Documented baseline:** `master` at `9b68b65f9b4be28e07d89f84dc8586dca9724614`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -167,7 +167,7 @@ Consumer-owned operations include its BFF database/schema migrations, cleanup sc
 
 ## 11. Architecture and durable decisions
 
-Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Infrastructure and Host/API boundaries; the ADR-004 Application boundary is not yet demonstrated and remains Partial under P0-01b / CONFLICT-06 (formerly CONTRA-06). OIDC protocol-library integration remains behind the issuer/host boundary.
+Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Infrastructure and Host/API boundaries; the ADR-004 Application boundary is not yet demonstrated and remains Partial under P0-01b; per DEC-152 the boundary is created after the synchronization freeze. OIDC protocol-library integration remains behind the issuer/host boundary.
 
 Durable decisions are indexed in [Decision Records](../decisions/README.md). In particular:
 

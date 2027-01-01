@@ -3,8 +3,8 @@
 **Current state:** [Project Status](project-status.md) is the single current-state entry point; historical snapshots are sealed and superseded where labelled.
 
 <!-- project-state:begin summary -->
-**Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-06 (ADR-004 Application boundary versus endpoint handlers). No feature work is authorized by this state.
+**Audit:** closed. **Current priority:** Backlog disposition, one item at a time.
+**Next step:** Give individual disposition to each open pull request and branch without an open pull request, with full review and fresh CI on the exact head. No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->

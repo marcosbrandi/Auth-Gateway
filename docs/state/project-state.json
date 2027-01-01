@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "f35e3a023d722eeda5abcd7672374e6705aef2c3",
+    "documented_baseline_sha": "9b68b65f9b4be28e07d89f84dc8586dca9724614",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -21,8 +21,8 @@
     "denominator_approved": "2026-12-31",
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
-  "current_priority": "Reserved owner contradictions, one at a time",
-  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-06 (ADR-004 Application boundary versus endpoint handlers). No feature work is authorized by this state.",
+  "current_priority": "Backlog disposition, one item at a time",
+  "next_step": "Give individual disposition to each open pull request and branch without an open pull request, with full review and fresh CI on the exact head. No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1834,6 +1834,17 @@
       "disposition": "The owner approved the 29 registered parked items (PARK-01..PARK-22 and PARK-24..PARK-30) as parked outside the denominator, each with its registered gate. No item is promoted to a criterion, removed, or decided on content; an item enters the roadmap only when its gate triggers, becoming a criterion in the corresponding slice. CONFLICT-05 is removed. Criteria, denominator 190 and progress are unchanged.",
       "disposition_kind": "contradiction",
       "criteria": []
+    },
+    {
+      "id": "DEC-152",
+      "section": "ADRs and transversal decisions",
+      "title": "ADR-004 kept; Application boundary to be created after the freeze",
+      "source": "Owner decision 2027-01-01 resolving CONFLICT-06",
+      "disposition": "The owner kept ADR-004 as accepted: use cases, validation, authorization requirements and security policies belong in an Application boundary, not in host endpoint handlers. The boundary (AuthGateway.Application, following the sibling pattern) is to be created after the synchronization freeze is lifted, migrating rules out of the endpoint handlers in vertical slices without behavior change; endpoints become thin transport. No refactor is performed by this decision: P0-01b remains Partial until the migration demonstrates the boundary. CONFLICT-06 is removed; no reserved contradictions remain. Denominator 190 and progress are unchanged.",
+      "disposition_kind": "contradiction",
+      "criteria": [
+        "P0-01b"
+      ]
     }
   ],
   "criteria": [
@@ -1887,7 +1898,8 @@
       ],
       "gap": "No Application boundary; endpoint handlers use DbContext for validation/authorization/EF/audit. Extracted services remain in Issuer host.",
       "decision_ids": [
-        "DEC-132"
+        "DEC-132",
+        "DEC-152"
       ]
     },
     {
@@ -5608,17 +5620,7 @@
       "gate": "Published release plus Auth-Gateway adoption PR"
     }
   ],
-  "contradictions": [
-    {
-      "id": "CONFLICT-06",
-      "former_id": "CONTRA-06",
-      "title": "ADR-004 Application boundary versus endpoint handlers owning validation, authorization, EF access and audit",
-      "state": "reserved-owner-decision",
-      "criteria": [
-        "P0-01b"
-      ]
-    }
-  ],
+  "contradictions": [],
   "documents": [
     {
       "path": ".github/ISSUE_TEMPLATE/bug_report.md",
