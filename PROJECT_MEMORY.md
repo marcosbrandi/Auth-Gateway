@@ -4,14 +4,14 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-05 (approval of additional parked items and gates). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `345104482422dec2765a8aeb14fbb8b1528b5d35`.
+**Documented baseline:** `master` at `bdd5bad61a19229ab763ca41c5685d00cb9356e6`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -37,7 +37,6 @@ Volatile inventory semantics: dated observation, not current state; re-check liv
 
 <!-- project-state:begin reserved -->
 Reserved owner contradictions — not decided by synchronization:
-- CONFLICT-04 (formerly CONTRA-04): Duplicate ADR-006 numbering.
 - CONFLICT-05 (formerly CONTRA-05): Approval of additional parked items and gates.
 - CONFLICT-06 (formerly CONTRA-06): ADR-004 Application boundary versus endpoint handlers owning validation, authorization, EF access and audit.
 <!-- project-state:end reserved -->
@@ -125,7 +124,7 @@ Current decisions, criteria, evidence, parked items, contradictions and document
 - `docs/project-roadmap.md` — active criteria, phase states and next queue.
 - `docs/project-status.md` — replaceable current implementation/validation snapshot.
 - `docs/project-history.md` — significant completed milestones and one-off evidence.
-- `docs/decisions/README.md` — ADR index; two ADR-006 records remain distinct and unrenumbered pending owner decision.
+- `docs/decisions/README.md` — ADR index; token-entry record renumbered ADR-006 → ADR-009 by DEC-150 (2027-01-01), dynamic provider registry keeps ADR-006.
 - `docs/architecture/overview.md` — integrated architecture versus planned capabilities.
 - `docs/audits/2026-12-29-current-state-audit.md` — consolidated audit and evidence limits.
 - `docs/audits/2026-12-29-alignment-execution-plan.md` — reconciliation phases and acceptance gates.

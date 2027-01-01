@@ -2,14 +2,14 @@
 
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
-**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.
+**Next step:** Resolve reserved contradictions one at a time, next CONFLICT-05 (approval of additional parked items and gates). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `345104482422dec2765a8aeb14fbb8b1528b5d35`.
+**Documented baseline:** `master` at `bdd5bad61a19229ab763ca41c5685d00cb9356e6`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -176,9 +176,10 @@ Durable decisions are indexed in [Decision Records](../decisions/README.md). In 
 - ADR-003 accepts the OIDC issuer/client-flow core.
 - ADR-004 accepts Clean Architecture and Vertical Slices.
 - ADR-005 remains Proposed for HML/PRD hosting and deployment.
-- The two existing ADR-006 records are both retained as named; the duplicate identifier is flagged in the index and is not silently renumbered.
+- ADR-006 is the dynamic provider registry. ADR-009 is the token-entry/session association, renumbered from the duplicate ADR-006 identifier by owner decision DEC-150 (2027-01-01).
 - ADR-007 accepts Aspire + Docker for DEV only.
 - ADR-008 accepts SSE as the exclusive one-way server-to-browser live-update transport. It does not require an SSE endpoint where no live-update feature exists; SignalR is not an approved fallback.
+- ADR-009 accepts the durable token-entry/session/refresh-family association (formerly cited as ADR-006 token-entry).
 
 ## 12. Remaining project decisions
 

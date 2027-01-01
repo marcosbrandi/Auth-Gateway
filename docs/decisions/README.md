@@ -10,13 +10,13 @@ This index lists the durable architecture, security and product-boundary decisio
 | [ADR-004 — Application Architecture](ADR-004-application-architecture.md) | Modular monolith, Clean Architecture, Vertical Slices and lightweight CQRS | Accepted |
 | [ADR-005 — Hosting and Deployment Reference](ADR-005-hosting-and-deployment.md) | HML/PRD hosting and deployment direction | Proposed; explicitly not an approved deployment target |
 | [ADR-006 — Dynamic External Authentication Provider Registry](ADR-006-dynamic-provider-registry.md) | Data-driven OIDC provider instances over code-defined protocol adapters | Accepted |
-| [ADR-006 — Token-entry, OP-session and refresh-family association](ADR-006-token-entry-session-association.md) | Durable OpenIddict token-entry association, refresh-family isolation and session-scoped revocation | Accepted by owner; implementation integrated in master on 2026-12-27 |
 | [ADR-007 — Aspire + Docker Development Environment](ADR-007-docker-first-development.md) | Containerized Aspire development environment | Accepted; DEV scope only |
 | [ADR-008 — Server-to-browser live updates with SSE](ADR-008-live-ui-updates-sse.md) | SSE as exclusive one-way server-to-browser live-update transport; SignalR rejected | Accepted |
+| [ADR-009 — Token-entry, OP-session and refresh-family association](ADR-009-token-entry-session-association.md) | Durable OpenIddict token-entry association, refresh-family isolation and session-scoped revocation | Accepted by owner; implementation integrated in master on 2026-12-27; renumbered from ADR-006 on 2027-01-01 (DEC-150) |
 
 ## Identifier note
 
-Two distinct records currently use the identifier **ADR-006**. Both filenames and historical links are preserved. This index disambiguates them by title; neither record has been silently renumbered. The owner must decide whether a future correction should assign a new identifier to one record. Until then, refer to these decisions by their full titles and filenames when ambiguity is possible.
+The token-entry record was renumbered from **ADR-006** to **ADR-009** by owner decision DEC-150 (2027-01-01), resolving CONFLICT-04; the dynamic provider registry keeps ADR-006. Historical snapshots citing "ADR-006 token-entry" refer to ADR-009. Decision content and statuses are unchanged.
 
 ## Status and implementation boundaries
 

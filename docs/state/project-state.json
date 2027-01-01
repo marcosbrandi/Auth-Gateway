@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "345104482422dec2765a8aeb14fbb8b1528b5d35",
+    "documented_baseline_sha": "bdd5bad61a19229ab763ca41c5685d00cb9356e6",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -22,7 +22,7 @@
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
   "current_priority": "Reserved owner contradictions, one at a time",
-  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.",
+  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-05 (approval of additional parked items and gates). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1628,7 +1628,7 @@
       "id": "DEC-134",
       "section": "ADRs and transversal decisions",
       "title": "Token-entry, session and refresh-family association with bounded cleanup",
-      "source": "ADR-006 (token entry)",
+      "source": "ADR-009 (token entry; formerly cited as ADR-006 token-entry)",
       "disposition": "Existing P1-12\u2013P1-16 and retention criteria P5-01\u2013P5-04. The 365-day audit retention cited in its dated sections is now the decided period under DEC-149; dated Draft PR references remain superseded history.",
       "disposition_kind": "criterion",
       "criteria": [
@@ -1646,10 +1646,10 @@
     {
       "id": "DEC-135",
       "section": "ADRs and transversal decisions",
-      "title": "Two distinct ADR-006 records, unrenumbered",
+      "title": "Duplicate ADR-006 numbering resolved by renumbering token-entry to ADR-009",
       "source": "Project memory",
-      "disposition": "Constraint of record; renumbering is Parked pending an owner decision and both records are cited by title/file until then.",
-      "disposition_kind": "parked",
+      "disposition": "Resolved by DEC-150 (owner, 2027-01-01): the token-entry record is ADR-009 and the dynamic provider registry keeps ADR-006. PARK-23 is removed. Historical snapshots citing ADR-006 token-entry refer to ADR-009.",
+      "disposition_kind": "constraint",
       "criteria": []
     },
     {
@@ -1816,6 +1816,15 @@
         "P5-15",
         "P5-16"
       ]
+    },
+    {
+      "id": "DEC-150",
+      "section": "ADRs and transversal decisions",
+      "title": "Token-entry ADR renumbered ADR-006 to ADR-009; dynamic provider registry keeps ADR-006",
+      "source": "Owner decision 2027-01-01 resolving CONFLICT-04",
+      "disposition": "Identifier correction only: docs/decisions/ADR-006-token-entry-session-association.md becomes ADR-009-token-entry-session-association.md with a historical alias note; index and current references updated. CONFLICT-04 and PARK-23 are removed. Decision content, acceptance, implementation status, criteria, denominator and progress are unchanged. Sealed historical snapshots keep their dated ADR-006 token-entry citations, which refer to ADR-009.",
+      "disposition_kind": "contradiction",
+      "criteria": []
     }
   ],
   "criteria": [
@@ -5548,12 +5557,6 @@
       "gate": "Profile contract decision"
     },
     {
-      "id": "PARK-23",
-      "title": "ADR-006 renumbering",
-      "state": "Parked",
-      "gate": "Owner decision; cite both records by title/file until then"
-    },
-    {
       "id": "PARK-24",
       "title": "Joint integrated-DEV AppHost ownership",
       "state": "Gated",
@@ -5597,13 +5600,6 @@
     }
   ],
   "contradictions": [
-    {
-      "id": "CONFLICT-04",
-      "former_id": "CONTRA-04",
-      "title": "Duplicate ADR-006 numbering",
-      "state": "reserved-owner-decision",
-      "criteria": []
-    },
     {
       "id": "CONFLICT-05",
       "former_id": "CONTRA-05",
@@ -6666,7 +6662,7 @@
       "superseded_by": null
     },
     {
-      "path": "docs/decisions/ADR-006-token-entry-session-association.md",
+      "path": "docs/decisions/ADR-009-token-entry-session-association.md",
       "role": "decision-record",
       "state": "accepted",
       "criteria": [],
