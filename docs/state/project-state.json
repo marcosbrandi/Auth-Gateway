@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "4ebbb5a67b14cc531c52776d0793b018768a6b5c",
+    "documented_baseline_sha": "b1011245e4a55b6feaae6be1b75520d88b2dc617",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -22,7 +22,7 @@
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
   "current_priority": "Reserved owner contradictions, one at a time",
-  "next_step": "Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.",
+  "next_step": "Resolve reserved contradictions one at a time, next CONTRA-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -694,11 +694,12 @@
       "section": "Item 5 \u2014 Client registration",
       "title": "Strong generated secret shown once, hash-only; assisted rotation with short overlap; `private_key_jwt` optional; mTLS out for now",
       "source": "CLI-07",
-      "disposition": "Existing P3-06/P3-07 for shown-once/verifier. New for rotation overlap, `private_key_jwt`, credential audit and compromise effect. mTLS Parked. Contradiction: rotation currently replaces the OpenIddict secret immediately and the previous verifier is written but never read, diverging from the decided overlap.",
+      "disposition": "Existing P3-06/P3-07 for shown-once/verifier. New for rotation overlap, `private_key_jwt`, credential audit and compromise effect. mTLS Parked. Rotation currently replaces the OpenIddict secret immediately and the previous verifier is written but never read, diverging from the decided overlap; the owner reaffirmed the short overlap on 2027-01-01 (DEC-147), implementation after the synchronization freeze.",
       "disposition_kind": "criterion",
       "criteria": [
         "P3-06",
-        "P3-07"
+        "P3-07",
+        "P3-20"
       ]
     },
     {
@@ -1774,6 +1775,17 @@
       "disposition_kind": "criterion",
       "criteria": [
         "P4-14b"
+      ]
+    },
+    {
+      "id": "DEC-147",
+      "section": "Item 5 \u2014 Client registration",
+      "title": "Secret-rotation short overlap reaffirmed; implementation after the synchronization freeze",
+      "source": "Owner decision 2027-01-01",
+      "disposition": "Resolves CONTRA-02. The owner chose to keep the decided short overlap (DEC-051/CLI-07) instead of changing the decision to immediate replacement. Current code still replaces the secret immediately and never reads the previous verifier, so P3-20 remains Partial with that gap; implementing the overlap is future construction after the owner lifts the synchronization freeze. No implementation is authorized by this record and the denominator is unchanged.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P3-20"
       ]
     }
   ],
@@ -3819,9 +3831,9 @@
       "id": "P3-20",
       "phase": "P3",
       "title": "Secret rotation provides the decided short overlap, then the old secret dies; compromise effect and audit are recorded.",
-      "origin": "New: CLI-07; contradiction reserved",
+      "origin": "New: CLI-07; overlap reaffirmed 2027-01-01 (DEC-147)",
       "status": "Partial",
-      "evidence_summary": "Rotation audited but replaces secret immediately; decided overlap absent, previous verifier never read.",
+      "evidence_summary": "Rotation audited but replaces secret immediately; decided overlap absent, previous verifier never read. Owner reaffirmed the short overlap on 2027-01-01; implementation after the synchronization freeze.",
       "evidence_refs": [
         {
           "kind": "symbol",
@@ -3829,8 +3841,11 @@
           "path": "docs/architecture/bff-refresh-protocol-integration.md"
         }
       ],
-      "gap": "Rotation audited but replaces secret immediately; decided overlap absent, previous verifier never read.",
-      "decision_ids": []
+      "gap": "Rotation audited but replaces secret immediately; decided overlap absent, previous verifier never read. Implement the short overlap after the synchronization freeze (DEC-147).",
+      "decision_ids": [
+        "DEC-051",
+        "DEC-147"
+      ]
     },
     {
       "id": "P3-21",
@@ -5545,14 +5560,6 @@
     }
   ],
   "contradictions": [
-    {
-      "id": "CONTRA-02",
-      "title": "Secret-rotation short overlap decided versus immediate replacement integrated",
-      "state": "reserved-owner-decision",
-      "criteria": [
-        "P3-20"
-      ]
-    },
     {
       "id": "CONTRA-03",
       "title": "SEC-12 retention two years/one year versus older 365-day wording",

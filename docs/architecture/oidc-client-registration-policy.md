@@ -152,7 +152,7 @@ The offline_access scope and refresh-token issuance must remain disabled unless 
 
 For confidential clients (decided, 2026-12-12):
 - Auth-Gateway generates a strong secret; it is shown only once and stored only as a hash;
-- assisted rotation with a short overlap window (new and old secret coexist briefly, then the old one dies);
+- assisted rotation with a short overlap window (new and old secret coexist briefly, then the old one dies; reaffirmed by the owner on 2027-01-01, DEC-147 — current code still replaces immediately, implementation after the synchronization freeze);
 - `private_key_jwt` is an approved option for clients that prefer their own key; mTLS is out for now;
 - never include a secret in the generated consumer JSON, browser config or source-controlled examples;
 - record creation, last use, rotation, revocation and failed authentication;
