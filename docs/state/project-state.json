@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "3e0c7685d75b67582d465865c53e041b32091196",
+    "documented_baseline_sha": "4ebbb5a67b14cc531c52776d0793b018768a6b5c",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -1100,9 +1100,9 @@
     {
       "id": "DEC-089",
       "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
-      "title": "Blazor component distribution, WASM/Server compatibility, styling and versioning",
+      "title": "Blazor component distribution, WASM compatibility, styling and versioning",
       "source": "BLAZOR-01/05/07/08/09",
-      "disposition": "Styling resolved 2027-01-01 (DEC-145): MudBlazor pattern, superseding the framework-neutral styling direction. Distribution, WASM/Server compatibility and versioning remain Parked/Proposed/Open; P4-14/P7-02 presuppose a package whose distribution is still Proposed and the gate must be explicit before counting.",
+      "disposition": "Styling resolved 2027-01-01 (DEC-145): MudBlazor pattern, superseding the framework-neutral styling direction. Hosting resolved 2027-01-01 (DEC-146): Blazor WebAssembly-compatible, no Blazor Server/SignalR, live UI updates via SSE. Distribution and versioning remain Parked/Proposed/Open; P4-14/P7-02 presuppose a package whose distribution is still Proposed and the gate must be explicit before counting.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-14a",
@@ -1759,7 +1759,18 @@
       "section": "UI standard and login component",
       "title": "Login comes from Auth-Gateway: Auth-Gateway provides the Blazor login component in the MudBlazor pattern and consumers only use it; hosted login remains the default",
       "source": "Owner decision 2027-01-01",
-      "disposition": "Resolves CONTRA-01. The component only presents and starts the flow, discovers providers dynamically and receives no per-provider parameters (DEC-081 preserved); the framework-neutral styling direction is superseded by the MudBlazor pattern. Package distribution, public API and versioning remain Proposed under DEC-089. No implementation is authorized by this record; P4-14b remains Pending and the denominator is unchanged.",
+      "disposition": "Resolves CONTRA-01. The component only presents and starts the flow, discovers providers dynamically and receives no per-provider parameters (DEC-081 preserved); the framework-neutral styling direction is superseded by the MudBlazor pattern. Package distribution, public API and versioning remain Proposed under DEC-089. No implementation is authorized by this record; P4-14b remains Pending and the denominator is unchanged. Hosting model clarified by DEC-146.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P4-14b"
+      ]
+    },
+    {
+      "id": "DEC-146",
+      "section": "UI standard and login component",
+      "title": "Blazor Server is not used in the ecosystem because SignalR was discarded for hosting reasons; the Auth-Gateway login component is Blazor WebAssembly-compatible and live UI updates use SSE",
+      "source": "Owner correction 2027-01-01",
+      "disposition": "Corrects the hosting-model wording merged in PR #124, which still listed Blazor Server as a supported model. The component must never depend on Blazor Server/SignalR; SSE remains the live-update transport (DEC-137). No implementation is authorized by this record; P4-14b remains Pending and the denominator is unchanged.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-14b"
@@ -4564,19 +4575,21 @@
     {
       "id": "P4-14b",
       "phase": "P4",
-      "title": "Auth-Gateway-provided MudBlazor Blazor login component only presents/starts the flow, discovers providers dynamically and receives no per-provider parameters; consumers only use it and hosted login remains the default.",
+      "title": "Auth-Gateway-provided MudBlazor Blazor login component is Blazor WebAssembly-compatible (no Blazor Server/SignalR; live UI updates via SSE), only presents/starts the flow, discovers providers dynamically and receives no per-provider parameters; consumers only use it and hosted login remains the default.",
       "origin": "Split of P4-14",
       "status": "Pending",
       "evidence_summary": "No Auth-Gateway-provided Blazor login component is integrated.",
       "evidence_refs": [],
-      "gap": "No Auth-Gateway-provided Blazor login component is integrated; distribution/API remain Proposed (DEC-089).",
+      "gap": "No Auth-Gateway-provided Blazor login component is integrated; distribution/API remain Proposed (DEC-089), hosting constrained to WASM+SSE without SignalR/Blazor Server (DEC-146).",
       "decision_ids": [
         "DEC-081",
         "DEC-089",
         "DEC-116",
         "DEC-143",
         "DEC-141",
-        "DEC-145"
+        "DEC-145",
+        "DEC-146",
+        "DEC-137"
       ]
     },
     {

@@ -9,7 +9,7 @@
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `3e0c7685d75b67582d465865c53e041b32091196`.
+**Documented baseline:** `master` at `4ebbb5a67b14cc531c52776d0793b018768a6b5c`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
