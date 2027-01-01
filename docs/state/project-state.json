@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "snapshot": {
-    "date": "2026-12-31",
-    "documented_baseline_sha": "a02ffa621668f5f80c019f1acd05e5a7b891ee43",
+    "date": "2027-01-01",
+    "documented_baseline_sha": "3e0c7685d75b67582d465865c53e041b32091196",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -21,8 +21,8 @@
     "denominator_approved": "2026-12-31",
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
-  "current_priority": "Current-state synchronization closeout and reserved contradictions",
-  "next_step": "Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.",
+  "current_priority": "Reserved owner contradictions, one at a time",
+  "next_step": "Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -70,7 +70,7 @@
   "decisions": [
     {
       "id": "DEC-001",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Auth-Gateway owns central account, federation, linking, authentication, session and policy; consumers own local profile, roles, permissions and business authorization",
       "source": "ADR-001",
       "disposition": "Constraint; partial evidence in P2-01/P4-02. No generic boundary point.",
@@ -82,7 +82,7 @@
     },
     {
       "id": "DEC-002",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Consumer maps identity only by validated `(iss, sub)`; email is never a key",
       "source": "ADR-001/002, identity model",
       "disposition": "Constraint + Existing\\* P2-06/P4-02; separate central resolution from local provisioning.",
@@ -95,7 +95,7 @@
     },
     {
       "id": "DEC-003",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Own database/user; a PostgreSQL server may be shared, tables and cross-database joins may not",
       "source": "ADR-001",
       "disposition": "Constraint. P0-02 covers persistence, not this prohibition.",
@@ -106,7 +106,7 @@
     },
     {
       "id": "DEC-004",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Consumer validates issuer, audience, signature, expiry and required claims",
       "source": "ADR-001/003",
       "disposition": "New: consumer validation contract, related to P4-01/P7-09a.",
@@ -118,10 +118,10 @@
     },
     {
       "id": "DEC-005",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Central deactivation/revocation propagates to sessions, grants and consumers",
       "source": "ADR-001, lifecycle",
-      "disposition": "New. P1-09/P5-05\u2013P5-10 cover sign-out-everywhere/BCL, not account/provider suspension.",
+      "disposition": "New. P1-09/P5-05–P5-10 cover sign-out-everywhere/BCL, not account/provider suspension.",
       "disposition_kind": "criterion",
       "criteria": [
         "P1-09",
@@ -135,7 +135,7 @@
     },
     {
       "id": "DEC-006",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "ExternalIdentity is trusted issuer/provider namespace plus exact opaque external `sub`, never normalized or parsed",
       "source": "ADR-002, identity model",
       "disposition": "Existing\\* P2-06; decompose exact-match and opacity.",
@@ -147,7 +147,7 @@
     },
     {
       "id": "DEC-007",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "One ExternalIdentity belongs to at most one Account; namespace+subject is unique",
       "source": "ADR-002",
       "disposition": "New or decomposition of P2-06: uniqueness and concurrency are not named today.",
@@ -160,10 +160,10 @@
     },
     {
       "id": "DEC-008",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "One Account may hold 0..N ExternalIdentities",
       "source": "ADR-002",
-      "disposition": "New \u2014 forgotten. P4-03 is consumer-local linking and must not absorb central multi-identity.",
+      "disposition": "New — forgotten. P4-03 is consumer-local linking and must not absorb central multi-identity.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-03"
@@ -171,10 +171,10 @@
     },
     {
       "id": "DEC-009",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Linking is explicit, with an authenticated Account and proof of control of the new identity",
       "source": "ADR-002",
-      "disposition": "New \u2014 forgotten; project memory confirms the central link/unlink/recovery flow is not integrated.",
+      "disposition": "New — forgotten; project memory confirms the central link/unlink/recovery flow is not integrated.",
       "disposition_kind": "criterion",
       "criteria": [
         "P2-12"
@@ -182,7 +182,7 @@
     },
     {
       "id": "DEC-010",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Another Account's identity is never moved by ordinary linking; account merge is a separate process outside the first release",
       "source": "ADR-002",
       "disposition": "New for conflict rejection; Parked/constraint for merge.",
@@ -191,7 +191,7 @@
     },
     {
       "id": "DEC-011",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Unlink preserves the Account and local profiles",
       "source": "ADR-002",
       "disposition": "New: central unlink.",
@@ -202,7 +202,7 @@
     },
     {
       "id": "DEC-012",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "The last usable sign-in method cannot be removed without approved recovery",
       "source": "ADR-002",
       "disposition": "New: unlink/disable guard.",
@@ -213,7 +213,7 @@
     },
     {
       "id": "DEC-013",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Central `sub` remains stable across link/unlink",
       "source": "ADR-002",
       "disposition": "New or linking sub-criterion.",
@@ -224,7 +224,7 @@
     },
     {
       "id": "DEC-014",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Account plus first identity creation, and later link addition, are atomic and concurrency-safe",
       "source": "ADR-002",
       "disposition": "New, one criterion each.",
@@ -236,7 +236,7 @@
     },
     {
       "id": "DEC-015",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Link/unlink emit security audit events",
       "source": "ADR-002",
       "disposition": "Existing\\* P1-10; decompose by event or attach to the link/unlink criteria.",
@@ -250,7 +250,7 @@
     },
     {
       "id": "DEC-016",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Email/display name are attributes; email never triggers link/merge and verification is never inferred from claim presence",
       "source": "ADR-002",
       "disposition": "Constraint + Existing\\* P2-06.",
@@ -262,10 +262,10 @@
     },
     {
       "id": "DEC-017",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
       "title": "Users connect, enable, disable and unlink their own methods; disable is not unlink; user preference never overrides global/client policy",
       "source": "Identity model, LOGIN-02",
-      "disposition": "New \u2014 forgotten central enable/disable/unlink flow. P2-07 covers login eligibility only.",
+      "disposition": "New — forgotten central enable/disable/unlink flow. P2-07 covers login eligibility only.",
       "disposition_kind": "criterion",
       "criteria": [
         "P2-07a",
@@ -276,8 +276,8 @@
     },
     {
       "id": "DEC-018",
-      "section": "Items 1\u20132 \u2014 Responsibility boundary and external identity",
-      "title": "Effective availability is global \u2229 client allowlist \u2229 user-enabled/linked methods, enforced server-side",
+      "section": "Items 1–2 — Responsibility boundary and external identity",
+      "title": "Effective availability is global ∩ client allowlist ∩ user-enabled/linked methods, enforced server-side",
       "source": "ADR-003, LOGIN-02, FLOW-02",
       "disposition": "Existing\\* P2-02/P2-07; decompose the three layers.",
       "disposition_kind": "criterion",
@@ -291,7 +291,7 @@
     },
     {
       "id": "DEC-019",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Auth-Gateway is the OIDC Provider with central hosted login; consumers start at the authorization endpoint and never embed provider login",
       "source": "ADR-003, LOGIN-01/03",
       "disposition": "New: hosted login. No current criterion names it.",
@@ -302,7 +302,7 @@
     },
     {
       "id": "DEC-020",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Enabled upstream providers are a usage/configuration decision; no fixed initial set",
       "source": "ADR-003, REG-02",
       "disposition": "Constraint/Parked. P2-10 is operational validation of the chosen set, not construction.",
@@ -313,7 +313,7 @@
     },
     {
       "id": "DEC-021",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Authorization Code + PKCE S256 for browser clients, including confidential BFF",
       "source": "ADR-003, TOK-01, CLI-04",
       "disposition": "Existing\\* P1-02/P4-01; P1-02 names public clients and must be widened or split.",
@@ -325,7 +325,7 @@
     },
     {
       "id": "DEC-022",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Consumer-owned confidential BFF is the browser standard; tokens, secret and verifier stay server-side; the browser receives only the consumer session cookie",
       "source": "ADR-003, TOK-01",
       "disposition": "Constraint + Existing\\* P4-01/P4-04. No shared Auth-Gateway BFF.",
@@ -337,7 +337,7 @@
     },
     {
       "id": "DEC-023",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "A public SPA exists only when registered and credentialed in the Auth-Gateway UI, with admin approval and admin block; uncredentialed SPA does not authenticate; block revokes access",
       "source": "CLI-05, TOK-01",
       "disposition": "Existing\\* P3-01/P3-02/P3-03 + New for block, authorize/refresh enforcement and audit.",
@@ -352,7 +352,7 @@
     },
     {
       "id": "DEC-024",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Fine SPA conditions: storage, refresh persistence, scopes, lifetimes, topology",
       "source": "ADR-003, OIDC-04",
       "disposition": "Parked/Proposed until owner decision; never inferred from CLI-05.",
@@ -361,7 +361,7 @@
     },
     {
       "id": "DEC-025",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "ID Token is for the OIDC client; Access Token carries an explicit resource audience; consumer roles stay local",
       "source": "ADR-003, TOK-09",
       "disposition": "Existing\\* P1-04a/P1-04b + constraint; exact audience/scope profile needs its own criterion.",
@@ -373,7 +373,7 @@
     },
     {
       "id": "DEC-026",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Redirect and post-logout URIs are exact allowlist entries, no wildcard or open redirector",
       "source": "ADR-003, CLI-09",
       "disposition": "Existing P3-04 for redirect; New for post-logout.",
@@ -384,7 +384,7 @@
     },
     {
       "id": "DEC-027",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "Discovery and JWKS are published",
       "source": "ADR-003",
       "disposition": "Existing P1-01a/P1-01b.",
@@ -396,10 +396,10 @@
     },
     {
       "id": "DEC-028",
-      "section": "Item 3 \u2014 OIDC core, browser client and SPA credentialing",
+      "section": "Item 3 — OIDC core, browser client and SPA credentialing",
       "title": "OpenIddict 7.x with floor 7.10.1; OP session, Back-Channel Logout and lifecycle are Auth-Gateway's own extension; Duende is discarded and reopening needs explicit cost approval",
       "source": "ADR-003, OIDC-07",
-      "disposition": "Constraint/gate + Existing P0-02. BCL remains P1-09/P5-05\u2013P5-10.",
+      "disposition": "Constraint/gate + Existing P0-02. BCL remains P1-09/P5-05–P5-10.",
       "disposition_kind": "criterion",
       "criteria": [
         "P0-02",
@@ -414,7 +414,7 @@
     },
     {
       "id": "DEC-029",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "SSO reuses the central session across clients, but every authorization repeats independent access/provider/scope/audience/consent checks",
       "source": "FLOW-01",
       "disposition": "New or decomposition of P1-03/P1-06. SSO is not authorization.",
@@ -429,7 +429,7 @@
     },
     {
       "id": "DEC-030",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "A reused session from a provider the client does not allow requires fresh authentication through an allowed provider, or denial",
       "source": "FLOW-02",
       "disposition": "New or decomposition of P2-07.",
@@ -443,10 +443,10 @@
     },
     {
       "id": "DEC-031",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Explicit consent only for sensitive scopes; remembered and revocable; ordinary login shows no consent screen; authentication is not consent",
       "source": "FLOW-03",
-      "disposition": "New \u2014 forgotten. Separate issuance, remembering, expansion and revocation.",
+      "disposition": "New — forgotten. Separate issuance, remembering, expansion and revocation.",
       "disposition_kind": "criterion",
       "criteria": [
         "P1-22",
@@ -455,7 +455,7 @@
     },
     {
       "id": "DEC-032",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "One grant per user+client, reused across logins; revocation cuts access; a new sensitive scope requires consent and expands the same grant",
       "source": "FLOW-04, TOK-06",
       "disposition": "New. Refresh families per grant+session+resource refine, not contradict, this decision.",
@@ -467,7 +467,7 @@
     },
     {
       "id": "DEC-033",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Authorization code lives 2 minutes, is single-use and bound to client, redirect, PKCE and session",
       "source": "FLOW-05",
       "disposition": "New. P1-02 covers PKCE only.",
@@ -478,7 +478,7 @@
     },
     {
       "id": "DEC-034",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Central session: 8 hours idle, 7 days absolute",
       "source": "FLOW-06",
       "disposition": "Existing P1-06.",
@@ -490,7 +490,7 @@
     },
     {
       "id": "DEC-035",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Refresh rotates atomically with client single-flight and no grace window; a lost response requires reauthentication",
       "source": "FLOW-07, TOK-04",
       "disposition": "Existing\\* P1-07 issuer side and P4-05 BFF coordination; decompose replay, concurrency and lost response.",
@@ -504,10 +504,10 @@
     },
     {
       "id": "DEC-036",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "`offline_access` is off by default, only for a credentialed client, as a sensitive scope requiring consent",
       "source": "FLOW-08",
-      "disposition": "New \u2014 forgotten.",
+      "disposition": "New — forgotten.",
       "disposition_kind": "criterion",
       "criteria": [
         "P1-26"
@@ -515,10 +515,10 @@
     },
     {
       "id": "DEC-037",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Sign-out leaves only that app by default; sign-out-everywhere is a separate explicit option with confirmation/antiforgery and Back-Channel Logout",
       "source": "FLOW-09, TOK-07/08",
-      "disposition": "Existing\\* P1-08/P1-09/P4-06/P4-07/P5-05\u2013P5-10; New for global confirmation/antiforgery if decomposition does not name it.",
+      "disposition": "Existing\\* P1-08/P1-09/P4-06/P4-07/P5-05–P5-10; New for global confirmation/antiforgery if decomposition does not name it.",
       "disposition_kind": "criterion",
       "criteria": [
         "P1-08",
@@ -537,10 +537,10 @@
     },
     {
       "id": "DEC-038",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Unlink/disable of an identity revokes dependent sessions using immutable provenance",
       "source": "FLOW-10",
-      "disposition": "New \u2014 forgotten.",
+      "disposition": "New — forgotten.",
       "disposition_kind": "criterion",
       "criteria": [
         "P5-18"
@@ -548,16 +548,16 @@
     },
     {
       "id": "DEC-039",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Step-up preserves `sid` and appends an immutable authentication event",
       "source": "FLOW-11",
-      "disposition": "New \u2014 forgotten. Assurance taxonomy (`acr`/`amr`) remains Proposed.",
+      "disposition": "New — forgotten. Assurance taxonomy (`acr`/`amr`) remains Proposed.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-040",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Access token is a 5-minute JWT; residual validity until expiry is accepted, with no promise of instant offline revocation",
       "source": "FLOW-12, TOK-02/03, DATA-09",
       "disposition": "New: format, lifetime and residual validity. P1-04a names claims/scopes only.",
@@ -568,7 +568,7 @@
     },
     {
       "id": "DEC-041",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "A consumer local session never exceeds the central ceiling and never survives the central session without reauthentication",
       "source": "FLOW-13, TOK-10",
       "disposition": "New or decomposition of P4-04/P4-06.",
@@ -582,7 +582,7 @@
     },
     {
       "id": "DEC-042",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "OP sessions/`sid`, per-client grants, per-resource refresh families and token-entry associations are separate inventory",
       "source": "TOK-06",
       "disposition": "Existing P1-12/P1-13/P1-14/P1-15.",
@@ -596,7 +596,7 @@
     },
     {
       "id": "DEC-043",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Claims profile: stable `iss`/`sub`, explicit `aud`, minimum scopes/claims, `sid` in the ID Token and not baseline in the Access Token, local roles",
       "source": "TOK-09",
       "disposition": "Existing\\* P1-04a/P1-04b/P1-05 + New for the exact profile.",
@@ -609,7 +609,7 @@
     },
     {
       "id": "DEC-044",
-      "section": "Item 4 \u2014 Token, session and lifecycle",
+      "section": "Item 4 — Token, session and lifecycle",
       "title": "Machine-to-machine/service flow is deferred from the first release",
       "source": "TOK-12",
       "disposition": "Parked. The service category in P3-03 does not close flow, credential, audience, scope or audit.",
@@ -620,10 +620,10 @@
     },
     {
       "id": "DEC-045",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "New client by request in the UI plus admin approval; neither free self-service nor admin-only creation; no authentication before approval; client ID unique and immutable",
       "source": "CLI-01",
-      "disposition": "Existing\\* P3-01/P3-02 + New for rejection, ID immutability and pre-approval denial. Contradiction: the integrated request handler requires an administrator, diverging from \u201cnot admin-only creation\u201d; P3-01/P3-02 are broader than the evidence.",
+      "disposition": "Existing\\* P3-01/P3-02 + New for rejection, ID immutability and pre-approval denial. Contradiction: the integrated request handler requires an administrator, diverging from “not admin-only creation”; P3-01/P3-02 are broader than the evidence.",
       "disposition_kind": "criterion",
       "criteria": [
         "P3-01a",
@@ -634,10 +634,10 @@
     },
     {
       "id": "DEC-046",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Client Manager delegation is limited: view metadata, select the own client's provider allowlist, generate safe JSON, view redirect URIs and request changes, view docs/status and authorized audit history; everything else is admin-only",
       "source": "CLI-02",
-      "disposition": "New \u2014 forgotten. Only the allowlist touches P3-05. Each delegated permission and each prohibition needs atomic criteria.",
+      "disposition": "New — forgotten. Only the allowlist touches P3-05. Each delegated permission and each prohibition needs atomic criteria.",
       "disposition_kind": "criterion",
       "criteria": [
         "P3-05"
@@ -645,7 +645,7 @@
     },
     {
       "id": "DEC-047",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Only an admin changes redirect URIs; a manager requests the change",
       "source": "CLI-03",
       "disposition": "New: admin-only authorization plus change-request workflow. P3-04 is the allowlist, not who may change it.",
@@ -656,7 +656,7 @@
     },
     {
       "id": "DEC-048",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Browser default is the confidential BFF",
       "source": "CLI-04",
       "disposition": "Constraint + P4-01; no separate point.",
@@ -667,7 +667,7 @@
     },
     {
       "id": "DEC-049",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "SPA credentialing and admin block",
       "source": "CLI-05",
       "disposition": "Mapped under item 3; not counted twice.",
@@ -679,7 +679,7 @@
     },
     {
       "id": "DEC-050",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Grant types beyond Authorization Code + PKCE",
       "source": "CLI-06",
       "disposition": "Parked/Proposed; add to the parked register. P1-02/P4-01 do not close this decision.",
@@ -691,7 +691,7 @@
     },
     {
       "id": "DEC-051",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Strong generated secret shown once, hash-only; assisted rotation with short overlap; `private_key_jwt` optional; mTLS out for now",
       "source": "CLI-07",
       "disposition": "Existing P3-06/P3-07 for shown-once/verifier. New for rotation overlap, `private_key_jwt`, credential audit and compromise effect. mTLS Parked. Contradiction: rotation currently replaces the OpenIddict secret immediately and the previous verifier is written but never read, diverging from the decided overlap.",
@@ -703,7 +703,7 @@
     },
     {
       "id": "DEC-052",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Explicit audience and least-privilege scopes; no consumer roles",
       "source": "CLI-08",
       "disposition": "Parked/Proposed, add to the register, plus the local-roles constraint.",
@@ -712,7 +712,7 @@
     },
     {
       "id": "DEC-053",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Separate exact HTTPS allowlists for redirect, post-logout, origin/CORS and Back-Channel Logout; no wildcard; BCL destination blocks private/metadata IPs, resists DNS rebinding and never follows redirects; PKCE S256 without downgrade; client/redirect validated before the login page",
       "source": "CLI-09",
       "disposition": "Existing\\* P3-04/P1-02 + New for post-logout, origin/CORS, BCL anti-SSRF, pre-login validation and audited callback changes. P2-03/P2-04 are upstream-provider protections, not client BCL destinations.",
@@ -726,10 +726,10 @@
     },
     {
       "id": "DEC-054",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "One registration per environment (dev/hml/prd) with separate IDs, redirects, credentials, audiences and provider policy; dev holds no production scopes",
       "source": "CLI-10",
-      "disposition": "New \u2014 forgotten. An environment field alone does not prove separation or enforcement.",
+      "disposition": "New — forgotten. An environment field alone does not prove separation or enforcement.",
       "disposition_kind": "criterion",
       "criteria": [
         "P3-22"
@@ -737,7 +737,7 @@
     },
     {
       "id": "DEC-055",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Suspension/block stops new flows, revokes grants/refresh, enqueues BCL, notifies the Client Manager, preserves audit and leaves issued JWTs to their 5-minute expiry; decommission is a separate state",
       "source": "CLI-11",
       "disposition": "New, decomposed. No current criterion names client suspension.",
@@ -749,7 +749,7 @@
     },
     {
       "id": "DEC-056",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Domain verification for Client Managers",
       "source": "CLI-12",
       "disposition": "Parked, already registered.",
@@ -758,9 +758,9 @@
     },
     {
       "id": "DEC-057",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Closed client types: confidential BFF, credentialed SPA, service/machine; native is outside the closed set",
-      "source": "CLI \u00a72/\u00a713",
+      "source": "CLI §2/§13",
       "disposition": "Existing\\* P3-03 for categories; Parked for native and for the service flow. P3-03 must not imply a delivered service flow.",
       "disposition_kind": "criterion",
       "criteria": [
@@ -769,9 +769,9 @@
     },
     {
       "id": "DEC-058",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "Mandatory audit of creation, approval, change, rotation and block with actor, target, timestamp, outcome, changed fields without secrets, reason and correlation",
-      "source": "CLI \u00a711",
+      "source": "CLI §11",
       "disposition": "New. P1-10 is issuer audit, not this catalog.",
       "disposition_kind": "criterion",
       "criteria": [
@@ -782,16 +782,16 @@
     },
     {
       "id": "DEC-059",
-      "section": "Item 5 \u2014 Client registration",
+      "section": "Item 5 — Client registration",
       "title": "One client per runtime boundary; credentials never reused across apps or environments",
-      "source": "CLI \u00a71/\u00a75",
+      "source": "CLI §1/§5",
       "disposition": "Constraint. Conceptual registration fields are not an approved schema.",
       "disposition_kind": "constraint",
       "criteria": []
     },
     {
       "id": "DEC-060",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Per-client access policy: open, invitation-only or assigned-only, plus a global emergency switch",
       "source": "REG-01",
       "disposition": "New.",
@@ -803,7 +803,7 @@
     },
     {
       "id": "DEC-061",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "A new consumer client defaults to open through enabled providers",
       "source": "REG-02",
       "disposition": "New; which providers are enabled is a usage constraint, not construction.",
@@ -812,7 +812,7 @@
     },
     {
       "id": "DEC-062",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Rockpedia is open, separate from the restrictive admin portal",
       "source": "REG-03",
       "disposition": "New as policy capability; Rockpedia's configuration itself is usage.",
@@ -824,7 +824,7 @@
     },
     {
       "id": "DEC-063",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "The first-party admin portal is restrictive, with no public signup; only designated/invited administrators enter",
       "source": "REG-04",
       "disposition": "New.",
@@ -835,7 +835,7 @@
     },
     {
       "id": "DEC-064",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Invites are client-bound, single-use, expiring and hash-only, with revocation and audit; email is only a hint",
       "source": "REG-05",
       "disposition": "New, atomic and concurrency-safe with Account creation.",
@@ -846,7 +846,7 @@
     },
     {
       "id": "DEC-065",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "An existing Account gains no automatic access to a closed client; policy is re-evaluated at every authorization, including SSO",
       "source": "REG-06",
       "disposition": "New. P1-03 only touches this. Contradiction to verify in Step D: an open client with any assignment currently behaves as closed.",
@@ -858,7 +858,7 @@
     },
     {
       "id": "DEC-066",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "An Administrator or the responsible Client Manager may invite",
       "source": "REG-07",
       "disposition": "New, depends on invites and on the CLI-02 role.",
@@ -869,7 +869,7 @@
     },
     {
       "id": "DEC-067",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Email/domain match never proves identity, linking, recovery, admin status, invite or authorization",
       "source": "REG-08",
       "disposition": "Constraint, counted once with ADR-002/SEC.",
@@ -878,7 +878,7 @@
     },
     {
       "id": "DEC-068",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Emergency switch stops new registrations without disabling existing Accounts",
       "source": "REG-09",
       "disposition": "New.",
@@ -889,9 +889,9 @@
     },
     {
       "id": "DEC-069",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Layered anti-abuse without closing open registration: per-IP/per-account rate limits, provider/email verification where applicable, new-account quarantine with no closed-client or sensitive access until checks pass, generic non-enumerating errors",
-      "source": "REG \u00a78",
+      "source": "REG §8",
       "disposition": "Existing\\* P1-11 for login/token/provider/bootstrap limits; New for registration limits, verification, quarantine and non-enumeration.",
       "disposition_kind": "criterion",
       "criteria": [
@@ -900,34 +900,34 @@
     },
     {
       "id": "DEC-070",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Account creation plus first ExternalIdentity is atomic; a new account is a User, never an Administrator; creation is idempotent under concurrency",
-      "source": "REG \u00a72/\u00a74",
+      "source": "REG §2/§4",
       "disposition": "New + constraint.",
       "disposition_kind": "constraint",
       "criteria": []
     },
     {
       "id": "DEC-071",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "**Activation after quarantine:** a `Pending` account reaches neither closed clients nor sensitive actions until verification passes, then becomes `Active`",
-      "source": "REG \u00a78",
-      "disposition": "New, critical and forgotten. Integrated code creates `Pending` accounts and blocks closed/sensitive access, but no `Pending \u2192 Active` transition, verification, UI, audit or criterion exists; first-admin bootstrap requires an active account. The exact verification mechanics remain Proposed, but the outcome \u201capproved verification activates the account\u201d must enter the denominator.",
+      "source": "REG §8",
+      "disposition": "New, critical and forgotten. Integrated code creates `Pending` accounts and blocks closed/sensitive access, but no `Pending → Active` transition, verification, UI, audit or criterion exists; first-admin bootstrap requires an active account. The exact verification mechanics remain Proposed, but the outcome “approved verification activates the account” must enter the denominator.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-072",
-      "section": "Item 6 \u2014 Registration and client access",
+      "section": "Item 6 — Registration and client access",
       "title": "Rate-limit values, verification/quarantine mechanics, invite lifetimes and emergency-switch procedure/audit",
-      "source": "REG \u00a710",
+      "source": "REG §10",
       "disposition": "Parked/Proposed; add to the register with an owner-approval gate.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-073",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Provider registry is data-driven over code adapters; a new protocol requires reviewed code; only an admin creates, tests, enables and disables global instances; a manager only selects the own client's allowlist",
       "source": "ADR-006 dynamic registry",
       "disposition": "Existing\\* P2-01/P2-02/P3-08 + New for per-operation admin authorization, edit/update, generated callback URI display, namespace change as migration and provider-change audit.",
@@ -941,7 +941,7 @@
     },
     {
       "id": "DEC-074",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Provider secrets are write-only, encrypted at rest under an external key and rotatable without ever returning the old secret",
       "source": "ADR-006 dynamic registry",
       "disposition": "Existing\\* P3-09 for write-only; New for encryption at rest, key management and rotation.",
@@ -952,7 +952,7 @@
     },
     {
       "id": "DEC-075",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Test before enabling; anti-SSRF issuer/discovery validation",
       "source": "ADR-006 dynamic registry",
       "disposition": "Existing P3-10/P2-03/P2-04; deterministic tests remain P2-08.",
@@ -966,10 +966,10 @@
     },
     {
       "id": "DEC-076",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Disabling blocks new sign-ins without deleting linked identities; deletion only with no linked identities, otherwise decommission/tombstone",
       "source": "ADR-006 dynamic registry",
-      "disposition": "New \u2014 provider lifecycle is incomplete and no delete/decommission route exists.",
+      "disposition": "New — provider lifecycle is incomplete and no delete/decommission route exists.",
       "disposition_kind": "criterion",
       "criteria": [
         "P2-22",
@@ -978,16 +978,16 @@
     },
     {
       "id": "DEC-077",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Microsoft account types, separate secret-storage service, health/test semantics, second-admin approval and non-OIDC OAuth in the first release",
-      "source": "Dynamic provider \u00a713",
+      "source": "Dynamic provider §13",
       "disposition": "Parked/Open; add to the register. Admin roles and audit retention are already decided under item 8 and must leave the open list.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-078",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Central hosted login page",
       "source": "LOGIN-01",
       "disposition": "New; mapped under item 3, counted once.",
@@ -998,7 +998,7 @@
     },
     {
       "id": "DEC-079",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Effective provider set is the three-layer intersection, enforced server-side",
       "source": "LOGIN-02",
       "disposition": "Existing\\* P2-07. Contradiction: P2-07 claims the user layer while central preferences/linking are not integrated; Step C must separate the user layer into its own criterion.",
@@ -1011,7 +1011,7 @@
     },
     {
       "id": "DEC-080",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "The public login URL is the standard OIDC authorization endpoint, with no arbitrary return URL",
       "source": "LOGIN-03",
       "disposition": "New/constraint.",
@@ -1020,7 +1020,7 @@
     },
     {
       "id": "DEC-081",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "No iframe; the optional Blazor component only presents and starts the flow, with no per-provider parameters, dynamic discovery and enabled providers as usage data",
       "source": "LOGIN-04, BLAZOR-02/04",
       "disposition": "Existing\\* P4-14 + New for runtime discovery, local subset intersection, server-side hint revalidation and adding a provider without package update or redeploy.",
@@ -1032,7 +1032,7 @@
     },
     {
       "id": "DEC-082",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Consumer SDK/redirect helper",
       "source": "LOGIN-05",
       "disposition": "Parked, already registered.",
@@ -1041,7 +1041,7 @@
     },
     {
       "id": "DEC-083",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Client branding/logo and single-provider auto-redirect",
       "source": "LOGIN-06/07",
       "disposition": "Parked/Open; add to the register.",
@@ -1050,16 +1050,16 @@
     },
     {
       "id": "DEC-084",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "A local `Providers` subset and an OIDC hint only narrow presentation and never grant access",
-      "source": "Hosted login \u00a73",
+      "source": "Hosted login §3",
       "disposition": "Constraint; hint representation Parked.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-085",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Consumer wizard: an authorized owner sees available instances, selects and saves the allowlist server-side, generates consumer-safe JSON without secrets, uses stable keys, revalidates stale/disabled entries, audits and shows examples",
       "source": "Consumer provider setup wizard",
       "disposition": "New. P3-05 is allowlist persistence/enforcement through the admin portal, not the wizard; the wizard document states no UI or API is integrated.",
@@ -1070,16 +1070,16 @@
     },
     {
       "id": "DEC-086",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Wizard page location, permission model, immediate save versus review, snippet content, other frameworks and download",
-      "source": "Wizard \u00a77",
+      "source": "Wizard §7",
       "disposition": "Parked/Open; add to the register.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-087",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Users connect, enable, disable and unlink their own sign-in methods; the user never supplies provider ClientId/Secret; email never links; the last usable method is protected",
       "source": "User provider preferences",
       "disposition": "New. The source states no UI, API or persistence is integrated. P4-03 is consumer-local BFF linking, explicitly not this.",
@@ -1090,19 +1090,19 @@
     },
     {
       "id": "DEC-088",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Account-wide versus per-client enablement, visibility of providers without a client, disabled/decommissioned display and preference persistence location",
-      "source": "Preferences \u00a79",
+      "source": "Preferences §9",
       "disposition": "Parked/Open; add to the register. A recommendation is not a decision.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-089",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Blazor component distribution, WASM/Server compatibility, styling and versioning",
       "source": "BLAZOR-01/05/07/08/09",
-      "disposition": "Parked/Proposed/Open. P4-14/P7-02 presuppose a package whose distribution is still Proposed; the gate must be explicit before counting.",
+      "disposition": "Styling resolved 2027-01-01 (DEC-145): MudBlazor pattern, superseding the framework-neutral styling direction. Distribution, WASM/Server compatibility and versioning remain Parked/Proposed/Open; P4-14/P7-02 presuppose a package whose distribution is still Proposed and the gate must be explicit before counting.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-14a",
@@ -1112,7 +1112,7 @@
     },
     {
       "id": "DEC-090",
-      "section": "Item 7 \u2014 Dynamic providers, hosted login, wizard and preferences",
+      "section": "Item 7 — Dynamic providers, hosted login, wizard and preferences",
       "title": "Discovery invariants, Authorization Code + PKCE and no custom JavaScript for the component",
       "source": "BLAZOR-03/06",
       "disposition": "Constraint.",
@@ -1121,7 +1121,7 @@
     },
     {
       "id": "DEC-091",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Critical actions require reauthentication no more than 5 minutes old, bound to session and operation, never inferred from a cookie",
       "source": "SEC-01/02",
       "disposition": "New.",
@@ -1132,7 +1132,7 @@
     },
     {
       "id": "DEC-092",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Separate inventory of OP session/`sid`, per-client grant, refresh family and immutable provenance; step-up preserves `sid`",
       "source": "SEC-03",
       "disposition": "Existing\\* P1-06/P1-12/P1-13 + New for durable provenance and the step-up rule. Exact model Parked/Proposed.",
@@ -1146,7 +1146,7 @@
     },
     {
       "id": "DEC-093",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Unlink/disable revokes only the sessions/grants of that identity",
       "source": "SEC-04",
       "disposition": "New.",
@@ -1157,7 +1157,7 @@
     },
     {
       "id": "DEC-094",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Account suspension revokes everything and denies new tokens",
       "source": "SEC-05",
       "disposition": "New.",
@@ -1168,7 +1168,7 @@
     },
     {
       "id": "DEC-095",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Removing the admin role revokes admin sessions/grants and re-evaluates immediately",
       "source": "SEC-06",
       "disposition": "New.",
@@ -1179,7 +1179,7 @@
     },
     {
       "id": "DEC-096",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Five-minute JWT with accepted residual validity",
       "source": "SEC-07",
       "disposition": "New/constraint; mapped under item 4, counted once.",
@@ -1188,7 +1188,7 @@
     },
     {
       "id": "DEC-097",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "One-year non-authenticating tombstone; re-link only to the previous Account with fresh proof and step-up; another Account only through a controlled process; every step audited",
       "source": "SEC-08/09",
       "disposition": "New. Account deletion/legal retention Parked.",
@@ -1197,7 +1197,7 @@
     },
     {
       "id": "DEC-098",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Recovery ladder: another linked identity, then single-use recovery codes, then controlled support with dual control, delay/notification and audit, then last-admin break-glass; no email shortcuts, impersonation or silent merge",
       "source": "SEC-10",
       "disposition": "New, decomposed into recovery codes, support process and break-glass. Account merge Parked outside the first release.",
@@ -1206,7 +1206,7 @@
     },
     {
       "id": "DEC-099",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Audit is append-only, minimized, secret/token-free, with defined event families, audited audit access and integrity/export",
       "source": "SEC-11",
       "disposition": "Existing\\* P1-10 + New for the properties and catalog.",
@@ -1218,7 +1218,7 @@
     },
     {
       "id": "DEC-100",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Retention: security/administration audit 2 years, access logs 1 year, then purge or anonymize",
       "source": "SEC-12",
       "disposition": "New, with a major contradiction: P5-03/P5-04, README, status, project memory and the token-entry ADR still describe a 365-day security-audit purge. Step C must rewrite P5-03/P5-04 for two years and add the one-year access-log criteria separately.",
@@ -1230,7 +1230,7 @@
     },
     {
       "id": "DEC-101",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Profile refresh updates only allowlisted claims without re-keying identity or granting roles; `auth_time`/`amr`/`acr` count only from a provider configured for that trust; distinct subjects at one provider are distinct identities",
       "source": "SEC-13/14",
       "disposition": "New. Profile fields, precedence and trigger Parked/Open.",
@@ -1239,9 +1239,9 @@
     },
     {
       "id": "DEC-102",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "First-admin bootstrap by a one-time out-of-band secret: single-use, expiring, dead forever after completion; email is only a locator; identity linking is explicit before completion; idempotent, concurrency-safe and audited, with no reopening",
-      "source": "Item 8F, credentials \u00a73",
+      "source": "Item 8F, credentials §3",
       "disposition": "New, decomposed. P3-11/P3-12 are procedure and review, not the decided mechanism.",
       "disposition_kind": "criterion",
       "criteria": [
@@ -1251,34 +1251,34 @@
     },
     {
       "id": "DEC-103",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "The portal authenticates through the same federation as a first-party client with no local password; two roles, User and Administrator; promotion/demotion is admin-only with step-up, no self-change, audit and last-admin protection; internal roles never become consumer roles; enforcement is server-side",
-      "source": "Credentials \u00a72/\u00a74/\u00a75/\u00a77",
+      "source": "Credentials §2/§4/§5/§7",
       "disposition": "New + constraint. No current criterion names roles.",
       "disposition_kind": "constraint",
       "criteria": []
     },
     {
       "id": "DEC-104",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Future personal API keys with scopes, expiry, hash storage, revocation and audit, never replacing OIDC",
-      "source": "Credentials \u00a76.1",
+      "source": "Credentials §6.1",
       "disposition": "Parked; add to the register.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-105",
-      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "section": "Item 8 — Account security, recovery and administration",
       "title": "Multiple explicitly linked identities, conflict rejection, last-method guard, retention and profile rules",
-      "source": "Account linking AL-01\u2013AL-09",
+      "source": "Account linking AL-01–AL-09",
       "disposition": "Mapped to SEC and preferences above; AL-08 merge Parked. Never counted twice.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-106",
-      "section": "Item 9 \u2014 Durable BFF session, refresh and logout",
+      "section": "Item 9 — Durable BFF session, refresh and logout",
       "title": "Dedicated BFF DbContext in the consumer database/schema; the consumer provisions and migrates; no automatic `Database.Migrate()` in production",
       "source": "9A",
       "disposition": "Existing P4-04/P4-11; consumer migration is a constraint plus P5-13a/P7-05. A business-DbContext placement stays rejected without a new owner decision.",
@@ -1292,7 +1292,7 @@
     },
     {
       "id": "DEC-107",
-      "section": "Item 9 \u2014 Durable BFF session, refresh and logout",
+      "section": "Item 9 — Durable BFF session, refresh and logout",
       "title": "Opaque hash-only cookie handle, Data Protection payload, durable key ring shared only by that consumer's replicas; key loss/change or restore without compatible keys fails closed into reauthentication",
       "source": "9B",
       "disposition": "Existing P4-04 for runtime; P5-13a/P5-14b/P7-04/P7-06 for operation and drills.",
@@ -1307,7 +1307,7 @@
     },
     {
       "id": "DEC-108",
-      "section": "Item 9 \u2014 Durable BFF session, refresh and logout",
+      "section": "Item 9 — Durable BFF session, refresh and logout",
       "title": "Distributed lease with fencing and conditional commit; revocation/expiry win; an expired lease never authorizes reuse; ambiguous refresh requires reauthentication; no idempotency extension",
       "source": "9C, DATA-08",
       "disposition": "Existing P4-05/P5-11, counted once. Grace-window and idempotency rejections are constraints.",
@@ -1319,10 +1319,10 @@
     },
     {
       "id": "DEC-109",
-      "section": "Item 9 \u2014 Durable BFF session, refresh and logout",
+      "section": "Item 9 — Durable BFF session, refresh and logout",
       "title": "Local lifetimes inside the central ceiling, bounded batch cleanup, short retention of revoked/expired records and logout replay, then purge",
       "source": "9D",
-      "disposition": "Partially existing: ceiling in P4-04 and tested cleanup operation, but no explicit criterion. Fold the operation as P4-04/P4-11 evidence; scheduling/retention ownership is a consumer constraint toward P5-11/P5-13. The \u201cshort\u201d duration itself is undecided and not yet countable.",
+      "disposition": "Partially existing: ceiling in P4-04 and tested cleanup operation, but no explicit criterion. Fold the operation as P4-04/P4-11 evidence; scheduling/retention ownership is a consumer constraint toward P5-11/P5-13. The “short” duration itself is undecided and not yet countable.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-04",
@@ -1334,10 +1334,10 @@
     },
     {
       "id": "DEC-110",
-      "section": "Item 9 \u2014 Durable BFF session, refresh and logout",
+      "section": "Item 9 — Durable BFF session, refresh and logout",
       "title": "Back-Channel Logout for confidential BFF with mandatory `sid`, durable at-least-once outbox, acknowledgement only after durable local invalidation, central revocation proceeding while the consumer is down",
       "source": "9E",
-      "disposition": "Existing P4-08/P4-09 for reception/replay and P5-05\u2013P5-10 for issuer delivery. Contradiction: the stored Logout Token material is not populated and a code comment says it is generated at delivery time, against DATA-06's stable encrypted token; P5-06 already captures the gap.",
+      "disposition": "Existing P4-08/P4-09 for reception/replay and P5-05–P5-10 for issuer delivery. Contradiction: the stored Logout Token material is not populated and a code comment says it is generated at delivery time, against DATA-06's stable encrypted token; P5-06 already captures the gap.",
       "disposition_kind": "criterion",
       "criteria": [
         "P4-08",
@@ -1352,7 +1352,7 @@
     },
     {
       "id": "DEC-111",
-      "section": "Item 9 \u2014 Durable BFF session, refresh and logout",
+      "section": "Item 9 — Durable BFF session, refresh and logout",
       "title": "Local-first RP-Initiated logout; OP failure never undoes local logout; the refresh token is revoked on logout; short Logout Token with restricted algorithms; replay retained only for the necessary window",
       "source": "9F",
       "disposition": "P4-06 is too vague and hides a gap. Split in Step C: local logout plus local-first RP-Initiated, and refresh revocation on logout including local-only logout and OP unavailability. Integrated evidence shows no revocation-endpoint call, so a refresh family can survive local logout until expiry.",
@@ -1365,7 +1365,7 @@
     },
     {
       "id": "DEC-112",
-      "section": "Item 10 \u2014 BFF public API principles and frozen hooks",
+      "section": "Item 10 — BFF public API principles and frozen hooks",
       "title": "Packages are `AuthGateway.Bff`, an optional EF adapter and `AuthGateway.Templates`; no `.Core`/`.Abstractions`/`.AspNetCore` split in the first iteration",
       "source": "10A",
       "disposition": "Existing P4-15 for Templates and gated P7-02 for publication; anti-split is a constraint. Whether P7-02 includes Templates and any Blazor package must be explicit at freeze.",
@@ -1377,7 +1377,7 @@
     },
     {
       "id": "DEC-113",
-      "section": "Item 10 \u2014 BFF public API principles and frozen hooks",
+      "section": "Item 10 — BFF public API principles and frozen hooks",
       "title": "Login/session/csrf/logout endpoints; minimal session DTO without tokens, raw claims, roles or permissions; projection belongs to the consumer",
       "source": "10B",
       "disposition": "Existing P4-01/P4-07 plus freeze in P4-12. Exact DTO and routes are not frozen yet.",
@@ -1391,7 +1391,7 @@
     },
     {
       "id": "DEC-114",
-      "section": "Item 10 \u2014 BFF public API principles and frozen hooks",
+      "section": "Item 10 — BFF public API principles and frozen hooks",
       "title": "Fail-closed configuration: strong authority/client/callback/cookie/session validation; production never starts without credential, durable store and persistent keys; secrets stay server-side",
       "source": "10C",
       "disposition": "Existing behavior without a named criterion; fold as P4-04/P4-12 evidence rather than a new point.",
@@ -1404,7 +1404,7 @@
     },
     {
       "id": "DEC-115",
-      "section": "Item 10 \u2014 BFF public API principles and frozen hooks",
+      "section": "Item 10 — BFF public API principles and frozen hooks",
       "title": "Narrow extensibility; raw framework options are not the primary API; no hook disables PKCE, state, nonce, issuer/audience validation, secure cookie or antiforgery",
       "source": "10D",
       "disposition": "Constraint plus P4-12 freeze. A future escape hatch needs a new owner decision.",
@@ -1416,7 +1416,7 @@
     },
     {
       "id": "DEC-116",
-      "section": "Item 10 \u2014 BFF public API principles and frozen hooks",
+      "section": "Item 10 — BFF public API principles and frozen hooks",
       "title": "Same-origin Blazor WASM baseline, no custom JavaScript, CSRF token only in memory; sibling subdomains only later with exact CORS and browser tests; cross-site third-party cookies out",
       "source": "10E",
       "disposition": "P4-14 mixes two deliveries. Split in Step C: same-origin Blazor WASM integration proven in a real browser, and the optional login component from item 7. Sibling-subdomain Parked with its gate; cross-site rejected by constraint. The browser proof is a declared freeze precondition, so it gates P4-12.",
@@ -1430,7 +1430,7 @@
     },
     {
       "id": "DEC-117",
-      "section": "Item 10 \u2014 BFF public API principles and frozen hooks",
+      "section": "Item 10 — BFF public API principles and frozen hooks",
       "title": "Frozen hooks: provisioning before ticket/cookie with denial issuing no session; one-time linking bound to local user/session preserving the original session without a new cookie; email never links; hook signatures are frozen",
       "source": "10F",
       "disposition": "Existing P4-02/P4-03, with a partial freeze inside P4-12. Split P4-12 in Step C into frozen hook signatures and the remaining options/DTO/routes/registration/DI/credential-provider/template/versioning freeze, so partial completion stops being invisible inside one Pending.",
@@ -1444,7 +1444,7 @@
     },
     {
       "id": "DEC-118",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Aggregate inventory and invariants",
       "source": "11A",
       "disposition": "No umbrella criterion; each aggregate maps to its functional criterion. Contradiction: some aggregates exist as schema without a write path, and others are missing entirely. Table presence is never delivery.",
@@ -1453,7 +1453,7 @@
     },
     {
       "id": "DEC-119",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Single grant per Account+Client with separate refresh families per session/resource",
       "source": "11B, DATA-03",
       "disposition": "Existing P1-12/P1-13. The older grant-per-session proposal is superseded in its own document.",
@@ -1465,7 +1465,7 @@
     },
     {
       "id": "DEC-120",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "OpenIddict owns protocol artifacts; Auth-Gateway owns account, identity, session, grant, consent, revocation and audit; no duplicated state",
       "source": "11C, DATA-02",
       "disposition": "Existing P0-02/P1-12; the boundary is a constraint. Known redundant verifier fields are duplication debt to record, not a new criterion.",
@@ -1477,7 +1477,7 @@
     },
     {
       "id": "DEC-121",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Codes and refresh tokens only as hashes, client secret only as verifier, provider secret write-only encrypted, signing keys outside the database, stable encrypted Logout Token retry payload",
       "source": "11D, DATA-06",
       "disposition": "Existing P3-06/P3-07/P3-09/P5-06; signing keys toward P5-14b/P7-04. A database dump yielding no usable credential is a transversal constraint.",
@@ -1493,7 +1493,7 @@
     },
     {
       "id": "DEC-122",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Transactional invariants: concurrent first sign-in creates one account, code redemption has one winner, refresh rotation is atomic, unlink revokes and enqueues in one transaction, revocation plus outbox are atomic",
       "source": "11E",
       "disposition": "Existing P1-07/P1-12/P5-05; unlink/disable belongs to the account-lifecycle criteria from items 2/8. Counted once.",
@@ -1508,16 +1508,16 @@
     },
     {
       "id": "DEC-123",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Append-only immutable audit with 2-year/1-year retention; step-up assurance bound to identity/provider evidence and fail-closed if revoked",
       "source": "11F, DATA-07/10",
-      "disposition": "Retention mapped under SEC-12. Tamper-evidence mechanics are still open and append-only is currently code convention only: Parked with a mechanics-decision gate, or an explicit Pending criterion if Step C prefers it active \u2014 never silent.",
+      "disposition": "Retention mapped under SEC-12. Tamper-evidence mechanics are still open and append-only is currently code convention only: Parked with a mechanics-decision gate, or an explicit Pending criterion if Step C prefers it active — never silent.",
       "disposition_kind": "parked",
       "criteria": []
     },
     {
       "id": "DEC-124",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Physical provider and transaction behavior",
       "source": "DATA-01",
       "disposition": "Contradiction, stale: marked Open while PostgreSQL/EF Core/Npgsql are the integrated choice under P0-02. Step E must record it as decided in fact; the BFF core stays provider-neutral by constraint.",
@@ -1528,7 +1528,7 @@
     },
     {
       "id": "DEC-125",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Scope-set representation",
       "source": "DATA-04",
       "disposition": "New criterion or named expansion. The de facto implementation is a canonical ordered string without normalized rows, consent lookup ignores resource and policy version, and material policy change does not demonstrably invalidate consent.",
@@ -1539,7 +1539,7 @@
     },
     {
       "id": "DEC-126",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "One-year tombstone reserving `(issuer, subject)` with the identifier protected at rest",
       "source": "DATA-05",
       "disposition": "Fold into the tombstone criterion from SEC-08/09, naming at-rest protection; the subject is currently stored as indexed plaintext.",
@@ -1550,7 +1550,7 @@
     },
     {
       "id": "DEC-127",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "No refresh grace window or idempotency extension",
       "source": "DATA-08",
       "disposition": "Existing P4-05/P5-11, counted once with 9C.",
@@ -1562,7 +1562,7 @@
     },
     {
       "id": "DEC-128",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Five-minute JWT with accepted residual validity; online checking only if a future operation requires it",
       "source": "DATA-09",
       "disposition": "New lifetime criterion mapped under item 4; introspection/online check Parked with an immediate-revocation gate.",
@@ -1571,7 +1571,7 @@
     },
     {
       "id": "DEC-129",
-      "section": "Item 11 \u2014 Logical persistence model",
+      "section": "Item 11 — Logical persistence model",
       "title": "Assurance aggregation",
       "source": "DATA-10",
       "disposition": "Mapped under SEC; counted once.",
@@ -1583,7 +1583,7 @@
     },
     {
       "id": "DEC-130",
-      "section": "Item 12 \u2014 Hosting deferred",
+      "section": "Item 12 — Hosting deferred",
       "title": "ADR-005 stays Proposed until the joint final phase; VPS + Docker Compose + Nginx + GHCR is a non-binding reference only",
       "source": "ADR-005",
       "disposition": "Parked, already registered with the joint-decision gate. The reference selects no vendor, region, hostname, database placement, keys, backup or monitoring, and authorizes no deploy.",
@@ -1592,7 +1592,7 @@
     },
     {
       "id": "DEC-131",
-      "section": "Item 12 \u2014 Hosting deferred",
+      "section": "Item 12 — Hosting deferred",
       "title": "Deployment topology, production secrets/keys, migration rehearsal, backup/DR drills and production approval",
       "source": "P7-03/P7-04/P7-05/P7-06/P7-10",
       "disposition": "Existing as final-phase gates, not as commitment to the reference topology. Production migration and cutover remain separate gates.",
@@ -1628,7 +1628,7 @@
       "section": "ADRs and transversal decisions",
       "title": "Token-entry, session and refresh-family association with bounded cleanup",
       "source": "ADR-006 (token entry)",
-      "disposition": "Existing P1-12\u2013P1-16 and retention criteria P5-01\u2013P5-04. Dated sections still citing 365-day audit retention and a Draft PR are superseded history.",
+      "disposition": "Existing P1-12–P1-16 and retention criteria P5-01–P5-04. Dated sections still citing 365-day audit retention and a Draft PR are superseded history.",
       "disposition_kind": "criterion",
       "criteria": [
         "P1-12",
@@ -1711,9 +1711,11 @@
       "section": "ADRs and transversal decisions",
       "title": "MudBlazor page/layout/form/table/dialog/dashboard standard, home as dashboard, logged-in user menu at top-right, same pages/routes/endpoints for Admin, user and Visitor with no separate admin area, English UI; premium templates are visual reference only",
       "source": "`AGENTS.md` owner standard, 2026-12-17",
-      "disposition": "Contradiction requiring an owner scope decision. No Blazor/MudBlazor project exists in the integrated tree; issuer UI is server-side HTML with a literal separate `/admin` surface, while the reusable login component contract decides the opposite for that component: framework-neutral and consumer-stylable. Step C must not silently create a dashboard criterion or discard the standard. The owner decides whether the standard governs consumer application UIs and future Auth-Gateway Blazor UI with explicit exceptions for the framework-neutral component and hosted login/admin surfaces, or applies literally to issuer login/admin as well, creating Pending UI criteria. Until then it constrains any new UI.",
-      "disposition_kind": "contradiction",
-      "criteria": []
+      "disposition": "Scope resolved by owner decision 2027-01-01 (DEC-145), closing CONTRA-01: the MudBlazor standard governs the Blazor login component Auth-Gateway provides and consumers only use; the Auth-Gateway-hosted login remains the default and the integrated server-side hosted-login and restrictive administrative surfaces remain Auth-Gateway-owned, so consumers do not build their own login UI. No dashboard criterion is added and the approved denominator is unchanged; implementation remains Pending in P4-14b.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P4-14b"
+      ]
     },
     {
       "id": "DEC-142",
@@ -1751,6 +1753,17 @@
       ],
       "section": "Current-state synchronization process",
       "disposition": "Implemented and enforced locally in Auth-Gateway through P0-03b/P0-07 at master a02ffa621668f5f80c019f1acd05e5a7b891ee43; Repo-Governance remains the future ecosystem standard and Decision 0008 is not adopted here."
+    },
+    {
+      "id": "DEC-145",
+      "section": "UI standard and login component",
+      "title": "Login comes from Auth-Gateway: Auth-Gateway provides the Blazor login component in the MudBlazor pattern and consumers only use it; hosted login remains the default",
+      "source": "Owner decision 2027-01-01",
+      "disposition": "Resolves CONTRA-01. The component only presents and starts the flow, discovers providers dynamically and receives no per-provider parameters (DEC-081 preserved); the framework-neutral styling direction is superseded by the MudBlazor pattern. Package distribution, public API and versioning remain Proposed under DEC-089. No implementation is authorized by this record; P4-14b remains Pending and the denominator is unchanged.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P4-14b"
+      ]
     }
   ],
   "criteria": [
@@ -4551,17 +4564,19 @@
     {
       "id": "P4-14b",
       "phase": "P4",
-      "title": "Optional login component only presents/starts the flow, discovers providers dynamically and receives no per-provider parameters.",
+      "title": "Auth-Gateway-provided MudBlazor Blazor login component only presents/starts the flow, discovers providers dynamically and receives no per-provider parameters; consumers only use it and hosted login remains the default.",
       "origin": "Split of P4-14",
       "status": "Pending",
-      "evidence_summary": "No optional login component.",
+      "evidence_summary": "No Auth-Gateway-provided Blazor login component is integrated.",
       "evidence_refs": [],
-      "gap": "No optional login component.",
+      "gap": "No Auth-Gateway-provided Blazor login component is integrated; distribution/API remain Proposed (DEC-089).",
       "decision_ids": [
         "DEC-081",
         "DEC-089",
         "DEC-116",
-        "DEC-143"
+        "DEC-143",
+        "DEC-141",
+        "DEC-145"
       ]
     },
     {
@@ -5435,7 +5450,7 @@
       "id": "PARK-17",
       "title": "mTLS client authentication",
       "state": "Parked",
-      "gate": "Owner decision superseding \u201cout for now\u201d"
+      "gate": "Owner decision superseding “out for now”"
     },
     {
       "id": "PARK-18",
@@ -5518,12 +5533,6 @@
   ],
   "contradictions": [
     {
-      "id": "CONTRA-01",
-      "title": "MudBlazor scope versus server-side issuer UI and framework-neutral login component",
-      "state": "reserved-owner-decision",
-      "criteria": []
-    },
-    {
       "id": "CONTRA-02",
       "title": "Secret-rotation short overlap decided versus immediate replacement integrated",
       "state": "reserved-owner-decision",
@@ -5596,7 +5605,8 @@
       "decisions": [
         "DEC-138",
         "DEC-139",
-        "DEC-141"
+        "DEC-141",
+        "DEC-145"
       ],
       "superseded_by": null
     },
@@ -5787,8 +5797,13 @@
       "path": "docs/architecture/hosted-login-experience.md",
       "role": "architecture-contract",
       "state": "accepted-or-partially-implemented",
-      "criteria": [],
-      "decisions": [],
+      "criteria": [
+        "P4-14b"
+      ],
+      "decisions": [
+        "DEC-081",
+        "DEC-145"
+      ],
       "superseded_by": null
     },
     {
@@ -5855,8 +5870,15 @@
       "path": "docs/architecture/reusable-blazor-login-component.md",
       "role": "architecture-contract",
       "state": "proposed",
-      "criteria": [],
-      "decisions": [],
+      "criteria": [
+        "P4-14b"
+      ],
+      "decisions": [
+        "DEC-081",
+        "DEC-089",
+        "DEC-141",
+        "DEC-145"
+      ],
       "superseded_by": null
     },
     {
@@ -6794,6 +6816,9 @@
     "await owner disposition; no closure/deletion is authorized here",
     "af21c8056435ee243065ad726abe889c16529898",
     "Owner review and merge decision for the synchronization-process pull request",
-    "Process PR is not merged"
+    "Process PR is not merged",
+    "framework-neutral login component",
+    "Owner review and merge decision for the baseline-closeout pull request",
+    "should not pull in a UI framework such as MudBlazor"
   ]
 }

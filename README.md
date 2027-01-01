@@ -5,15 +5,15 @@
 **Current state:** [Project Status](docs/project-status.md) is the single current-state entry point.
 
 <!-- project-state:begin summary -->
-**Audit:** closed. **Current priority:** Current-state synchronization closeout and reserved contradictions.
-**Next step:** Owner review and merge decision for the baseline-closeout pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Audit:** closed. **Current priority:** Reserved owner contradictions, one at a time.
+**Next step:** Resolve reserved contradictions one at a time, next CONTRA-02 (secret-rotation short overlap). No feature work is authorized by this state.
 **Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
-**Snapshot date:** 2026-12-31.
-**Documented baseline:** `master` at `a02ffa621668f5f80c019f1acd05e5a7b891ee43`.
+**Snapshot date:** 2027-01-01.
+**Documented baseline:** `master` at `3e0c7685d75b67582d465865c53e041b32091196`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -40,7 +40,7 @@ Implementation does not imply production readiness. The full .NET/PostgreSQL sui
 - Issuer-side Back-Channel Logout delivery, including sender, retry/acknowledgement and dead-letter handling.
 - Retention purge jobs; the owner-decided SEC-12 periods (two years for security/administration audit, one year for access logs) conflict with older 365-day wording and remain a reserved contradiction to resolve before implementation.
 - Deterministic adversarial DNS regression tests for provider URI protections.
-- Frozen and published BFF package API, reusable Blazor components and `AuthGateway.Templates`.
+- Frozen and published BFF package API, the Auth-Gateway-provided MudBlazor Blazor login component (consumers only use it; hosted login remains the default) and `AuthGateway.Templates`.
 - Generic non-identity **Other Providers** platform.
 - Complete telemetry/alerting, production operational validation and staged consumer adoption.
 
