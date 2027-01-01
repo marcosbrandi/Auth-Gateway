@@ -1,8 +1,34 @@
 # Architecture Overview
 
-**Document status:** Current implementation and approved target architecture, synchronized 2026-12-31 to [Project Status](../project-status.md) (190 criteria, 53/69/68, 46.1%). This document distinguishes capabilities integrated in the authoritative implementation branch from planned capabilities and operational gates.
+<!-- project-state:begin summary -->
+**Audit:** closed. **Current priority:** Current-state synchronization process.
+**Next step:** Owner review and merge decision for the synchronization-process pull request; then reserved contradictions one at a time. No feature work is authorized by this state.
+**Progress:** 87.5/190 = **46.1%** (53 Completed / 69 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
+<!-- project-state:end summary -->
 
-**Implementation baseline inspected:** integrated `master` at `282fb6c39a2b6779a69c8cdc054e2efc1ca3df8d`. This is not a production-readiness claim. See the [detailed roadmap](../project-roadmap.md), [current project status](../project-status.md) and [consolidated current-state audit](../audits/2026-12-29-current-state-audit.md) for validation boundaries and remaining work.
+<!-- project-state:begin snapshot -->
+**Snapshot date:** 2026-12-31.
+**Documented baseline:** `master` at `af21c8056435ee243065ad726abe889c16529898`.
+Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
+The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
+<!-- project-state:end snapshot -->
+
+<!-- project-state:begin progress -->
+| Phase | Completed | Partial | Pending | Total | Progress |
+|---|---:|---:|---:|---:|---:|
+| P0 — Governance and architecture | 7 | 5 | 1 | 13 | 73.1% |
+| P1 — Issuer OIDC and central session | 17 | 19 | 1 | 37 | 71.6% |
+| P2 — Identity Providers and central identities | 5 | 14 | 10 | 29 | 41.4% |
+| P3 — Credentialing, registration and administration | 12 | 22 | 13 | 47 | 48.9% |
+| P4 — Consumer BFF | 12 | 5 | 3 | 20 | 72.5% |
+| P5 — Security, resilience and operations | 0 | 4 | 16 | 20 | 10.0% |
+| P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
+| P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
+| **Total** | **53** | **69** | **68** | **190** | **46.1%** |
+<!-- project-state:end progress -->
+
+This document distinguishes capabilities integrated in the authoritative implementation branch from planned capabilities and operational gates. It is not a production-readiness claim.
 
 ## 1. Purpose and responsibility
 
@@ -26,7 +52,7 @@ The following capabilities are integrated in the audited `master` baseline:
 | Consumer BFF runtime | BFF login/session/logout, CSRF protection, consumer-side Back-Channel Logout receiver, durable EF Core session store and refresh coordination | Public API is not frozen; package publication, reusable Blazor components, templates and consumer adoption remain planned. |
 | PostgreSQL persistence | EF Core persistence, migrations and PostgreSQL-backed test projects are integrated | Consumer/production operational migration/restore drills remain distinct validation gates. |
 
-A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. Full source-affecting evidence is run #912 on code-bearing `61ea5f1`; later merges through `282fb6c` are documentation-only.
+A test file or test method present in the repository is evidence of test-source coverage, not proof that it passed against the current master SHA. Full source-affecting evidence is run #912 on code-bearing `61ea5f1`; later synchronization merges are documentation/process-only unless the canonical register records a status change.
 
 ## 3. Planned capabilities and explicit non-claims
 
@@ -141,7 +167,7 @@ Consumer-owned operations include its BFF database/schema migrations, cleanup sc
 
 ## 11. Architecture and durable decisions
 
-Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Application, Infrastructure and Host/API boundaries. OIDC protocol-library integration remains behind the issuer/host boundary.
+Auth-Gateway follows **Clean Architecture for dependency direction, Vertical Slices for use-case organization and lightweight CQRS where read/write responsibilities differ**, as accepted in ADR-004. The implemented solution uses explicit Domain, Infrastructure and Host/API boundaries; the ADR-004 Application boundary is not yet demonstrated and remains Partial under P0-01b / CONTRA-06. OIDC protocol-library integration remains behind the issuer/host boundary.
 
 Durable decisions are indexed in [Decision Records](../decisions/README.md). In particular:
 

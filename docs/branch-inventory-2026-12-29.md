@@ -1,3 +1,5 @@
+> **sealed-closed-snapshot** — historical snapshot, superseded for current state by [Project Status](project-status.md). Do not use counts, baselines, inventories or status claims below as current state.
+
 ## Live branch snapshot — rechecked 2026-12-31 against exact master SHA
 
 > **Sealed historical snapshot — superseded.** Current state is [Project Status](project-status.md): 42 branches, 28 open PRs, 13 branches without an open PR after PR #119. Do not use counts below as current.

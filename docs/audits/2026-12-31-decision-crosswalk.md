@@ -1,5 +1,7 @@
 # Decision Crosswalk — Clean Audit Rebuild Step B
 
+> **sealed-closed-snapshot** — historical snapshot, superseded for current state by [Project Status](../project-status.md). Do not use counts, baselines, inventories or status claims below as current state.
+
 **Date:** 2026-12-31  
 **Base:** `master` `d1dc4f100b3d354102d59f96beccf5e8179b7008` (PR #116 merged; exact post-merge validation run 53044747513 succeeded).  
 **Rule:** [Denominator and synchronization rules](2026-12-31-denominator-and-synchronization-rules.md).
