@@ -4,7 +4,7 @@
 **Scope:** Central Auth-Gateway Accounts, ExternalIdentity links, browser/native sessions, refresh grants and security audit.
 **Date:** 2026-12-04
 
-This document is the single account/linking security policy. Owner decisions of 2026-12-12 (item 8): step-up with reauthentication at most 5 minutes old for critical actions (8A); revocation proportional to the event (8B); 1-year non-authenticating tombstone with controlled re-linking (8C); recovery ladder with single-use codes, controlled support as last resort and last-administrator break-glass (8D); append-only minimized audit, security/administration events retained 2 years and access logs 1 year, then purge/anonymization (8E); first-administrator bootstrap by a one-time out-of-band secret (8F, registered in [credentials/account administration](credentials-account-administration.md)); allowlisted profile claims and configured-provider-only assurance claims (8G). It does not authorize schema, migrations or implementation.
+This document is the single account/linking security policy. Owner decisions of 2026-12-12 (item 8): step-up with reauthentication at most 5 minutes old for critical actions (8A); revocation proportional to the event (8B); 1-year non-authenticating tombstone with controlled re-linking (8C); recovery ladder with single-use codes, controlled support as last resort and last-administrator break-glass (8D); append-only minimized audit, security/administration events retained 365 days and access logs 1 year, then purge/anonymization (8E as amended by the owner on 2027-01-01, DEC-149); first-administrator bootstrap by a one-time out-of-band secret (8F, registered in [credentials/account administration](credentials-account-administration.md)); allowlisted profile claims and configured-provider-only assurance claims (8G). It does not authorize schema, migrations or implementation.
 
 ## 1. Security objectives
 
@@ -169,7 +169,7 @@ Audit records should be append-only to normal application workflows, access-cont
 
 ### Retention (decided 2026-12-12, 8E)
 
-Audit is append-only and minimized, never storing secrets/tokens. Security/administration events are retained for **2 years** and access logs for **1 year**; after that, purge or anonymize. Apply data minimization, access controls and deletion/archival rules consistently with applicable privacy obligations. Never claim that append-only storage alone makes records tamper-proof.
+Audit is append-only and minimized, never storing secrets/tokens. Security/administration events are retained for **365 days** and access logs for **1 year** (owner amendment DEC-149, 2027-01-01, superseding the original 2-year audit period); after that, purge or anonymize. Apply data minimization, access controls and deletion/archival rules consistently with applicable privacy obligations. Never claim that append-only storage alone makes records tamper-proof.
 
 ## 7. Provider profile refresh
 
@@ -203,7 +203,7 @@ The profile fields, source precedence, refresh trigger and user-editable fields 
 | SEC-09 | Re-link | Permit only to former Account after fresh proof and step-up while tombstone is retained | Decided 2026-12-12 |
 | SEC-10 | Recovery | Prefer another linked identity; evaluate single-use recovery codes; controlled support as last resort | Decided 2026-12-12 |
 | SEC-11 | Audit | Append-only, structured, minimized security event stream | Decided 2026-12-12 |
-| SEC-12 | Audit retention | Security/administration events 2 years; access logs 1 year; then purge/anonymize | Decided 2026-12-12 (8E) |
+| SEC-12 | Audit retention | Security/administration events 365 days; access logs 1 year; then purge/anonymize | Decided 2026-12-12 (8E), audit period amended 2027-01-01 (DEC-149) |
 | SEC-13 | Provider profile refresh | Allowlisted claims; no identity re-keying or automatic role grants | Decided 2026-12-12 |
 | SEC-14 | MFA assurance | `auth_time`/`amr`/`acr` trusted only from a provider configured for that trust | Decided 2026-12-12 (8G) |
 

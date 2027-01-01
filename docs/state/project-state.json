@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "b96ceeec630274ca4f122969e3aeeb470d0d1330",
+    "documented_baseline_sha": "345104482422dec2765a8aeb14fbb8b1528b5d35",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -22,7 +22,7 @@
     "feature_freeze": "No new roadmap feature until the owner lifts the synchronization freeze."
   },
   "current_priority": "Reserved owner contradictions, one at a time",
-  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-03 (SEC-12 retention versus 365-day wording). No feature work is authorized by this state.",
+  "next_step": "Resolve reserved contradictions one at a time, next CONFLICT-04 (duplicate ADR-006 numbering). No feature work is authorized by this state.",
   "governance": {
     "adopted": "Repo-Governance v1.5.0",
     "adopted_commit": "40defd73fb4fbb11e5aa0f53969fd5989dab745b",
@@ -1222,7 +1222,7 @@
       "section": "Item 8 \u2014 Account security, recovery and administration",
       "title": "Retention: security/administration audit 2 years, access logs 1 year, then purge or anonymize",
       "source": "SEC-12",
-      "disposition": "New, with a major contradiction: P5-03/P5-04, README, status, project memory and the token-entry ADR still describe a 365-day security-audit purge. Step C must rewrite P5-03/P5-04 for two years and add the one-year access-log criteria separately.",
+      "disposition": "Superseded in part by DEC-149 (owner, 2027-01-01): security/administration audit retention is 365 days, not 2 years; access logs remain 1 year, then purge or anonymize. CONFLICT-03 is resolved. P5-03/P5-04 record the 365-day audit purge; P5-15/P5-16 record the one-year access-log purge. No purge is implemented yet.",
       "disposition_kind": "criterion",
       "criteria": [
         "P5-03",
@@ -1510,9 +1510,9 @@
     {
       "id": "DEC-123",
       "section": "Item 11 \u2014 Logical persistence model",
-      "title": "Append-only immutable audit with 2-year/1-year retention; step-up assurance bound to identity/provider evidence and fail-closed if revoked",
+      "title": "Append-only immutable audit with 365-day/1-year retention (DEC-149); step-up assurance bound to identity/provider evidence and fail-closed if revoked",
       "source": "11F, DATA-07/10",
-      "disposition": "Retention mapped under SEC-12. Tamper-evidence mechanics are still open and append-only is currently code convention only: Parked with a mechanics-decision gate, or an explicit Pending criterion if Step C prefers it active \u2014 never silent.",
+      "disposition": "Retention mapped under SEC-12 as amended by DEC-149 (security/administration audit 365 days, access logs 1 year). Tamper-evidence mechanics are still open and append-only is currently code convention only: Parked with a mechanics-decision gate, or an explicit Pending criterion if Step C prefers it active \u2014 never silent.",
       "disposition_kind": "parked",
       "criteria": []
     },
@@ -1629,7 +1629,7 @@
       "section": "ADRs and transversal decisions",
       "title": "Token-entry, session and refresh-family association with bounded cleanup",
       "source": "ADR-006 (token entry)",
-      "disposition": "Existing P1-12\u2013P1-16 and retention criteria P5-01\u2013P5-04. Dated sections still citing 365-day audit retention and a Draft PR are superseded history.",
+      "disposition": "Existing P1-12\u2013P1-16 and retention criteria P5-01\u2013P5-04. The 365-day audit retention cited in its dated sections is now the decided period under DEC-149; dated Draft PR references remain superseded history.",
       "disposition_kind": "criterion",
       "criteria": [
         "P1-12",
@@ -1797,6 +1797,20 @@
       "disposition_kind": "contradiction",
       "criteria": [
         "P0-01b",
+        "P5-03",
+        "P5-04",
+        "P5-15",
+        "P5-16"
+      ]
+    },
+    {
+      "id": "DEC-149",
+      "section": "Item 8 \u2014 Account security, recovery and administration",
+      "title": "Audit retention amended: security/administration audit 365 days, access logs 1 year",
+      "source": "Owner decision 2027-01-01 resolving CONFLICT-03",
+      "disposition": "Supersedes the 2-year security/administration audit period in SEC-12 (DEC-100, item 8E): security/administration audit events are retained 365 days and access logs 1 year, then purge or anonymize. CONFLICT-03 is removed. Criteria P5-03/P5-04 are rewritten for the 365-day audit purge and remain Pending; P5-15/P5-16 keep the one-year access-log purge, also Pending. No purge job is implemented by this decision; implementation stays after the synchronization freeze. Denominator and progress unchanged.",
+      "disposition_kind": "criterion",
+      "criteria": [
         "P5-03",
         "P5-04",
         "P5-15",
@@ -4698,29 +4712,31 @@
     {
       "id": "P5-03",
       "phase": "P5",
-      "title": "Security/administration audit purge enforces the decided two-year retention with bounded FK-safe deletion.",
-      "origin": "Rewritten: SEC-12; contradiction reserved",
+      "title": "Security/administration audit purge enforces the decided 365-day retention with bounded FK-safe deletion.",
+      "origin": "Rewritten: SEC-12 as amended by DEC-149 (2027-01-01)",
       "status": "Pending",
-      "evidence_summary": "Two-year audit purge absent; ops wording still 365 days.",
+      "evidence_summary": "365-day audit purge absent.",
       "evidence_refs": [],
-      "gap": "Two-year audit purge absent; ops wording still 365 days.",
+      "gap": "365-day audit purge absent; implementation after the synchronization freeze.",
       "decision_ids": [
         "DEC-100",
-        "DEC-134"
+        "DEC-134",
+        "DEC-149"
       ]
     },
     {
       "id": "P5-04",
       "phase": "P5",
-      "title": "Two-year audit purge has PostgreSQL boundary and idempotency tests.",
-      "origin": "Rewritten: SEC-12",
+      "title": "365-day audit purge has PostgreSQL boundary and idempotency tests.",
+      "origin": "Rewritten: SEC-12 as amended by DEC-149 (2027-01-01)",
       "status": "Pending",
       "evidence_summary": "No audit purge tests.",
       "evidence_refs": [],
       "gap": "No audit purge tests.",
       "decision_ids": [
         "DEC-100",
-        "DEC-134"
+        "DEC-134",
+        "DEC-149"
       ]
     },
     {
@@ -4944,7 +4960,10 @@
       "evidence_summary": "No access-log pipeline or one-year purge.",
       "evidence_refs": [],
       "gap": "No access-log pipeline or one-year purge.",
-      "decision_ids": []
+      "decision_ids": [
+        "DEC-100",
+        "DEC-149"
+      ]
     },
     {
       "id": "P5-16",
@@ -4955,7 +4974,10 @@
       "evidence_summary": "No access-log purge tests.",
       "evidence_refs": [],
       "gap": "No access-log purge tests.",
-      "decision_ids": []
+      "decision_ids": [
+        "DEC-100",
+        "DEC-149"
+      ]
     },
     {
       "id": "P5-17",
@@ -5575,18 +5597,6 @@
     }
   ],
   "contradictions": [
-    {
-      "id": "CONFLICT-03",
-      "former_id": "CONTRA-03",
-      "title": "SEC-12 retention two years/one year versus older 365-day wording",
-      "state": "reserved-owner-decision",
-      "criteria": [
-        "P5-03",
-        "P5-04",
-        "P5-15",
-        "P5-16"
-      ]
-    },
     {
       "id": "CONFLICT-04",
       "former_id": "CONTRA-04",
