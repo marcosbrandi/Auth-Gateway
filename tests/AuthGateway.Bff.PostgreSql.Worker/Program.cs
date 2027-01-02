@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http.Json;
+using System.Threading;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Claims;
@@ -8,7 +10,94 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+
+
+
+if (string.Equals(Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_FAKE_ISSUER"), "true", StringComparison.OrdinalIgnoreCase))
+{
+    var fakeBuilder = WebApplication.CreateBuilder(args);
+    var fakeIssuer = fakeBuilder.Build();
+    var certificateDirectory = Environment.GetEnvironmentVariable(
+        "AUTHGATEWAY_TEST_CERTIFICATE_DIRECTORY");
+    if (!string.IsNullOrWhiteSpace(certificateDirectory))
+    {
+        var certificatePassword = Environment.GetEnvironmentVariable(
+            "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD")
+            ?? throw new InvalidOperationException("A test certificate password is required.");
+        Directory.CreateDirectory(certificateDirectory);
+        File.WriteAllBytes(
+            Path.Combine(certificateDirectory, "dp-old.pfx"),
+            CreateTestDataProtectionCertificate("CN=AuthGateway BFF old container test key", certificatePassword));
+        File.WriteAllBytes(
+            Path.Combine(certificateDirectory, "dp-new.pfx"),
+            CreateTestDataProtectionCertificate("CN=AuthGateway BFF new container test key", certificatePassword));
+    }
+    var refreshCount = 0;
+    var refreshEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var releaseRefresh = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    const string fakeIssuerAuthority = "http://fake-issuer:8080";
+
+    fakeIssuer.MapGet("/health", () => Results.Ok(new { status = "ready" }));
+    fakeIssuer.MapGet("/.well-known/openid-configuration", () => Results.Json(new
+    {
+        issuer = fakeIssuerAuthority,
+        authorization_endpoint = $"{fakeIssuerAuthority}/connect/authorize",
+        token_endpoint = $"{fakeIssuerAuthority}/connect/token",
+        jwks_uri = $"{fakeIssuerAuthority}/.well-known/jwks.json",
+        response_types_supported = new[] { "code" },
+        subject_types_supported = new[] { "public" },
+        id_token_signing_alg_values_supported = new[] { "RS256" },
+        token_endpoint_auth_methods_supported = new[] { "client_secret_post" }
+    }));
+    fakeIssuer.MapGet("/.well-known/jwks.json", () => Results.Json(new { keys = Array.Empty<object>() }));
+    fakeIssuer.MapGet("/test/issuer/state", () => Results.Json(new
+    {
+        count = Volatile.Read(ref refreshCount),
+        entered = refreshEntered.Task.IsCompleted,
+        released = releaseRefresh.Task.IsCompleted
+    }));
+    fakeIssuer.MapPost("/test/issuer/release", () =>
+    {
+        releaseRefresh.TrySetResult(true);
+        return Results.NoContent();
+    });
+    fakeIssuer.MapPost("/test/issuer/reset", () =>
+    {
+        Interlocked.Exchange(ref refreshCount, 0);
+        refreshEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        releaseRefresh = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return Results.NoContent();
+    });
+    fakeIssuer.MapPost("/connect/token", async (HttpContext context) =>
+    {
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        if (form["grant_type"] != "refresh_token" ||
+            form["refresh_token"] != "shared-refresh-token" ||
+            form["client_id"] != "postgresql-dp-worker" ||
+            form["client_secret"] != "test-only-worker-secret")
+        {
+            return Results.BadRequest(new { error = "invalid_request" });
+        }
+
+        Interlocked.Increment(ref refreshCount);
+        refreshEntered.TrySetResult(true);
+        await releaseRefresh.Task.WaitAsync(context.RequestAborted);
+        return Results.Json(new
+        {
+            access_token = "container-refreshed-access-token",
+            refresh_token = "container-rotated-refresh-token",
+            token_type = "Bearer",
+            expires_in = 3600
+        });
+    });
+
+    await fakeIssuer.RunAsync();
+    return;
+}
+
 
 var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_TEST_CONNECTION")
     ?? throw new InvalidOperationException("The PostgreSQL test connection string is required.");
@@ -16,9 +105,21 @@ var connectionString = Environment.GetEnvironmentVariable("AUTHGATEWAY_POSTGRES_
 var urls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS")
     ?? throw new InvalidOperationException("ASPNETCORE_URLS must be explicitly configured.");
 
-if (!urls.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
+var allowPrivateContainerBinding = string.Equals(
+    Environment.GetEnvironmentVariable("AUTHGATEWAY_TEST_ALLOW_PRIVATE_CONTAINER_BINDING"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+
+if (!allowPrivateContainerBinding &&
+    !urls.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
 {
-    throw new InvalidOperationException("The PostgreSQL test worker must bind to loopback only.");
+    throw new InvalidOperationException("The PostgreSQL test worker must bind to loopback only unless the explicit private-container test opt-in is enabled.");
+}
+
+if (allowPrivateContainerBinding &&
+    !string.Equals(urls, "http://0.0.0.0:8080", StringComparison.Ordinal))
+{
+    throw new InvalidOperationException("Private-container test mode requires the exact internal listener http://0.0.0.0:8080.");
 }
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,6 +162,22 @@ if (!string.IsNullOrWhiteSpace(keyRingPath))
             "AUTHGATEWAY_TEST_DP_CERTIFICATE_PASSWORD is required with decryption certificates.");
     }
 
+    var requiredCertificatePaths = new[] { encryptionCertificatePath }
+        .Concat(decryptionCertificatePaths)
+        .Where(path => !string.IsNullOrWhiteSpace(path))
+        .ToArray();
+    for (var attempt = 0; attempt < 100 && requiredCertificatePaths.Any(path => !File.Exists(path)); attempt++)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+    }
+
+    var missingCertificatePaths = requiredCertificatePaths.Where(path => !File.Exists(path)).ToArray();
+    if (missingCertificatePaths.Length > 0)
+    {
+        throw new FileNotFoundException(
+            $"The test certificate bootstrap did not create: {string.Join(", ", missingCertificatePaths)}");
+    }
+
     var decryptionCertificates = decryptionCertificatePaths
         .Select(path => X509CertificateLoader.LoadPkcs12FromFile(path, certificatePassword))
         .ToArray();
@@ -80,6 +197,66 @@ if (!string.IsNullOrWhiteSpace(keyRingPath))
 
 var app = builder.Build();
 app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
+
+if (allowPrivateContainerBinding)
+{
+    // Deliberately terminate the worker without graceful cleanup to exercise
+    // Docker restart and durable refresh-dispatch recovery in the private harness.
+    app.MapPost("/test/crash", () =>
+    {
+        Environment.FailFast("Intentional test-only BFF worker crash.");
+        return Results.NoContent();
+    });
+
+    app.MapPost("/test/expire-dispatched-refresh-leases", async (
+        IDbContextFactory<AuthGatewayBffDbContext> factory,
+        CancellationToken cancellationToken) =>
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var updated = await db.Sessions
+            .Where(session => session.RefreshLeaseDispatchStartedAt != null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(session => session.RefreshLeaseExpiresAt, DateTimeOffset.UtcNow.AddSeconds(-1)),
+                cancellationToken);
+        return Results.Ok(new { updated });
+    });
+
+    app.MapGet("/test/dispatched-session-count", async (
+        IDbContextFactory<AuthGatewayBffDbContext> factory,
+        CancellationToken cancellationToken) =>
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var count = await db.Sessions.CountAsync(
+            session => session.RefreshLeaseDispatchStartedAt != null,
+            cancellationToken);
+        return Results.Ok(new { count });
+    });
+
+    app.MapPost("/test/initialize", async (
+        IDbContextFactory<AuthGatewayBffDbContext> factory,
+        CancellationToken cancellationToken) =>
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT to_regclass('bff_sessions') IS NOT NULL";
+            var sessionTableExists = (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
+            if (!sessionTableExists)
+            {
+                await db.GetService<IRelationalDatabaseCreator>()
+                    .CreateTablesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+
+        return Results.NoContent();
+    });
+}
 
 if (enableRefreshProbe)
 {
@@ -235,6 +412,20 @@ app.MapPost("/sessions/{handleHash}/logout", async (
 });
 
 await app.RunAsync();
+
+static byte[] CreateTestDataProtectionCertificate(string subject, string password)
+{
+    using var rsa = RSA.Create(2048);
+    var request = new CertificateRequest(
+        subject,
+        rsa,
+        HashAlgorithmName.SHA256,
+        RSASignaturePadding.Pkcs1);
+    using var certificate = request.CreateSelfSigned(
+        DateTimeOffset.UtcNow.AddDays(-1),
+        DateTimeOffset.UtcNow.AddDays(365));
+    return certificate.Export(X509ContentType.Pfx, password);
+}
 
 internal sealed record ProtectionRequest(string Value);
 internal sealed record LeaseRequest(string Owner, DateTimeOffset ExpiresAt);
