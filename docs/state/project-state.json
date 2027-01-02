@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "snapshot": {
-    "date": "2027-01-01",
-    "documented_baseline_sha": "6c62808be332c9e7f8334c9cd9c0bd497a16ffae",
+    "date": "2027-01-02",
+    "documented_baseline_sha": "714b7579136bee2617f39d13daf81c6e51fba7ef",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -4932,8 +4932,14 @@
       "title": "BFF crash and ambiguous-outcome recovery behavior is complete for documented scenarios.",
       "origin": "Existing",
       "status": "Partial",
-      "evidence_summary": "Crash/ambiguous refresh recovery tested; residual handler/rate-limit/log scenarios and independent review open.",
-      "evidence_refs": [],
+      "evidence_summary": "Crash/ambiguous refresh recovery tested, including container crash/restart and refresh contention in the harness; residual handler/rate-limit/log scenarios and independent review open.",
+      "evidence_refs": [
+        {
+          "kind": "path",
+          "value": "tests/AuthGateway.Bff.PostgreSql.Worker/run-container-validation.sh",
+          "path": "tests/AuthGateway.Bff.PostgreSql.Worker/run-container-validation.sh"
+        }
+      ],
       "gap": "Crash/ambiguous refresh recovery tested; residual handler/rate-limit/log scenarios and independent review open.",
       "decision_ids": [
         "DEC-108",
@@ -4964,15 +4970,20 @@
       "title": "Consumer backup/restore and incident-response procedures are documented.",
       "origin": "Existing",
       "status": "Partial",
-      "evidence_summary": "Backup/restore documented/tested; incident-response procedure absent.",
+      "evidence_summary": "Coordinated PostgreSQL/Data Protection backup-restore documented and proven by the container harness in a sequential quiescent window; incident-response procedure absent.",
       "evidence_refs": [
         {
-          "kind": "symbol",
-          "value": "Backup",
-          "path": "docs/audits/2026-12-29-current-state-audit.md"
+          "kind": "path",
+          "value": "docs/operations/bff-container-validation-harness.md",
+          "path": "docs/operations/bff-container-validation-harness.md"
+        },
+        {
+          "kind": "path",
+          "value": "tests/AuthGateway.Bff.PostgreSql.Worker/run-backup-restore-validation.sh",
+          "path": "tests/AuthGateway.Bff.PostgreSql.Worker/run-backup-restore-validation.sh"
         }
       ],
-      "gap": "Backup/restore documented/tested; incident-response procedure absent.",
+      "gap": "Backup/restore documented and harness-tested; incident-response procedure absent; no production schedule/retention/RPO/RTO.",
       "decision_ids": [
         "DEC-106",
         "DEC-107",
@@ -6773,6 +6784,20 @@
       "state": "current",
       "criteria": [],
       "decisions": [],
+      "superseded_by": null
+    },
+    {
+      "path": "docs/operations/bff-container-validation-harness.md",
+      "role": "operations",
+      "state": "current",
+      "criteria": [
+        "P5-11",
+        "P5-13a"
+      ],
+      "decisions": [
+        "DEC-107",
+        "DEC-109"
+      ],
       "superseded_by": null
     },
     {
