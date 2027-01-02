@@ -73,6 +73,10 @@
 | [BFF public API contract (Proposed)](architecture/bff-public-api-contract.md) | See document (status header inside) |
 | [BFF refresh protocol integration](architecture/bff-refresh-protocol-integration.md) | See document (status header inside) |
 | [Consumer logout/revocation contract](architecture/consumer-logout-and-revocation-contract.md) | See document (status header inside) |
+| [Back-Channel Logout delivery design (Proposed)](architecture/backchannel-logout-delivery-design.md) | Issuer sender design proposal; criteria P5-05..P5-10 |
+| [Extensible provider platform (Proposed)](architecture/provider-platform.md) | Identity vs Other Providers; issue #43, criteria P6 |
+| [BFF threat model (draft)](security/bff-threat-model.md) | Draft for independent review; dated code reconciliation |
+| [BFF key-management requirements (draft)](security/bff-key-management-requirements.md) | Criteria P5-14b/P7-04 |
 | [.NET OIDC library evaluation](architecture/dotnet-oidc-library-evaluation.md) | See document (status header inside) |
 | [Logical persistence model](architecture/logical-persistence-model.md) | See document (status header inside) |
 | [OIDC authentication/authorization lifecycle](architecture/oidc-authentication-authorization-lifecycle.md) | See document (status header inside) |

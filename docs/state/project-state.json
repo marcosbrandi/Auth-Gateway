@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-02",
-    "documented_baseline_sha": "e522a527a296420e949a0c319785b9a177f8ce9a",
+    "documented_baseline_sha": "5cc20953764d8849750fe18a5a043ef4faaec194",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -5786,6 +5786,24 @@
       "superseded_by": null
     },
     {
+      "path": "docs/architecture/backchannel-logout-delivery-design.md",
+      "role": "architecture-contract",
+      "state": "proposed",
+      "criteria": [
+        "P5-05",
+        "P5-06",
+        "P5-07",
+        "P5-08",
+        "P5-09",
+        "P5-10"
+      ],
+      "decisions": [
+        "DEC-149",
+        "DEC-150"
+      ],
+      "superseded_by": null
+    },
+    {
       "path": "docs/architecture/bff-backchannel-logout-poc-evidence.md",
       "role": "architecture-contract",
       "state": "accepted-or-partially-implemented",
@@ -5950,6 +5968,28 @@
         "P3-06",
         "P3-07",
         "P3-20"
+      ],
+      "decisions": [],
+      "superseded_by": null
+    },
+    {
+      "path": "docs/architecture/provider-platform.md",
+      "role": "architecture-contract",
+      "state": "proposed",
+      "criteria": [
+        "P6-02a",
+        "P6-02b",
+        "P6-03",
+        "P6-04",
+        "P6-05",
+        "P6-06a",
+        "P6-06b",
+        "P6-06c",
+        "P6-07",
+        "P6-08",
+        "P6-09a",
+        "P6-09b",
+        "P6-10"
       ],
       "decisions": [],
       "superseded_by": null
@@ -6713,14 +6753,6 @@
       "superseded_by": null
     },
     {
-      "path": "docs/decisions/ADR-009-token-entry-session-association.md",
-      "role": "decision-record",
-      "state": "accepted",
-      "criteria": [],
-      "decisions": [],
-      "superseded_by": null
-    },
-    {
       "path": "docs/decisions/ADR-007-docker-first-development.md",
       "role": "decision-record",
       "state": "accepted",
@@ -6730,6 +6762,14 @@
     },
     {
       "path": "docs/decisions/ADR-008-live-ui-updates-sse.md",
+      "role": "decision-record",
+      "state": "accepted",
+      "criteria": [],
+      "decisions": [],
+      "superseded_by": null
+    },
+    {
+      "path": "docs/decisions/ADR-009-token-entry-session-association.md",
       "role": "decision-record",
       "state": "accepted",
       "criteria": [],
@@ -6898,10 +6938,32 @@
       "superseded_by": null
     },
     {
+      "path": "docs/security/bff-key-management-requirements.md",
+      "role": "security-review",
+      "state": "proposed",
+      "criteria": [
+        "P5-14b",
+        "P7-04"
+      ],
+      "decisions": [],
+      "superseded_by": null
+    },
+    {
       "path": "docs/security/bff-security-review-2026-12-15.md",
       "role": "security-review",
       "state": "historical-reference",
       "criteria": [],
+      "decisions": [],
+      "superseded_by": null
+    },
+    {
+      "path": "docs/security/bff-threat-model.md",
+      "role": "security-review",
+      "state": "proposed",
+      "criteria": [
+        "P5-14b",
+        "P7-04"
+      ],
       "decisions": [],
       "superseded_by": null
     },
