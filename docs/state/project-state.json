@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-02",
-    "documented_baseline_sha": "5cc20953764d8849750fe18a5a043ef4faaec194",
+    "documented_baseline_sha": "b2198c56fdabad290ac6114e9d6f0fa3e7f780af",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -1721,10 +1721,10 @@
     {
       "id": "DEC-142",
       "section": "ADRs and transversal decisions",
-      "title": "N+1 avoidance rule proposed in PR #68",
+      "title": "N+1 avoidance rule proposed in PR #68, adopted by DEC-153",
       "source": "Project memory",
-      "disposition": "Parked/proposed: not integrated into `master`, therefore not an adopted criterion until its own disposition.",
-      "disposition_kind": "parked",
+      "disposition": "Adopted as a transversal constraint by owner decision 2027-01-02 (DEC-153): the rule text lives in AGENTS.md as CON-10. PARK-29 is removed. No criterion, denominator or progress change.",
+      "disposition_kind": "constraint",
       "criteria": []
     },
     {
@@ -1831,7 +1831,7 @@
       "section": "ADRs and transversal decisions",
       "title": "All 29 parked items approved as parked with their registered gates",
       "source": "Owner decision 2027-01-01 resolving CONFLICT-05",
-      "disposition": "The owner approved the 29 registered parked items (PARK-01..PARK-22 and PARK-24..PARK-30) as parked outside the denominator, each with its registered gate. No item is promoted to a criterion, removed, or decided on content; an item enters the roadmap only when its gate triggers, becoming a criterion in the corresponding slice. CONFLICT-05 is removed. Criteria, denominator 190 and progress are unchanged.",
+      "disposition": "The owner approved the 29 registered parked items (PARK-01..PARK-22 and PARK-24..PARK-30) as parked outside the denominator, each with its registered gate. No item is promoted to a criterion, removed, or decided on content; an item enters the roadmap only when its gate triggers, becoming a criterion in the corresponding slice. CONFLICT-05 is removed. Criteria, denominator 190 and progress are unchanged. PARK-29 was later adopted as a constraint by DEC-153 (2027-01-02) and removed from the parked list, leaving 28 parked items.",
       "disposition_kind": "contradiction",
       "criteria": []
     },
@@ -1845,6 +1845,15 @@
       "criteria": [
         "P0-01b"
       ]
+    },
+    {
+      "id": "DEC-153",
+      "section": "ADRs and transversal decisions",
+      "title": "Mandatory query-efficiency standard adopted: no N+1, batch by default",
+      "source": "Owner decision 2027-01-02 adopting PR #68 rule",
+      "disposition": "The owner adopted the N+1 avoidance rule proposed in PR #68 (DEC-142) as a transversal constraint (CON-10), recorded in AGENTS.md: collection-level/batch contracts and set-based reads by default, no per-item network or database I/O in loops when bounded batch operations can load the same data, no disguising N+1 with Task.WhenAll, bounded request/query counts proven by tests or instrumentation, and a focused N+1 scan before closing a feature or integration task. PARK-29 is removed; parked items go from 29 to 28. No new criterion: denominator 190 and progress are unchanged. PR #68 closes as superseded after this adoption merges, branch preserved.",
+      "disposition_kind": "constraint",
+      "criteria": []
     }
   ],
   "criteria": [
@@ -5489,6 +5498,10 @@
     {
       "id": "CON-09",
       "title": "No production migration, deployment, package publication or consumer cutover is implied by any criterion."
+    },
+    {
+      "id": "CON-10",
+      "title": "No N+1: batch by default. Collection-level contracts and set-based reads; no per-item network/database I/O in loops when bounded batch operations can load the same data; request/query counts stay bounded as collections grow (DEC-153, AGENTS.md)."
     }
   ],
   "parked": [
@@ -5653,12 +5666,6 @@
       "title": "Sibling-subdomain BFF topology",
       "state": "Parked",
       "gate": "Exact CORS and browser-test gate"
-    },
-    {
-      "id": "PARK-29",
-      "title": "N+1 rule from PR #68",
-      "state": "Proposed",
-      "gate": "Own disposition; not integrated into master"
     },
     {
       "id": "PARK-30",
