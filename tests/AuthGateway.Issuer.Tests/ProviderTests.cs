@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -691,5 +692,115 @@ public sealed class ProviderTests
         Assert.ThrowsExactly<InvalidOperationException>(() =>
             ProviderUriPolicy.ValidateEndpointUri(
                 new Uri("https://provider.example/authorize#fragment"), false));
+    }
+
+    [TestMethod]
+    public async Task ProviderUriPolicy_ConnectCallbackRejectsMixedDnsAnswersBeforeConnecting()
+    {
+        var connectAttempts = 0;
+        try
+        {
+            await ProviderUriPolicy.ConnectAsync(
+                new DnsEndPoint("provider.example", 443), false,
+                (_, _) => Task.FromResult<IPAddress[]>(
+                    [IPAddress.Parse("8.8.8.8"), IPAddress.Parse("10.0.0.5")]),
+                (_, _, _) =>
+                {
+                    connectAttempts++;
+                    return Task.FromResult<Stream>(new MemoryStream());
+                },
+                CancellationToken.None);
+            Assert.Fail("A mixed public/private DNS answer must be rejected.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            Assert.AreEqual("Provider host resolves to a non-public address.", exception.Message);
+        }
+
+        Assert.AreEqual(0, connectAttempts);
+    }
+
+    [TestMethod]
+    public async Task ProviderUriPolicy_ConnectCallbackRechecksDnsAndRejectsRebinding()
+    {
+        var lookupCount = 0;
+        var connectAttempts = 0;
+
+        Task<IPAddress[]> Resolve(string _, CancellationToken __)
+        {
+            lookupCount++;
+            return Task.FromResult<IPAddress[]>(
+                lookupCount == 1
+                    ? [IPAddress.Parse("8.8.8.8")]
+                    : [IPAddress.Parse("169.254.169.254")]);
+        }
+
+        Task<Stream> Connect(IPAddress address, int _, CancellationToken __)
+        {
+            connectAttempts++;
+            Assert.AreEqual(IPAddress.Parse("8.8.8.8"), address);
+            return Task.FromResult<Stream>(new MemoryStream());
+        }
+
+        using var first = await ProviderUriPolicy.ConnectAsync(
+            new DnsEndPoint("provider.example", 443), false, Resolve, Connect,
+            CancellationToken.None);
+
+        try
+        {
+            await ProviderUriPolicy.ConnectAsync(
+                new DnsEndPoint("provider.example", 443), false, Resolve, Connect,
+                CancellationToken.None);
+            Assert.Fail("A later private DNS answer must be rejected.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            Assert.AreEqual("Provider host resolves to a non-public address.", exception.Message);
+        }
+
+        Assert.AreEqual(2, lookupCount);
+        Assert.AreEqual(1, connectAttempts);
+    }
+
+    [TestMethod]
+    public async Task ProviderUriPolicy_DevelopmentLocalhostAcceptsOnlyLoopbackAnswers()
+    {
+        var calls = 0;
+        Task<Stream> Connect(IPAddress _, int __, CancellationToken ___)
+        {
+            calls++;
+            return Task.FromResult<Stream>(new MemoryStream());
+        }
+
+        using var accepted = await ProviderUriPolicy.ConnectAsync(
+            new DnsEndPoint("localhost", 8080), true,
+            (_, _) => Task.FromResult<IPAddress[]>([IPAddress.Loopback]),
+            Connect, CancellationToken.None);
+
+        try
+        {
+            await ProviderUriPolicy.ConnectAsync(
+                new DnsEndPoint("localhost", 8080), true,
+                (_, _) => Task.FromResult<IPAddress[]>(
+                    [IPAddress.Loopback, IPAddress.Parse("8.8.8.8")]),
+                Connect, CancellationToken.None);
+            Assert.Fail("Development localhost must not resolve to non-loopback addresses.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            Assert.AreEqual("Provider localhost host does not resolve to loopback.", exception.Message);
+        }
+
+        Assert.AreEqual(1, calls);
+    }
+
+    [TestMethod]
+    public void ProviderUriPolicy_HandlerDisablesProxyAndAutomaticRedirects()
+    {
+        using var handler = ProviderUriPolicy.CreateHandler(false);
+
+        Assert.IsFalse(handler.UseProxy);
+        Assert.IsFalse(handler.AllowAutoRedirect);
+        Assert.AreEqual(TimeSpan.FromSeconds(5), handler.ConnectTimeout);
     }
 }

@@ -314,59 +314,86 @@ public static class ProviderUriPolicy
         // address validation below and see provider traffic.
         UseProxy = false,
         ConnectTimeout = TimeSpan.FromSeconds(5),
-        ConnectCallback = async (context, cancellationToken) =>
-        {
-            var host = context.DnsEndPoint.Host;
-            IPAddress[] addresses;
-            if (IPAddress.TryParse(host, out var literal))
-            {
-                addresses = [literal];
-            }
-            else
-            {
-                addresses = await Dns.GetHostAddressesAsync(host, cancellationToken);
-            }
-            // "localhost" must actually resolve to loopback: otherwise a
-            // Development HTTP endpoint (and the client secret sent to it)
-            // could leave the machine in clear text.
-            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) &&
-                (addresses.Length == 0 || addresses.Any(a => !IPAddress.IsLoopback(a))))
-            {
-                throw new InvalidOperationException(
-                    "Provider localhost host does not resolve to loopback.");
-            }
-            if (addresses.Length == 0 ||
-                addresses.Any(a => !IsPublicAddress(a) &&
-                                   !(isDevelopment && IPAddress.IsLoopback(a))))
-            {
-                throw new InvalidOperationException(
-                    "Provider host resolves to a non-public address.");
-            }
-            Exception? lastError = null;
-            foreach (var address in addresses)
-            {
-                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                try
-                {
-                    await socket.ConnectAsync(
-                        new IPEndPoint(address, context.DnsEndPoint.Port), cancellationToken);
-                    return new NetworkStream(socket, ownsSocket: true);
-                }
-                catch (Exception exception) when (exception is SocketException)
-                {
-                    socket.Dispose();
-                    lastError = exception;
-                }
-                catch
-                {
-                    socket.Dispose();
-                    throw;
-                }
-            }
-            throw lastError ?? new InvalidOperationException(
-                "Provider host could not be reached.");
-        }
+        ConnectCallback = (context, cancellationToken) =>
+            ConnectAsync(context.DnsEndPoint, isDevelopment,
+                ResolveHostAddressesAsync, ConnectSocketAsync, cancellationToken)
     };
+
+    // Keep DNS validation and the actual connection in one testable operation.
+    // The production callback supplies the real resolver/socket connector;
+    // tests inject deterministic answers without relying on external DNS/network.
+    internal static async ValueTask<Stream> ConnectAsync(
+        DnsEndPoint endpoint,
+        bool isDevelopment,
+        Func<string, CancellationToken, Task<IPAddress[]>> resolve,
+        Func<IPAddress, int, CancellationToken, Task<Stream>> connect,
+        CancellationToken cancellationToken)
+    {
+        var host = endpoint.Host;
+        IPAddress[] addresses;
+        if (IPAddress.TryParse(host, out var literal))
+        {
+            addresses = [literal];
+        }
+        else
+        {
+            addresses = await resolve(host, cancellationToken);
+        }
+
+        // "localhost" must actually resolve to loopback: otherwise a
+        // Development HTTP endpoint (and the client secret sent to it)
+        // could leave the machine in clear text.
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) &&
+            (addresses.Length == 0 || addresses.Any(a => !IPAddress.IsLoopback(a))))
+        {
+            throw new InvalidOperationException(
+                "Provider localhost host does not resolve to loopback.");
+        }
+        if (addresses.Length == 0 ||
+            addresses.Any(a => !IsPublicAddress(a) &&
+                               !(isDevelopment && IPAddress.IsLoopback(a))))
+        {
+            throw new InvalidOperationException(
+                "Provider host resolves to a non-public address.");
+        }
+
+        Exception? lastError = null;
+        foreach (var address in addresses)
+        {
+            try
+            {
+                return await connect(address, endpoint.Port, cancellationToken);
+            }
+            catch (SocketException exception)
+            {
+                lastError = exception;
+            }
+        }
+        throw lastError ?? new InvalidOperationException(
+            "Provider host could not be reached.");
+    }
+
+    private static Task<IPAddress[]> ResolveHostAddressesAsync(
+        string host, CancellationToken cancellationToken) =>
+        IPAddress.TryParse(host, out var literal)
+            ? Task.FromResult<IPAddress[]>([literal])
+            : Dns.GetHostAddressesAsync(host, cancellationToken);
+
+    private static async Task<Stream> ConnectSocketAsync(
+        IPAddress address, int port, CancellationToken cancellationToken)
+    {
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(new IPEndPoint(address, port), cancellationToken);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
 }
 
 public sealed record ProviderDiscovery(
