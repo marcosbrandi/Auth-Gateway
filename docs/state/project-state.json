@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-02",
-    "documented_baseline_sha": "b2198c56fdabad290ac6114e9d6f0fa3e7f780af",
+    "documented_baseline_sha": "57040df998c02bc4f55c3d76cf827e83736fa74c",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -1854,6 +1854,17 @@
       "disposition": "The owner adopted the N+1 avoidance rule proposed in PR #68 (DEC-142) as a transversal constraint (CON-10), recorded in AGENTS.md: collection-level/batch contracts and set-based reads by default, no per-item network or database I/O in loops when bounded batch operations can load the same data, no disguising N+1 with Task.WhenAll, bounded request/query counts proven by tests or instrumentation, and a focused N+1 scan before closing a feature or integration task. PARK-29 is removed; parked items go from 29 to 28. No new criterion: denominator 190 and progress are unchanged. PR #68 closes as superseded after this adoption merges, branch preserved.",
       "disposition_kind": "constraint",
       "criteria": []
+    },
+    {
+      "id": "DEC-154",
+      "section": "ADRs and transversal decisions",
+      "title": "Maanfee-Dashboard recorded as visual template reference only for the future login UI evaluation",
+      "source": "Owner decision 2027-01-02 on PR #112 disposition; template reference originally requested 2026-12-31",
+      "disposition": "The Maanfee-Dashboard template (https://github.com/Maanfee/Maanfee-Dashboard) is recorded in AGENTS.md as visual reference only, under DEC-141: evaluate its login part as visual reference when UI development resumes, while the dashboard part remains a Rockpedia home-page reference. No adoption or code reuse is authorized without an explicit owner decision. Implementation remains Pending in P4-14b; no status, denominator or progress change. PR #112 closes as superseded after this registration merges, branch preserved.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P4-14b"
+      ]
     }
   ],
   "criteria": [
@@ -4708,7 +4719,8 @@
         "DEC-141",
         "DEC-145",
         "DEC-146",
-        "DEC-137"
+        "DEC-137",
+        "DEC-154"
       ]
     },
     {
