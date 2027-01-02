@@ -66,3 +66,18 @@ All of the owner's projects follow the same MudBlazor UI pattern:
 - Visual template reference: https://mudblazorwithjwt.azurewebsites.net/personal/dashboard — dashboard shell (app bar with user avatar/menu top-right, left navigation drawer with sections, breadcrumb, stat cards/charts) and its login component (centered Sign In card) as template references.
 
 > **Scope resolved (owner decision 2027-01-01, DEC-145):** login comes from Auth-Gateway. Auth-Gateway provides the Blazor login component in the MudBlazor pattern above and consumers only use it; they do not build their own login UI. The Auth-Gateway-hosted login remains the default, and the integrated server-side hosted-login and restrictive administrative surfaces remain Auth-Gateway-owned. The component only presents and starts the flow, discovers providers dynamically and receives no per-provider parameters. It must be Blazor WebAssembly-compatible: Blazor Server is not used in this ecosystem because SignalR was discarded for hosting reasons; live UI updates use SSE (DEC-146/DEC-137). English code/UI remains mandatory.
+
+## Mandatory query-efficiency standard — no N+1; batch by default (owner, 2027-01-02, DEC-153)
+
+This is a repository-wide engineering rule for every feature, maintenance change, and integration.
+
+- Prefer collection-level/batch API contracts and set-based database reads (joins, projections, grouped aggregates, and bounded key-set lookups) whenever loading related collections.
+- Audit both HTTP/API request fan-out in clients and SQL command fan-out in handlers, Application services, repositories, Infrastructure stores, and ORM queries. A single endpoint is not batched if its handler still reads once per child.
+- Do not perform per-item network or database I/O inside loops, LINQ projections, callbacks, or nested handlers when the same data can be loaded in a bounded number of batch operations.
+- Never disguise N+1 by parallelizing per-item calls with Task.WhenAll; request/query counts must remain bounded as collection size grows.
+- Do not classify legitimate single-entity lookups or processing of already-loaded in-memory data as N+1; confirm that repeated operations actually perform I/O.
+- Preserve deterministic ordering, soft-delete/restore behavior, authorization, tenant/user isolation, publication/visibility rules, merge semantics, and all existing domain invariants.
+- Add tests or instrumentation proving HTTP request counts and SQL command counts remain bounded as related-row counts grow. Keep HTTP and SQL measurements distinct; use relational/PostgreSQL-backed tests where query translation or execution matters.
+- Capture baseline and post-fix measurements for representative collection sizes when runtime measurement is feasible. Static inspection alone is not runtime performance evidence.
+- During integrations, inspect upstream/downstream contracts and inherited code for N+1 before adopting them. Fix the pattern in the repository that owns the repeated I/O, not merely at the caller.
+- Before closing a feature or integration task, perform and record a focused N+1 scan across the relevant client, API, Application, and Infrastructure paths.
