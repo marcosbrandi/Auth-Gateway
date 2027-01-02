@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "59ab2f0223320ab27c8e493b807eda9c45c16582",
+    "documented_baseline_sha": "6c62808be332c9e7f8334c9cd9c0bd497a16ffae",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -2565,7 +2565,7 @@
       "title": "OpenIddict token entries are durably associated with OP session and client grant.",
       "origin": "Existing",
       "status": "Completed",
-      "evidence_summary": "TokenEntryAssociationHandler, request transaction, migration, PostgreSQL assertions.",
+      "evidence_summary": "TokenEntryAssociationHandler, request transaction, migration, PostgreSQL assertions; domain/OpenIddict commit and rollback atomicity, stale TryRevokeAsync and scoped entity-cache behavior characterized against PostgreSQL.",
       "evidence_refs": [
         {
           "kind": "symbol",
@@ -2576,6 +2576,11 @@
           "kind": "symbol",
           "value": "PostgreSQL",
           "path": "tests/AuthGateway.Bff.PostgreSql.Tests/AuthGateway.Bff.PostgreSql.Tests.csproj"
+        },
+        {
+          "kind": "symbol",
+          "value": "OpenIddictPostgreSqlAtomicityTests",
+          "path": "tests/AuthGateway.Issuer.Tests/OpenIddictPostgreSqlAtomicityTests.cs"
         }
       ],
       "gap": null,
