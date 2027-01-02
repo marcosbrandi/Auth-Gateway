@@ -29,7 +29,7 @@
 | [Current-state synchronization process](governance/current-state-synchronization.md) | Local synchronization process and CI/drift gates |
 | [Project status](project-status.md) | Single current-state entry point |
 | [Remote branch inventory (2026-12-31 snapshot)](branch-inventory-2026-12-29.md) | Live remote refs, open-PR ownership and branches pending ancestry/retention reconciliation |
-| [Branch retirement manifest (2027-01-02)](governance/branch-retirement-manifest-2027-01-02.md) | Owner-approved disposition of all 38 branches: 4 kept, 34 exact-head retirement candidates; dry-run and separate live approval still required (DEC-155) |
+| [Branch retirement manifest (2027-01-02)](governance/branch-retirement-manifest-2027-01-02.md) | Executed branch retirement record: 34 exact-head branches deleted after dry-run and separate live approval, 4 kept; Codespace stopped (DEC-155) |
 | [Consolidated current-state audit](audits/2026-12-29-current-state-audit.md) | Evidence-based audit baseline, implementation limits and unresolved verification scope |
 | [Alignment execution plan](audits/2026-12-29-alignment-execution-plan.md) | Ordered reconciliation activities, acceptance gates and remaining work |
 | [Denominator and synchronization rules](audits/2026-12-31-denominator-and-synchronization-rules.md) | Atomic-criterion, parked/deferred, freeze and percentage rules for the clean audit rebuild |

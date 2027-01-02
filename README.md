@@ -13,7 +13,7 @@
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-02.
-**Documented baseline:** `master` at `11ed47981dc7d6282319d7bb3c17521c290f2e39`.
+**Documented baseline:** `master` at `cda991fb63c4b13d39af8ad118e1e599d003ddee`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -57,7 +57,7 @@ SSE is the exclusive approved transport for future one-way server-to-browser liv
 ## Audited implementation baseline and branch inventory
 
 <!-- project-state:begin inventory -->
-**Volatile inventory — dated observation (2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184):** 41 remote branches, 24 open pull requests, 16 branches without an open pull request; open issues #57, #43.
+**Volatile inventory — dated observation (2027-01-02 after the DEC-155 live branch retirement, before this closeout pull request):** 4 remote branches, 2 open pull requests, 1 branches without an open pull request; open issues #57, #43.
 Volatile inventory semantics: dated observation, not current state; re-check live.
 <!-- project-state:end inventory -->
 
