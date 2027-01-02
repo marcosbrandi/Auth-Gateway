@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "6e4c603b88186da810228472678df8a41971256d",
+    "documented_baseline_sha": "59ab2f0223320ab27c8e493b807eda9c45c16582",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -4583,12 +4583,17 @@
       "title": "PostgreSQL-backed tests cover durable BFF sessions, coordination and consumer-owned migration boundary.",
       "origin": "Existing, rewritten",
       "status": "Completed",
-      "evidence_summary": "24 PostgreSQL BFF tests in run #912; consumer owns migrations.",
+      "evidence_summary": "24 PostgreSQL BFF tests in run #912; consumer owns migrations; EF store lease/logout test isolated in its own PostgreSQL schema.",
       "evidence_refs": [
         {
           "kind": "symbol",
           "value": "PostgreSQL",
           "path": "tests/AuthGateway.Bff.PostgreSql.Tests/AuthGateway.Bff.PostgreSql.Tests.csproj"
+        },
+        {
+          "kind": "symbol",
+          "value": "EfStoreEnforcesExpiredLeaseAndAtomicClientScopedLogout",
+          "path": "tests/AuthGateway.Bff.Tests/BffTests.cs"
         }
       ],
       "gap": null,
