@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-02",
-    "documented_baseline_sha": "57040df998c02bc4f55c3d76cf827e83736fa74c",
+    "documented_baseline_sha": "11ed47981dc7d6282319d7bb3c17521c290f2e39",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -1865,6 +1865,17 @@
       "criteria": [
         "P4-14b"
       ]
+    },
+    {
+      "id": "DEC-155",
+      "section": "ADRs and transversal decisions",
+      "title": "Branch retirement manifest approved: 34 exact-head candidates, 4 branches kept",
+      "source": "Owner decision 2027-01-02 approving the branch manifesto including the four historical evidence branches",
+      "disposition": "docs/governance/branch-retirement-manifest-2027-01-02.md records the live 38-branch inventory at master 11ed479: keep master, protected poc/openiddict-dotnet11 and the Dependabot heads of open PRs #135/#136; the other 34 branches form the retirement allowlist with exact head SHAs, including the four historical evidence branches. The manifest is the allowlist of record only and is deliberately not copied into the active .github/branch-cleanup-candidates.json, whose workflow runs automatically and cannot cover ancestor/historical candidates. No branch is deleted by this decision: a dry-run re-verifying exact heads, protection and open-PR references, owner review of that inventory, and a separate explicit live-execution approval naming exact branches and SHAs are required first. No status, denominator or progress change.",
+      "disposition_kind": "criterion",
+      "criteria": [
+        "P0-06b"
+      ]
     }
   ],
   "criteria": [
@@ -2093,7 +2104,8 @@
       ],
       "gap": null,
       "decision_ids": [
-        "DEC-140"
+        "DEC-140",
+        "DEC-155"
       ]
     },
     {
@@ -6992,6 +7004,18 @@
       "state": "current",
       "criteria": [],
       "decisions": [],
+      "superseded_by": null
+    },
+    {
+      "path": "docs/governance/branch-retirement-manifest-2027-01-02.md",
+      "role": "governance",
+      "state": "current",
+      "criteria": [
+        "P0-06b"
+      ],
+      "decisions": [
+        "DEC-155"
+      ],
       "superseded_by": null
     }
   ],
