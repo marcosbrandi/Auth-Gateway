@@ -2,7 +2,7 @@
   "schema_version": 1,
   "snapshot": {
     "date": "2027-01-01",
-    "documented_baseline_sha": "cbb33b275d7e409022c4e8f3aedf5f15225d8439",
+    "documented_baseline_sha": "6e4c603b88186da810228472678df8a41971256d",
     "baseline_semantics": "dated snapshot baseline, not the current master tip; never treat this baseline as the current tip",
     "volatile_inventory_observation": {
       "observed_at": "2026-12-31 after PR #122 merge, required-check enforcement and drift run 53072951184",
@@ -3026,16 +3026,26 @@
       "phase": "P2",
       "title": "Connect-time DNS validation/pinning rejects unsafe or mixed answers and avoids proxy/redirect behavior.",
       "origin": "Existing",
-      "status": "Partial",
-      "evidence_summary": "Downgraded: connect-time DNS pinning/mixed-answer rejection in code, no deterministic connect-callback test.",
+      "status": "Completed",
+      "evidence_summary": "Connect-time validation rejects mixed/unsafe DNS answers before connecting, connects only to a validated address, and handler disables proxy and automatic redirects; deterministic connect-boundary tests integrated by this change.",
       "evidence_refs": [
         {
           "kind": "symbol",
-          "value": "Downgraded",
-          "path": "docs/audits/2026-12-31-status-and-evidence-review.md"
+          "value": "ConnectAsync",
+          "path": "src/AuthGateway.Issuer/ProviderAdapter.cs"
+        },
+        {
+          "kind": "symbol",
+          "value": "ProviderUriPolicy_ConnectCallbackRejectsMixedDnsAnswersBeforeConnecting",
+          "path": "tests/AuthGateway.Issuer.Tests/ProviderTests.cs"
+        },
+        {
+          "kind": "symbol",
+          "value": "ProviderUriPolicy_HandlerDisablesProxyAndAutomaticRedirects",
+          "path": "tests/AuthGateway.Issuer.Tests/ProviderTests.cs"
         }
       ],
-      "gap": "Downgraded: connect-time DNS pinning/mixed-answer rejection in code, no deterministic connect-callback test.",
+      "gap": null,
       "decision_ids": [
         "DEC-053",
         "DEC-075"
@@ -3173,10 +3183,26 @@
       "phase": "P2",
       "title": "Deterministic tests cover mixed DNS answers, rebinding and localhost/private resolution at connect time.",
       "origin": "Existing",
-      "status": "Pending",
-      "evidence_summary": "Only URI preflight tests integrated; deterministic DNS matrix not integrated.",
-      "evidence_refs": [],
-      "gap": "Only URI preflight tests integrated; deterministic DNS matrix not integrated.",
+      "status": "Completed",
+      "evidence_summary": "Deterministic injected-resolver tests cover mixed public/private answers, repeated-resolution rebinding to a metadata address, and Development localhost loopback-only answers at connect time.",
+      "evidence_refs": [
+        {
+          "kind": "symbol",
+          "value": "ProviderUriPolicy_ConnectCallbackRejectsMixedDnsAnswersBeforeConnecting",
+          "path": "tests/AuthGateway.Issuer.Tests/ProviderTests.cs"
+        },
+        {
+          "kind": "symbol",
+          "value": "ProviderUriPolicy_ConnectCallbackRechecksDnsAndRejectsRebinding",
+          "path": "tests/AuthGateway.Issuer.Tests/ProviderTests.cs"
+        },
+        {
+          "kind": "symbol",
+          "value": "ProviderUriPolicy_DevelopmentLocalhostAcceptsOnlyLoopbackAnswers",
+          "path": "tests/AuthGateway.Issuer.Tests/ProviderTests.cs"
+        }
+      ],
+      "gap": null,
       "decision_ids": [
         "DEC-075"
       ]

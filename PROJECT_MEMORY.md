@@ -5,13 +5,13 @@
 <!-- project-state:begin summary -->
 **Audit:** closed. **Current priority:** Backlog disposition, one item at a time.
 **Next step:** Give individual disposition to each open pull request and branch without an open pull request, with full review and fresh CI on the exact head. No feature work is authorized by this state.
-**Progress:** 88.5/190 = **46.6%** (55 Completed / 67 Partial / 68 Pending; Completed = 1, Partial = 0.5, Pending = 0).
+**Progress:** 90/190 = **47.4%** (57 Completed / 66 Partial / 67 Pending; Completed = 1, Partial = 0.5, Pending = 0).
 **Canonical register:** `docs/state/project-state.json`. **Single current-state entry point:** `docs/project-status.md`.
 <!-- project-state:end summary -->
 
 <!-- project-state:begin snapshot -->
 **Snapshot date:** 2027-01-01.
-**Documented baseline:** `master` at `cbb33b275d7e409022c4e8f3aedf5f15225d8439`.
+**Documented baseline:** `master` at `6e4c603b88186da810228472678df8a41971256d`.
 Baseline semantics: dated snapshot baseline, not the current master tip; never treat this baseline as the current tip.
 The documented baseline must be a real ancestor of `HEAD`; in a pull request it must equal the base `master` tip.
 <!-- project-state:end snapshot -->
@@ -26,13 +26,13 @@ Volatile inventory semantics: dated observation, not current state; re-check liv
 |---|---:|---:|---:|---:|---:|
 | P0 — Governance and architecture | 9 | 3 | 1 | 13 | 80.8% |
 | P1 — Issuer OIDC and central session | 17 | 19 | 1 | 37 | 71.6% |
-| P2 — Identity Providers and central identities | 5 | 14 | 10 | 29 | 41.4% |
+| P2 — Identity Providers and central identities | 7 | 13 | 9 | 29 | 46.6% |
 | P3 — Credentialing, registration and administration | 12 | 22 | 13 | 47 | 48.9% |
 | P4 — Consumer BFF | 12 | 5 | 3 | 20 | 72.5% |
 | P5 — Security, resilience and operations | 0 | 4 | 16 | 20 | 10.0% |
 | P6 — Other Providers | 0 | 0 | 13 | 13 | 0.0% |
 | P7 — Release and adoption | 0 | 0 | 11 | 11 | 0.0% |
-| **Total** | **55** | **67** | **68** | **190** | **46.6%** |
+| **Total** | **57** | **66** | **67** | **190** | **47.4%** |
 <!-- project-state:end progress -->
 
 <!-- project-state:begin reserved -->
