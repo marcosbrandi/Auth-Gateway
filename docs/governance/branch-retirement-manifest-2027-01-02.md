@@ -14,7 +14,7 @@ not permanent live state; re-check live refs before any execution.
   exact head SHA at approval, including the four historical evidence branches
   the owner explicitly included on 2027-01-02.
 
-## Execution gates — nothing is deleted by this manifest
+## Execution gates and closeout
 
 This document is the reviewed allowlist of record. It is deliberately **not**
 `.github/branch-cleanup-candidates.json`: that active registry is read from
@@ -24,7 +24,7 @@ validation evidence for every candidate, and retains `poc/*` by policy. Copying
 these 34 entries there would turn merging this manifest into a live deletion
 attempt and would not fit the ancestor/historical candidates.
 
-Retirement therefore stays behind separate gates, in order:
+Retirement therefore stayed behind separate gates, in order:
 
 1. A dry-run report re-verifying every allowlisted branch still exists at the
    exact head SHA below, is unprotected, and is not the head or base of any
@@ -36,6 +36,33 @@ Retirement therefore stays behind separate gates, in order:
 4. Execution only through a governed, versioned mechanism whose safeguards
    cover all 34 candidates (including the `poc/*` ancestors and the four
    historical branches), with per-branch outcomes logged.
+
+## Execution closeout — 2027-01-02
+
+All gates above were satisfied in order. PR #144 merged this manifest at
+master `cda991fb63c4b13d39af8ad118e1e599d003ddee`. The read-only dry-run then
+re-verified **34/34** candidates at the exact head SHAs below, none protected
+and none the head or base of an open pull request. The owner reviewed that
+inventory and separately authorized live execution of the 34.
+
+Execution ran from a new Codespace created from `master` (branch and clean
+status verified in the terminal) using a governed script whose every deletion
+was guarded by `--force-with-lease` on the exact manifest head, so a moved
+branch would have been refused and preserved, never forced:
+
+- Confirmation dry-run: `live=0 deleted=0 would_delete=34 preserved=0 total=34`.
+- Live execution: `live=1 deleted=34 would_delete=0 preserved=0 total=34`.
+- Remaining remote branches, verified live afterwards — exactly the 4 kept
+  branches: `master`, `poc/openiddict-dotnet11`,
+  `dependabot/github_actions/actions/github-script-9` (PR #135) and
+  `dependabot/nuget/src/AuthGateway.Issuer/Microsoft.IdentityModel.JsonWebTokens-8.26.0`
+  (PR #136).
+- The Codespace was stopped (not deleted) immediately after execution and
+  confirmed stopped.
+
+This manifest is now a sealed execution record. The allowlist below names
+branches that no longer exist; do not re-execute it. Disposition of Dependabot
+PRs #135 and #136 remains a separate pending decision.
 
 ## Keep (4)
 
